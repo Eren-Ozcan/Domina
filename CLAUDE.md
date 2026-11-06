@@ -72,31 +72,14 @@ arrangement as the other projects). `tools/` is gitignored.
 
 ## Store / marketing assets
 
-Marketing assets such as the store listing, feature graphic, icon and screenshots are
-**never committed to this public repo**. They are kept in two places:
-
-1. A local, gitignored copy: `docs/store-assets-originals/`
-2. A private backup repo: `C:\Projects\pictures\<project-folder>\` (the local clone of the
-   private `Eren-Ozcan/pictures` repo) — the files are copied there, then committed and
-   pushed in that repo.
+Pictures repo folder: `C:\Projects\pictures\domina\`.
 
 ## Licensing
 
-This repo is proprietary: the root `LICENSE` is an all-rights-reserved notice
-(copyright Yilk Games), and GitHub therefore reports no open-source license.
-Never replace it with MIT or any other permissive licence, and never leave a
-scaffold's own LICENSE file (Expo's, Unity's, a starter template's) in the repo
-root — that would publish this project under someone else's terms.
-
-Two OFL fonts are bundled — Shippori Mincho B1 and Zen Kaku Gothic New, under
+Proprietary repo (all-rights-reserved `LICENSE`, Yilk Games); never replace it or leave a
+scaffold's LICENSE in the root. Two OFL fonts are bundled — Shippori Mincho B1 and Zen Kaku Gothic New, under
 `src/Game/Fonts/`, subsetted to the glyphs the screens print. Their licence
 texts sit beside them and `THIRD-PARTY-NOTICES.md` in the root lists them. The
 only external packages are test-only (xunit, coverlet), which are not
 distributed. If another component is added, keep its licence text in the repo
 and list it in `THIRD-PARTY-NOTICES.md` the same way.
-
-## Studio-wide information
-
-For topics that are not specific to this game (Google account, Play Console, Steam
-developer account, the state of yilkgames.com) the single source of truth is
-`C:\Projects\pictures\STUDIO.md`. It is not repeated here.
