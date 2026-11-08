@@ -6,6 +6,13 @@ integration, aimed at Steam, Godot 4.
 > ⚠️ This project is **unrelated to the finished trivia game Domina** that previously
 > lived in the `C:\Projects\Domina` folder. "Domina" here is only the working folder name.
 
+## Vision (summary; full text in docs/VISION.md)
+Pillars, in priority order: 1) Every loss is yours 2) Authority without a hand on the sword 3) A cold, ticking climb 4) The crowd has a say 5) Everything readable, paper under a lit night
+Never: monsters or bosses; selling/killing warriors; steering a fight by hand; betting or real money; retry after losing.
+Read docs/VISION.md before designing a new feature or a pillar-related change.
+Stop and ask the user when a task conflicts with a firm item or the Never list.
+Never edit VISION.md without the user's approval; update this summary in the same step.
+
 ## Language rule
 
 Everything written in this repo is in **English** — file names, code, comments, docs,
