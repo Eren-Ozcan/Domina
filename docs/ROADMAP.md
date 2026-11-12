@@ -47,8 +47,8 @@ under it depends on it.
 - **The class system** — ~~the class list~~, ~~the limb-class fitness matrix~~, ~~the `class × implement` product~~ (all three landed at build-order step 4, 2026-09-10); what is left is **unlocking with a facility**, which belongs to step 5
 - ~~**Morale + Will**~~ — landed at build-order step 6 (2026-09-10): the 9th stat, the morale band, the two-way bond, and both the seppuku and panic checks
 - **Staff and facilities** — ~~11 professions, a daily wage, four upgrade branches, half efficiency for an empty facility, build time~~ (landed at build-order step 5, 2026-09-10); what is left is **placing retired warriors**, which waits on retirement itself, and the four posts whose systems are not written (weapon master, bard, monk, diviner)
-- **NPC relationships** — three parties, five tiers, the table of actions that raise and lower them, the effects of a tier
-- **Omamori** — the charm definitions, warrior and staff slots, carrying/selling, temple supply
+- ~~**NPC relationships**~~ — landed 2026-09-12 (`Dojo/Standing.cs`): three parties, five tiers, measured at ~4% of income (GDD "NPC relations")
+- ~~**Omamori**~~ — landed 2026-09-12 with the monk's post; the temple's stall closed as Open Decision #20 (2026-09-13)
 - ~~**The season skeleton**~~ — landed at build-order step 7 (2026-09-10): the 180-day countdown, the weekly tick, the 3-head gate, the five bouts and the closing screen's figures; the last night's own numbers were measured the same day (a developed dojo with eight men wins it 38.5%, with six 13.5%, an undeveloped one 0% — a school and depth, not one of the two), and the screens followed: the season's line on the day screen, `FinalNightScreen` (one bout at a time) and `SeasonEndScreen` (the dead and the freed)
 - **The story cast** — fixed-name targets, a horde that grows on defeat, the night raid
 - **Field features** — fog, mud, a narrow bridge, night, tate
@@ -184,9 +184,10 @@ ages, or the queue stays filler rather than a decision (GDD §10).
 rival school closed on 2026-09-10, #15 the save backup on 2026-09-12, and **#3 adversary behaviour on
 2026-09-13** (`Combat/TargetProfile.cs`: per-kind multipliers over the target-selection weights,
 measured at zero against the season and kept as character). **Decisions that wait on measurement:** #18 the round's numbers (with steps
-2-7), the rest of #5 the economy (staff wages, the daily upkeep — not before step 5), #8 the
-honour thresholds (playtest, so after step 7). #14 is decided with step 6, #17 stays parked,
-and #7 the game's name blocks nothing.
+2-7), the rest of #5 the economy (staff wages, the daily upkeep — not before step 5). ~~#8 the
+honour thresholds~~ were measured and locked on 2026-09-12, #14 closed with step 6 and #17 closed on
+2026-09-10. #7 the game's name blocks no code, but it blocks the store page: it is decided at the
+start of Phase 7 (see there).
 
 ---
 
@@ -197,15 +198,17 @@ at all.**
 
 ```
 src/
-  Core/          → a pure C# class library (NO Godot reference)
-                   stats, the combat resolver, honour, economy, injury, RNG, the save model
-  Chat/          → pure C# (NO Godot reference)
-                   Twitch/Kick adapters, command parsing, the vote engine
-  Game/          → the Godot 4 project — it uses Core and Chat via ProjectReference
-                   scenes, animation, UI, sound, Steam
+  Domina.Core/          → a pure C# class library (NO Godot reference)
+                          stats, the combat resolver, honour, economy, injury, RNG, the save model
+  Domina.Chat/          → pure C# (NO Godot reference)
+                          Twitch/Kick adapters, command parsing, the vote engine
+  Domina.Presentation/  → pure C#: the screens' decisions, tested without the engine
+  Domina.Sim/           → the headless batch simulation (the balance rig)
+  Game/                 → the Godot 4 project — it uses the libraries above via ProjectReference
+                          scenes, animation, UI, sound, Steam; the engine bed lives in Game/Bed/
 tests/
-  Core.Tests/    → xUnit — runs without opening Godot
-  Chat.Tests/    → xUnit — with a fake chat stream
+  Domina.Core.Tests/, Domina.Chat.Tests/, Domina.Presentation.Tests/, Domina.Sim.Tests/
+                        → xUnit — run without opening Godot
 ```
 
 **Why:** Combat is fully automatic and chat affects the outcome. A system like that can
@@ -433,7 +436,8 @@ Phase 2.2 is no longer waiting on anything.
       the bonuses apply to **all** reads through `DojoState.Tuning` and `Economy`, and only the
       nodes bought go into the save. Measurement (400 dojos × 180 days): the training ground
       sells survival (death 9.95 → 6.36), the steward sells money (treasury 731 → 1718 but
-      death 11.27), **the infirmary in this form is a trap** — an open item, GDD §11
+      death 11.27), **the infirmary in this form was a trap** — closed at build-order step 5
+      (2026-09-10) by binding the branch to death rather than to time, GDD §10-§11
 - [x] **The infirmary/physician: recovery time, speeding it up with the medicine resource**
       — a day without medicine burns one infirmary day, a day with it two
       (`DojoState.AdvanceDay`); if the store falls short those in the infirmary eat first, and
@@ -596,11 +600,16 @@ Twitch even if Kick is late — **do not make Kick a release blocker.**
 
 ## Phase 7 — Steam Integration · M
 
+- [ ] **First: the game's name (Open Decision #7).** The store page, the capsule art and the
+      Steamworks app all carry it, so it is chosen before any of them (`docs/VISION.md` → Open
+      questions). Repeat the name-clash check at the same time: the 2026-08 result is stale, and a
+      dojo-management game on Steam sits close to the gladiator-management game at dominagame.com
 - [ ] **Spike:** choose the Steamworks route for Godot 4 + C#
       (GodotSteam GDExtension vs Steamworks.NET vs Facepunch.Steamworks) —
       verify the C# compatibility **before writing code**
 - [ ] Steamworks initialisation, the Steam ID, the overlay
-- [ ] Achievements (limb loss, seppuku, bosses, survival streaks)
+- [ ] Achievements (limb loss, seppuku, the last night, survival streaks) — no boss achievement:
+      there is no boss structure (`docs/VISION.md` → Never)
 - [ ] Cloud saves
 - [ ] The content rating questionnaire (the gore/dismemberment declaration)
 - [ ] The store page, capsule art, a trailer
@@ -633,7 +642,8 @@ Twitch even if Kick is late — **do not make Kick a release blocker.**
       stream** — plan this early)
 - [ ] Steam Next Fest / a demo
 - [ ] The Early Access or full release decision
-- [ ] **Repeating the name-clash check before release** (see the memory note)
+- [ ] **The name-clash check once more before release** — the first one moved to the start of
+      Phase 7; this one only confirms nothing new appeared since
 
 ---
 
