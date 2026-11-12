@@ -416,6 +416,55 @@ public class DojoSaveTests
         Assert.Null(loaded.State.HireRecruit(1));
     }
 
+    /// <summary>
+    /// The stall is drawn on the roster, and the roster changes when a man is bought. A reload after the
+    /// buy must show the same stall, or reloading is a way to reroll it.
+    /// </summary>
+    [Fact]
+    public void AReloadAfterABuyShowsTheSameStall()
+    {
+        DojoState state = new() { Purse = new Resources(Gold: 5000) };
+        state.Roster.Recruit("Kenji", WarriorStats.Recruit() with { Strength = 90, Accuracy = 90 });
+        List<RecruitOffer> before = [.. state.Recruits];
+        Assert.NotNull(state.HireRecruit(0));
+
+        DojoState after = DojoSaveFile.Load(DojoSaveFile.Write(state)).State!;
+
+        Assert.Equal(before, [.. after.Recruits]);
+    }
+
+    /// <summary>
+    /// The training ground is the player's standing order; a reload must not send every man to rest.
+    /// </summary>
+    [Fact]
+    public void ARoundTripKeepsAManOnTheTrainingGround()
+    {
+        DojoState before = Populated();
+        RosterEntry source = before.Roster.FindLiving("Hana")!;
+        Assert.True(source.Train());
+
+        DojoState after = DojoSaveFile.Load(DojoSaveFile.Write(before)).State!;
+
+        Assert.Equal(DojoActivity.Training, after.Roster.Find(source.Id)!.Activity);
+    }
+
+    /// <summary>
+    /// The missed-week charge is decided on the week's fit days; a reload late in the week must not
+    /// wipe the count and dodge the charge (GDD §10).
+    /// </summary>
+    [Fact]
+    public void ARoundTripKeepsTheWeeksFitDays()
+    {
+        DojoState before = Populated();
+        before.Season.RecordStanding(anyoneFit: true);
+        before.Season.RecordStanding(anyoneFit: true);
+        Assert.True(before.Season.FitDaysThisWeek >= 2);
+
+        DojoState after = DojoSaveFile.Load(DojoSaveFile.Write(before)).State!;
+
+        Assert.Equal(before.Season.FitDaysThisWeek, after.Season.FitDaysThisWeek);
+    }
+
     /// <summary>A corrupted save falls back to yesterday's, and says so.</summary>
     /// <remarks>
     /// Open Decision #15: the backup is for a broken file and not an undo door, so it fires only when

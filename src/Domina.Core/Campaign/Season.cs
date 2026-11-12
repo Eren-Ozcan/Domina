@@ -441,6 +441,15 @@ public sealed class Season(SeasonTuning? tuning = null)
         return new SeasonDayClose(missed, penalty, Phase);
     }
 
+    /// <summary>Ends a last night that nobody is fit to fight: it is lost without a bout being filed.</summary>
+    internal void ForfeitNight()
+    {
+        if (Phase == SeasonPhase.FinalNight)
+        {
+            Phase = SeasonPhase.Fallen;
+        }
+    }
+
     /// <summary>Writes a bout of the last night; a lost bout ends the run.</summary>
     /// <returns>The phase after the bout.</returns>
     public SeasonPhase RecordFinalRound(bool victory, int dead = 0)
@@ -479,12 +488,14 @@ public sealed class Season(SeasonTuning? tuning = null)
         int victories,
         int dead,
         int finalRound,
-        int missedStreak = 0)
+        int missedStreak = 0,
+        int fitDaysThisWeek = 0)
     {
         Phase = phase;
         LastFightDay = Math.Max(0, lastFightDay);
         MissedWeeks = Math.Max(0, missedWeeks);
         MissedStreak = Math.Max(0, missedStreak);
+        FitDaysThisWeek = Math.Max(0, fitDaysThisWeek);
         HeadsTaken = Math.Max(0, headsTaken);
         Battles = Math.Max(0, battles);
         Victories = Math.Max(0, victories);

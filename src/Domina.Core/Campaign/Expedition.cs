@@ -388,7 +388,8 @@ public sealed class Expedition(BattleAftermath? aftermath = null, IFightRunner? 
             state.CloseBounty(contract.PostedDay);
         }
 
-        state.RecordFight(battle.Outcome == BattleOutcome.PlayerVictory, aftermath.Dead.Count());
+        state.RecordFight(
+            battle.Outcome == BattleOutcome.PlayerVictory, aftermath.Dead.Count(), answersRaid: false);
 
         state.Record(
             Dojo.Journal.MoveKind.BountyFight,

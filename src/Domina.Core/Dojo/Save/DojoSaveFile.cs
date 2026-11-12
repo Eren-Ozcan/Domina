@@ -60,7 +60,8 @@ public static class DojoSaveFile
                 w.Mastery.Learned.Count == 0 ? null : new Dictionary<string, double>(w.Mastery.Learned),
                 w.Charms.Count == 0 ? null : [.. w.Charms],
                 entry.Retired,
-                entry.Victories));
+                entry.Victories,
+                entry.Activity == DojoActivity.Training));
         }
 
         return new DojoSnapshot(
@@ -89,7 +90,8 @@ public static class DojoSaveFile
             [.. state.TakenOffers],
             state.Name,
             [.. state.Marks],
-            state.Instructor);
+            state.Instructor,
+            state.RecruitStallTerms);
     }
 
     private static ProvinceSnapshot CaptureProvince(DojoState state) => new(
@@ -246,6 +248,7 @@ public static class DojoSaveFile
                 (p.Role, p.Master is int id ? new WarriorId(id) : (WarriorId?)null)));
         state.RestoreFeast(snapshot.LastFeastDay);
         state.RestoreHiredToday(snapshot.HiredRecruits ?? []);
+        state.RestoreRecruitStall(snapshot.RecruitStall);
         if (snapshot.Province is ProvinceSnapshot province)
         {
             state.RestoreProvince(province);
@@ -335,6 +338,11 @@ public static class DojoSaveFile
         entry.TrainingDays = Math.Max(0, record.TrainingDays);
         entry.Drill = record.Drill;
         entry.Victories = Math.Max(0, record.Victories);
+
+        if (record.Training)
+        {
+            entry.Train();
+        }
 
         if (!record.IsAlive)
         {

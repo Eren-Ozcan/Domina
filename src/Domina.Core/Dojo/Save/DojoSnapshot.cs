@@ -69,7 +69,8 @@ public sealed record DojoSnapshot(
     IReadOnlyList<int>? TakenOffers = null,
     string? Name = null,
     IReadOnlyList<TermMark>? Marks = null,
-    string? Instructor = null)
+    string? Instructor = null,
+    RecruitStallSnapshot? RecruitStall = null)
 {
     /// <summary>
     /// The version of the files written. It rises when the format changes in a <b>breaking</b> way;
@@ -99,6 +100,10 @@ public sealed record DojoSnapshot(
 /// <param name="Dead">The warriors the season buried.</param>
 /// <param name="FinalRound">The bout of the last night that comes next.</param>
 /// <param name="MissedStreak">The missed weeks standing in a row — the penalty is charged on this.</param>
+/// <param name="FitDaysThisWeek">
+/// The days of the open week that had somebody fit. Saved because a reload must not wipe the count the
+/// missed-week charge is decided on (GDD §10).
+/// </param>
 public sealed record SeasonSnapshot(
     SeasonPhase Phase = SeasonPhase.Running,
     int LastFightDay = 0,
@@ -108,7 +113,8 @@ public sealed record SeasonSnapshot(
     int Victories = 0,
     int Dead = 0,
     int FinalRound = 1,
-    int MissedStreak = 0)
+    int MissedStreak = 0,
+    int FitDaysThisWeek = 0)
 {
     public static SeasonSnapshot From(Season season)
     {
@@ -123,9 +129,24 @@ public sealed record SeasonSnapshot(
             season.Victories,
             season.Dead,
             season.FinalRound,
-            season.MissedStreak);
+            season.MissedStreak,
+            season.FitDaysThisWeek);
     }
 }
+
+/// <summary>
+/// The terms today's recruit stall was drawn on: the roster it followed and the broker's reach.
+/// </summary>
+/// <remarks>
+/// The candidates are regenerated from the day and the seed, but the roster and the staff change as the
+/// day is played. Without these terms a buy, a release or a hire followed by a reload would draw a new
+/// stall — the reroll the frozen stall exists to forbid. Null when the stall was not opened today.
+/// </remarks>
+public sealed record RecruitStallSnapshot(
+    WarriorStats Stats,
+    double CeilingScore,
+    int ExtraCandidates,
+    double ClassedChance);
 
 /// <summary>
 /// The tribunal's books: who is standing, who is waiting and who a pardon still protects.
@@ -242,6 +263,10 @@ public sealed record CharmStackSnapshot(OmamoriKind Kind, int Count);
 /// <param name="Charms">The temple charms he is wearing (docs/GDD.md §10).</param>
 /// <param name="Retired">He left the field for good and became a master of the house.</param>
 /// <param name="Victories">The fights he came back from — the retirement gate reads it.</param>
+/// <param name="Training">
+/// He was put on the training ground. It is the player's standing order, so a reload must not quietly
+/// send every man to rest.
+/// </param>
 /// <param name="Morale">
 /// His condition today. It is saved because it is state the season produced, not a balance number —
 /// what a point of morale is <b>worth</b> still comes from the code.
@@ -273,7 +298,8 @@ public sealed record WarriorSnapshot(
     IReadOnlyDictionary<string, double>? Mastery = null,
     IReadOnlyList<OmamoriKind>? Charms = null,
     bool Retired = false,
-    int Victories = 0);
+    int Victories = 0,
+    bool Training = false);
 
 /// <summary>The weapon's <b>identifying</b> fields. The derived numbers are computed on load.</summary>
 public sealed record WeaponSnapshot(

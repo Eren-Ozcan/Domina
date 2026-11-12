@@ -181,6 +181,37 @@ public class BountyTests
         Assert.Null(state.AcceptedBountyDay);
     }
 
+    /// <summary>
+    /// A raid cannot be declined: a party that went after a bounty left the gate open, so the evening's
+    /// sack still comes.
+    /// </summary>
+    [Fact]
+    public void ABountyHuntDoesNotAnswerARaid()
+    {
+        DojoState state = new(
+            seed: 11,
+            events: new EventTuning { ChancePerDay = 0 },
+            province: new ProvinceTuning { Deniability = 1, MoveEveryDays = 2 });
+        state.SetPurse(new Resources(Gold: 1000, Food: 500, Water: 500));
+        RosterEntry hero = state.Roster.Recruit(
+            "Usta",
+            WarriorStats.Recruit() with { MaxHealth = 4000, Strength = 95, Accuracy = 95, MaxStamina = 400 });
+
+        state.Province.Answer(state.Day);
+        while (!state.UnderRaid)
+        {
+            state.AdvanceDay();
+        }
+
+        BountyContract? contract = state.AcceptBounty();
+        Assert.NotNull(contract);
+
+        int sacks = state.Sacks;
+        new Expedition().SendToBounty(state, contract, [hero], new SeededRandom(5));
+
+        Assert.Equal(sacks + 1, state.Sacks);
+    }
+
     [Fact]
     public void AClosedContractCannotBeEntered()
     {

@@ -32,6 +32,7 @@ public sealed class DojoState
     private readonly HashSet<int> _takenOffers = [];
     private readonly List<TermMark> _marks = [];
     private IReadOnlyList<RecruitOffer>? _recruits;
+    private Save.RecruitStallSnapshot? _stallTerms;
     private BountyContract? _bounty;
     private bool _bountyRead;
     private readonly HashSet<int> _hiredToday = [];
@@ -492,6 +493,14 @@ public sealed class DojoState
 
         Season.RecordStanding(Roster.FitForCampaign.Any());
         SeasonDayClose season = Season.Close(Day, Roster.Living.Any());
+
+        // A gate opened with nobody fit to answer the bell is a night lost before it starts: the same
+        // rule FinalNight applies between bouts, applied at the door, so the screen never opens on a
+        // night that cannot be fought.
+        if (Season.Phase == SeasonPhase.FinalNight && !Roster.Living.Any(FinalNight.CanAnswerTheBell(this)))
+        {
+            Season.ForfeitNight();
+        }
         if (season.HonorPenalty > 0)
         {
             // The penalty is written to the <b>whole</b> roster, like a broken promise: the week with no
@@ -512,6 +521,7 @@ public sealed class DojoState
         // the size of the board rather than the size of the season.
         _takenOffers.RemoveWhere(posted => Encounters.ExpiryOf(posted) < Day);
         _recruits = null;
+        _stallTerms = null;
         _hiredToday.Clear();
         _bounty = null;
         _bountyRead = false;
@@ -1027,16 +1037,47 @@ public sealed class DojoState
     /// without freezing, buying one candidate would instantly change the remaining ones: the player
     /// would take a cheap one and reroll the list to get the candidate he wanted.
     /// </remarks>
-    public IReadOnlyList<RecruitOffer> Recruits => _recruits ??= Market.Stock(
-        Day,
-        Seed,
-        Market.AnchorFor(Roster),
-        Economy.RecruitPrice,
-        BrokerReach(StaffTuning.BrokerExtraCandidates),
-        Market.Tuning.ClassedChance
-            + (BrokerReach(StaffTuning.BrokerExtraCandidates) > 0
+    public IReadOnlyList<RecruitOffer> Recruits
+    {
+        get
+        {
+            if (_recruits is null)
+            {
+                Save.RecruitStallSnapshot terms = _stallTerms ??= DrawStallTerms();
+                _recruits = Market.Stock(
+                    Day,
+                    Seed,
+                    new MarketAnchor(terms.Stats, terms.CeilingScore),
+                    Economy.RecruitPrice,
+                    terms.ExtraCandidates,
+                    terms.ClassedChance);
+            }
+
+            return _recruits;
+        }
+    }
+
+    /// <summary>The terms today's stall was drawn on, for the save; null when it was not opened today.</summary>
+    internal Save.RecruitStallSnapshot? RecruitStallTerms => _stallTerms;
+
+    private Save.RecruitStallSnapshot DrawStallTerms()
+    {
+        MarketAnchor anchor = Market.AnchorFor(Roster);
+        int extra = BrokerReach(StaffTuning.BrokerExtraCandidates);
+        double classed = Market.Tuning.ClassedChance
+            + (extra > 0
                 ? Market.Tuning.ClassedChance * School.Efficiency(SchoolNodeId.Broker, Staff, StaffTuning)
-                : 0));
+                : 0);
+
+        return new Save.RecruitStallSnapshot(anchor.Stats, anchor.CeilingScore, extra, classed);
+    }
+
+    /// <summary>Restores the terms today's stall was drawn on, coming from the save.</summary>
+    internal void RestoreRecruitStall(Save.RecruitStallSnapshot? terms)
+    {
+        _stallTerms = terms;
+        _recruits = null;
+    }
 
     /// <summary>
     /// What the broker adds to the stall — candidates, never prices (GDD §10).
@@ -1324,14 +1365,15 @@ public sealed class DojoState
     /// week is a fight the dojo actually took the field for, and a fight simulated for measurement with
     /// no dojo behind it must not write a season it is not part of.
     /// </remarks>
-    internal void RecordFight(bool victory, int dead)
+    internal void RecordFight(bool victory, int dead, bool answersRaid = true)
     {
         Season.RecordFight(Day, victory, dead);
 
         // A raid that was met is over whichever way it went: he came, the school stood in its own yard,
         // and the bound that brought him is spent. Losing costs the fight's own price — the dead, the
-        // wounded — not a second sacking on top of it.
-        if (Province.RaidPending)
+        // wounded — not a second sacking on top of it. Only the day's own posting meets him: a party
+        // that went out after a bounty left the gate open, and the evening's sack still comes.
+        if (answersRaid && Province.RaidPending)
         {
             Province.RaidSettled();
         }
@@ -2299,7 +2341,8 @@ public sealed class DojoState
             snapshot.Victories,
             snapshot.Dead,
             snapshot.FinalRound,
-            snapshot.MissedStreak);
+            snapshot.MissedStreak,
+            snapshot.FitDaysThisWeek);
     }
 
     /// <summary>Restores the tribunal's books coming from the save.</summary>
@@ -2331,6 +2374,7 @@ public sealed class DojoState
         _offer = null;
         _board = null;
         _recruits = null;
+        _stallTerms = null;
         _hiredToday.Clear();
         _bounty = null;
         _bountyRead = false;

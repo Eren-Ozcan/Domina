@@ -181,6 +181,30 @@ public class SeasonTests
         Assert.Equal(SeasonPhase.FinalNight, open.Season.Phase);
     }
 
+    /// <summary>
+    /// A gate opened with every living man too broken to answer the bell is a night lost at the door,
+    /// not a screen with nobody to send.
+    /// </summary>
+    [Fact]
+    public void ANightNobodyCanFightIsLostAtTheDoor()
+    {
+        SeasonTuning tuning = new() { Days = 9 };
+        DojoState state = WithRoster(tuning);
+        state.Season.RecordHead();
+        state.Season.RecordHead();
+        state.Season.RecordHead();
+        RunTo(state, 9);
+
+        foreach (RosterEntry entry in state.Roster.Living)
+        {
+            entry.Injure(tuning.NightMaxWoundDays + 30);
+        }
+
+        state.AdvanceDay();
+
+        Assert.Equal(SeasonPhase.Fallen, state.Season.Phase);
+    }
+
     /// <summary>A roster that runs out closes the dojo the same day, whatever day it is.</summary>
     [Fact]
     public void AnEmptyRosterClosesTheDojoOnTheSpot()
