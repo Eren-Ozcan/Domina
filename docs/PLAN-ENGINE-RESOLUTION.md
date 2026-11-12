@@ -142,6 +142,9 @@ way without shipping a headless Godot harness, which is item 3 below and is the 
 | The dojo layer | `Domina.Core/Dojo/**`, `Campaign/**` | — | **Untouched.** Day, season, economy, journal stay engine-free |
 | Tests | 26 test files construct `new Battle(...)` | — | Rewritten or retired with the resolver |
 
+> **Counts as of 2026-12-09** (the table above is the 2026-09-14 count, kept as written): `Battle.cs` is
+> 2,772 lines, and **30 test files** plus 4 source files construct `new Battle(...)` directly.
+
 So (c) is a rewrite of roughly **2,600 lines of the densest code in the repo** plus the 26 test
 files that pin its behaviour — not a port. The dojo layer, which is the larger half of the core, is
 not affected either way; #13 is a decision about the *fight*, not about the game.
@@ -158,7 +161,8 @@ number to beat is the one `ThroughputTests` already pins: **10,000 fights in 10 
 (~1.7 s today, so there is room, but not 60× of it). Build the harness against a trivial fight
 first and measure fights/second before touching `Battle.cs`.
 
-**3.2 Determinism under a frame loop.** The core is deterministic because the tick is fixed and
+**3.2 Determinism under a frame loop.** *(The two-machine acceptance below was narrowed on 2026-10-01
+to the same machine and the same build — section 0 binds.)* The core is deterministic because the tick is fixed and
 the RNG is seeded. Godot gives fixed-step physics (`_PhysicsProcess`), which is the only usable
 basis — but float order, collision order and node order are all part of the result. Acceptance:
 **the same seed produces the same winner, the same elapsed seconds and the same event stream over
@@ -182,7 +186,8 @@ Each phase ends on a green suite and a committed measurement; none of them is wo
 without the one above it.
 
 **Phase A — the harness.** Headless Godot, a seeded stepper, fights/second measured, determinism
-across two machines shown. *Acceptance: 3.1 and 3.2. This is the whole decision; expect it to be
+across two machines shown. *Acceptance: 3.1 and 3.2, with 3.2 as narrowed in section 0 (the same machine and the same build).
+This is the whole decision; expect it to be
 the longest phase and be willing to stop at its end.* **Read 2026-10-02: passed on the stand-in, with
 little room** (section 0; `docs/engine-bed/2026-10-phase-a/`).
 
@@ -200,9 +205,14 @@ read against the slide baseline (`docs/baselines/2026-10-slide/`) the movement p
 **Phase C — the decision moves.** Target selection, charging, striking, catching, blocking,
 evading, panic, disarming, poison, armour wear. This is where `Battle.cs` is actually rewritten and
 where a subtle change is most likely to hide. *Acceptance: the parity bed again, plus the whole
-GDD §5/§7 table re-read.*
+GDD §5/§7 table re-read.* **And a speed gate (added 2026-12-09, the user's call):** every slice counts
+its engine calls per fight on the bed and writes the count into its record, and no slice is merged if
+the bed's 10,000 fights take 10 s or more — the line `ThroughputTests` already pins for the core.
+Phase A left little room (about 330 motion tests a fight), and moving the decisions is where new
+queries arrive.
 
-**Phase D — the tests.** The 26 test files are rewritten against the new resolver, or retired with
+**Phase D — the tests.** The test files that construct a `Battle` (26 when this was written, 30 on
+2026-12-09) are rewritten against the new resolver, or retired with
 a written reason. A rule with no test is a rule that will be broken silently. *Acceptance: coverage
 of the §7 rules is at least what it is today, enumerated rule by rule.*
 
@@ -210,6 +220,11 @@ of the §7 rules is at least what it is today, enumerated rule by rule.*
 number in the GDD is re-measured, and the ones that moved are re-decided. *Acceptance: the
 difficulty-tier table, the charm prices, the honour thresholds and the season closure figures all
 carry a date after this phase.*
+
+**After Phase C: the field features** (added 2026-12-09, see `docs/ROADMAP.md` → "Placement after the
+core decision"). Fog, mud, the narrow bridge, night and the tate enter the resolver as multipliers and
+are not in the code today, so they are written once, inside the engine fight, after Phase C has moved
+the decisions — never into `Battle.cs` first. Each is measured on the bed on its own, like any other rule.
 
 Phases B and C cannot be shipped separately to players: between them the fight is half in each
 world. They are one release.
@@ -226,6 +241,7 @@ authored clip's timing carries its own bed measurement.*
 |---|---|
 | Headless sweeps | Phase A's harness, or (c) does not happen |
 | Every recorded balance number | Phase E re-measures; budget for the ones that move |
+| **Sweep speed** — a campaign seed costs about five times the core's on the engine (read 2026-10-02) | **A speed gate before the deletion** (added 2026-12-09, the user's call): `Combat/Battle.cs` is not deleted until a campaign seed on the engine bed costs **at most twice** the core's. If that cannot be reached, the work stops and comes back with the numbers, as at Phase A |
 | `sim replay <path>` — walking a run from its journal without the engine | The dojo journal still replays the *dojo*; the fight inside it would need the harness |
 | Test speed (the suite runs in seconds today) | Accept a slower suite, or keep the fight tests on a headless runner in CI only |
 | The stall report, which is blow-by-blow from the event stream | Survives, if the event stream survives — keep `BattleEvent` as the contract in every phase |
@@ -255,11 +271,15 @@ genuinely fixes.
 
 **The point of no return** is the deletion of `Combat/Battle.cs`. Until that commit, the old
 resolver is a working fallback and the sim still runs. Do not delete it in the same release that
-ships the new one.
+ships the new one, and not before the speed gate in section 5 is met (a campaign seed on the engine
+at most twice the core's cost).
 
 ---
 
 ## 7. Honest summary
+
+> **Superseded 2026-10-01.** This section is the 2026-09-14 reading, kept as the record of the
+> argument. The user chose (c) with it on the table; section 0 records why, and section 0 binds.
 
 On today's evidence the leaning recorded in the GDD — **(a), with real time in Godot and the core
 on a fixed tick** — is still the cheaper and better-supported answer, and build-order step 8 shipped

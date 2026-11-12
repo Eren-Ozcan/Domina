@@ -269,7 +269,9 @@ that runs, four things hold in every phase:
 3. **Measurement** — `Domina.Sim` runs inside a headless Godot (the engine bed). No locked
    number is retired without being re-read on it.
 4. **The reference resolver** — `Combat/Battle.cs` stays runnable (`--fighter core` on the bed
-   once the bed exists) until a release after the one that ships the engine fight deletes it.
+   once the bed exists) until a release after the one that ships the engine fight deletes it —
+   and not before a campaign seed on the engine costs at most twice the core's (the speed gate in
+   `docs/PLAN-ENGINE-RESOLUTION.md` §5, 2026-12-09).
 
 ---
 
