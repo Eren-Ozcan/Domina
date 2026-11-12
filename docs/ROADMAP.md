@@ -70,7 +70,7 @@ was decided. #13 closed on 2026-10-01 and the placement was never written; it is
 | System | Placed in | Why there |
 |---|---|---|
 | **Field features** (fog, mud, a narrow bridge, night, tate) | **After Phase C** of `docs/PLAN-ENGINE-RESOLUTION.md`, written once, inside the engine fight, then measured on the bed feature by feature | They enter the resolver as multipliers (GDD "Field features"), and Phase C rewrites the resolver. Written before C they are written twice; the narrow bridge also depends on the real collision #25 kept. Not in the code today |
-| **The chat bot and the pool window**, `!no` lifetime | **Phase 5, starting now** — in parallel with Phase C | Phase 5 depends only on phase 1 (the dependency chain below); it does not touch the fight. Today `Domina.Chat` holds only `ViewerGate.cs` and `Domina.Chat.Tests` holds no tests |
+| **The chat bot and the pool window**, `!no` lifetime | **Phase 5, starting now** — in parallel with Phase C | Phase 5 depends only on phase 1 ("Path to 1.0" below, step 1); it does not touch the fight. Today `Domina.Chat` holds only `ViewerGate.cs` and `Domina.Chat.Tests` holds no tests |
 | **The crowd indicator** | **Phase 6** | It is the single-player face of the same systems |
 | **The story cast** (fixed-name targets, a horde that grows on defeat, the night raid) | Its open remainder goes with **Phase 4**'s follow-up | The night raid arrives through the rival's ladder (`Dojo/Province.cs`) and Kurogane's men sit on the curve; whether the fixed-name targets and their growth on defeat are complete was not verified in this review — check against GDD "The story cast and the night raid" before starting |
 
@@ -674,7 +674,9 @@ streamer demo; verify prices on the AWS pricing page when the work starts.
       there is no boss structure (`docs/VISION.md` → Never)
 - [ ] Cloud saves
 - [ ] The content rating questionnaire (the gore/dismemberment declaration)
-- [ ] The store page, capsule art, a trailer
+- [ ] The store page, capsule art, a trailer — **taken out of this phase's order:** they go up at
+      step 4 of "Path to 1.0" (below), long before the rest of Phase 7, so the page collects
+      wishlists through production. The name item above moves with them
 - [ ] The build pipeline (Steam depot upload)
 
 > **Note (the global CLAUDE.md rule):** store/marketing assets are **not committed to the public
@@ -703,7 +705,8 @@ streamer demo; verify prices on the AWS pricing page when the work starts.
 - [ ] A closed playtest → a streamer playtest (the chat mechanics can **only be tested in a real
       stream** — plan this early)
 - [ ] Steam Next Fest / a demo
-- [ ] The Early Access or full release decision
+- [ ] The Early Access or full release decision — **moved up to step 3 of "Path to 1.0"** (the
+      vertical slice), where the art's cost is known; it sets the scope of production
 - [ ] **The name-clash check once more before release** — the first one moved to the start of
       Phase 7; this one only confirms nothing new appeared since
 
@@ -724,13 +727,35 @@ streamer demo; verify prices on the AWS pricing page when the work starts.
 7. **The move to real time before the new systems** — if staff, classes and morale are written
    on top of the discrete-day assumption, they get written twice
 
-## The Dependency Chain
+## Path to 1.0 (2026-12-09)
+
+This replaces the old dependency chain, which was drawn before the engine move and showed neither
+the engine track, the streamer demo, the art slice nor the store page. The phases above keep their
+checklists; this section says **in what order they are walked**. The steps are relative, not a
+calendar, and each one names what it must leave behind before the next is relied on.
 
 ```
-Phase 0 ─→ Phase 1 ─┬─→ Phase 2 (visuals)  ─┐
-                    ├─→ Phase 3 (dojo)      ─┼─→ Phase 4 ─→ Phase 9
-                    └─→ Phase 5 (chat) ─→ Phase 6┘
-                                         Phase 7 ─┘
+            ┌─ engine track: Phase C ─→ field features ─┐     ┌─→ 2. engine done (D, E, F) ──┐
+ 1. systems ┤                                           ├─────┤                              ├─→ 5. production
+            └─ chat track: Phase 5 ─→ Phase 6 ──────────┘     └─→ 3. vertical slice ─→ 4. shop window ┘
+              (+ Windows export, session-length test)
+                                                      5. production ─→ 6. Steam + balance ─→ 7. release
 ```
-Phases 2, 3 and 5 are independent of each other — once phase 1 is done they can be worked in
-any order.
+
+Step 2 runs beside steps 3 and 4: the slice needs the engine fight shipped (step 1), not the old
+resolver deleted, and holding the store page back for Phases D-F would cost wishlist time. Phase F's
+authored clips and the slice's art meet in the same rig, so the two are scheduled together.
+
+| # | Step | What it holds | Leaves behind |
+|---|---|---|---|
+| 1 | **The systems are complete** | Two tracks side by side, touching different files: the **engine** (`docs/PLAN-ENGINE-RESOLUTION.md` Phase C, then the field features) and the **chat** (Phase 5.1-5.4, then Phase 6). Beside them, two short items: a Windows export preset with a one-command export script (nothing exports today — there is no `export_presets.cfg`), and the session-length measurement (above) | Every rule of the GDD is in the game; one term can be played start to finish with chat and without it |
+| 2 | **The engine move is finished** | Phase D (the tests), Phase E (the sim on the bed), Phase F (animation timing, editor content) | Both speed gates passed, then `Combat/Battle.cs` deleted in the release after the one that ships the engine fight — the one step that cannot be undone |
+| 3 | **The vertical slice** | Phase 2.2's first item: one warrior fully dressed, one arena, real art and a sample of sound, in a real fight | The art's source chosen and its cost per part written down. **The Early Access or full release decision is taken here** (Phase 9's item moves up): with the art's cost known, it sets how much of step 5 must be finished before launch |
+| 4 | **The shop window** | The game's name (Open Decision #7, with the name-clash check), the Steam store page, capsule art, a first trailer, and the streamer demo (5.5) | A store page collecting wishlists for the whole of steps 5-6 — it goes up here, not at the end of Phase 7 |
+| 5 | **Production** | The rest of the art (armour tiers, cut surfaces, death animations), sound and music, TR/EN localisation, onboarding, settings and the gore filter (Phases 2.2 and 8) | With Early Access, the part promised for launch; with a full release, all of it |
+| 6 | **Steam and balance** | Steamworks, achievements, cloud saves, the depot pipeline (Phase 7); the balance passes, a closed playtest, the streamer playtest, Next Fest with a demo (Phase 9) | A build that has been played by people outside the project, on Steam |
+| 7 | **Release** | Early Access or full, as decided at step 3 | — |
+
+**Still undefined, to be written when the step is reached:** what the streamer demo and the vertical
+slice contain (which days of a term, which systems, how long a session), and the monetization model
+(`docs/VISION.md` → Open questions).
