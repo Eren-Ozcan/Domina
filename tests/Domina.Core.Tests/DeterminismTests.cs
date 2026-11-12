@@ -95,6 +95,24 @@ public class DeterminismTests
         }
     }
 
+    /// <summary>
+    /// The generator's output is pinned to fixed values, not only to itself: every archived seed (the
+    /// played seasons, the baselines, a stall report) means something only while the same seed keeps
+    /// drawing the same numbers. A change to the generator fails here before it voids them.
+    /// </summary>
+    [Fact]
+    public void SeededRandomDrawsThePinnedSequence()
+    {
+        var r = new SeededRandom(42);
+        Assert.Equal(0.08386297105988216, r.NextDouble());
+        Assert.Equal(0.3789802506626686, r.NextDouble());
+        Assert.Equal(0.6800434110281394, r.NextDouble());
+        Assert.Equal(0.9246929453253876, r.NextDouble());
+
+        var q = new SeededRandom(7);
+        Assert.Equal([700, 278, 839, 981, 990, 872, 60, 104], Enumerable.Range(0, 8).Select(_ => q.NextInt(1000)));
+    }
+
     [Fact]
     public void SeededRandomStaysInRange()
     {
