@@ -23,6 +23,12 @@
 > **2026-10-02:** #25 closed on (a) — real collision stays, written engine-free as the core's default ground;
 > the baseline re-read on it (`docs/baselines/2026-10-slide/`) and Phase B's movement passes against it. The
 > season was re-tuned on it the same day (`PowerPerDay` 0.011 → 0.0092).
+>
+> ⚠️ **2026-12-09 — a plan review.** The decision-pass systems that were never placed in a phase are
+> now placed (the "Placement after the core decision" section below), the stale rows were brought up
+> to date, and the name decision moved ahead of the store page (Phase 7). Three items that were in no
+> phase were added at the user's call: the session-length measurement (now, below), the streamer demo
+> (5.5, after Twitch) and an art vertical slice before the art (2.2).
 
 ## New work from the decision pass (2026-09-07)
 
@@ -55,6 +61,34 @@ under it depends on it.
 - **The chat bot and the pool window** — the write direction, 1-hour freshness, `!no` session lifetime
 - **The crowd indicator** — a collective indicator instead of fake chat in single player
 - **Screens** — the market, facilities/staff, the offer queue, the final tournament (phase 3 counted as "done"; the dojo layer grew)
+
+### Placement after the core decision (2026-12-09)
+
+The note at the top of this file promised that the systems above would be placed in phases once #13
+was decided. #13 closed on 2026-10-01 and the placement was never written; it is written here.
+
+| System | Placed in | Why there |
+|---|---|---|
+| **Field features** (fog, mud, a narrow bridge, night, tate) | **After Phase C** of `docs/PLAN-ENGINE-RESOLUTION.md`, written once, inside the engine fight, then measured on the bed feature by feature | They enter the resolver as multipliers (GDD "Field features"), and Phase C rewrites the resolver. Written before C they are written twice; the narrow bridge also depends on the real collision #25 kept. Not in the code today |
+| **The chat bot and the pool window**, `!no` lifetime | **Phase 5, starting now** — in parallel with Phase C | Phase 5 depends only on phase 1 (the dependency chain below); it does not touch the fight. Today `Domina.Chat` holds only `ViewerGate.cs` and `Domina.Chat.Tests` holds no tests |
+| **The crowd indicator** | **Phase 6** | It is the single-player face of the same systems |
+| **The story cast** (fixed-name targets, a horde that grows on defeat, the night raid) | Its open remainder goes with **Phase 4**'s follow-up | The night raid arrives through the rival's ladder (`Dojo/Province.cs`) and Kurogane's men sit on the curve; whether the fixed-name targets and their growth on defeat are complete was not verified in this review — check against GDD "The story cast and the night raid" before starting |
+
+**The order this gives:** Phase C (the engine) and Phase 5.1-5.3 (the chat core and the Twitch spike)
+run side by side; the field features follow Phase C; Phase 6 follows Phase 5. Pillar 4 of
+`docs/VISION.md` ("The crowd has a say") stands on Phases 5 and 6, so they are no longer left for after
+the engine move.
+
+**The session length, measured now (2026-12-09, the user's call).** `SecondsPerDay = 60` was never
+measured (build-order step 8 flagged it in the code), and at that value a 180-day term is about three
+hours of clock alone, before fights and screens. The day clock lives in the presentation layer and the
+engine move does not touch it, so this does not wait on Phase C:
+
+- [ ] One or two terms played by hand in real time on the current build, recording: the term's total
+      length, the time spent at each speed (‖/1×/2×/4×), which quiet days felt empty, and where the
+      player reached for 4× or for the pause
+- [ ] The finding is written into `docs/PROGRESS.md`; `SecondsPerDay` changes only on it, and
+      `docs/VISION.md`'s open question on session length is answered from it
 
 ## Build order after the decision pass (2026-09-08)
 
@@ -375,6 +409,13 @@ that runs, four things hold in every phase:
       the time of day. It is one switch on the settings sheet, and the yard moved to layer −1 to make
       room for the wash above it. `CanvasModulate` was not used: it tints a whole canvas including the
       interface printed on it, which is the one thing the design forbids
+- [ ] **First: a vertical slice** (added 2026-12-09, the user's call). One warrior fully dressed —
+      one armour tier on all six slots, the shoulder and hip stumps, the severed limb's cut end — and
+      one arena, hung on the rig and watched in a real fight. The **source** of the art is tried and
+      chosen on this slice (an illustrator on commission, image generation with hand clean-up, or the
+      user's own hand), and its cost per part is written down; no money or time goes into the other
+      23 armour parts before that. If image generation is chosen, Steam's AI-content disclosure
+      applies (`/store-rules`)
 - [ ] Hanging the real art assets on the bones
 - [ ] Cut-surface assets: the shoulder stump, the hip stump, the severed limb's cut end
 - [ ] The camera, the arena scene, hit effects, sound
@@ -582,6 +623,25 @@ channel, `!join`, `!bushi`, the seppuku vote and the Bits flow work end to end.
 
 **Risk:** Kick's API is the biggest unknown. Thanks to the adapter layer the game can ship with
 Twitch even if Kick is late — **do not make Kick a release blocker.**
+
+### 5.5 The streamer demo (added 2026-12-09, the user's call)
+
+The goal (2026-12-01): hand the game to a streamer to play on stream, without Steam and without a
+download. It comes **after 5.3**, because a demo without the streamer's own chat connected hides
+pillar 4 of `docs/VISION.md` — the one thing that sets the game apart.
+
+- [ ] Re-check first whether Godot has shipped official C# web export (Godot 4.7 cannot export a C#
+      project to the web; the .NET-on-web prototype is experimental). If it has, a password-gated web
+      build becomes the cheaper route
+- [ ] Otherwise **Amazon GameLift Streams** (cloud streaming in the browser): **which AWS account is
+      asked before anything starts** — never guessed
+- [ ] A Windows export, then a console test stream: does Godot 4.7 Forward+ (Vulkan) launch on the
+      stream class, what is the latency, does the Twitch chat connect from the streamed machine
+- [ ] Only if that works: a login page in front (the Cognito sample)
+- [ ] Capacity is raised only for a session and turned off after it — it bills for allocated time
+
+The research behind this (runtimes, example rates, samples) is in the project memory note on the
+streamer demo; verify prices on the AWS pricing page when the work starts.
 
 ---
 
