@@ -473,7 +473,7 @@ Phase 2.2 is no longer waiting on anything.
       and what is written is the **raw** stat (the disability's multiplier stays on top). The
       rate is **locked at 0.04**: measured over 400 dojos × 60 days, a well-running dojo gets
       ahead of the band where the market ceiling bites within 60 days (GDD §11 "Training")
-- [x] **The warrior skill tree (simple)** — `Model/WarriorPath`: three paths (Blade / Stone /
+- [x] **The warrior skill tree (simple)** — `WarriorPath` in `Model/Warrior.cs`: three paths (Blade / Stone /
       Shadow), one choice, no going back; 20 training days unlock it and the multiplier enters
       `EffectiveStats` (the fight only reads the result). Measurement: deaths per warrior-fight
       6.3% → 6.0% (GDD §11)
@@ -499,11 +499,11 @@ Phase 2.2 is no longer waiting on anything.
       reward (0.25, past 100 health). Over 180 days the ending treasury went 75 → 2288, closed
       dojos 8.5% → 2.5%, and the early game does not move (GDD §11 "The long horizon")
 - [x] **The economy: random events** — `Dojo/RandomEvents.cs`: 15% a day, five kinds (theft, provisions spoiling, the well going muddy, medicine going mouldy, illness); they all subtract, the effect hits the treasury and the calendar, measurement in GDD §11
-- [x] The day loop — `DojoState.AdvanceDay()`: deterministic, containing no randomness;
+- [x] The day loop — `DojoState.AdvanceDay()`: deterministic — its only dice (the day's event) are seeded by the day;
       it burns infirmary days, pulls honour toward neutral and returns the closing day's summary
 - [x] **The recruit flow — the warrior market** (`Dojo/RecruitMarket.cs`): candidates come with
       different stats, the stats are visible before the purchase, the price comes out of the
-      stats, the market tracks the roster's level and refreshes every two days;
+      stats, the market tracks the roster's level and refreshes every day (`MarketTuning.RefreshDays`);
       `Warrior.Talent` is the second axis training reads. The name pool is still local — the
       chat connection is in phase 5
 - [x] **The save system:** versioned, merge-on-load, try/catch (GDD §2)
@@ -625,7 +625,7 @@ reflected correctly in the dojo.
       in Kick's current official API — the OAuth scopes, webhook or websocket, rate limits.
       → Kick's API is much newer than Twitch's; **there is uncertainty here, verify it early.**
 - [ ] The adapter implementation
-- [ ] Normalising Kicks into the same `DonationReceived` event
+- [ ] Normalising Kicks into the same `ChatDonation` event
 
 **Acceptance:** all the mechanics are tested with `FakeChatSource`; connected to a real Twitch
 channel, `!join`, `!bushi`, the seppuku vote and the Bits flow work end to end.
@@ -707,7 +707,8 @@ streamer demo; verify prices on the AWS pricing page when the work starts.
 ## Phase 9 — Balance and Release · L
 
 - [ ] Balance passes with the batch simulation tool from phase 1
-- [ ] Honour thresholds, the decay rate, the targeted-command coefficient (Open Decision #8)
+- [ ] A playtest re-check of the honour numbers locked under Open Decision #8 (2026-09-12: the
+      thresholds, the decay rate); the targeted-command coefficient is read again once chat is live
 - [ ] Griefing testing: simulate malicious chat scenarios
 - [ ] A closed playtest → a streamer playtest (the chat mechanics can **only be tested in a real
       stream** — plan this early)

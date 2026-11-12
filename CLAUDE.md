@@ -8,7 +8,7 @@ integration, aimed at Steam, Godot 4.
 
 ## Vision (summary; full text in docs/VISION.md)
 Pillars, in priority order: 1) Every loss is yours 2) Authority without a hand on the sword 3) A cold, ticking climb 4) The crowd has a say 5) Everything readable, paper under a lit night
-Never: monsters or bosses; selling/killing warriors; steering a fight by hand; betting or real money; retry after losing.
+Never: monsters or bosses; selling/killing warriors; steering a fight by hand; real-money betting or a shared economy; retry after losing.
 Read docs/VISION.md before designing a new feature or a pillar-related change.
 Stop and ask the user when a task conflicts with a firm item or the Never list.
 Never edit VISION.md without the user's approval; update this summary in the same step.
@@ -86,7 +86,9 @@ Pictures repo folder: `C:\Projects\pictures\domina\`.
 Proprietary repo (all-rights-reserved `LICENSE`, Yilk Games); never replace it or leave a
 scaffold's LICENSE in the root. Two OFL fonts are bundled — Shippori Mincho B1 and Zen Kaku Gothic New, under
 `src/Game/Fonts/`, subsetted to the glyphs the screens print. Their licence
-texts sit beside them and `THIRD-PARTY-NOTICES.md` in the root lists them. The
-only external packages are test-only (xunit, coverlet), which are not
-distributed. If another component is added, keep its licence text in the repo
+texts sit beside them and `THIRD-PARTY-NOTICES.md` in the root lists them. Every
+export also ships Godot (MIT) and the .NET runtime (MIT); their texts are in
+`licenses/`, and `scripts/export-windows.ps1` copies that folder beside the exe.
+Regenerate `licenses/godot-engine.txt` when the engine version changes. The NuGet
+packages are test-only (xunit, coverlet) and not distributed. If another component is added, keep its licence text in the repo
 and list it in `THIRD-PARTY-NOTICES.md` the same way.

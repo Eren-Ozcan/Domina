@@ -6,7 +6,8 @@ are gaps.
 
 The other side: *Domina* (Dolphin Barn, 2017). The system breakdown is in
 `REFERENCE-DOMINA.md`, the screen breakdown in `REFERENCE-DOMINA-UI.md`. Our side:
-`docs/GDD.md` + the code as it stands today (2026-09-05).
+`docs/GDD.md` + the code as it stands today (2026-09-05; the rows in §1 and the roster rows below were
+re-read against the code on 2026-12-10, the rest may still lag).
 
 Every row carries a **status** mark:
 
@@ -24,12 +25,12 @@ Every row carries a **status** mark:
 | Topic | Domina | Ours | Status |
 |---|---|---|---|
 | Time flow | **Real time**, pausable; the day flows on its own | **The same** — the day flows on its own and stops on the space bar (‖/1×/2×/4×), written 2026-09-13. The core kept the discrete day as its atomic unit; only the pacing is real time | ✅ |
-| Calendar | A **365-day** countdown, `Days Left` on screen | There is a day counter, but **no upper bound** — the campaign does not end | ⚪ |
-| A second clock | `Next Battle: n` — the days until the compulsory fight | None; the day's offer is regenerated every day and missing it costs nothing | ⚪ |
-| The ending | A **final championship** at the end of the year, 15 opponents | None | ⚪ |
-| Entry condition for the final | At least **3 regional champions** on the map must be beaten | None (there are bounty contracts but they are not a gate) | ⚪ |
-| Difficulty tiers | Chosen from the menu (Pro-Gamer at the top) | None | ⚪ |
-| Losing | When your champion dies the game is effectively over (not an official game over) | The dojo can close (1.2% in measurement) but there is **no narrative ending** | ⚪ |
+| Calendar | A **365-day** countdown, `Days Left` on screen | A **180-day** season (`Season.Days`), "Day n of 180" on the season banner | ✅ |
+| A second clock | `Next Battle: n` — the days until the compulsory fight | A **compulsory fight every 7 days** (`CompulsoryFightDays`): a week with no fight filed costs the roster honour, charged only when somebody was fit on 4 of the 7 days | ✅ |
+| The ending | A **final championship** at the end of the year, 15 opponents | **The last night**: five bouts in a row, no healing between them (`Campaign/FinalNight.cs`) | ✅ |
+| Entry condition for the final | At least **3 regional champions** on the map must be beaten | **Three bounty heads** open the gate (`Season.BountyGate`), read on the last day | ✅ |
+| Difficulty tiers | Chosen from the menu (Pro-Gamer at the top) | **Apprentice, Master, Legend**, chosen for a new term (`Campaign/Difficulty.cs`) | ✅ |
+| Losing | When your champion dies the game is effectively over (not an official game over) | The run **ends**: the dojo closes when its roster is gone or the gate stays shut, falls on the last night, and the closing screen reads the term | ✅ |
 
 > **The biggest gap is here.** All of Domina's economic pressure comes from the goal "in 365 days
 > you will field an army of 15": every coin is an investment in that day. Our campaign has **no
@@ -41,7 +42,7 @@ Every row carries a **status** mark:
 
 | Topic | Domina | Ours | Status |
 |---|---|---|---|
-| Roster size | Up to **28** with building upgrades; crowding lowers morale | No limit; measurement targets 4 | ⚪ |
+| Roster size | Up to **28** with building upgrades; crowding lowers morale | **Six** (`DojoTuning.RosterCapacity`) | 🔵 |
 | Who goes on the expedition | The fight contract decides (1v1, 2/3, 15 men) | **At most 4**; an offer sometimes imposes an exact number | 🔵 |
 | Stats | HP, Strength, Weapon, Defense, Agility, Meditate + derived Aggro/Turtle/Evasive/Stamina | **8 stats:** MaxHealth, Aggression, Defense, Evasion, Strength, Accuracy, MaxStamina, Speed | ✅ |
 | What Strength does | **Strength = health + damage + resistance** (a single slider) | The three are **separate stats** (MaxHealth / Strength / Defense) | 🔵 |
@@ -52,9 +53,9 @@ Every row carries a **status** mark:
 | Names | From chat (Twitch) or from a pool | A local pool for now, chat in phase 5 | 🟡 |
 | Death | Permanent | Permanent | ✅ |
 | Permanent impediment | There is an "impediment"; a maimed warrior can become useless | **Limb loss**, with sided penalties (the sword arm ×0.65, a leg ×0.55 evasion) — the warrior lives on | ✅ 🔵 |
-| Morale | A Temperament bar; it **affects the stats**; raised with coin/wine/the bath/the bard | We have **honour** but **no morale** — there is no resource for a warrior's mood | 🔵 |
-| Freeing | He asks for freedom after ~10 victories, and escapes if refused; a freed man returns for the final | None | ⚪ |
-| Killing/selling | The `Put to Death` and `Sell` buttons | None — the only way to be rid of a warrior is death or seppuku | ⚪ |
+| Morale | A Temperament bar; it **affects the stats**; raised with coin/wine/the bath/the bard | **Morale and Will** (build order step 6): a man's condition today, saved, moving his fight | ✅ |
+| Freeing | He asks for freedom after ~10 victories, and escapes if refused; a freed man returns for the final | A man's **term ends and he walks out free** (`Released`), or he **retires** to be a master of the house; neither returns for the last night | 🔵 |
+| Killing/selling | The `Put to Death` and `Sell` buttons | **Never** (VISION's Never list): the only ways out are death, seppuku, release and retirement | 🔵 |
 
 ## 3. Training
 

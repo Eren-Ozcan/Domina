@@ -1,6 +1,6 @@
 # Status Log
 
-Last updated: 2026-10-02 (**Open Decision #25 closed on real collision** — a body stops where it meets another, written engine-free as the core's default ground (`SlideArenaSpace`, the push-out kept behind `--ground kinematic`); the baseline re-read on it (`docs/baselines/2026-10-slide/`), Phase B's movement passes against it, and the season is re-tuned on it — `PowerPerDay` 0.011 → 0.0092, the rich master bed back on its death rate and inside a point of its night; before it: **Phase B's parity bed: the move into the engine costs nothing, the collision rule it brings costs the season** — the sim runs inside the engine bed and the whole pre-engine baseline was re-read on Godot's physics server: every 1v1 identical, every 3v3 inside noise, but the ambush and all 36 campaign figures outside it, the season harder (last nights −3 to −9 points); an engine-free copy of the rule reproduces it, so it is the rule, and Open Decision #25 asks whether the season keeps real collision; before it: **Phase B's first slice: the real fight's movement runs on Godot's physics server** — `IArenaSpace` in the core, the old kinematics behind it unchanged on the whole baseline, `GodotArenaSpace` in the game; 10,000 real 3v3 fights in 3.8-3.9 s, the same per seed in a sweep, alone or in the engine's loop, and the first parity reading inside noise; before it: **Phase A of the engine move read: the gate passes on the stand-in fight, with little room** — 10,000 headless Godot fights in 7.7-9.3 s against 10 s, two runs identical 10,000 of 10,000, and the engine's own physics loop gives the same fights as the bed's loop; the real fight is forecast at about 9 s, so Phase B starts on an engine-call budget; before it: **Open Decision #24 closed** — the charge's ceiling `ChargeChanceAtMaxAggression` 1.00 → 0.50 at the user's call, +9.6 points of last night on the rich bed over six seeds, the season easier and kept that way at the user's call; **Open Decision #13 closed on (c)** — the fight moves into the engine under `docs/PLAN-ENGINE-RESOLUTION.md`, and the door it moves through, `IFightRunner`, is written and changes nothing measurable; the pre-engine baseline is in `docs/baselines/2026-10-pre-engine/` and Phase A, the gate, is next; before it: **Open Decision #24 opened, and it is the biggest number yet** — the charge costs the dojo 28 points of last night over a season and the duel bed it was locked on cannot see it; before it, **Open Decision #23 closed** — the dokushi's gap answered with a move and a quarter of a medicine: hit and run, the poisoner steps out of reach once the dose is in (`PoisonBackstepSeconds` 1.5), plus `PoisonAccuracyPenaltyAtMaxDose` 0.25; the knife now sits in the armed torite's band with the widest class gap measured. The charge appetite was measured first and came out at zero for the trade, leaving a round of its own: for the dojo's own men the charge wins duels and loses seasons; before it: the rack was rebuying what the forge had renamed — a thousand gold a season and a mastery that never settled; with it fixed the armed class is no longer a collapse, and the dokushi's remaining 1.4 points now have three measured answers, none locked; before it: Open Decision #19 measured and closed — the catching implements take the katana's steel)
+Last updated: 2026-12-10 (**the build audited end to end** — five read-only reviews of the core, the meta layer, the game, the new work and the docs, written up in `docs/AUDIT-2026-12-10.md`; the save holes, the screens that could trap a player and the missing engine/runtime notices fixed; the four reference-resolver bugs left for after Phase C's parity; before it, 2026-12-09: the Windows export, the play-time ledger and the chat core (5.1); before it, 2026-10-02: **Open Decision #25 closed on real collision** — a body stops where it meets another, written engine-free as the core's default ground (`SlideArenaSpace`, the push-out kept behind `--ground kinematic`); the baseline re-read on it (`docs/baselines/2026-10-slide/`), Phase B's movement passes against it, and the season is re-tuned on it — `PowerPerDay` 0.011 → 0.0092, the rich master bed back on its death rate and inside a point of its night; before it: **Phase B's parity bed: the move into the engine costs nothing, the collision rule it brings costs the season** — the sim runs inside the engine bed and the whole pre-engine baseline was re-read on Godot's physics server: every 1v1 identical, every 3v3 inside noise, but the ambush and all 36 campaign figures outside it, the season harder (last nights −3 to −9 points); an engine-free copy of the rule reproduces it, so it is the rule, and Open Decision #25 asks whether the season keeps real collision; before it: **Phase B's first slice: the real fight's movement runs on Godot's physics server** — `IArenaSpace` in the core, the old kinematics behind it unchanged on the whole baseline, `GodotArenaSpace` in the game; 10,000 real 3v3 fights in 3.8-3.9 s, the same per seed in a sweep, alone or in the engine's loop, and the first parity reading inside noise; before it: **Phase A of the engine move read: the gate passes on the stand-in fight, with little room** — 10,000 headless Godot fights in 7.7-9.3 s against 10 s, two runs identical 10,000 of 10,000, and the engine's own physics loop gives the same fights as the bed's loop; the real fight is forecast at about 9 s, so Phase B starts on an engine-call budget; before it: **Open Decision #24 closed** — the charge's ceiling `ChargeChanceAtMaxAggression` 1.00 → 0.50 at the user's call, +9.6 points of last night on the rich bed over six seeds, the season easier and kept that way at the user's call; **Open Decision #13 closed on (c)** — the fight moves into the engine under `docs/PLAN-ENGINE-RESOLUTION.md`, and the door it moves through, `IFightRunner`, is written and changes nothing measurable; the pre-engine baseline is in `docs/baselines/2026-10-pre-engine/` and Phase A, the gate, is next; before it: **Open Decision #24 opened, and it is the biggest number yet** — the charge costs the dojo 28 points of last night over a season and the duel bed it was locked on cannot see it; before it, **Open Decision #23 closed** — the dokushi's gap answered with a move and a quarter of a medicine: hit and run, the poisoner steps out of reach once the dose is in (`PoisonBackstepSeconds` 1.5), plus `PoisonAccuracyPenaltyAtMaxDose` 0.25; the knife now sits in the armed torite's band with the widest class gap measured. The charge appetite was measured first and came out at zero for the trade, leaving a round of its own: for the dojo's own men the charge wins duels and loses seasons; before it: the rack was rebuying what the forge had renamed — a thousand gold a season and a mastery that never settled; with it fixed the armed class is no longer a collapse, and the dokushi's remaining 1.4 points now have three measured answers, none locked; before it: Open Decision #19 measured and closed — the catching implements take the katana's steel)
 
 This file is the answer to "where did we leave off". The plan lives in `ROADMAP.md`, the design
 decisions in `GDD.md`; here there is only a snapshot of **what has been done and what is next**.
@@ -14,11 +14,15 @@ decisions in `GDD.md`; here there is only a snapshot of **what has been done and
 | Phase 0 — Scaffolding | ✅ Done |
 | Phase 1 — Simulation core | ✅ Done (acceptance criteria measured) |
 | Phase 2.1 — Visualisation backbone | ✅ Done (acceptance criterion tied to a test) |
-| Phase 2.2 — Art and polish | ⬜ Blocked on the visual style decision |
-| Phase 3 — Dojo / meta layer | 🟨 Started (roster + day cycle + save + post-fight accounting; economy and training effect pending) |
-| Phase 4+ | ⬜ Not started |
+| Phase 2.2 — Art and polish | ⬜ The style is locked (2026-08-13); the vertical slice is next |
+| Phase 3 — Dojo / meta layer | ✅ Done |
+| Phase 4 — Expedition and adversaries | ✅ Done |
+| Engine move (`docs/PLAN-ENGINE-RESOLUTION.md`) | 🟨 Phases A and B passed; Phase C under way on its own branch |
+| Phase 5 — Chat | 🟨 5.1 (the adapter layer) done; 5.2 next |
+| Phase 6+ | ⬜ Not started — the order is in ROADMAP → "Path to 1.0" |
 
-Verification: `dotnet build` → 0 errors / 0 warnings, `dotnet test` → 336/336 green.
+Verification (2026-12-10): `dotnet build` → 0 errors / 0 warnings, `dotnet test` → 921 green
+(Core 600, Presentation 230, Sim 80, Chat 11).
 The Godot project builds separately: `dotnet build src/Game/Domina.Game.csproj`.
 
 > `dotnet format --verify-no-changes` is **not clean**: there are 6 IDE1006 (`_` prefix)
@@ -1827,6 +1831,34 @@ measuring instrument is not the place to settle it.
 **Two Turkish strings found and fixed** while reading the catalogue: `Weapon.PoisonedTanto()` was
 named `"Zehirli tantō"` and `Weapon.Fists()` `"Yumruk"`, both of them reaching the screen. The repo's
 language rule has no exceptions — they are now `"Poisoned tantō"` and `"Fists"`.
+
+---
+
+## 2026-12-10 — The audit, and what it fixed
+
+Five read-only reviews ran over everything in the main checkout; each finding that mattered was
+checked against the source before anything was changed. The full list, with what is still open, is
+`docs/AUDIT-2026-12-10.md`.
+
+**Fixed:**
+- **The day never turned for a player who read sheets.** `DojoHub.CloseArena` wound the clock back to
+  the morning whenever any sheet opened; it now does so only after a fight.
+- **Four save holes.** The week's fit days, a man's place on the training ground and the terms the
+  recruit stall was drawn on now go into the save, so a reload no longer dodges the missed-week charge,
+  sends everyone to rest or rerolls the stall. A bounty hunt no longer settles a raid at the gate: the
+  evening's sack still comes.
+- **Screens that could trap a player.** A last night nobody can fight is lost at the door instead of
+  opening on a disabled button; a day spent from the day sheet that ends the season hands over to the
+  last night or the closing screen; Continue opens the slot written last; leaving mid-introduction no
+  longer leaves the next term's clock held; Esc closes the topmost sheet; abandoning asks twice, and
+  the pause sheet gained "Leave for the title".
+- **Notices.** Every export ships Godot and the .NET runtime, both MIT; their texts are in `licenses/`
+  and the export script copies them beside the exe.
+
+**Left on purpose:** the four `Battle.cs` bugs (a caught man's bind overwritten, stunned men taking
+free hits, dead teammates counted in the crowd, a full yield filed as a wipe) move the locked numbers
+and Phase C's baseline, so they are fixed on the engine side after parity
+(`docs/PLAN-ENGINE-RESOLUTION.md`).
 
 ---
 
