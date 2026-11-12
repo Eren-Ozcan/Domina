@@ -595,11 +595,15 @@ reflected correctly in the dojo.
 **Goal:** Twitch and Kick connect and all the chat mechanics work.
 
 ### 5.1 The adapter layer (this first)
-- [ ] The `IChatSource` interface — platform-independent
-- [ ] Common internal events: `MessageReceived(user, text)`, `DonationReceived(user, amount)`
-- [ ] **`FakeChatSource`** — a fake chat for tests and development (all the mechanics can be
+- [x] The `IChatSource` interface — platform-independent (2026-12-09, `Domina.Chat/IChatSource.cs`)
+- [x] Common internal events — written as records rather than two callbacks: `ChatMessage(user, text)` and
+      `ChatDonation(user, amount)` under one `ChatEvent` (2026-12-09, `Domina.Chat/ChatEvents.cs`); the amount stays
+      in the platform's own unit until 5.4 decides the Bits/Kicks scale
+- [x] **`FakeChatSource`** (2026-12-09) — a fake chat for tests and development (all the mechanics can be
       tested without a real connection; without it the chat features cannot be developed)
-- [ ] Thread safety: chat arrives asynchronously and is passed to the game loop **through a queue**
+- [x] Thread safety: chat arrives asynchronously and is passed to the game loop **through a queue**
+      (2026-12-09, `ChatInbox`): bounded at 1000 undrained events, the oldest messages dropped and counted,
+      a donation never dropped. Not wired into `DojoHub` yet — that comes with the first command in 5.2
 
 ### 5.2 The command engine
 - [ ] The name pool: **everyone included by default**, `!no` → out, `!join` → priority
