@@ -84,6 +84,9 @@ measured (build-order step 8 flagged it in the code), and at that value a 180-da
 hours of clock alone, before fights and screens. The day clock lives in the presentation layer and the
 engine move does not touch it, so this does not wait on Phase C:
 
+- [x] The recording is in the game (2026-12-09): `PlayTimeLedger` writes one line per dojo day to
+      `user://playtime{slot}.csv` (on Windows `%APPDATA%\Godot\app_userdata\Domina\`) — real seconds in the
+      arena, paused, held, at 1×/2×/4× and after the season, plus the pauses and the trips to 4×
 - [ ] One or two terms played by hand in real time on the current build, recording: the term's total
       length, the time spent at each speed (‖/1×/2×/4×), which quiet days felt empty, and where the
       player reached for 4× or for the pause

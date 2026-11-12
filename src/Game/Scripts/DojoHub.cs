@@ -130,6 +130,50 @@ public sealed partial class DojoHub : Node
     private readonly DayClock _clock = new();
 
     /// <summary>
+    /// The session-length measurement: real seconds per dojo day, written to
+    /// <c>user://playtime{slot}.csv</c> (docs/ROADMAP.md → "The session length, measured now").
+    /// </summary>
+    private readonly PlayTimeLedger _playTime = new();
+
+    /// <summary>Feeds the ledger one frame and writes the day it closes, if any.</summary>
+    private void BookPlayTime(DojoState dojo, double delta)
+    {
+        PlayBucket bucket = PlayTimeLedger.Classify(
+            _clock,
+            inArena: _arena is not null,
+            seasonRunning: dojo.Season.Phase == SeasonPhase.Running);
+
+        WritePlayDay(_playTime.Record(dojo.Day, delta, bucket));
+    }
+
+    /// <summary>Appends a closed day to the slot's ledger file. A failed write never stops the game.</summary>
+    private static void WritePlayDay(PlayDay? day)
+    {
+        if (day is null)
+        {
+            return;
+        }
+
+        try
+        {
+            string path = ProjectSettings.GlobalizePath($"user://playtime{SaveSlot.Current}.csv");
+            bool fresh = !System.IO.File.Exists(path);
+            string line = PlayTimeLedger.CsvLine(day, DateTime.UtcNow, SaveSlot.Current);
+            System.IO.File.AppendAllText(
+                path,
+                (fresh ? PlayTimeLedger.CsvHeader + "\n" : string.Empty) + line + "\n");
+        }
+        catch (System.IO.IOException failed)
+        {
+            GD.PushWarning($"The play-time ledger could not be written: {failed.Message}");
+        }
+        catch (UnauthorizedAccessException failed)
+        {
+            GD.PushWarning($"The play-time ledger could not be written: {failed.Message}");
+        }
+    }
+
+    /// <summary>
     /// The paper the world is printed on: grain, inked edges and the hour's wash.
     /// </summary>
     /// <remarks>
@@ -175,6 +219,11 @@ public sealed partial class DojoHub : Node
             // The wash is the world's way of saying the clock is running, so it reads the same
             // progress the strip's hour does rather than a second clock of its own.
             paper.Hour = _clock.Progress;
+        }
+
+        if (_dojo is DojoState playing)
+        {
+            BookPlayTime(playing, delta);
         }
 
         // Neither the last night nor the closing screen has a day to spend: the season's clock stops
@@ -271,6 +320,7 @@ public sealed partial class DojoHub : Node
         if (what == NotificationWMCloseRequest)
         {
             Save();
+            WritePlayDay(_playTime.Flush());
         }
 
         // A window the player has clicked away from does not spend his season. It is a hold rather
@@ -289,6 +339,9 @@ public sealed partial class DojoHub : Node
     /// <summary>Shows the title screen; an expedition starts or is loaded from here.</summary>
     private void ShowTitle(string? warning)
     {
+        // Leaving a term (or switching slot) closes its open day in the ledger, so a day of another
+        // slot is never booked onto it.
+        WritePlayDay(_playTime.Flush());
         CloseArena();
         CloseScreen();
         CloseStrip();
