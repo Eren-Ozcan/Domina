@@ -32,6 +32,9 @@ public sealed partial class PauseScreen : CanvasLayer
     /// <summary>Open the settings sheet over this one.</summary>
     public Action? Settings { get; set; }
 
+    /// <summary>Write the term down and go back to the title, where another slot can be opened.</summary>
+    public Action? Left { get; set; }
+
     /// <summary>Give the term up. It cannot be got back.</summary>
     public Action? Abandoned { get; set; }
 
@@ -63,14 +66,33 @@ public sealed partial class PauseScreen : CanvasLayer
 
         Button write = new() { Text = "Write the term down" };
         write.Pressed += () => Wrote?.Invoke();
-        stack.AddChild(Stacked(UiKit.WayOut(write), "one slot · it is written at every dawn as well", UiKit.Muted));
+        stack.AddChild(Stacked(
+            UiKit.WayOut(write),
+            $"slot {SaveSlot.Current} · it is written at every dawn as well",
+            UiKit.Muted));
+
+        Button leave = new() { Text = "Leave for the title" };
+        leave.Pressed += () => Left?.Invoke();
+        stack.AddChild(Stacked(UiKit.WayOut(leave), "the term is written down first", UiKit.Muted));
 
         Button settings = new() { Text = "Settings" };
         settings.Pressed += () => Settings?.Invoke();
         stack.AddChild(Stacked(UiKit.WayOut(settings), "the picture, the hands, and reading it", UiKit.Muted));
 
+        // The one act here that cannot be taken back asks twice: the first press only arms it.
         Button give = new() { Text = "Abandon the term" };
-        give.Pressed += () => Abandoned?.Invoke();
+        bool armed = false;
+        give.Pressed += () =>
+        {
+            if (armed)
+            {
+                Abandoned?.Invoke();
+                return;
+            }
+
+            armed = true;
+            give.Text = "Abandon it — press again";
+        };
         stack.AddChild(Stacked(UiKit.Cut(give), Cost(), UiKit.NightMuted));
     }
 

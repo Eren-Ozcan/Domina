@@ -622,6 +622,18 @@ public sealed partial class DojoHub : Node
         if (_dojo is DojoState dojo)
         {
             SaveSlot.Write(dojo);
+
+            // A day spent from the day sheet can be the one that ends the season. The clock's rollover
+            // is not what turned it, so the hub has to look: the last night and the closing screen take
+            // over, rather than the sheet staying up and spending days the season no longer has. A fight's
+            // own way back (the aftermath) already routes through the yard, so it is left alone.
+            if (dojo.Season.Phase != SeasonPhase.Running
+                && _screen is DayScreen
+                && _arena is null
+                && _aftermath is null)
+            {
+                Callable.From(ShowYard).CallDeferred();
+            }
         }
     }
 
@@ -726,6 +738,20 @@ public sealed partial class DojoHub : Node
     /// </remarks>
     public override void _UnhandledKeyInput(InputEvent @event)
     {
+        // Esc closes the topmost sheet first, whatever lies under it: settings over the pause sheet must
+        // not take the pause sheet away and start the clock beneath it, and the title's own sheets (no
+        // term is open there) close back onto the title the way their corners do.
+        if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
+        {
+            Action? close = _settings?.Closed ?? _saves?.Closed ?? _opening?.Closed;
+            if (close is not null)
+            {
+                close();
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+        }
+
         if (_dojo is null || _arena is not null)
         {
             return;
@@ -979,7 +1005,13 @@ public sealed partial class DojoHub : Node
     private void CloseArena()
     {
         _clock.Release(ArenaHold);
-        _clock.Restart();
+
+        // Only a fight that was open moved the day; a sheet opened over the yard must not wind the
+        // morning back, or a player who reads sheets often never sees a day turn.
+        if (_arena is not null)
+        {
+            _clock.Restart();
+        }
 
         if (_arenaChrome is not null)
         {
@@ -1022,11 +1054,18 @@ public sealed partial class DojoHub : Node
             Wrote = () =>
             {
                 Save();
-                _yard?.Post("The term was written down", "It is kept in the one slot.", "now");
+                _yard?.Post("The term was written down", $"It is kept in slot {SaveSlot.Current}.", "now");
                 CloseStopped();
                 _clock.Set(ClockSpeed.Normal);
             },
             Settings = ShowSettings,
+            Left = () =>
+            {
+                Save();
+                _dojo = null;
+                CloseStopped();
+                ShowTitle(null);
+            },
             Abandoned = () =>
             {
                 // The one act on the stack that cannot be taken back, and the only place the term is
@@ -1346,6 +1385,10 @@ public sealed partial class DojoHub : Node
     /// <summary>Takes the yard down. Only the title screen and a finished term do this.</summary>
     private void CloseYard()
     {
+        // The introduction lets the clock go only when it finishes; a yard taken down before then
+        // (the term left mid-introduction) must let it go itself, or the next term's clock never runs.
+        _clock.Release(IntroductionHold);
+
         if (_yard is not null)
         {
             RemoveChild(_yard);

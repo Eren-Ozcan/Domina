@@ -738,7 +738,7 @@ public sealed partial class DayScreen : DojoScreen
 
             if (warrior.RecoveryDays > 0)
             {
-                lines.Add($"{name} will spend {warrior.RecoveryDays} days in the infirmary.");
+                lines.Add($"{name} will spend {warrior.RecoveryDays} {(warrior.RecoveryDays == 1 ? "day" : "days")} in the infirmary.");
             }
         }
 

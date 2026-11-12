@@ -117,24 +117,18 @@ public sealed partial class TitleScreen : CanvasLayer
         column.AddThemeConstantOverride("separation", 3);
 
         // The one that is continued is the term last written to, which is the one the player was in.
-        int kept = 0;
-
-        for (int slot = 1; slot <= SaveSlot.Slots; slot++)
-        {
-            if (SaveSlot.Exists(slot))
-            {
-                kept = kept == 0 ? slot : kept;
-            }
-        }
-
-        if (kept > 0 && SaveSlot.Peek(kept).State is DojoState dojo)
+        if (SaveSlot.LastWritten() is int kept && SaveSlot.Peek(kept).State is DojoState dojo)
         {
             SaveSlot.Current = kept;
 
             Button resume = new() { Text = "Continue" };
             resume.Pressed += () => Continued?.Invoke();
             column.AddChild(Stacked(UiKit.Act(resume), Describe(dojo), UiKit.IndigoInk));
+        }
 
+        // The kept terms stay reachable even when the newest one cannot be read: the others may be fine.
+        if (SaveSlot.LastWritten() is not null)
+        {
             Button terms = new() { Text = "Terms kept" };
             terms.Pressed += () => Keeping?.Invoke();
             column.AddChild(Stacked(UiKit.WayOut(terms), Kept(), UiKit.NightMuted));

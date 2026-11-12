@@ -78,6 +78,34 @@ public static class SaveSlot
     /// <summary>Is there a term kept in this slot?</summary>
     public static bool Exists(int slot) => FileAccess.FileExists(PathOf(slot));
 
+    /// <summary>The kept slot written to last, or <c>null</c> when none is kept.</summary>
+    /// <remarks>
+    /// Continue goes back to the term the player was in, and that is the one whose file is newest — not
+    /// the lowest-numbered one.
+    /// </remarks>
+    public static int? LastWritten()
+    {
+        int? newest = null;
+        ulong newestTime = 0;
+
+        for (int slot = 1; slot <= Slots; slot++)
+        {
+            if (!Exists(slot))
+            {
+                continue;
+            }
+
+            ulong time = FileAccess.GetModifiedTime(PathOf(slot));
+            if (newest is null || time > newestTime)
+            {
+                newest = slot;
+                newestTime = time;
+            }
+        }
+
+        return newest;
+    }
+
     /// <summary>The first slot with nothing in it, or <c>null</c> when all three are kept.</summary>
     /// <remarks>
     /// A new term writes itself into an empty slot without asking. It is only when every slot holds a
