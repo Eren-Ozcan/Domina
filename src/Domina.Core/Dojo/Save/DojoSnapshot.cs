@@ -47,6 +47,10 @@ namespace Domina.Core.Dojo.Save;
 /// (they are regenerated from the day and the seed); without this mark the same candidate could be
 /// bought again by reloading the save.
 /// </param>
+/// <param name="StaffHiredToday">
+/// The paid posts filled today. Saved for the reason the bought recruits are: without it a man hired,
+/// used and let go across a reload would leave without the day's wage.
+/// </param>
 public sealed record DojoSnapshot(
     int Version,
     int Day,
@@ -70,7 +74,8 @@ public sealed record DojoSnapshot(
     string? Name = null,
     IReadOnlyList<TermMark>? Marks = null,
     string? Instructor = null,
-    RecruitStallSnapshot? RecruitStall = null)
+    RecruitStallSnapshot? RecruitStall = null,
+    IReadOnlyList<StaffRole>? StaffHiredToday = null)
 {
     /// <summary>
     /// The version of the files written. It rises when the format changes in a <b>breaking</b> way;

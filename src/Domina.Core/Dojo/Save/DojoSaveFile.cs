@@ -91,7 +91,8 @@ public static class DojoSaveFile
             state.Name,
             [.. state.Marks],
             state.Instructor,
-            state.RecruitStallTerms);
+            state.RecruitStallTerms,
+            [.. state.StaffHiredToday]);
     }
 
     private static ProvinceSnapshot CaptureProvince(DojoState state) => new(
@@ -249,6 +250,7 @@ public static class DojoSaveFile
         state.RestoreFeast(snapshot.LastFeastDay);
         state.RestoreHiredToday(snapshot.HiredRecruits ?? []);
         state.RestoreRecruitStall(snapshot.RecruitStall);
+        state.RestoreStaffHiredToday(snapshot.StaffHiredToday);
         if (snapshot.Province is ProvinceSnapshot province)
         {
             state.RestoreProvince(province);

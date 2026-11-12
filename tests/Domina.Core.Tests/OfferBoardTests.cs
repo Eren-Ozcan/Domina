@@ -146,6 +146,13 @@ public class OfferBoardTests
 
         Assert.Single(dojo.Board);
         Assert.Equal(dojo.Day, dojo.ExpiryOf(dojo.Board[0]));
+
+        // Meeting him does not strike the ordinary job posted the same day off the board.
+        int today = dojo.Day;
+        RosterEntry kenji = dojo.Roster.FindLiving("Kenji")!;
+        new Expedition().Send(dojo, dojo.Offer, [kenji], new SeededRandom(3));
+
+        Assert.DoesNotContain(today, dojo.TakenOffers);
     }
 
     /// <summary>The same seed gives the same board: nothing about it is rolled twice.</summary>

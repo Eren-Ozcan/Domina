@@ -126,6 +126,38 @@ public class StaffTests
     }
 
     /// <summary>
+    /// A man hired and let go inside one day is paid for it as he leaves; otherwise his discount would
+    /// be free, because the wage is charged on the posts held when the day closes.
+    /// </summary>
+    [Fact]
+    public void APostFilledAndEmptiedTheSameDayStillPaysTheDay()
+    {
+        DojoState state = Rich(buildFactor: 0);
+        state.BuySchoolNode(SchoolNodeId.TrainingGround);
+        Assert.True(state.Hire(StaffRole.DrillMaster));
+
+        int before = state.Resources.Gold;
+        Assert.True(state.Dismiss(StaffRole.DrillMaster));
+
+        Assert.Equal(before - state.StaffTuning.WageOf(StaffRole.DrillMaster), state.Resources.Gold);
+    }
+
+    /// <summary>A man who served a whole day is let go without a further charge; the day close paid him.</summary>
+    [Fact]
+    public void APostHeldOvernightIsLetGoForNothing()
+    {
+        DojoState state = Rich(buildFactor: 0);
+        state.BuySchoolNode(SchoolNodeId.TrainingGround);
+        state.Hire(StaffRole.DrillMaster);
+        state.AdvanceDay();
+
+        int before = state.Resources.Gold;
+        Assert.True(state.Dismiss(StaffRole.DrillMaster));
+
+        Assert.Equal(before, state.Resources.Gold);
+    }
+
+    /// <summary>
     /// A payroll that cannot be met costs the people, never the buildings.
     /// </summary>
     /// <remarks>

@@ -36,6 +36,7 @@ public sealed class DojoState
     private BountyContract? _bounty;
     private bool _bountyRead;
     private readonly HashSet<int> _hiredToday = [];
+    private readonly HashSet<StaffRole> _staffHiredToday = [];
     private readonly Dictionary<OmamoriKind, int> _charms = [];
 
     /// <summary>
@@ -523,6 +524,7 @@ public sealed class DojoState
         _recruits = null;
         _stallTerms = null;
         _hiredToday.Clear();
+        _staffHiredToday.Clear();
         _bounty = null;
         _bountyRead = false;
 
@@ -1004,7 +1006,13 @@ public sealed class DojoState
     {
         ArgumentNullException.ThrowIfNull(offer);
 
-        _takenOffers.Add(offer.Day);
+        // A raid is not a posting: it carries the day's date only because he came today. Marking it
+        // taken would strike the ordinary job posted the same day off tomorrow's board.
+        if (!UnderRaid)
+        {
+            _takenOffers.Add(offer.Day);
+        }
+
         _board = null;
     }
 
@@ -1864,9 +1872,23 @@ public sealed class DojoState
             return false;
         }
 
+        _staffHiredToday.Add(role);
         ApplySchool();
         Note(MoveKind.HireStaff, true, MoveArg.Of("role", role));
         return true;
+    }
+
+    /// <summary>The paid posts filled today; one let go the same day still owes the day's wage.</summary>
+    public IReadOnlyCollection<StaffRole> StaffHiredToday => _staffHiredToday;
+
+    /// <summary>Restores the posts filled today, coming from the save.</summary>
+    internal void RestoreStaffHiredToday(IEnumerable<StaffRole>? roles)
+    {
+        _staffHiredToday.Clear();
+        foreach (StaffRole role in roles ?? [])
+        {
+            _staffHiredToday.Add(role);
+        }
     }
 
     /// <summary>
@@ -1957,10 +1979,25 @@ public sealed class DojoState
     /// <summary>Lets the person go. The building stays and drops to half efficiency.</summary>
     public bool Dismiss(StaffRole role)
     {
+        // The wage is charged on the posts held when the day closes. A man hired and let go inside one
+        // day would otherwise lend his discount for nothing, so he is paid for the day as he leaves.
+        bool owesTheDay = _staffHiredToday.Contains(role)
+            && Staff.Posts.TryGetValue(role, out Model.WarriorId? master)
+            && master is null;
+
         if (!Staff.Remove(role))
         {
             Note(MoveKind.DismissStaff, false, MoveArg.Of("role", role));
             return false;
+        }
+
+        if (owesTheDay)
+        {
+            _staffHiredToday.Remove(role);
+            Resources = Resources with
+            {
+                Gold = Math.Max(0, Resources.Gold - StaffTuning.WageOf(role)),
+            };
         }
 
         ApplySchool();
@@ -2376,6 +2413,7 @@ public sealed class DojoState
         _recruits = null;
         _stallTerms = null;
         _hiredToday.Clear();
+        _staffHiredToday.Clear();
         _bounty = null;
         _bountyRead = false;
     }
