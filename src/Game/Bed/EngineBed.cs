@@ -333,8 +333,7 @@ public sealed partial class EngineBed : Node
         double seconds = Stopwatch.GetElapsedTime(_started).TotalSeconds;
         if (engine is { Fights: > 0 })
         {
-            GD.Print($"fights {engine.Fights}; motion tests {engine.MotionTests} ({(double)engine.MotionTests / engine.Fights:F1} a fight), "
-                + $"places handed to the server {engine.Handovers} ({(double)engine.Handovers / engine.Fights:F1} a fight)");
+            GD.Print($"fights {engine.Fights}; {engine.Calls.Describe(engine.Fights)}");
         }
 
         GD.Print($"RESULT {_options.Describe()} exit={exit} seconds={seconds:F3}");
@@ -367,10 +366,13 @@ public sealed partial class EngineBed : Node
         GD.Print($"blows {blows}, hits {hits} ({(blows == 0 ? 0 : 100.0 * hits / blows):F1}%)");
         if (_spaces.Count > 0)
         {
-            long tests = _spaces.Sum(space => space.MotionTests);
-            long handovers = _spaces.Sum(space => space.Handovers);
-            GD.Print($"motion tests {tests} ({(double)tests / fights:F1} a fight), "
-                + $"places handed to the server {handovers} ({(double)handovers / fights:F1} a fight)");
+            var calls = new EngineCalls();
+            foreach (GodotArenaSpace space in _spaces)
+            {
+                calls.Add(space.Calls);
+            }
+
+            GD.Print(calls.Describe(fights));
         }
 
         if (_options.Lane == BedLane.Frame)

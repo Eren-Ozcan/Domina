@@ -27,11 +27,8 @@ internal sealed class GodotFightRunner(ArenaMotion motion = ArenaMotion.Contact)
     /// <summary>Fights fought.</summary>
     public long Fights { get; private set; }
 
-    /// <summary>Motion tests asked of the server over every fight.</summary>
-    public long MotionTests => _space.MotionTests;
-
-    /// <summary>Places handed to the server over every fight.</summary>
-    public long Handovers => _space.Handovers;
+    /// <summary>Every call into the engine over every fight (Phase C's speed gate).</summary>
+    public EngineCalls Calls => _space.Calls;
 
     public BattleResult Fight(BattleSetup setup, IRandomSource random)
     {

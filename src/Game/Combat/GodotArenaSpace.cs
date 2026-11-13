@@ -74,11 +74,14 @@ internal sealed class GodotArenaSpace : IArenaSpace, IDisposable
         _shape = new CircleShape2D { Radius = (float)(tuning.PersonalSpace / 2) };
     }
 
+    /// <summary>Every call into the engine, over every fight this space has carried (Phase C's speed gate).</summary>
+    public EngineCalls Calls { get; } = new();
+
     /// <summary>Motion tests asked of the server, over every fight this space has carried.</summary>
-    public long MotionTests { get; private set; }
+    public long MotionTests => Calls.MotionTests;
 
     /// <summary>Places handed to the server (<see cref="Hand"/>), over every fight this space has carried.</summary>
-    public long Handovers { get; private set; }
+    public long Handovers => Calls.Handover;
 
     /// <summary>Where the time goes, when the bed asks; null otherwise.</summary>
     internal Bed.FightCosts? Costs { get; set; }
@@ -99,8 +102,10 @@ internal sealed class GodotArenaSpace : IArenaSpace, IDisposable
 
         _tuning = tuning;
         float radius = (float)(tuning.PersonalSpace / 2);
+        Calls.Setup++;
         if (_shape.Radius != radius)
         {
+            Calls.Setup++;
             _shape.Radius = radius;
         }
     }
@@ -113,16 +118,20 @@ internal sealed class GodotArenaSpace : IArenaSpace, IDisposable
             PhysicsServer2D.BodySetSpace(body, default);
         }
 
+        Calls.Setup += _bodies.Count;
         if (_space.IsValid)
         {
             PhysicsServer2D.FreeRid(_space);
+            Calls.Setup++;
         }
 
         // Created inactive, and left so: the engine's step never touches it.
         _space = PhysicsServer2D.SpaceCreate();
+        Calls.Setup++;
 
         while (_bodies.Count < bodies)
         {
+            Calls.Setup += 4;
             Rid body = PhysicsServer2D.BodyCreate();
             PhysicsServer2D.BodySetMode(body, PhysicsServer2D.BodyMode.Static);
             PhysicsServer2D.BodyAddShape(body, _shape.GetRid());
@@ -152,6 +161,7 @@ internal sealed class GodotArenaSpace : IArenaSpace, IDisposable
         PhysicsServer2D.BodySetCollisionLayer(rid, FighterLayer);
         PhysicsServer2D.BodySetCollisionMask(rid, FighterLayer);
         PhysicsServer2D.BodySetSpace(rid, _space);
+        Calls.Setup += 4;
 
         _standing[body] = true;
         _where[body] = place;
@@ -194,6 +204,7 @@ internal sealed class GodotArenaSpace : IArenaSpace, IDisposable
     {
         PhysicsServer2D.BodySetCollisionLayer(_bodies[body], 0);
         PhysicsServer2D.BodySetCollisionMask(_bodies[body], 0);
+        Calls.Setup += 2;
         _standing[body] = false;
     }
 
@@ -230,14 +241,17 @@ internal sealed class GodotArenaSpace : IArenaSpace, IDisposable
         Vector2 from = _where[body];
         bool bumped = TestMotion(body, from, motion);
         Vector2 at = from + _tested.GetTravel();
+        Calls.Motion++;
 
         if (bumped)
         {
             Vector2 rest = _tested.GetRemainder().Slide(_tested.GetCollisionNormal());
+            Calls.Motion += 2;
             if (rest.LengthSquared() > 1e-6f)
             {
                 TestMotion(body, at, rest);
                 at += _tested.GetTravel();
+                Calls.Motion++;
             }
         }
 
@@ -247,7 +261,8 @@ internal sealed class GodotArenaSpace : IArenaSpace, IDisposable
     private bool TestMotion(int body, Vector2 from, Vector2 motion)
     {
         Hand();
-        MotionTests++;
+        Calls.MotionTests++;
+        Calls.Motion += 3;
         _test.From = new Transform2D(0f, from);
         _test.Motion = motion;
         return PhysicsServer2D.BodyTestMotion(_bodies[body], _test, _tested);
@@ -290,7 +305,7 @@ internal sealed class GodotArenaSpace : IArenaSpace, IDisposable
             if (_stale[body])
             {
                 _stale[body] = false;
-                Handovers++;
+                Calls.Handover++;
                 SetTransform(_bodies[body], _where[body]);
             }
         }
