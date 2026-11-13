@@ -17,8 +17,21 @@
     <ProjectReference Include="..\Domina.Core\Domina.Core.csproj" />
     <ProjectReference Include="..\Domina.Chat\Domina.Chat.csproj" />
     <ProjectReference Include="..\Domina.Presentation\Domina.Presentation.csproj" />
-    <!-- The engine bed (Bed/) runs the sim's measurement over the engine's fighter. -->
+  </ItemGroup>
+
+  <!--
+    The engine bed (Bed/) runs the sim's measurement over the engine's fighter. It is a measuring
+    instrument, not part of the game: an export (ExportDebug / ExportRelease) leaves both the bed's
+    code and the sim out, so the shipped build carries neither Domina.Sim.exe nor its assemblies.
+  -->
+  <ItemGroup Condition="!$(Configuration.StartsWith('Export'))">
     <ProjectReference Include="..\Domina.Sim\Domina.Sim.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="$(Configuration.StartsWith('Export'))">
+    <Compile Remove="Bed/**" />
+    <!-- The arena space keeps an optional cost counter for the bed; it needs nothing from the sim. -->
+    <Compile Include="Bed/FightCosts.cs" />
   </ItemGroup>
 
 </Project>

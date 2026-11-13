@@ -28,6 +28,8 @@ New-Item -ItemType Directory -Force $outDir | Out-Null
 
 # A stale exe must not pass for a fresh one when an export fails without a non-zero exit code.
 Remove-Item -Force -ErrorAction SilentlyContinue $out, (Join-Path $outDir 'Domina.pck')
+# The assemblies folder is rebuilt too: an export only adds files, so one left out stays behind.
+Get-ChildItem $outDir -Directory -Filter 'data_*' | Remove-Item -Recurse -Force
 
 $mode = if ($Debug) { '--export-debug' } else { '--export-release' }
 $started = Get-Date
