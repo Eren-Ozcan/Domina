@@ -43,7 +43,7 @@ public sealed partial class NewTermScreen : CanvasLayer
             back.Pressed += closed;
         }
 
-        back.Text = "back to the title ✕";
+        back.Text = "back to the title ×";
 
         VBoxContainer sheet = UiKit.Sheet(
             page,

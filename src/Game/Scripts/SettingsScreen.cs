@@ -1,4 +1,3 @@
-using System.Globalization;
 using Godot;
 
 namespace Domina.Game;
@@ -95,17 +94,9 @@ public sealed partial class SettingsScreen : CanvasLayer
             () => GameSettings.NameDestinations = !GameSettings.NameDestinations,
             "Whether the yard's chalk names stay up, or wait for the cursor."));
 
-        panel.AddChild(Toggle(
-            "Reduced motion",
-            () => GameSettings.ReducedMotion ? "on" : "off",
-            () => GameSettings.ReducedMotion = !GameSettings.ReducedMotion,
-            "No flicker and nothing moving on its own. The clock still runs."));
-
-        panel.AddChild(Toggle(
-            "The day log",
-            () => $"{GameSettings.LogHold.ToString("0", CultureInfo.InvariantCulture)}s a line",
-            () => GameSettings.LogHold = GameSettings.LogHold >= 8 ? 4 : GameSettings.LogHold + 2,
-            "How long a line of the fight's report holds before the next one."));
+        // "Reduced motion" and "The day log" are not offered: nothing reads them yet, and the sheet
+        // offers no switch it cannot honour (docs/VISION.md, Never). They come back with the code that
+        // honours them; GameSettings still keeps their values.
     }
 
     /// <summary>The hands: what the keys do.</summary>

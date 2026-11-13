@@ -257,7 +257,7 @@ public static class UiKit
 
         head.AddChild(named);
 
-        back.Text = "back to the yard ✕";
+        back.Text = "back to the yard ×";
         head.AddChild(WayOut(back));
 
         column.AddChild(Rule());

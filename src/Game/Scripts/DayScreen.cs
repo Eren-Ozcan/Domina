@@ -382,7 +382,7 @@ public sealed partial class DayScreen : DojoScreen
             "gold",
             draw.Gold > 0 && purse.Gold < draw.Gold * 3 ? UiKit.Warning : null,
             Mark.Coin,
-            draw.Gold > 0 ? $"−{draw.Gold} / day" : "no wages owed"));
+            draw.Gold > 0 ? $"–{draw.Gold} / day" : "no wages owed"));
 
         _storeRow.AddChild(StoreChip($"{purse.Food}", "food", purse.Food, draw.Food, Mark.Grain));
         _storeRow.AddChild(StoreChip($"{purse.Water}", "water", purse.Water, draw.Water, Mark.Drop));
@@ -417,7 +417,7 @@ public sealed partial class DayScreen : DojoScreen
             _ => null,
         };
 
-        return UiKit.Chip(figure, name, state, mark, $"−{draw} / day · {days}d");
+        return UiKit.Chip(figure, name, state, mark, $"–{draw} / day · {days}d");
     }
 
     private void ShowBounty(BountyCard? card)

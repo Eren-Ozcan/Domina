@@ -50,7 +50,7 @@ public sealed partial class SavesScreen : CanvasLayer
             back.Pressed += closed;
         }
 
-        back.Text = "back to the title ✕";
+        back.Text = "back to the title ×";
 
         VBoxContainer sheet = UiKit.Sheet(
             _page,

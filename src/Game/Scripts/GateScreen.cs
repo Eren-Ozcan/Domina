@@ -50,7 +50,7 @@ public sealed partial class GateScreen : CanvasLayer
 
         Button away = new();
         away.Pressed += () => SentAway?.Invoke();
-        away.Text = "send him away ✕";
+        away.Text = "send him away ×";
 
         VBoxContainer paper = UiKit.Sheet(
             page,
