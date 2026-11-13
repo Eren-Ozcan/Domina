@@ -33,6 +33,15 @@ public class ArenaArgumentsTests
         Assert.Null(ArenaArguments.Parse(["--speed", "0,25"]).SpeedMultiplier);
     }
 
+    /// <summary>The slice flag stands alone, anywhere in the list, and takes no value.</summary>
+    [Fact]
+    public void TheArtSliceFlagIsRead()
+    {
+        Assert.True(ArenaArguments.Parse(["--art-slice"]).ArtSlice);
+        Assert.True(ArenaArguments.Parse(["--seed", "52", "--art-slice"]).ArtSlice);
+        Assert.False(ArenaArguments.Parse(["--seed", "52"]).ArtSlice);
+    }
+
     [Fact]
     public void NothingIsSetWithoutArguments()
     {
