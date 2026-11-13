@@ -36,6 +36,9 @@ namespace Domina.Game.Combat;
 internal sealed class EngineFight
 {
     private readonly List<Combatant> _combatants = [];
+
+    /// <summary>The men in the battle's order, carrying the decisions Phase C has moved onto them.</summary>
+    private readonly Fighter[] _fighters;
     private readonly List<BattleEvent> _events = [];
     private readonly BattleSetup _setup;
     private readonly CombatTuning _tuning;
@@ -151,6 +154,12 @@ internal sealed class EngineFight
         }
 
         _leftTheSpace = new bool[_combatants.Count];
+        _fighters = new Fighter[_combatants.Count];
+        for (int body = 0; body < _fighters.Length; body++)
+        {
+            _fighters[body] = new Fighter(_combatants[body], body, _tuning);
+        }
+
         PlaceCombatants();
 
         foreach (Combatant c in _combatants)
@@ -313,8 +322,9 @@ internal sealed class EngineFight
             return false;
         }
 
-        foreach (Combatant c in _combatants)
+        foreach (Fighter f in _fighters)
         {
+            Combatant c = f.Core;
             if (!c.IsActive)
             {
                 continue;
@@ -335,7 +345,7 @@ internal sealed class EngineFight
             }
 
             RegenerateStamina(c);
-            CheckPanic(c);
+            CheckPanic(f);
             ConsultRetreatPolicy(c);
             AdvanceState(c);
 
@@ -2381,13 +2391,15 @@ internal sealed class EngineFight
     /// is the line coming apart at one end, and the difference has to be visible both in the event
     /// stream and in what it costs.
     /// </para>
+    /// <para>
+    /// The check and the state it keeps are the man's own (<see cref="Nerve"/>, Phase C slice 1); what puts
+    /// him in trouble and what his breaking does to the field are read and carried out here.
+    /// </para>
     /// </remarks>
-    private void CheckPanic(Combatant c)
+    private void CheckPanic(Fighter f)
     {
-        if (_tuning.BasePanicChance <= 0
-            || c.RetreatRequested
-            || !c.CanDefend
-            || ElapsedSeconds < c.NextPanicCheckAt)
+        Combatant c = f.Core;
+        if (!f.Nerve.Due(ElapsedSeconds) || c.RetreatRequested || !c.CanDefend)
         {
             return;
         }
@@ -2417,22 +2429,11 @@ internal sealed class EngineFight
             return;
         }
 
-        c.NextPanicCheckAt = ElapsedSeconds + _tuning.PanicCheckSeconds;
-
-        // Will is read from the effective stats, so morale is already in it once; the swing below is
-        // the deliberate second reading — the design wants condition to bite on exactly these checks.
-        double nerve = 1 - (Math.Clamp(stats.Willpower, 0, 100) / 100 * _tuning.WillPanicResistance);
-        double moraleShift = 1
-            + ((MoraleScale.Starting - MoraleScale.Clamp(c.Warrior.Morale))
-               / MoraleScale.Starting * _tuning.MoralePanicSwing);
-
-        double chance = _tuning.BasePanicChance * nerve * moraleShift;
-        if (!_rng.Chance(Math.Clamp(chance, 0, 1)))
+        if (!f.Nerve.Breaks(ElapsedSeconds, stats, c.Warrior.Morale, _rng))
         {
             return;
         }
 
-        c.Panicked = true;
         Emit(new WarriorPanicked(ElapsedSeconds, c.Id, c.Warrior.Morale));
 
         // In a match nobody runs — there is nowhere to run to in front of witnesses, and the form has
@@ -2727,45 +2728,50 @@ internal sealed class EngineFight
 
         Emit(new BattleEnded(ElapsedSeconds, outcome));
 
-        var summaries = _combatants.ConvertAll(c => new WarriorBattleSummary(
-            c.Id,
-            c.Warrior.Name,
-            c.Team,
-            c.State,
-            Math.Max(0, c.Health),
-            c.AttacksMade,
-            c.HitsLanded,
-            c.TimesHit,
-            c.DodgesPerformed,
-            c.DamageDealt,
-            c.DamageTaken,
-            c.LostLimb)
+        var summaries = new List<WarriorBattleSummary>(_fighters.Length);
+        foreach (Fighter f in _fighters)
         {
-            Panicked = c.Panicked,
-            LostParts = _lostParts.GetValueOrDefault(c.Id),
-            DestroyedArmor = _destroyedArmor.GetValueOrDefault(c.Id),
-            ArmorWear = c.ArmorWear,
-            BlocksPerformed = c.BlocksPerformed,
-            TimesStunned = c.TimesStunned,
-            StunsInflicted = c.StunsInflicted,
-            DeathCause = c.DeathCause,
-            TimesPoisoned = c.TimesPoisoned,
-            PoisonsInflicted = c.PoisonsInflicted,
-            PoisonDamageTaken = c.PoisonDamageTaken,
-            PoisonDamageDealt = c.PoisonDamageDealt,
-            CatchesMade = c.CatchesMade,
-            TimesCaught = c.TimesCaught,
-            Disarmed = c.Disarmed,
-            TimesDisarmed = c.TimesDisarmed,
-            DisarmsInflicted = c.DisarmsInflicted,
-            WeaponsPickedUp = c.WeaponsPickedUp,
-            ChargesStarted = c.ChargesStarted,
-            ChargesConnected = c.ChargesConnected,
-            ChargeOpportunitiesTaken = c.ChargeOpportunitiesTaken,
-            ChargesBroken = c.ChargesBroken,
-            ChargeStartSecondsSum = c.ChargeStartSecondsSum,
-            LastChargeStartSeconds = c.LastChargeStartSeconds,
-        });
+            Combatant c = f.Core;
+            summaries.Add(new WarriorBattleSummary(
+                c.Id,
+                c.Warrior.Name,
+                c.Team,
+                c.State,
+                Math.Max(0, c.Health),
+                c.AttacksMade,
+                c.HitsLanded,
+                c.TimesHit,
+                c.DodgesPerformed,
+                c.DamageDealt,
+                c.DamageTaken,
+                c.LostLimb)
+            {
+                Panicked = f.Nerve.Panicked,
+                LostParts = _lostParts.GetValueOrDefault(c.Id),
+                DestroyedArmor = _destroyedArmor.GetValueOrDefault(c.Id),
+                ArmorWear = c.ArmorWear,
+                BlocksPerformed = c.BlocksPerformed,
+                TimesStunned = c.TimesStunned,
+                StunsInflicted = c.StunsInflicted,
+                DeathCause = c.DeathCause,
+                TimesPoisoned = c.TimesPoisoned,
+                PoisonsInflicted = c.PoisonsInflicted,
+                PoisonDamageTaken = c.PoisonDamageTaken,
+                PoisonDamageDealt = c.PoisonDamageDealt,
+                CatchesMade = c.CatchesMade,
+                TimesCaught = c.TimesCaught,
+                Disarmed = c.Disarmed,
+                TimesDisarmed = c.TimesDisarmed,
+                DisarmsInflicted = c.DisarmsInflicted,
+                WeaponsPickedUp = c.WeaponsPickedUp,
+                ChargesStarted = c.ChargesStarted,
+                ChargesConnected = c.ChargesConnected,
+                ChargeOpportunitiesTaken = c.ChargeOpportunitiesTaken,
+                ChargesBroken = c.ChargesBroken,
+                ChargeStartSecondsSum = c.ChargeStartSecondsSum,
+                LastChargeStartSeconds = c.LastChargeStartSeconds,
+            });
+        }
 
         // The stream is handed over as the list itself, not a copy: a batch that collects no events hands
         // over an empty list and allocates nothing for it.
