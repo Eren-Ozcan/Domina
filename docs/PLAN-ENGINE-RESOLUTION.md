@@ -226,8 +226,8 @@ core decision"). Fog, mud, the narrow bridge, night and the tate enter the resol
 are not in the code today, so they are written once, inside the engine fight, after Phase C has moved
 the decisions — never into `Battle.cs` first. Each is measured on the bed on its own, like any other rule.
 
-**After Phase C: four reference-resolver bugs** (found by the audit on 2026-12-10,
-`docs/AUDIT-2026-12-10.md` C1-C4, each checked against the source). They are rules the code breaks,
+**After Phase C: five reference-resolver bugs** (found by the audit on 2026-12-10,
+`docs/AUDIT-2026-12-10.md` C1-C5, the first four checked against the source). They are rules the code breaks,
 not numbers to tune, but every fix moves fight outcomes, so fixing them in `Battle.cs` now would shift
 the locked figures and the baseline Phase C is being read against. They are fixed once, in the engine
 fight, after parity, and each is measured on the bed like a new rule:
@@ -239,9 +239,13 @@ fight, after parity, and each is measured on the bed like a new rule:
 3. The crowd count in target choice counts teammates who are dead, fled or yielded.
 4. A match in which every player man yields is filed as `PlayerWipe`, not a withdrawal.
 
+5. `ChargeOpportunitiesTaken` is also raised by the free hits a retreat draws, which inflates the
+   sim's cost of a charge (a reporting fix, but the column is in the baselines).
+
 The same audit's open questions on the resolver (the ō-sode's share of the block, lost-limb penalties
-applied to the stat rather than the result, free hits and throws costing no stamina, no test pinning
-`SeededRandom`'s output) are listed there and decided before Phase D rewrites the tests.
+applied to the stat rather than the result, a limb lost mid-fight changing nothing until the next one,
+free hits and throws costing no stamina) are listed there and decided before Phase D rewrites the
+tests.
 
 Phases B and C cannot be shipped separately to players: between them the fight is half in each
 world. They are one release.

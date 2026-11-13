@@ -21,8 +21,8 @@ decisions in `GDD.md`; here there is only a snapshot of **what has been done and
 | Phase 5 — Chat | 🟨 5.1 (the adapter layer) done; 5.2 next |
 | Phase 6+ | ⬜ Not started — the order is in ROADMAP → "Path to 1.0" |
 
-Verification (2026-12-10): `dotnet build` → 0 errors / 0 warnings, `dotnet test` → 921 green
-(Core 600, Presentation 230, Sim 80, Chat 11).
+Verification (2026-12-10): `dotnet build` → 0 errors / 0 warnings, `dotnet test` → 924 green
+(Core 603, Presentation 230, Sim 80, Chat 11).
 The Godot project builds separately: `dotnet build src/Game/Domina.Game.csproj`.
 
 > `dotnet format --verify-no-changes` is **not clean**: there are 6 IDE1006 (`_` prefix)
