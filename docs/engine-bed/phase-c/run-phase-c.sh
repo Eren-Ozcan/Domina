@@ -29,7 +29,7 @@ SPACE=${SPACE:-yes}
 export GODOT OUT ROOT
 
 # The editor binary loads the project's Debug assemblies; -p:Optimize=true makes them optimised ones.
-dotnet build "$ROOT/src/Game/Domina.Game.csproj" -c Debug -p:Optimize=true > "$OUT/build.txt" 2>&1 \
+dotnet build "$ROOT/src/Game/Domina.Game.csproj" -c Debug -p:Optimize=true --no-incremental > "$OUT/build.txt" 2>&1 \
   || { echo "build failed, see $OUT/build.txt"; exit 1; }
 
 SCENE=(--path "$ROOT/src/Game" res://Bed/engine_bed.tscn --)
