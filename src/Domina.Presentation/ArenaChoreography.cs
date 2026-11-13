@@ -49,7 +49,17 @@ public sealed class ArenaChoreography(ArenaLayout layout)
     /// The draw order: the one standing deep stays behind. The Godot layer turns this into <c>ZIndex</c>.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// As Y grows the warrior <b>moves away</b>, so the order carries the opposite sign.
+    /// </para>
+    /// <para>
+    /// One unit of depth is <see cref="DepthStep"/> steps of order, not one: a man's own parts are
+    /// drawn from z -2 to +3 around his order, so two men a unit apart in depth would otherwise
+    /// interleave, the back man's near arm over the front man's chest.
+    /// </para>
     /// </remarks>
-    public static int DrawOrderFor(in CombatantSnapshot snapshot) => -(int)snapshot.Position.Y;
+    public static int DrawOrderFor(in CombatantSnapshot snapshot) => -(int)snapshot.Position.Y * DepthStep;
+
+    /// <summary>How many steps of draw order one unit of depth is worth.</summary>
+    public const int DepthStep = 6;
 }

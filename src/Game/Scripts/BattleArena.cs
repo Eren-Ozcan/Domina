@@ -39,14 +39,20 @@ public sealed partial class BattleArena : Node2D
     /// The layer the set is drawn on. It must be under <b>every</b> man on the field.
     /// </summary>
     /// <remarks>
-    /// A man's draw order is minus his depth (<see cref="ArenaChoreography.DrawOrderFor"/>), so a
-    /// warrior standing at the back of the plane sits at a z of about -420. Anything painted at a
-    /// shallower depth than that swallows him: the set is put below the whole range rather than at a
-    /// number that happens to work for the front rank.
+    /// A man's draw order is minus his depth times <see cref="ArenaChoreography.DepthStep"/>
+    /// (<see cref="ArenaChoreography.DrawOrderFor"/>), so a warrior standing at the back of the plane
+    /// sits at a z of about -2520. Anything painted at a shallower depth than that swallows him: the set
+    /// is put below the whole range (Godot's floor is -4096) rather than at a number that happens to
+    /// work for the front rank.
     /// </remarks>
-    private const int SetZ = -1000;
+    private const int SetZ = -3500;
 
     private readonly Dictionary<WarriorId, WarriorRig> _rigs = [];
+
+    // The art vertical slice's drawings, one set per side's cloth; null unless the demo fight was
+    // started with --art-slice (docs/ROADMAP.md, 2.2).
+    private CutoutArt? _playerArt;
+    private CutoutArt? _enemyArt;
     private readonly ReactionReader _reactions = new();
 
     private ArenaChoreography _choreography = null!;
@@ -95,6 +101,11 @@ public sealed partial class BattleArena : Node2D
             ArenaArguments arguments = ArenaArguments.Parse(OS.GetCmdlineUserArgs());
             Seed = arguments.Seed ?? Seed;
             SpeedMultiplier = arguments.SpeedMultiplier ?? SpeedMultiplier;
+            if (arguments.ArtSlice)
+            {
+                _playerArt = CutoutArt.Load("indigo");
+                _enemyArt = CutoutArt.Load("ochre");
+            }
         }
 
         _battle = new Battle(_setup, new SeededRandom((ulong)Seed));
@@ -225,7 +236,7 @@ public sealed partial class BattleArena : Node2D
             Warrior warrior = side[i];
 
             // The starting position is given by the core; only the node is built here.
-            var rig = new WarriorRig();
+            var rig = new WarriorRig { Art = isPlayer ? _playerArt : _enemyArt };
             AddChild(rig);
             rig.Build(warrior, isPlayer ? PlayerTint : EnemyTint, isPlayer ? 1f : -1f);
 
