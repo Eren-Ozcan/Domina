@@ -120,6 +120,13 @@ tests', none yet a decision's — and 6.3-7.7 s for 10,000 fights on a loaded ma
 duel line within |z| 1.5 of the slide baseline and all 36 campaign figures inside their band; 10,000 fights in
 7.16 / 6.59 / 6.73 s with 475.4 engine calls a fight. The machine's load is now the gate's largest noise.
 
+**Slice 2, armour wear, read 2026-12-09: passes both gates and changes nothing measurable.** The record is
+`docs/engine-bed/2026-12-phase-c-2-armour/`. The pools, the wear and the broken pieces live on the engine's man
+(`Fighter.Armour`), and the blow, the attack cycle, the target choice, the snapshot and the summary read them
+there; all 104 parity reports line for line as `Battle` on the same server, all 36 campaign figures inside
+their band; 10,000 fights in 3.80 / 3.54 / 3.54 s on a quiet machine, 475.4 engine calls a fight. The bed now
+builds with `--no-incremental`: an incremental build had kept unoptimised assemblies and read the core 4 times slower.
+
 ---
 
 ## 1. What option (c) actually means

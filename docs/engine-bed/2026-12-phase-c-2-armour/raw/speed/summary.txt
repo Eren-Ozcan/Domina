@@ -1,0 +1,15 @@
+engine-1: fighter=engine lane=manual motion=contact slots=1 fights=10000 seconds=3.802 fights_per_s=2630 ticks=3954562 digest=23fdb732949477e3
+engine-1: engine calls 475.4 a fight (set-up 38.0, motion 363.2, hand-over 74.2, query 0.0); motion tests 76.4 a fight
+engine-2: fighter=engine lane=manual motion=contact slots=1 fights=10000 seconds=3.541 fights_per_s=2824 ticks=3954562 digest=23fdb732949477e3
+engine-2: engine calls 475.4 a fight (set-up 38.0, motion 363.2, hand-over 74.2, query 0.0); motion tests 76.4 a fight
+engine-3: fighter=engine lane=manual motion=contact slots=1 fights=10000 seconds=3.542 fights_per_s=2823 ticks=3954562 digest=23fdb732949477e3
+engine-3: engine calls 475.4 a fight (set-up 38.0, motion 363.2, hand-over 74.2, query 0.0); motion tests 76.4 a fight
+space: fighter=space lane=manual motion=contact slots=1 fights=10000 seconds=3.570 fights_per_s=2801 ticks=3954562 digest=23fdb732949477e3
+space: engine calls 475.4 a fight (set-up 38.0, motion 363.2, hand-over 74.2, query 0.0); motion tests 76.4 a fight
+core: fighter=core lane=manual slots=1 fights=10000 seconds=1.620 fights_per_s=6171 ticks=3954550 digest=f51f3eda0b8a05bc
+engine-frame-256: fighter=engine lane=frame motion=contact slots=256 fights=10000 seconds=7.491 fights_per_s=1335 ticks=3954562 digest=23fdb732949477e3
+engine-frame-256: engine calls 475.8 a fight (set-up 38.4, motion 363.2, hand-over 74.2, query 0.0); motion tests 76.4 a fight
+
+identical fights, engine run 1 vs run 2:          10000/10000
+identical fights, engine vs space (same server):  10000/10000
+identical fights, manual lane vs frame lane:      10000/10000
