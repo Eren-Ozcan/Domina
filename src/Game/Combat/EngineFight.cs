@@ -63,14 +63,8 @@ internal sealed class EngineFight
     /// </remarks>
     private readonly Dictionary<WarriorId, BodyPartSet> _lostParts = [];
 
-    /// <summary>
-    /// The armour pieces destroyed during the fight — per warrior.
-    /// </summary>
-    /// <remarks>
-    /// It travels the same route as limb loss: the core does not change persistent state, it
-    /// writes what happened into the fight summary; striking the armour off the books is the dojo layer's job.
-    /// </remarks>
-    private readonly Dictionary<WarriorId, HitLocationSet> _destroyedArmor = [];
+    /// <summary>The man each resolver fighter belongs to, for the readings that start from a <see cref="Combatant"/>.</summary>
+    private readonly Dictionary<Combatant, Fighter> _fighterOf = [];
 
     /// <summary>
     /// Projectiles in the air. They stay in the order they were thrown and resolve in order.
@@ -158,6 +152,7 @@ internal sealed class EngineFight
         for (int body = 0; body < _fighters.Length; body++)
         {
             _fighters[body] = new Fighter(_combatants[body], body, _tuning);
+            _fighterOf[_combatants[body]] = _fighters[body];
         }
 
         PlaceCombatants();
@@ -204,7 +199,7 @@ internal sealed class EngineFight
     /// The warriors' current state. The Godot layer prints it to the HUD (health/stamina bars,
     /// which warrior the "pull out" key is active for).
     /// </summary>
-    public IReadOnlyList<CombatantSnapshot> Snapshots() => _combatants.ConvertAll(Snapshot);
+    public IReadOnlyList<CombatantSnapshot> Snapshots() => Array.ConvertAll(_fighters, Snapshot);
 
     /// <summary>The current state of a single warrior.</summary>
     public CombatantSnapshot SnapshotOf(WarriorId id)
@@ -212,10 +207,12 @@ internal sealed class EngineFight
         Combatant c = _combatants.Find(x => x.Id == id)
                       ?? throw new ArgumentException($"No such warrior in the fight: {id}", nameof(id));
 
-        return Snapshot(c);
+        return Snapshot(_fighterOf[c]);
     }
 
-    private static CombatantSnapshot Snapshot(Combatant c) => new(
+    private static CombatantSnapshot Snapshot(Fighter f) => Snapshot(f.Core, f.Armour);
+
+    private static CombatantSnapshot Snapshot(Combatant c, Armour armour) => new(
         c.Id,
         c.Team,
         c.State,
@@ -232,7 +229,7 @@ internal sealed class EngineFight
         c.SpeedThisTick,
         c.IsPoisoned,
         c.Disarmed,
-        c.DestroyedArmor);
+        armour.Destroyed);
 
     /// <summary>
     /// The player's "pull out" key — it pulls <b>the whole team</b>.
@@ -1169,7 +1166,7 @@ internal sealed class EngineFight
     /// <summary>The armour's ratio to full weight (0-1). All penalties are read from this.</summary>
     private double ArmorLoad(Combatant c) => _tuning.ArmorWeightAtFullPenalty <= 0
         ? 0
-        : Math.Clamp(c.ArmorWeight / _tuning.ArmorWeightAtFullPenalty, 0, 1);
+        : Math.Clamp(_fighterOf[c].Armour.Weight / _tuning.ArmorWeightAtFullPenalty, 0, 1);
 
     /// <summary>This warrior's probability of launching a charge — it comes out of his identity.</summary>
     /// <remarks>
@@ -1797,7 +1794,8 @@ internal sealed class EngineFight
     {
         WarriorStats defStats = defender.Stats;
         HitLocation location = RollHitLocation();
-        ArmorPiece struckPiece = defender.ArmorAt(location);
+        Armour armour = _fighterOf[defender].Armour;
+        ArmorPiece struckPiece = armour.At(location);
 
         double afterDefense =
             rawDamage * (1 - (defStats.Defense / 100.0 * _tuning.MaxDefenseReduction));
@@ -1807,7 +1805,7 @@ internal sealed class EngineFight
 
         // A piece wears as much as it stops. No die: every point it absorbs comes off its pool, and
         // when the pool runs out the piece breaks and is gone PERMANENTLY (docs/GDD.md §7).
-        WearArmor(defender, location, struckPiece, afterDefense - damage);
+        WearArmor(defender, armour, location, struckPiece, afterDefense - damage);
 
         defender.Health -= damage;
         defender.TimesHit++;
@@ -1886,17 +1884,15 @@ internal sealed class EngineFight
     /// </remarks>
     private void WearArmor(
         Combatant defender,
+        Armour armour,
         HitLocation location,
         ArmorPiece struckPiece,
         double absorbed)
     {
-        if (!defender.WearArmor(location, absorbed, _tuning.ArmorDurabilityScale))
+        if (!armour.Absorb(location, absorbed))
         {
             return;
         }
-
-        _destroyedArmor[defender.Id] = _destroyedArmor.GetValueOrDefault(defender.Id)
-                                       | location.AsFlag();
 
         Emit(new ArmorDestroyed(ElapsedSeconds, defender.Id, location, struckPiece.Name));
     }
@@ -2611,7 +2607,7 @@ internal sealed class EngineFight
 
         // 3) Exposed region — an enemy whose armour has broken is softer and the warrior sees it.
         // Armour wear's in-combat meaning closes here (docs/GDD.md §7).
-        score += enemy.DestroyedArmor.Count() / 6.0 * opportunity * _tuning.TargetExposedWeight * profile.Exposed;
+        score += _fighterOf[enemy].Armour.Destroyed.Count() / 6.0 * opportunity * _tuning.TargetExposedWeight * profile.Exposed;
 
         // 4) Crowd — piling onto the same target is the natural result of the first three items, but
         // left unbounded, the team chases one enemy while the other two strike for free.
@@ -2748,8 +2744,8 @@ internal sealed class EngineFight
             {
                 Panicked = f.Nerve.Panicked,
                 LostParts = _lostParts.GetValueOrDefault(c.Id),
-                DestroyedArmor = _destroyedArmor.GetValueOrDefault(c.Id),
-                ArmorWear = c.ArmorWear,
+                DestroyedArmor = f.Armour.Destroyed,
+                ArmorWear = f.Armour.Wear,
                 BlocksPerformed = c.BlocksPerformed,
                 TimesStunned = c.TimesStunned,
                 StunsInflicted = c.StunsInflicted,
