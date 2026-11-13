@@ -1,0 +1,18 @@
+# The starting line, read 2026-12-09 before the fork: Battle over GodotArenaSpace (then --fighter engine), 10,000 fights of the demo 3v3, one run at a time.
+# The machine was loaded: a game client and other sessions held the CPU (load 100% sampled during the reading).
+engine-1: engine calls 475.4 a fight (set-up 38.0, motion 363.2, hand-over 74.2, query 0.0); motion tests 76.4 a fight
+engine-1: RESULT fighter=engine lane=manual motion=contact slots=1 fights=10000 seconds=7.749 fights_per_s=1290 ticks=3954562 digest=23fdb732949477e3
+engine-2: engine calls 475.4 a fight (set-up 38.0, motion 363.2, hand-over 74.2, query 0.0); motion tests 76.4 a fight
+engine-2: RESULT fighter=engine lane=manual motion=contact slots=1 fights=10000 seconds=7.137 fights_per_s=1401 ticks=3954562 digest=23fdb732949477e3
+engine-3: engine calls 475.4 a fight (set-up 38.0, motion 363.2, hand-over 74.2, query 0.0); motion tests 76.4 a fight
+engine-3: RESULT fighter=engine lane=manual motion=contact slots=1 fights=10000 seconds=6.349 fights_per_s=1575 ticks=3954562 digest=23fdb732949477e3
+core-1: RESULT fighter=core lane=manual slots=1 fights=10000 seconds=2.184 fights_per_s=4579 ticks=3954550 digest=f51f3eda0b8a05bc
+core-2: RESULT fighter=core lane=manual slots=1 fights=10000 seconds=2.651 fights_per_s=3771 ticks=3954550 digest=f51f3eda0b8a05bc
+fingerprints engine-1 vs engine-2: identical 10000/10000
+
+# Slice 0, the fork (EngineFight) against the resolver on the same server (--fighter space):
+slice0-space: engine calls 475.4 a fight (set-up 38.0, motion 363.2, hand-over 74.2, query 0.0); motion tests 76.4 a fight
+slice0-space: RESULT fighter=space lane=manual motion=contact slots=1 fights=10000 seconds=6.354 fights_per_s=1574 ticks=3954562 digest=23fdb732949477e3
+slice0-engine: engine calls 475.4 a fight (set-up 38.0, motion 363.2, hand-over 74.2, query 0.0); motion tests 76.4 a fight
+slice0-engine: RESULT fighter=engine lane=manual motion=contact slots=1 fights=10000 seconds=6.133 fights_per_s=1631 ticks=3954562 digest=23fdb732949477e3
+fingerprints slice0-engine vs slice0-space: identical 10000/10000
