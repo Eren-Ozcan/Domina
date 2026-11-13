@@ -29,12 +29,13 @@ namespace Domina.Game.Bed;
 /// (Godot's <c>--fixed-fps 20</c> turns off its real-time sync).
 /// </para>
 /// <para>
-/// <b>Three fighters.</b> <c>--fighter trivial</c> is the stand-in Phase A was read on.
+/// <b>Four fighters.</b> <c>--fighter trivial</c> is the stand-in Phase A was read on.
 /// <c>--fighter core</c> is the engine-free resolver, <see cref="Battle"/> over its own kinematics: the
 /// calibration that says whether this runtime is as fast as the one the core's figures were taken on.
-/// <c>--fighter engine</c> is the same resolver carrying out its steps on Godot's physics server
-/// (<see cref="GodotArenaSpace"/>) — Phase B's first slice. The two resolver fighters fight the arena's
-/// demo roster.
+/// <c>--fighter space</c> is the same resolver carrying out its steps on Godot's physics server
+/// (<see cref="GodotArenaSpace"/>) — Phase B. <c>--fighter engine</c> is <see cref="EngineFight"/>, the
+/// resolver Phase C moves into the engine decision by decision, on the same server. The resolver
+/// fighters fight the arena's demo roster.
 /// </para>
 /// <para>
 /// <b>The sim's measurement.</b> <c>--sim</c> hands the rest of the command line to <c>Domina.Sim</c>, and
@@ -258,7 +259,9 @@ public sealed partial class EngineBed : Node
 
         var space = new GodotArenaSpace(setup.Tuning, _options.Motion) { Costs = _costs };
         _spaces.Add(space);
-        return new BattleBedFight(setup, space);
+        return _options.Fighter == BedFighter.Engine
+            ? new EngineBedFight(setup, space)
+            : new BattleBedFight(setup, space);
     }
 
     private bool SpacesAreSeparate()
@@ -308,7 +311,9 @@ public sealed partial class EngineBed : Node
     /// </remarks>
     private void RunSim(IReadOnlyList<string> arguments)
     {
-        using GodotFightRunner? engine = _options.Fighter == BedFighter.Engine ? new GodotFightRunner(_options.Motion) : null;
+        using GodotFightRunner? engine = _options.OnTheServer
+            ? new GodotFightRunner(_options.Motion, engineFight: _options.Fighter == BedFighter.Engine)
+            : null;
         IFightRunner fighter = engine is null ? CoreFightRunner.Instance : engine;
         var error = new StringWriter();
         int exit;
