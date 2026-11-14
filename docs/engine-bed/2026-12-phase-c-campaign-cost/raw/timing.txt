@@ -1,0 +1,4 @@
+core: seconds=16.648 
+engine: fights 162831; engine calls 807.3 a fight (set-up 25.9, motion 677.1, hand-over 104.3, query 0.0); motion tests 140.4 a fight seconds=99.329 
+core: seconds=17.172 
+engine: fights 162831; engine calls 807.3 a fight (set-up 25.9, motion 677.1, hand-over 104.3, query 0.0); motion tests 140.4 a fight seconds=92.457 
