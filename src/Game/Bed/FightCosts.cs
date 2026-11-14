@@ -16,6 +16,15 @@ internal sealed class FightCosts
     public Cost Blade;
     public Cost Clip;
 
+    /// <summary>A whole fight at the sim's door (<see cref="TimedFightRunner"/>).</summary>
+    public Cost Fight;
+
+    /// <summary>The server's motion test alone, inside the move.</summary>
+    public Cost Test;
+
+    /// <summary>Telling the server where a body stands, inside the move.</summary>
+    public Cost Handover;
+
     public static void Add(ref Cost cost, long started)
     {
         cost.Ticks += Stopwatch.GetTimestamp() - started;

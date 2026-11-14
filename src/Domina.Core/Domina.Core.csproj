@@ -3,4 +3,14 @@
   <PropertyGroup>
   </PropertyGroup>
 
+  <!--
+    The engine's fight (Domina.Game/Combat/EngineFight.cs) is Phase C of
+    docs/PLAN-ENGINE-RESOLUTION.md: the resolver moving into Godot, decision by decision. Until it owns
+    its own fighter state it reads the core's (Combatant, Projectile, GroundWeapon), which are internal.
+    The arrow still points one way: the core references nothing of the game.
+  -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Domina.Game" />
+  </ItemGroup>
+
 </Project>

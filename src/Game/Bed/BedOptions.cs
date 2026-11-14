@@ -12,8 +12,17 @@ internal enum BedFighter
     /// <summary>The engine-free resolver behind the door, run inside Godot's runtime as a calibration.</summary>
     Core,
 
-    /// <summary>The same resolver carrying out its steps on Godot's physics server (Phase B's first slice).</summary>
+    /// <summary>
+    /// The engine's fight, <see cref="EngineFight"/>: the resolver Phase C moves into Godot decision by
+    /// decision, on Godot's physics server.
+    /// </summary>
     Engine,
+
+    /// <summary>
+    /// The engine-free resolver carrying out its steps on Godot's physics server (Phase B): the fighter each
+    /// Phase C slice is read against fight for fight.
+    /// </summary>
+    Space,
 }
 
 /// <summary>Who steps the fight.</summary>
@@ -79,10 +88,10 @@ internal sealed record BedOptions(
     string? ReportPath)
 {
     public const string Usage =
-        "engine bed: -- [--fighter trivial|core|engine] [--lane manual|frame] [--body static|character] "
+        "engine bed: -- [--fighter trivial|core|engine|space] [--lane manual|frame] [--body static|character] "
         + "[--clip mixer|keys] [--blade query|shape] [--motion every|contact] [--fights N] [--seed S] [--slots K] [--rebuild] [--profile] [--digest <file>]\n"
         + "  the frame lane needs Godot's own --fixed-fps 20 before the --, or it runs in real time\n"
-        + "engine bed, the sim's measurement: -- --fighter core|engine [--motion every|contact] [--report <file>] --sim <the sim's arguments>";
+        + "engine bed, the sim's measurement: -- --fighter core|engine|space [--motion every|contact] [--report <file>] [--profile] --sim <the sim's arguments>";
 
     public static BedOptions Default { get; } = new(
         BedFighter.Trivial, BedLane.Manual, BedBody.Static, BedClip.Keys, BedBlade.Shape, ArenaMotion.Contact, 10_000, 1, 256, false, false, null,
@@ -181,24 +190,27 @@ internal sealed record BedOptions(
 
         if (options.Fighter == BedFighter.Trivial)
         {
-            error = "--sim needs a resolver to fight its fights: --fighter core or --fighter engine";
+            error = "--sim needs a resolver to fight its fights: --fighter core, engine or space";
         }
-        else if (options with { Fighter = Default.Fighter, Motion = Default.Motion, Sim = null, ReportPath = null } != Default)
+        else if (options with { Fighter = Default.Fighter, Motion = Default.Motion, Sim = null, ReportPath = null, Profile = false } != Default)
         {
             // The sim's run has its own fight count, seeds and lane; a sweep switch of the bed's would be
             // silently ignored.
-            error = "with --sim the bed reads only --fighter, --motion and --report; the rest is the sim's";
+            error = "with --sim the bed reads only --fighter, --motion, --report and --profile; the rest is the sim's";
         }
 
         return options;
     }
 
     public string Describe() => Sim is not null
-        ? $"fighter={Fighter}{(Fighter == BedFighter.Engine ? $" motion={Motion}" : string.Empty)} sim".ToLowerInvariant()
+        ? $"fighter={Fighter}{(OnTheServer ? $" motion={Motion}" : string.Empty)} sim".ToLowerInvariant()
             + $" \"{string.Join(' ', Sim)}\""
         : (Fighter == BedFighter.Trivial
         ? $"fighter=trivial lane={Lane} body={Body} clip={Clip} blade={Blade} slots={(Lane == BedLane.Frame ? Slots : 1)} "
             + $"rebuild={(Rebuild ? "yes" : "no")}"
-        : $"fighter={Fighter} lane={Lane}{(Fighter == BedFighter.Engine ? $" motion={Motion}" : string.Empty)} "
+        : $"fighter={Fighter} lane={Lane}{(OnTheServer ? $" motion={Motion}" : string.Empty)} "
             + $"slots={(Lane == BedLane.Frame ? Slots : 1)}").ToLowerInvariant();
+
+    /// <summary>Does the fighter stand on Godot's physics server?</summary>
+    public bool OnTheServer => Fighter is BedFighter.Engine or BedFighter.Space;
 }

@@ -4,8 +4,8 @@ using Domina.Core.Rng;
 namespace Domina.Game.Combat;
 
 /// <summary>
-/// The resolver over the engine's ground behind the <see cref="IFightRunner"/> door: <see cref="Battle"/>
-/// with its steps carried out on Godot's physics server.
+/// The fight on the engine's ground behind the <see cref="IFightRunner"/> door: <see cref="EngineFight"/>,
+/// or <see cref="Battle"/> with its steps carried out on Godot's physics server.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -16,22 +16,33 @@ namespace Domina.Game.Combat;
 /// fight is a function of its seed alone.
 /// </para>
 /// <para>
+/// Phase C puts <see cref="EngineFight"/> behind the same door (<paramref name="engineFight"/>); the
+/// engine-free resolver on the same space stays available beside it as the fighter each slice is read
+/// against fight for fight.
+/// </para>
+/// <para>
 /// It holds server objects, so it is disposed, and it answers one caller at a time on the thread that
 /// owns the physics server.
 /// </para>
 /// </remarks>
-internal sealed class GodotFightRunner(ArenaMotion motion = ArenaMotion.Contact) : IFightRunner, IDisposable
+/// <param name="motion">How the space carries out a step.</param>
+/// <param name="engineFight">The engine's fight (Phase C); otherwise the engine-free resolver (Phase B).</param>
+internal sealed class GodotFightRunner(ArenaMotion motion = ArenaMotion.Contact, bool engineFight = true) : IFightRunner, IDisposable
 {
     private readonly GodotArenaSpace _space = new(CombatTuning.Default, motion);
 
     /// <summary>Fights fought.</summary>
     public long Fights { get; private set; }
 
-    /// <summary>Motion tests asked of the server over every fight.</summary>
-    public long MotionTests => _space.MotionTests;
+    /// <summary>Every call into the engine over every fight (Phase C's speed gate).</summary>
+    public EngineCalls Calls => _space.Calls;
 
-    /// <summary>Places handed to the server over every fight.</summary>
-    public long Handovers => _space.Handovers;
+    /// <summary>The bed's profile of the space's set-up and steps (<c>--profile</c>); null when off.</summary>
+    internal Bed.FightCosts? Costs
+    {
+        get => _space.Costs;
+        set => _space.Costs = value;
+    }
 
     public BattleResult Fight(BattleSetup setup, IRandomSource random)
     {
@@ -39,7 +50,9 @@ internal sealed class GodotFightRunner(ArenaMotion motion = ArenaMotion.Contact)
 
         _space.Fit(setup.Tuning);
         Fights++;
-        return new Battle(setup, random, _space).Run();
+        return engineFight
+            ? new EngineFight(setup, random, _space).Run()
+            : new Battle(setup, random, _space).Run();
     }
 
     public void Dispose() => _space.Dispose();

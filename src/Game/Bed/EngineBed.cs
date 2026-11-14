@@ -29,12 +29,13 @@ namespace Domina.Game.Bed;
 /// (Godot's <c>--fixed-fps 20</c> turns off its real-time sync).
 /// </para>
 /// <para>
-/// <b>Three fighters.</b> <c>--fighter trivial</c> is the stand-in Phase A was read on.
+/// <b>Four fighters.</b> <c>--fighter trivial</c> is the stand-in Phase A was read on.
 /// <c>--fighter core</c> is the engine-free resolver, <see cref="Battle"/> over its own kinematics: the
 /// calibration that says whether this runtime is as fast as the one the core's figures were taken on.
-/// <c>--fighter engine</c> is the same resolver carrying out its steps on Godot's physics server
-/// (<see cref="GodotArenaSpace"/>) — Phase B's first slice. The two resolver fighters fight the arena's
-/// demo roster.
+/// <c>--fighter space</c> is the same resolver carrying out its steps on Godot's physics server
+/// (<see cref="GodotArenaSpace"/>) — Phase B. <c>--fighter engine</c> is <see cref="EngineFight"/>, the
+/// resolver Phase C moves into the engine decision by decision, on the same server. The resolver
+/// fighters fight the arena's demo roster.
 /// </para>
 /// <para>
 /// <b>The sim's measurement.</b> <c>--sim</c> hands the rest of the command line to <c>Domina.Sim</c>, and
@@ -78,6 +79,8 @@ public sealed partial class EngineBed : Node
             + $"Domina.Game {Optimised(typeof(EngineBed))}, Domina.Core {Optimised(typeof(Battle))}, "
             + $"Domina.Sim {Optimised(typeof(SimCli))}, GodotSharp {Optimised(typeof(Node))} ({typeof(Node).Assembly.Location})");
 
+        _costs = _options.Profile ? new FightCosts() : null;
+
         if (_options.Sim is not null)
         {
             // The sim's measurement runs in the first frame, as the manual lane does.
@@ -89,7 +92,6 @@ public sealed partial class EngineBed : Node
         _records = new FightRecord[_options.Fights];
 
         _kit = _options.Fighter == BedFighter.Trivial ? new TrivialKit() : null;
-        _costs = _options.Profile ? new FightCosts() : null;
         int slots = _options.Lane == BedLane.Frame ? Math.Min(_options.Slots, _options.Fights) : 1;
         for (int i = 0; i < slots; i++)
         {
@@ -258,7 +260,9 @@ public sealed partial class EngineBed : Node
 
         var space = new GodotArenaSpace(setup.Tuning, _options.Motion) { Costs = _costs };
         _spaces.Add(space);
-        return new BattleBedFight(setup, space);
+        return _options.Fighter == BedFighter.Engine
+            ? new EngineBedFight(setup, space)
+            : new BattleBedFight(setup, space);
     }
 
     private bool SpacesAreSeparate()
@@ -308,8 +312,20 @@ public sealed partial class EngineBed : Node
     /// </remarks>
     private void RunSim(IReadOnlyList<string> arguments)
     {
-        using GodotFightRunner? engine = _options.Fighter == BedFighter.Engine ? new GodotFightRunner(_options.Motion) : null;
+        using GodotFightRunner? engine = _options.OnTheServer
+            ? new GodotFightRunner(_options.Motion, engineFight: _options.Fighter == BedFighter.Engine)
+            : null;
         IFightRunner fighter = engine is null ? CoreFightRunner.Instance : engine;
+        if (_costs is not null)
+        {
+            if (engine is not null)
+            {
+                engine.Costs = _costs;
+            }
+
+            fighter = new TimedFightRunner(fighter, _costs);
+        }
+
         var error = new StringWriter();
         int exit;
 
@@ -333,8 +349,19 @@ public sealed partial class EngineBed : Node
         double seconds = Stopwatch.GetElapsedTime(_started).TotalSeconds;
         if (engine is { Fights: > 0 })
         {
-            GD.Print($"fights {engine.Fights}; motion tests {engine.MotionTests} ({(double)engine.MotionTests / engine.Fights:F1} a fight), "
-                + $"places handed to the server {engine.Handovers} ({(double)engine.Handovers / engine.Fights:F1} a fight)");
+            GD.Print($"fights {engine.Fights}; {engine.Calls.Describe(engine.Fights)}");
+        }
+
+        if (_costs is not null)
+        {
+            double outside = seconds - _costs.Fight.Seconds;
+            GD.Print("profile (the fight's time includes the space's set-up and steps):");
+            GD.Print("  " + _costs.Fight.Describe("fight", seconds));
+            GD.Print("  " + _costs.Reset.Describe("reset", seconds));
+            GD.Print("  " + _costs.Move.Describe("move", seconds));
+            GD.Print("  " + _costs.Test.Describe("test", seconds));
+            GD.Print("  " + _costs.Handover.Describe("handover", seconds));
+            GD.Print($"  outside the fights {outside,7:F3} s {100 * outside / seconds,5:F1}%");
         }
 
         GD.Print($"RESULT {_options.Describe()} exit={exit} seconds={seconds:F3}");
@@ -367,10 +394,13 @@ public sealed partial class EngineBed : Node
         GD.Print($"blows {blows}, hits {hits} ({(blows == 0 ? 0 : 100.0 * hits / blows):F1}%)");
         if (_spaces.Count > 0)
         {
-            long tests = _spaces.Sum(space => space.MotionTests);
-            long handovers = _spaces.Sum(space => space.Handovers);
-            GD.Print($"motion tests {tests} ({(double)tests / fights:F1} a fight), "
-                + $"places handed to the server {handovers} ({(double)handovers / fights:F1} a fight)");
+            var calls = new EngineCalls();
+            foreach (GodotArenaSpace space in _spaces)
+            {
+                calls.Add(space.Calls);
+            }
+
+            GD.Print(calls.Describe(fights));
         }
 
         if (_options.Lane == BedLane.Frame)

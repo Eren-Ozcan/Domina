@@ -105,6 +105,28 @@ inside their band and the other five at 1.1-1.7 times it, none a last night. **P
 The campaign's numbers, which the rule moved, were re-tuned the same day: `PowerPerDay` 0.011 → 0.0092
 gives the rich master bed its death rate and its night back.
 
+**Phase C started 2026-12-09.** The record is `docs/engine-bed/2026-12-phase-c-start/`. The slices go narrowest
+decision first, the user's call: 0 the fork, 1 panic, 2 armour wear, 3 poison, 4 blocking, 5 evading and
+catching, 6 disarming, 7 striking (with thrown weapons), 8 charging, 9 target selection. The engine's fight is
+`src/Game/Combat/EngineFight.cs`, begun as a line-for-line copy of `Battle.cs` on `GodotArenaSpace` that fights
+every seed as `Battle` on the same server does (10,000/10,000); `Battle.cs` stays the reference. The bed counts
+every call into the engine (`EngineCalls`): the starting line is **475.4 a fight** — 363 of them the motion
+tests', none yet a decision's — and 6.3-7.7 s for 10,000 fights on a loaded machine. Phase C's bed is
+`docs/engine-bed/phase-c/`.
+
+**Slice 1, panic, read 2026-12-09: passes both gates and changes nothing measurable.** The record is
+`docs/engine-bed/2026-12-phase-c-1-panic/`. The check and its state live on the engine's man (`Fighter`,
+`Nerve`); the engine's fight reads all 104 parity reports line for line as `Battle` on the same server, every
+duel line within |z| 1.5 of the slide baseline and all 36 campaign figures inside their band; 10,000 fights in
+7.16 / 6.59 / 6.73 s with 475.4 engine calls a fight. The machine's load is now the gate's largest noise.
+
+**Slice 2, armour wear, read 2026-12-09: passes both gates and changes nothing measurable.** The record is
+`docs/engine-bed/2026-12-phase-c-2-armour/`. The pools, the wear and the broken pieces live on the engine's man
+(`Fighter.Armour`), and the blow, the attack cycle, the target choice, the snapshot and the summary read them
+there; all 104 parity reports line for line as `Battle` on the same server, all 36 campaign figures inside
+their band; 10,000 fights in 3.80 / 3.54 / 3.54 s on a quiet machine, 475.4 engine calls a fight. The bed now
+builds with `--no-incremental`: an incremental build had kept unoptimised assemblies and read the core 4 times slower.
+
 ---
 
 ## 1. What option (c) actually means
@@ -210,6 +232,8 @@ its engine calls per fight on the bed and writes the count into its record, and 
 the bed's 10,000 fights take 10 s or more — the line `ThroughputTests` already pins for the core.
 Phase A left little room (about 330 motion tests a fight), and moving the decisions is where new
 queries arrive.
+**Started 2026-12-09** (section 0; the slice order and the starting line are in
+`docs/engine-bed/2026-12-phase-c-start/`, each slice's reading in its own folder beside it).
 
 **Phase D — the tests.** The test files that construct a `Battle` (26 when this was written, 30 on
 2026-12-09) are rewritten against the new resolver, or retired with

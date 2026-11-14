@@ -1,0 +1,11 @@
+engine bed - fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty master --seed 1"
+build: Godot 4.7-stable (official), .NET 10.0.12; optimised: Domina.Game yes, Domina.Core yes, Domina.Sim yes, GodotSharp NO (C:\Projects\domina\tools\Godot_v4.7-stable_mono_win64\GodotSharp\Api\Debug\GodotSharp.dll)
+fights 162831; engine calls 807.3 a fight (set-up 25.9, motion 677.1, hand-over 104.3, query 0.0); motion tests 140.4 a fight
+profile (the fight's time includes the space's set-up and steps):
+  fight  214.754 s  81.2%      162831 calls  1318.88 us/call
+  reset   19.881 s   7.5%      794384 calls   25.03 us/call
+  move   169.458 s  64.1%    31811446 calls    5.33 us/call
+  test   113.365 s  42.9%    22866850 calls    4.96 us/call
+  handover  45.545 s  17.2%    16980697 calls    2.68 us/call
+  outside the fights  49.764 s  18.8%
+RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty master --seed 1" exit=0 seconds=264.518

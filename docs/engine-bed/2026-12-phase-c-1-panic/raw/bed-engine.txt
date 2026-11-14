@@ -1,0 +1,208 @@
+campaign-plain-apprentice-s1.txt:fights 192519; engine calls 959.5 a fight (set-up 26.2, motion 815.9, hand-over 117.4, query 0.0); motion tests 167.9 a fight
+campaign-plain-apprentice-s1.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty apprentice --seed 1" exit=0 seconds=434.328
+campaign-plain-apprentice-s100001.txt:fights 189822; engine calls 954.9 a fight (set-up 26.1, motion 811.8, hand-over 116.9, query 0.0); motion tests 167.1 a fight
+campaign-plain-apprentice-s100001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty apprentice --seed 100001" exit=0 seconds=428.615
+campaign-plain-apprentice-s200001.txt:fights 190835; engine calls 937.3 a fight (set-up 26.2, motion 795.9, hand-over 115.2, query 0.0); motion tests 163.8 a fight
+campaign-plain-apprentice-s200001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty apprentice --seed 200001" exit=0 seconds=419.341
+campaign-plain-apprentice-s300001.txt:fights 190807; engine calls 958.1 a fight (set-up 26.2, motion 814.5, hand-over 117.4, query 0.0); motion tests 167.6 a fight
+campaign-plain-apprentice-s300001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty apprentice --seed 300001" exit=0 seconds=439.032
+campaign-plain-apprentice-s400001.txt:fights 187071; engine calls 952.9 a fight (set-up 26.1, motion 810.0, hand-over 116.8, query 0.0); motion tests 166.7 a fight
+campaign-plain-apprentice-s400001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty apprentice --seed 400001" exit=0 seconds=422.903
+campaign-plain-apprentice-s500001.txt:fights 189815; engine calls 963.2 a fight (set-up 26.2, motion 819.2, hand-over 117.8, query 0.0); motion tests 168.6 a fight
+campaign-plain-apprentice-s500001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty apprentice --seed 500001" exit=0 seconds=436.601
+campaign-plain-legend-s1.txt:fights 128109; engine calls 1033.1 a fight (set-up 25.8, motion 882.9, hand-over 124.4, query 0.0); motion tests 181.7 a fight
+campaign-plain-legend-s1.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty legend --seed 1" exit=0 seconds=292.612
+campaign-plain-legend-s100001.txt:fights 123451; engine calls 1032.8 a fight (set-up 25.8, motion 882.8, hand-over 124.3, query 0.0); motion tests 181.7 a fight
+campaign-plain-legend-s100001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty legend --seed 100001" exit=0 seconds=300.729
+campaign-plain-legend-s200001.txt:fights 126816; engine calls 1033.6 a fight (set-up 25.8, motion 883.4, hand-over 124.5, query 0.0); motion tests 181.8 a fight
+campaign-plain-legend-s200001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty legend --seed 200001" exit=0 seconds=314.279
+campaign-plain-legend-s300001.txt:fights 129703; engine calls 1037.7 a fight (set-up 25.8, motion 887.0, hand-over 124.9, query 0.0); motion tests 182.5 a fight
+campaign-plain-legend-s300001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty legend --seed 300001" exit=0 seconds=306.732
+campaign-plain-legend-s400001.txt:fights 125734; engine calls 1020.6 a fight (set-up 25.8, motion 871.5, hand-over 123.3, query 0.0); motion tests 179.5 a fight
+campaign-plain-legend-s400001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty legend --seed 400001" exit=0 seconds=306.903
+campaign-plain-legend-s500001.txt:fights 127383; engine calls 1019.8 a fight (set-up 25.8, motion 870.8, hand-over 123.2, query 0.0); motion tests 179.3 a fight
+campaign-plain-legend-s500001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty legend --seed 500001" exit=0 seconds=320.466
+campaign-plain-master-s1.txt:fights 162037; engine calls 1001.8 a fight (set-up 26.0, motion 854.3, hand-over 121.5, query 0.0); motion tests 175.8 a fight
+campaign-plain-master-s1.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty master --seed 1" exit=0 seconds=368.775
+campaign-plain-master-s100001.txt:fights 159282; engine calls 1020.8 a fight (set-up 26.0, motion 871.5, hand-over 123.3, query 0.0); motion tests 179.2 a fight
+campaign-plain-master-s100001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty master --seed 100001" exit=0 seconds=372.561
+campaign-plain-master-s200001.txt:fights 160050; engine calls 1013.3 a fight (set-up 26.0, motion 864.8, hand-over 122.6, query 0.0); motion tests 177.9 a fight
+campaign-plain-master-s200001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty master --seed 200001" exit=0 seconds=359.374
+campaign-plain-master-s300001.txt:fights 160914; engine calls 1022.8 a fight (set-up 26.0, motion 873.3, hand-over 123.5, query 0.0); motion tests 179.6 a fight
+campaign-plain-master-s300001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty master --seed 300001" exit=0 seconds=368.024
+campaign-plain-master-s400001.txt:fights 160547; engine calls 1010.3 a fight (set-up 26.0, motion 861.9, hand-over 122.4, query 0.0); motion tests 177.3 a fight
+campaign-plain-master-s400001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty master --seed 400001" exit=0 seconds=361.835
+campaign-plain-master-s500001.txt:fights 160495; engine calls 994.0 a fight (set-up 26.0, motion 847.4, hand-over 120.7, query 0.0); motion tests 174.4 a fight
+campaign-plain-master-s500001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty master --seed 500001" exit=0 seconds=344.744
+campaign-rich-apprentice-s1.txt:fights 188814; engine calls 777.8 a fight (set-up 26.1, motion 650.4, hand-over 101.3, query 0.0); motion tests 134.9 a fight
+campaign-rich-apprentice-s1.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty apprentice --seed 1" exit=0 seconds=346.955
+campaign-rich-apprentice-s100001.txt:fights 188120; engine calls 777.1 a fight (set-up 26.1, motion 649.7, hand-over 101.3, query 0.0); motion tests 134.8 a fight
+campaign-rich-apprentice-s100001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty apprentice --seed 100001" exit=0 seconds=349.338
+campaign-rich-apprentice-s200001.txt:fights 188401; engine calls 774.8 a fight (set-up 26.1, motion 647.8, hand-over 100.8, query 0.0); motion tests 134.3 a fight
+campaign-rich-apprentice-s200001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty apprentice --seed 200001" exit=0 seconds=349.202
+campaign-rich-apprentice-s300001.txt:fights 189472; engine calls 775.5 a fight (set-up 26.1, motion 648.3, hand-over 101.1, query 0.0); motion tests 134.4 a fight
+campaign-rich-apprentice-s300001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty apprentice --seed 300001" exit=0 seconds=354.948
+campaign-rich-apprentice-s400001.txt:fights 189883; engine calls 775.1 a fight (set-up 26.1, motion 648.0, hand-over 101.0, query 0.0); motion tests 134.4 a fight
+campaign-rich-apprentice-s400001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty apprentice --seed 400001" exit=0 seconds=362.767
+campaign-rich-apprentice-s500001.txt:fights 187151; engine calls 779.0 a fight (set-up 26.1, motion 651.5, hand-over 101.4, query 0.0); motion tests 135.1 a fight
+campaign-rich-apprentice-s500001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty apprentice --seed 500001" exit=0 seconds=354.995
+campaign-rich-legend-s1.txt:fights 129390; engine calls 815.0 a fight (set-up 25.7, motion 684.5, hand-over 104.8, query 0.0); motion tests 142.1 a fight
+campaign-rich-legend-s1.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty legend --seed 1" exit=0 seconds=248.848
+campaign-rich-legend-s100001.txt:fights 126605; engine calls 818.2 a fight (set-up 25.7, motion 687.5, hand-over 105.0, query 0.0); motion tests 142.7 a fight
+campaign-rich-legend-s100001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty legend --seed 100001" exit=0 seconds=250.274
+campaign-rich-legend-s200001.txt:fights 126849; engine calls 812.2 a fight (set-up 25.7, motion 682.1, hand-over 104.4, query 0.0); motion tests 141.6 a fight
+campaign-rich-legend-s200001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty legend --seed 200001" exit=0 seconds=250.451
+campaign-rich-legend-s300001.txt:fights 128976; engine calls 829.5 a fight (set-up 25.8, motion 697.5, hand-over 106.3, query 0.0); motion tests 144.7 a fight
+campaign-rich-legend-s300001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty legend --seed 300001" exit=0 seconds=260.283
+campaign-rich-legend-s400001.txt:fights 126875; engine calls 813.9 a fight (set-up 25.8, motion 683.5, hand-over 104.6, query 0.0); motion tests 141.9 a fight
+campaign-rich-legend-s400001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty legend --seed 400001" exit=0 seconds=242.249
+campaign-rich-legend-s500001.txt:fights 131801; engine calls 813.3 a fight (set-up 25.8, motion 682.9, hand-over 104.6, query 0.0); motion tests 141.7 a fight
+campaign-rich-legend-s500001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty legend --seed 500001" exit=0 seconds=257.843
+campaign-rich-master-s1.txt:fights 162831; engine calls 807.3 a fight (set-up 25.9, motion 677.1, hand-over 104.3, query 0.0); motion tests 140.4 a fight
+campaign-rich-master-s1.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty master --seed 1" exit=0 seconds=313.177
+campaign-rich-master-s100001.txt:fights 164872; engine calls 829.0 a fight (set-up 25.9, motion 696.7, hand-over 106.4, query 0.0); motion tests 144.4 a fight
+campaign-rich-master-s100001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty master --seed 100001" exit=0 seconds=311.748
+campaign-rich-master-s200001.txt:fights 160359; engine calls 802.6 a fight (set-up 25.9, motion 673.1, hand-over 103.7, query 0.0); motion tests 139.6 a fight
+campaign-rich-master-s200001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty master --seed 200001" exit=0 seconds=288.046
+campaign-rich-master-s300001.txt:fights 162443; engine calls 808.7 a fight (set-up 26.0, motion 678.4, hand-over 104.3, query 0.0); motion tests 140.7 a fight
+campaign-rich-master-s300001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty master --seed 300001" exit=0 seconds=289.140
+campaign-rich-master-s400001.txt:fights 159746; engine calls 807.6 a fight (set-up 25.9, motion 677.5, hand-over 104.2, query 0.0); motion tests 140.5 a fight
+campaign-rich-master-s400001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty master --seed 400001" exit=0 seconds=284.552
+campaign-rich-master-s500001.txt:fights 161126; engine calls 799.4 a fight (set-up 26.0, motion 669.9, hand-over 103.5, query 0.0); motion tests 139.0 a fight
+campaign-rich-master-s500001.txt:RESULT fighter=engine motion=contact sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty master --seed 500001" exit=0 seconds=287.008
+duel-3v3-armored-losing07.txt:fights 20000; engine calls 655.9 a fight (set-up 38.0, motion 506.4, hand-over 111.5, query 0.0); motion tests 104.2 a fight
+duel-3v3-armored-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario 3v3-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=33.921
+duel-3v3-armored-never.txt:fights 20000; engine calls 650.4 a fight (set-up 38.5, motion 511.8, hand-over 100.1, query 0.0); motion tests 104.1 a fight
+duel-3v3-armored-never.txt:RESULT fighter=engine motion=contact sim "--scenario 3v3-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=29.945
+duel-3v3-jitte-losing07.txt:fights 20000; engine calls 398.7 a fight (set-up 37.7, motion 292.8, hand-over 68.2, query 0.0); motion tests 62.4 a fight
+duel-3v3-jitte-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario 3v3-jitte --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=21.396
+duel-3v3-jitte-never.txt:fights 20000; engine calls 379.8 a fight (set-up 38.0, motion 283.5, hand-over 58.3, query 0.0); motion tests 60.0 a fight
+duel-3v3-jitte-never.txt:RESULT fighter=engine motion=contact sim "--scenario 3v3-jitte --battles 20000 --seed 1 --policy never" exit=0 seconds=18.563
+duel-3v3-losing07.txt:fights 20000; engine calls 418.1 a fight (set-up 37.7, motion 307.7, hand-over 72.7, query 0.0); motion tests 64.8 a fight
+duel-3v3-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario 3v3 --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=21.550
+duel-3v3-never.txt:fights 20000; engine calls 399.6 a fight (set-up 38.2, motion 300.1, hand-over 61.4, query 0.0); motion tests 62.7 a fight
+duel-3v3-never.txt:RESULT fighter=engine motion=contact sim "--scenario 3v3 --battles 20000 --seed 1 --policy never" exit=0 seconds=23.849
+duel-3v3-poison-losing07.txt:fights 20000; engine calls 425.5 a fight (set-up 37.8, motion 312.5, hand-over 75.3, query 0.0); motion tests 65.7 a fight
+duel-3v3-poison-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario 3v3-poison --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=20.474
+duel-3v3-poison-never.txt:fights 20000; engine calls 385.9 a fight (set-up 38.2, motion 288.2, hand-over 59.4, query 0.0); motion tests 60.2 a fight
+duel-3v3-poison-never.txt:RESULT fighter=engine motion=contact sim "--scenario 3v3-poison --battles 20000 --seed 1 --policy never" exit=0 seconds=20.004
+duel-3v3-torite-katana-losing07.txt:fights 20000; engine calls 420.4 a fight (set-up 37.7, motion 309.8, hand-over 72.9, query 0.0); motion tests 65.1 a fight
+duel-3v3-torite-katana-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario 3v3-torite-katana --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=23.826
+duel-3v3-torite-katana-never.txt:fights 20000; engine calls 400.2 a fight (set-up 38.1, motion 300.3, hand-over 61.7, query 0.0); motion tests 62.7 a fight
+duel-3v3-torite-katana-never.txt:RESULT fighter=engine motion=contact sim "--scenario 3v3-torite-katana --battles 20000 --seed 1 --policy never" exit=0 seconds=19.855
+duel-ambush-losing07.txt:fights 20000; engine calls 2067.0 a fight (set-up 22.7, motion 1700.1, hand-over 344.3, query 0.0); motion tests 359.6 a fight
+duel-ambush-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario ambush --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=68.568
+duel-ambush-never.txt:fights 20000; engine calls 1744.2 a fight (set-up 23.5, motion 1452.3, hand-over 268.5, query 0.0); motion tests 307.0 a fight
+duel-ambush-never.txt:RESULT fighter=engine motion=contact sim "--scenario ambush --battles 20000 --seed 1 --policy never" exit=0 seconds=67.008
+duel-blade-armored-losing07.txt:fights 20000; engine calls 237.8 a fight (set-up 12.0, motion 193.4, hand-over 32.4, query 0.0); motion tests 32.2 a fight
+duel-blade-armored-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario blade-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=10.605
+duel-blade-armored-never.txt:fights 20000; engine calls 237.8 a fight (set-up 12.0, motion 193.4, hand-over 32.4, query 0.0); motion tests 32.2 a fight
+duel-blade-armored-never.txt:RESULT fighter=engine motion=contact sim "--scenario blade-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=11.346
+duel-blade-losing07.txt:fights 20000; engine calls 68.8 a fight (set-up 12.0, motion 48.6, hand-over 8.2, query 0.0); motion tests 8.1 a fight
+duel-blade-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario blade --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=5.182
+duel-blade-never.txt:fights 20000; engine calls 68.8 a fight (set-up 12.0, motion 48.6, hand-over 8.2, query 0.0); motion tests 8.1 a fight
+duel-blade-never.txt:RESULT fighter=engine motion=contact sim "--scenario blade --battles 20000 --seed 1 --policy never" exit=0 seconds=5.761
+duel-club-armored-losing07.txt:fights 20000; engine calls 192.2 a fight (set-up 12.0, motion 154.3, hand-over 25.9, query 0.0); motion tests 25.7 a fight
+duel-club-armored-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario club-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=12.210
+duel-club-armored-never.txt:fights 20000; engine calls 192.2 a fight (set-up 12.0, motion 154.3, hand-over 25.9, query 0.0); motion tests 25.7 a fight
+duel-club-armored-never.txt:RESULT fighter=engine motion=contact sim "--scenario club-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=10.053
+duel-club-losing07.txt:fights 20000; engine calls 149.5 a fight (set-up 12.0, motion 117.7, hand-over 19.8, query 0.0); motion tests 19.6 a fight
+duel-club-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario club --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=6.618
+duel-club-never.txt:fights 20000; engine calls 149.5 a fight (set-up 12.0, motion 117.7, hand-over 19.8, query 0.0); motion tests 19.6 a fight
+duel-club-never.txt:RESULT fighter=engine motion=contact sim "--scenario club --battles 20000 --seed 1 --policy never" exit=0 seconds=8.143
+duel-duel-losing07.txt:fights 20000; engine calls 47.9 a fight (set-up 12.0, motion 30.7, hand-over 5.2, query 0.0); motion tests 5.1 a fight
+duel-duel-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario duel --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=4.051
+duel-duel-never.txt:fights 20000; engine calls 47.9 a fight (set-up 12.0, motion 30.7, hand-over 5.2, query 0.0); motion tests 5.1 a fight
+duel-duel-never.txt:RESULT fighter=engine motion=contact sim "--scenario duel --battles 20000 --seed 1 --policy never" exit=0 seconds=3.963
+duel-jitte-armored-losing07.txt:fights 20000; engine calls 405.9 a fight (set-up 12.0, motion 337.5, hand-over 56.5, query 0.0); motion tests 56.3 a fight
+duel-jitte-armored-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario jitte-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=17.285
+duel-jitte-armored-never.txt:fights 20000; engine calls 405.9 a fight (set-up 12.0, motion 337.5, hand-over 56.5, query 0.0); motion tests 56.3 a fight
+duel-jitte-armored-never.txt:RESULT fighter=engine motion=contact sim "--scenario jitte-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=20.656
+duel-jitte-heavy-losing07.txt:fights 20000; engine calls 144.4 a fight (set-up 12.0, motion 113.4, hand-over 19.0, query 0.0); motion tests 18.9 a fight
+duel-jitte-heavy-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario jitte-heavy --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=8.779
+duel-jitte-heavy-never.txt:fights 20000; engine calls 144.4 a fight (set-up 12.0, motion 113.4, hand-over 19.0, query 0.0); motion tests 18.9 a fight
+duel-jitte-heavy-never.txt:RESULT fighter=engine motion=contact sim "--scenario jitte-heavy --battles 20000 --seed 1 --policy never" exit=0 seconds=9.748
+duel-jitte-losing07.txt:fights 20000; engine calls 186.2 a fight (set-up 12.0, motion 149.2, hand-over 25.0, query 0.0); motion tests 24.9 a fight
+duel-jitte-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario jitte --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=10.617
+duel-jitte-never.txt:fights 20000; engine calls 186.2 a fight (set-up 12.0, motion 149.2, hand-over 25.0, query 0.0); motion tests 24.9 a fight
+duel-jitte-never.txt:RESULT fighter=engine motion=contact sim "--scenario jitte --battles 20000 --seed 1 --policy never" exit=0 seconds=11.482
+duel-jitte-unclassed-losing07.txt:fights 20000; engine calls 114.9 a fight (set-up 12.0, motion 88.1, hand-over 14.8, query 0.0); motion tests 14.7 a fight
+duel-jitte-unclassed-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario jitte-unclassed --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=6.721
+duel-jitte-unclassed-never.txt:fights 20000; engine calls 114.9 a fight (set-up 12.0, motion 88.1, hand-over 14.8, query 0.0); motion tests 14.7 a fight
+duel-jitte-unclassed-never.txt:RESULT fighter=engine motion=contact sim "--scenario jitte-unclassed --battles 20000 --seed 1 --policy never" exit=0 seconds=7.810
+duel-katana-armored-losing07.txt:fights 20000; engine calls 461.2 a fight (set-up 12.0, motion 384.8, hand-over 64.5, query 0.0); motion tests 64.2 a fight
+duel-katana-armored-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario katana-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=21.762
+duel-katana-armored-never.txt:fights 20000; engine calls 461.2 a fight (set-up 12.0, motion 384.8, hand-over 64.5, query 0.0); motion tests 64.2 a fight
+duel-katana-armored-never.txt:RESULT fighter=engine motion=contact sim "--scenario katana-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=23.706
+duel-katana-heavy-losing07.txt:fights 20000; engine calls 84.4 a fight (set-up 12.0, motion 62.0, hand-over 10.4, query 0.0); motion tests 10.3 a fight
+duel-katana-heavy-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario katana-heavy --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=6.052
+duel-katana-heavy-never.txt:fights 20000; engine calls 84.4 a fight (set-up 12.0, motion 62.0, hand-over 10.4, query 0.0); motion tests 10.3 a fight
+duel-katana-heavy-never.txt:RESULT fighter=engine motion=contact sim "--scenario katana-heavy --battles 20000 --seed 1 --policy never" exit=0 seconds=7.268
+duel-katana-losing07.txt:fights 20000; engine calls 108.0 a fight (set-up 12.0, motion 82.2, hand-over 13.8, query 0.0); motion tests 13.7 a fight
+duel-katana-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario katana --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=8.011
+duel-katana-never.txt:fights 20000; engine calls 108.0 a fight (set-up 12.0, motion 82.2, hand-over 13.8, query 0.0); motion tests 13.7 a fight
+duel-katana-never.txt:RESULT fighter=engine motion=contact sim "--scenario katana --battles 20000 --seed 1 --policy never" exit=0 seconds=8.198
+duel-patrol-losing07.txt:fights 20000; engine calls 405.3 a fight (set-up 36.3, motion 308.7, hand-over 60.3, query 0.0); motion tests 63.7 a fight
+duel-patrol-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario patrol --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=20.764
+duel-patrol-never.txt:fights 20000; engine calls 380.0 a fight (set-up 36.4, motion 290.8, hand-over 52.9, query 0.0); motion tests 59.8 a fight
+duel-patrol-never.txt:RESULT fighter=engine motion=contact sim "--scenario patrol --battles 20000 --seed 1 --policy never" exit=0 seconds=21.756
+duel-poison-armored-losing07.txt:fights 20000; engine calls 326.4 a fight (set-up 12.0, motion 265.1, hand-over 49.4, query 0.0); motion tests 45.9 a fight
+duel-poison-armored-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario poison-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=18.131
+duel-poison-armored-never.txt:fights 20000; engine calls 326.4 a fight (set-up 12.0, motion 265.1, hand-over 49.4, query 0.0); motion tests 45.9 a fight
+duel-poison-armored-never.txt:RESULT fighter=engine motion=contact sim "--scenario poison-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=15.683
+duel-poison-losing07.txt:fights 20000; engine calls 70.2 a fight (set-up 12.0, motion 44.2, hand-over 14.0, query 0.0); motion tests 9.2 a fight
+duel-poison-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario poison --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=5.385
+duel-poison-never.txt:fights 20000; engine calls 70.2 a fight (set-up 12.0, motion 44.2, hand-over 14.0, query 0.0); motion tests 9.2 a fight
+duel-poison-never.txt:RESULT fighter=engine motion=contact sim "--scenario poison --battles 20000 --seed 1 --policy never" exit=0 seconds=6.984
+duel-poison-unclassed-losing07.txt:fights 20000; engine calls 85.8 a fight (set-up 12.0, motion 60.1, hand-over 13.7, query 0.0); motion tests 11.0 a fight
+duel-poison-unclassed-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario poison-unclassed --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=7.626
+duel-poison-unclassed-never.txt:fights 20000; engine calls 85.8 a fight (set-up 12.0, motion 60.1, hand-over 13.7, query 0.0); motion tests 11.0 a fight
+duel-poison-unclassed-never.txt:RESULT fighter=engine motion=contact sim "--scenario poison-unclassed --battles 20000 --seed 1 --policy never" exit=0 seconds=7.222
+duel-sai-losing07.txt:fights 20000; engine calls 221.3 a fight (set-up 12.0, motion 179.3, hand-over 30.1, query 0.0); motion tests 29.9 a fight
+duel-sai-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario sai --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=11.410
+duel-sai-never.txt:fights 20000; engine calls 221.3 a fight (set-up 12.0, motion 179.3, hand-over 30.1, query 0.0); motion tests 29.9 a fight
+duel-sai-never.txt:RESULT fighter=engine motion=contact sim "--scenario sai --battles 20000 --seed 1 --policy never" exit=0 seconds=10.261
+duel-spear-armored-losing07.txt:fights 20000; engine calls 307.9 a fight (set-up 12.0, motion 253.5, hand-over 42.5, query 0.0); motion tests 42.3 a fight
+duel-spear-armored-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario spear-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=14.642
+duel-spear-armored-never.txt:fights 20000; engine calls 307.9 a fight (set-up 12.0, motion 253.5, hand-over 42.5, query 0.0); motion tests 42.3 a fight
+duel-spear-armored-never.txt:RESULT fighter=engine motion=contact sim "--scenario spear-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=14.655
+duel-tanto-armored-losing07.txt:fights 20000; engine calls 647.5 a fight (set-up 12.0, motion 544.4, hand-over 91.1, query 0.0); motion tests 90.8 a fight
+duel-tanto-armored-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario tanto-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=28.412
+duel-tanto-armored-never.txt:fights 20000; engine calls 647.5 a fight (set-up 12.0, motion 544.4, hand-over 91.1, query 0.0); motion tests 90.8 a fight
+duel-tanto-armored-never.txt:RESULT fighter=engine motion=contact sim "--scenario tanto-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=29.307
+duel-tanto-losing07.txt:fights 20000; engine calls 202.9 a fight (set-up 12.0, motion 163.5, hand-over 27.4, query 0.0); motion tests 27.3 a fight
+duel-tanto-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario tanto --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=11.287
+duel-tanto-never.txt:fights 20000; engine calls 202.9 a fight (set-up 12.0, motion 163.5, hand-over 27.4, query 0.0); motion tests 27.3 a fight
+duel-tanto-never.txt:RESULT fighter=engine motion=contact sim "--scenario tanto --battles 20000 --seed 1 --policy never" exit=0 seconds=11.863
+duel-thrown-kyudo-losing07.txt:fights 20000; engine calls 93.0 a fight (set-up 12.0, motion 69.3, hand-over 11.6, query 0.0); motion tests 11.6 a fight
+duel-thrown-kyudo-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario thrown-kyudo --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=6.389
+duel-thrown-kyudo-never.txt:fights 20000; engine calls 93.0 a fight (set-up 12.0, motion 69.3, hand-over 11.6, query 0.0); motion tests 11.6 a fight
+duel-thrown-kyudo-never.txt:RESULT fighter=engine motion=contact sim "--scenario thrown-kyudo --battles 20000 --seed 1 --policy never" exit=0 seconds=7.508
+duel-thrown-losing07.txt:fights 20000; engine calls 96.9 a fight (set-up 12.0, motion 72.7, hand-over 12.2, query 0.0); motion tests 12.1 a fight
+duel-thrown-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario thrown --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=6.308
+duel-thrown-never.txt:fights 20000; engine calls 96.9 a fight (set-up 12.0, motion 72.7, hand-over 12.2, query 0.0); motion tests 12.1 a fight
+duel-thrown-never.txt:RESULT fighter=engine motion=contact sim "--scenario thrown --battles 20000 --seed 1 --policy never" exit=0 seconds=6.124
+duel-torite-katana-armored-losing07.txt:fights 20000; engine calls 490.4 a fight (set-up 12.0, motion 409.7, hand-over 68.6, query 0.0); motion tests 68.3 a fight
+duel-torite-katana-armored-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario torite-katana-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=22.304
+duel-torite-katana-armored-never.txt:fights 20000; engine calls 490.4 a fight (set-up 12.0, motion 409.7, hand-over 68.6, query 0.0); motion tests 68.3 a fight
+duel-torite-katana-armored-never.txt:RESULT fighter=engine motion=contact sim "--scenario torite-katana-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=21.999
+duel-torite-katana-heavy-losing07.txt:fights 20000; engine calls 89.0 a fight (set-up 12.0, motion 65.9, hand-over 11.1, query 0.0); motion tests 11.0 a fight
+duel-torite-katana-heavy-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario torite-katana-heavy --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=6.028
+duel-torite-katana-heavy-never.txt:fights 20000; engine calls 89.0 a fight (set-up 12.0, motion 65.9, hand-over 11.1, query 0.0); motion tests 11.0 a fight
+duel-torite-katana-heavy-never.txt:RESULT fighter=engine motion=contact sim "--scenario torite-katana-heavy --battles 20000 --seed 1 --policy never" exit=0 seconds=5.446
+duel-torite-katana-losing07.txt:fights 20000; engine calls 111.8 a fight (set-up 12.0, motion 85.4, hand-over 14.3, query 0.0); motion tests 14.2 a fight
+duel-torite-katana-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario torite-katana --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=8.262
+duel-torite-katana-never.txt:fights 20000; engine calls 111.8 a fight (set-up 12.0, motion 85.4, hand-over 14.3, query 0.0); motion tests 14.2 a fight
+duel-torite-katana-never.txt:RESULT fighter=engine motion=contact sim "--scenario torite-katana --battles 20000 --seed 1 --policy never" exit=0 seconds=7.230
+duel-veteran-losing07.txt:fights 20000; engine calls 74.0 a fight (set-up 12.0, motion 53.1, hand-over 8.9, query 0.0); motion tests 8.8 a fight
+duel-veteran-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario veteran --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=5.314
+duel-veteran-never.txt:fights 20000; engine calls 74.0 a fight (set-up 12.0, motion 53.1, hand-over 8.9, query 0.0); motion tests 8.8 a fight
+duel-veteran-never.txt:RESULT fighter=engine motion=contact sim "--scenario veteran --battles 20000 --seed 1 --policy never" exit=0 seconds=6.126
+duel-yumi-losing07.txt:fights 20000; engine calls 87.5 a fight (set-up 12.0, motion 64.6, hand-over 10.9, query 0.0); motion tests 10.8 a fight
+duel-yumi-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario yumi --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=6.481
+duel-yumi-never.txt:fights 20000; engine calls 87.5 a fight (set-up 12.0, motion 64.6, hand-over 10.9, query 0.0); motion tests 10.8 a fight
+duel-yumi-never.txt:RESULT fighter=engine motion=contact sim "--scenario yumi --battles 20000 --seed 1 --policy never" exit=0 seconds=6.457
+duel-yumi-unclassed-losing07.txt:fights 20000; engine calls 98.5 a fight (set-up 12.0, motion 74.1, hand-over 12.4, query 0.0); motion tests 12.3 a fight
+duel-yumi-unclassed-losing07.txt:RESULT fighter=engine motion=contact sim "--scenario yumi-unclassed --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=6.800
+duel-yumi-unclassed-never.txt:fights 20000; engine calls 98.5 a fight (set-up 12.0, motion 74.1, hand-over 12.4, query 0.0); motion tests 12.3 a fight
+duel-yumi-unclassed-never.txt:RESULT fighter=engine motion=contact sim "--scenario yumi-unclassed --battles 20000 --seed 1 --policy never" exit=0 seconds=7.368

@@ -21,10 +21,11 @@ internal sealed class BattleBedFight(BattleSetup setup, IArenaSpace? space) : IB
 
     public void Step() => _battle!.Step();
 
-    public FightRecord Record(ulong seed)
-    {
-        BattleResult result = _battle!.Result!;
+    public FightRecord Record(ulong seed) => Fingerprint(_battle!.Result!, seed);
 
+    /// <summary>A finished resolver fight, fingerprinted: every fighter's end, blows and losses.</summary>
+    public static FightRecord Fingerprint(BattleResult result, ulong seed)
+    {
         ulong digest = FightDigest.Mix(FightDigest.Mix(FightDigest.Empty, (long)result.Outcome), result.ElapsedSeconds);
         int attacks = 0;
         int hits = 0;
