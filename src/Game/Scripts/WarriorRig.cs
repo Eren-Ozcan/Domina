@@ -127,9 +127,9 @@ public sealed partial class WarriorRig : Node2D
     /// <see cref="Build(Warrior, Color, float)"/>.
     /// </summary>
     /// <remarks>
-    /// Left <c>null</c> the man is drawn as before. The art vertical slice (docs/ROADMAP.md, 2.2) is one
-    /// armour tier, so a man drawn in it is drawn in that tier whatever his kit: the sash, the hair and
-    /// the plate steps of <see cref="WarriorKit"/> are the stand-in's and are not drawn here.
+    /// Left <c>null</c> the man is drawn as before. With it, the bare man is drawn and each region's
+    /// step of <see cref="WarriorKit"/> is hung over him (cloth, plate, heavy); the sash and the hair
+    /// variety are the stand-in's and are not drawn here yet.
     /// </remarks>
     public CutoutArt? Art { get; set; }
 
@@ -600,13 +600,18 @@ public sealed partial class WarriorRig : Node2D
         float tall = _look.Height;
 
         art.Hang(_torso, "torso", Up, tall);
-        if (art.Hang(_torso, "skirt", Up, tall) is { } skirt)
+        art.Hang(_torso, CutoutArt.Worn("torso", _kit.Torso), Up, tall);
+        foreach (string skirtPart in (string[])["skirt", CutoutArt.Worn("skirt", _kit.Torso)])
         {
-            skirt.ZIndex = 2;
+            if (art.Hang(_torso, skirtPart, Up, tall) is { } skirt)
+            {
+                skirt.ZIndex = 2;
+            }
         }
 
         _headShape.Visible = false;
         art.Hang(_head, "head", Up, tall);
+        art.Hang(_head, CutoutArt.Worn("head", _kit.Head), Up, tall);
 
         // The head is hung before the torso's drawings; it must still draw over them.
         _torso.MoveChild(_head, -1);
@@ -908,7 +913,11 @@ public sealed partial class WarriorRig : Node2D
             hand = Joint(artFore, new Vector2(0, _forearm));
             bool far = z < 0;
             Cut(Art.Hang(upper, "upper_arm", Down, _look.Height), far);
+
+            // The sode belong to the cuirass (an o-yoroi's shoulder boards), the kote to the arm's slot.
+            Cut(Art.Hang(upper, CutoutArt.Worn("upper_arm", _kit.Torso), Down, _look.Height), far);
             Cut(Art.Hang(artFore, "forearm", Down, _look.Height), far);
+            Cut(Art.Hang(artFore, CutoutArt.Worn("forearm", guard), Down, _look.Height), far);
             Cut(Art.Hang(hand, "hand", Down, _look.Height), far);
             return upper;
         }
@@ -941,11 +950,15 @@ public sealed partial class WarriorRig : Node2D
             Node2D artFoot = Joint(artShin, new Vector2(0, _shin));
             bool far = z < 0;
             Cut(Art.Hang(thigh, "thigh", Down, _look.Height), far);
+            Cut(Art.Hang(thigh, CutoutArt.Worn("thigh", greave), Down, _look.Height), far);
 
             // The shin goes under the hakama: the knee is hidden by the cloth until the leg bends.
-            if (Cut(Art.Hang(artShin, "shin", Down, _look.Height), far) is { } shinArt)
+            foreach (string shinPart in (string[])["shin", CutoutArt.Worn("shin", greave)])
             {
-                shinArt.ZIndex = -1;
+                if (Cut(Art.Hang(artShin, shinPart, Down, _look.Height), far) is { } shinArt)
+                {
+                    shinArt.ZIndex = -1;
+                }
             }
 
             Cut(Art.Hang(artFoot, "foot", Forward, _look.Height), far);

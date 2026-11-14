@@ -1,9 +1,11 @@
+using Domina.Presentation;
 using Godot;
 
 namespace Domina.Game;
 
 /// <summary>
-/// The art vertical slice's drawings: one armour tier, cut into the rig's parts.
+/// The warrior's drawings, cut into the rig's parts: the bare man, and over him one drawing for each
+/// step of armour a region can wear.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -20,7 +22,7 @@ namespace Domina.Game;
 /// </remarks>
 public sealed class CutoutArt
 {
-    private const string Root = "res://Art/Warrior/Boards";
+    private const string Root = "res://Art/Warrior";
 
     private readonly string _team;
     private readonly float _pixelsPerUnit;
@@ -56,6 +58,20 @@ public sealed class CutoutArt
         return art;
     }
 
+    /// <summary>The name of the drawing worn over a part at one step of armour.</summary>
+    /// <remarks>
+    /// <c>torso_cloth</c> is the keikogi, <c>torso_plate</c> the boards hung on cord, <c>torso_heavy</c>
+    /// the smith's iron (docs/GDD.md §12). A bare region, or a step a part has no drawing for, names
+    /// nothing and <see cref="Hang"/> hangs nothing.
+    /// </remarks>
+    public static string Worn(string part, PlateWeight step) => step switch
+    {
+        PlateWeight.Cloth => $"{part}_cloth",
+        PlateWeight.Plate => $"{part}_plate",
+        PlateWeight.Heavy => $"{part}_heavy",
+        _ => string.Empty,
+    };
+
     /// <summary>
     /// Hangs one part on a bone.
     /// </summary>
@@ -69,7 +85,8 @@ public sealed class CutoutArt
     {
         ArgumentNullException.ThrowIfNull(bone);
 
-        if (!_parts.TryGetValue(part, out (Vector2 Pivot, Vector2 Bone) spec)
+        if (part.Length == 0
+            || !_parts.TryGetValue(part, out (Vector2 Pivot, Vector2 Bone) spec)
             || GD.Load<Texture2D>($"{Root}/{_team}/{part}.png") is not { } texture)
         {
             return null;
