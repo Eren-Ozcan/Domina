@@ -101,3 +101,21 @@ done
 The profile's timers sit inside the steps, so a profiled run is slower than an unprofiled one, and only its
 shares are read. The engine's report is the same with the profile on or off (checked on run 1, apart from the
 wall-clock line).
+
+## The decision, and the reading after it (2026-12-10)
+
+The user took option 1. `EngineFight` takes its steps on `SlideArenaSpace` (`EngineGround.Slide`, the
+default); `--ground server` puts it back on the server for measuring. Read the same day, alone on the machine,
+assemblies built with `--no-incremental -p:Optimize=true`:
+
+| | Run 1 | Run 2 |
+|---|---|---|
+| Core (`--fighter core`) | 19.7 s | 22.7 s |
+| Engine fight on the slide (`--fighter engine`) | 19.8 s | 21.7 s |
+| Ratio | 1.0 | 1.0 |
+
+The two reports are identical line for line apart from the wall clock, and the engine's run twice gives the
+same report. On the demo 3v3 the engine's fight on the slide gives the core's fingerprints for 10,000 of
+10,000 seeds. **The gate passes.** The machine was slower than on the first reading (the core's 16.6 / 17.2 s
+then), which is why both columns moved.
+

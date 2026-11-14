@@ -127,6 +127,21 @@ there; all 104 parity reports line for line as `Battle` on the same server, all 
 their band; 10,000 fights in 3.80 / 3.54 / 3.54 s on a quiet machine, 475.4 engine calls a fight. The bed now
 builds with `--no-incremental`: an incremental build had kept unoptimised assemblies and read the core 4 times slower.
 
+**The step moves off the server, 2026-12-10 (the user's call): the campaign gate passes.** Read after slice 2,
+a campaign seed on the server's steps cost **5.4-6.0 times** the core's, three quarters of it the steps
+themselves, and cutting the motion tests could buy about two times, not six
+(`docs/engine-bed/2026-12-phase-c-campaign-cost/`). Of the three ways out — the step on the C# slide, a looser
+gate, a cheaper server step — the user took the first. `EngineFight` now takes its steps on the core's
+`SlideArenaSpace` (`EngineGround.Slide`, the default); the server's ground stays behind `--ground server` for
+measuring, and the space fighter (`--fighter space`) is still Phase B's resolver on the server. On the slide
+the engine's fight is the core's fight: the demo 3v3 gives the same 10,000 of 10,000 fingerprints, and the rich
+master campaign the same report line for line, in **19.7 / 21.7 s against the core's 19.7 / 22.7 s** — a ratio
+of about 1, under the gate of 2. **What it gives up:** the server no longer decides where a man stands, so
+"the fight stops being simulated twice" (section 1) no longer holds for movement; the slide is the rule the
+server carried out (Open Decision #25), and the picture draws what the fight decided. Godot is kept for what
+only it answers — the later slices' queries (the blade against the body, threat range, the weapon on the
+ground) — and each one is counted against the same gate.
+
 ---
 
 ## 1. What option (c) actually means
