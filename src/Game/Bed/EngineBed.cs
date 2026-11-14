@@ -258,6 +258,11 @@ public sealed partial class EngineBed : Node
             return new BattleBedFight(setup, null);
         }
 
+        if (_options.Fighter == BedFighter.Engine && _options.Ground == EngineGround.Slide)
+        {
+            return new EngineBedFight(setup, new SlideArenaSpace(setup.Tuning));
+        }
+
         var space = new GodotArenaSpace(setup.Tuning, _options.Motion) { Costs = _costs };
         _spaces.Add(space);
         return _options.Fighter == BedFighter.Engine
@@ -312,8 +317,8 @@ public sealed partial class EngineBed : Node
     /// </remarks>
     private void RunSim(IReadOnlyList<string> arguments)
     {
-        using GodotFightRunner? engine = _options.OnTheServer
-            ? new GodotFightRunner(_options.Motion, engineFight: _options.Fighter == BedFighter.Engine)
+        using GodotFightRunner? engine = _options.EngineRunner
+            ? new GodotFightRunner(_options.Motion, engineFight: _options.Fighter == BedFighter.Engine, _options.Ground)
             : null;
         IFightRunner fighter = engine is null ? CoreFightRunner.Instance : engine;
         if (_costs is not null)

@@ -78,6 +78,7 @@ internal sealed record BedOptions(
     BedClip Clip,
     BedBlade Blade,
     ArenaMotion Motion,
+    EngineGround Ground,
     int Fights,
     ulong FirstSeed,
     int Slots,
@@ -89,12 +90,12 @@ internal sealed record BedOptions(
 {
     public const string Usage =
         "engine bed: -- [--fighter trivial|core|engine|space] [--lane manual|frame] [--body static|character] "
-        + "[--clip mixer|keys] [--blade query|shape] [--motion every|contact] [--fights N] [--seed S] [--slots K] [--rebuild] [--profile] [--digest <file>]\n"
+        + "[--clip mixer|keys] [--blade query|shape] [--motion every|contact] [--ground slide|server] [--fights N] [--seed S] [--slots K] [--rebuild] [--profile] [--digest <file>]\n"
         + "  the frame lane needs Godot's own --fixed-fps 20 before the --, or it runs in real time\n"
-        + "engine bed, the sim's measurement: -- --fighter core|engine|space [--motion every|contact] [--report <file>] [--profile] --sim <the sim's arguments>";
+        + "engine bed, the sim's measurement: -- --fighter core|engine|space [--motion every|contact] [--ground slide|server] [--report <file>] [--profile] --sim <the sim's arguments>";
 
     public static BedOptions Default { get; } = new(
-        BedFighter.Trivial, BedLane.Manual, BedBody.Static, BedClip.Keys, BedBlade.Shape, ArenaMotion.Contact, 10_000, 1, 256, false, false, null,
+        BedFighter.Trivial, BedLane.Manual, BedBody.Static, BedClip.Keys, BedBlade.Shape, ArenaMotion.Contact, EngineGround.Slide, 10_000, 1, 256, false, false, null,
         null, null);
 
     /// <summary>Reads the arguments; an unknown or malformed one is an error, never a silent default.</summary>
@@ -128,6 +129,9 @@ internal sealed record BedOptions(
                     break;
                 case "--motion" when Enum.TryParse(value, true, out ArenaMotion motion):
                     options = options with { Motion = motion };
+                    break;
+                case "--ground" when Enum.TryParse(value, true, out EngineGround ground):
+                    options = options with { Ground = ground };
                     break;
                 case "--fights" when int.TryParse(value, CultureInfo.InvariantCulture, out int fights) && fights > 0:
                     options = options with { Fights = fights };
@@ -192,25 +196,30 @@ internal sealed record BedOptions(
         {
             error = "--sim needs a resolver to fight its fights: --fighter core, engine or space";
         }
-        else if (options with { Fighter = Default.Fighter, Motion = Default.Motion, Sim = null, ReportPath = null, Profile = false } != Default)
+        else if (options with { Fighter = Default.Fighter, Motion = Default.Motion, Ground = Default.Ground, Sim = null, ReportPath = null, Profile = false } != Default)
         {
             // The sim's run has its own fight count, seeds and lane; a sweep switch of the bed's would be
             // silently ignored.
-            error = "with --sim the bed reads only --fighter, --motion, --report and --profile; the rest is the sim's";
+            error = "with --sim the bed reads only --fighter, --motion, --ground, --report and --profile; the rest is the sim's";
         }
 
         return options;
     }
 
     public string Describe() => Sim is not null
-        ? $"fighter={Fighter}{(OnTheServer ? $" motion={Motion}" : string.Empty)} sim".ToLowerInvariant()
+        ? $"fighter={Fighter}{(OnTheServer ? $" motion={Motion}" : string.Empty)}{GroundNote} sim".ToLowerInvariant()
             + $" \"{string.Join(' ', Sim)}\""
         : (Fighter == BedFighter.Trivial
         ? $"fighter=trivial lane={Lane} body={Body} clip={Clip} blade={Blade} slots={(Lane == BedLane.Frame ? Slots : 1)} "
             + $"rebuild={(Rebuild ? "yes" : "no")}"
-        : $"fighter={Fighter} lane={Lane}{(OnTheServer ? $" motion={Motion}" : string.Empty)} "
+        : $"fighter={Fighter} lane={Lane}{(OnTheServer ? $" motion={Motion}" : string.Empty)}{GroundNote} "
             + $"slots={(Lane == BedLane.Frame ? Slots : 1)}").ToLowerInvariant();
 
     /// <summary>Does the fighter stand on Godot's physics server?</summary>
-    public bool OnTheServer => Fighter is BedFighter.Engine or BedFighter.Space;
+    public bool OnTheServer => Fighter == BedFighter.Space || (Fighter == BedFighter.Engine && Ground == EngineGround.Server);
+
+    /// <summary>Does the bed build the engine's runner (the engine's fight on either ground, or the space fighter)?</summary>
+    public bool EngineRunner => Fighter is BedFighter.Engine or BedFighter.Space;
+
+    private string GroundNote => Fighter == BedFighter.Engine ? $" ground={Ground}" : string.Empty;
 }
