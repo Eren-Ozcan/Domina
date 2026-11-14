@@ -433,16 +433,22 @@ that runs, four things hold in every phase:
       (2026-12-10, the user's call): Blender**, the same way, for the other tiers too; the drawing is
       plainer than the concepts, and that is accepted for its speed and consistency. The boards cover
       most of the cloth, so the side colour is carried by the **lacing** as well (light indigo /
-      yellow ochre cords, the way odoshi coloured real armour). **Still open on the slice:** the
-      arena, and the sash, hair, build and kit steps the stand-in draws but the art does not. The art
+      yellow ochre cords, the way odoshi coloured real armour). **Armour steps, 2026-12-10
+      (the user's call):** the art is now the bare man (kimono, hakama, topknot) with one drawing over
+      each region per step of `PlateWeight` — **cloth** a quilted keikogi, cloth kote and kyahan
+      wraps; **plate** the boards hung on cord; **heavy** the smith's laced iron, o-sode, long
+      kusazuri, haidate and a horned kabuto, the silhouette markedly bigger. The sode follow the
+      cuirass, the kote and greaves their own slot, so a mixed kit draws as worn
+      (`CutoutArt.Worn`, `src/Game/Art/Warrior/`). **Still open on the slice:** the arena, and the
+      sash, hair and build variety the stand-in draws but the art does not. The art
       is left out of exports (`export_presets.cfg`) until every tier is drawn, since a fight mixes
       tiers.
 - [ ] Hanging the real art assets on the bones
 - [ ] Cut-surface assets: the shoulder stump, the hip stump, the severed limb's cut end
 - [ ] The camera, the arena scene, hit effects, sound
 - [ ] Death/finisher (gore) animations
-- [ ] The visual counterpart of the armour tiers (4 tiers × 6 slots: head, torso, two arms,
-      two legs — GDD §7)
+- [x] The visual counterpart of the armour tiers (4 tiers × 6 slots: head, torso, two arms,
+      two legs — GDD §7) — **drawn 2026-12-10** in the slice above, behind `--art-slice`
 
 > **The asset production rule:** assets are drawn flat and clean (no gradients, no baked
 > light, a transparent ground, the same side projection, an overlap margin at the ends); the
