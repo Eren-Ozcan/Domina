@@ -44,8 +44,11 @@ internal sealed class EngineFight
     private readonly CombatTuning _tuning;
     private readonly IRandomSource _rng;
 
-    /// <summary>Where the men stand and what stops them: Godot's physics server.</summary>
-    private readonly GodotArenaSpace _space;
+    /// <summary>
+    /// Where the men stand and what stops them: the core's slide in C#, or Godot's physics server when the
+    /// bed measures it (<see cref="EngineGround"/>).
+    /// </summary>
+    private readonly IArenaSpace _space;
 
     /// <summary>The men whose bodies have been taken out of <see cref="_space"/>, in the battle's order.</summary>
     private readonly bool[] _leftTheSpace;
@@ -113,7 +116,7 @@ internal sealed class EngineFight
     /// Where the men stand and what stops them. A space is the fight's for as long as it runs: it is
     /// begun afresh here, so one instance can serve fight after fight, but never two at once.
     /// </param>
-    public EngineFight(BattleSetup setup, IRandomSource rng, GodotArenaSpace space)
+    public EngineFight(BattleSetup setup, IRandomSource rng, IArenaSpace space)
     {
         ArgumentNullException.ThrowIfNull(setup);
         ArgumentNullException.ThrowIfNull(rng);

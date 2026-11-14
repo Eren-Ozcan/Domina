@@ -17,6 +17,22 @@ internal enum ArenaMotion
     Contact,
 }
 
+/// <summary>Where the engine's fight carries out a man's step.</summary>
+/// <remarks>
+/// The step moved off the server on 2026-12-10, the user's call: a campaign seed on the server's steps cost
+/// 5.4-6.0 times the core's, three quarters of it the steps themselves, against a gate of twice
+/// (docs/engine-bed/2026-12-phase-c-campaign-cost/). The slide is the rule the server carries out (Open
+/// Decision #25), so the fight is the same; what the server no longer does is decide where a man stands.
+/// </remarks>
+internal enum EngineGround
+{
+    /// <summary>The core's <see cref="SlideArenaSpace"/>, in C#: the default.</summary>
+    Slide,
+
+    /// <summary><see cref="GodotArenaSpace"/>, a body per man on the physics server: kept for measuring.</summary>
+    Server,
+}
+
 /// <summary>
 /// The fight's ground on Godot's physics server: one body per man, and a step that can touch someone
 /// is a motion test.
