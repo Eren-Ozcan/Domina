@@ -91,7 +91,7 @@ internal sealed record BedOptions(
         "engine bed: -- [--fighter trivial|core|engine|space] [--lane manual|frame] [--body static|character] "
         + "[--clip mixer|keys] [--blade query|shape] [--motion every|contact] [--fights N] [--seed S] [--slots K] [--rebuild] [--profile] [--digest <file>]\n"
         + "  the frame lane needs Godot's own --fixed-fps 20 before the --, or it runs in real time\n"
-        + "engine bed, the sim's measurement: -- --fighter core|engine|space [--motion every|contact] [--report <file>] --sim <the sim's arguments>";
+        + "engine bed, the sim's measurement: -- --fighter core|engine|space [--motion every|contact] [--report <file>] [--profile] --sim <the sim's arguments>";
 
     public static BedOptions Default { get; } = new(
         BedFighter.Trivial, BedLane.Manual, BedBody.Static, BedClip.Keys, BedBlade.Shape, ArenaMotion.Contact, 10_000, 1, 256, false, false, null,
@@ -192,11 +192,11 @@ internal sealed record BedOptions(
         {
             error = "--sim needs a resolver to fight its fights: --fighter core, engine or space";
         }
-        else if (options with { Fighter = Default.Fighter, Motion = Default.Motion, Sim = null, ReportPath = null } != Default)
+        else if (options with { Fighter = Default.Fighter, Motion = Default.Motion, Sim = null, ReportPath = null, Profile = false } != Default)
         {
             // The sim's run has its own fight count, seeds and lane; a sweep switch of the bed's would be
             // silently ignored.
-            error = "with --sim the bed reads only --fighter, --motion and --report; the rest is the sim's";
+            error = "with --sim the bed reads only --fighter, --motion, --report and --profile; the rest is the sim's";
         }
 
         return options;

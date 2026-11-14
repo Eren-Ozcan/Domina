@@ -79,6 +79,8 @@ public sealed partial class EngineBed : Node
             + $"Domina.Game {Optimised(typeof(EngineBed))}, Domina.Core {Optimised(typeof(Battle))}, "
             + $"Domina.Sim {Optimised(typeof(SimCli))}, GodotSharp {Optimised(typeof(Node))} ({typeof(Node).Assembly.Location})");
 
+        _costs = _options.Profile ? new FightCosts() : null;
+
         if (_options.Sim is not null)
         {
             // The sim's measurement runs in the first frame, as the manual lane does.
@@ -90,7 +92,6 @@ public sealed partial class EngineBed : Node
         _records = new FightRecord[_options.Fights];
 
         _kit = _options.Fighter == BedFighter.Trivial ? new TrivialKit() : null;
-        _costs = _options.Profile ? new FightCosts() : null;
         int slots = _options.Lane == BedLane.Frame ? Math.Min(_options.Slots, _options.Fights) : 1;
         for (int i = 0; i < slots; i++)
         {
@@ -315,6 +316,16 @@ public sealed partial class EngineBed : Node
             ? new GodotFightRunner(_options.Motion, engineFight: _options.Fighter == BedFighter.Engine)
             : null;
         IFightRunner fighter = engine is null ? CoreFightRunner.Instance : engine;
+        if (_costs is not null)
+        {
+            if (engine is not null)
+            {
+                engine.Costs = _costs;
+            }
+
+            fighter = new TimedFightRunner(fighter, _costs);
+        }
+
         var error = new StringWriter();
         int exit;
 
@@ -339,6 +350,18 @@ public sealed partial class EngineBed : Node
         if (engine is { Fights: > 0 })
         {
             GD.Print($"fights {engine.Fights}; {engine.Calls.Describe(engine.Fights)}");
+        }
+
+        if (_costs is not null)
+        {
+            double outside = seconds - _costs.Fight.Seconds;
+            GD.Print("profile (the fight's time includes the space's set-up and steps):");
+            GD.Print("  " + _costs.Fight.Describe("fight", seconds));
+            GD.Print("  " + _costs.Reset.Describe("reset", seconds));
+            GD.Print("  " + _costs.Move.Describe("move", seconds));
+            GD.Print("  " + _costs.Test.Describe("test", seconds));
+            GD.Print("  " + _costs.Handover.Describe("handover", seconds));
+            GD.Print($"  outside the fights {outside,7:F3} s {100 * outside / seconds,5:F1}%");
         }
 
         GD.Print($"RESULT {_options.Describe()} exit={exit} seconds={seconds:F3}");

@@ -112,6 +112,8 @@ internal sealed class GodotArenaSpace : IArenaSpace, IDisposable
 
     public void Begin(int bodies)
     {
+        long started = Costs is null ? 0 : Stopwatch.GetTimestamp();
+
         // Out of the old space before it goes, so the server frees an empty one.
         foreach (Rid body in _bodies)
         {
@@ -148,10 +150,16 @@ internal sealed class GodotArenaSpace : IArenaSpace, IDisposable
 
         Array.Fill(_standing, false);
         Array.Fill(_stale, false);
+
+        if (Costs is not null)
+        {
+            Bed.FightCosts.Add(ref Costs.Reset, started);
+        }
     }
 
     public ArenaPoint Enter(int body, ArenaPoint at)
     {
+        long started = Costs is null ? 0 : Stopwatch.GetTimestamp();
         Rid rid = _bodies[body];
         var place = new Vector2((float)at.X, (float)at.Y);
 
@@ -166,6 +174,12 @@ internal sealed class GodotArenaSpace : IArenaSpace, IDisposable
         _standing[body] = true;
         _where[body] = place;
         _at[body] = new ArenaPoint(place.X, place.Y);
+
+        if (Costs is not null)
+        {
+            Bed.FightCosts.Add(ref Costs.Reset, started);
+        }
+
         return _at[body];
     }
 
@@ -263,9 +277,16 @@ internal sealed class GodotArenaSpace : IArenaSpace, IDisposable
         Hand();
         Calls.MotionTests++;
         Calls.Motion += 3;
+        long started = Costs is null ? 0 : Stopwatch.GetTimestamp();
         _test.From = new Transform2D(0f, from);
         _test.Motion = motion;
-        return PhysicsServer2D.BodyTestMotion(_bodies[body], _test, _tested);
+        bool bumped = PhysicsServer2D.BodyTestMotion(_bodies[body], _test, _tested);
+        if (Costs is not null)
+        {
+            Bed.FightCosts.Add(ref Costs.Test, started);
+        }
+
+        return bumped;
     }
 
     /// <summary>Can no standing body be touched by a step this long? Conservative by a unit.</summary>
@@ -306,7 +327,12 @@ internal sealed class GodotArenaSpace : IArenaSpace, IDisposable
             {
                 _stale[body] = false;
                 Calls.Handover++;
+                long started = Costs is null ? 0 : Stopwatch.GetTimestamp();
                 SetTransform(_bodies[body], _where[body]);
+                if (Costs is not null)
+                {
+                    Bed.FightCosts.Add(ref Costs.Handover, started);
+                }
             }
         }
     }

@@ -37,6 +37,13 @@ internal sealed class GodotFightRunner(ArenaMotion motion = ArenaMotion.Contact,
     /// <summary>Every call into the engine over every fight (Phase C's speed gate).</summary>
     public EngineCalls Calls => _space.Calls;
 
+    /// <summary>The bed's profile of the space's set-up and steps (<c>--profile</c>); null when off.</summary>
+    internal Bed.FightCosts? Costs
+    {
+        get => _space.Costs;
+        set => _space.Costs = value;
+    }
+
     public BattleResult Fight(BattleSetup setup, IRandomSource random)
     {
         ArgumentNullException.ThrowIfNull(setup);
