@@ -130,6 +130,48 @@ public class RigAnimatorTests
     }
 
     [Fact]
+    public void ADodgeStepsBackOffTheSpot()
+    {
+        var animator = new RigAnimator();
+        animator.React(new RigReaction(new WarriorId(1), RigReactionKind.Dodge));
+
+        Assert.True(Step(animator, CombatState.Idle).RootOffsetX < -10f);
+
+        // Back where the fight put him once the step is over.
+        Assert.Equal(0f, Step(animator, CombatState.Idle, frames: 60).RootOffsetX);
+    }
+
+    [Fact]
+    public void EveryThirdDodgeIsARollThatEndsOnHisOwnSpot()
+    {
+        var animator = new RigAnimator();
+        animator.React(new RigReaction(new WarriorId(1), RigReactionKind.Dodge));
+        Step(animator, CombatState.Idle, frames: 60);
+        animator.React(new RigReaction(new WarriorId(1), RigReactionKind.Dodge));
+
+        // Halfway through he is upside down.
+        RigPose rolling = Step(animator, CombatState.Idle, frames: 20);
+        Assert.True(rolling.RootRotation < -2.5f);
+
+        RigPose after = Step(animator, CombatState.Idle, frames: 60);
+        Assert.Equal(0f, after.RootRotation);
+        Assert.Equal(0f, after.RootOffsetX);
+        Assert.Equal(0f, after.RootOffsetY);
+    }
+
+    [Fact]
+    public void AManInHeavyPlateNeverRolls()
+    {
+        var animator = new RigAnimator { CanRoll = false };
+        for (int dodge = 0; dodge < 6; dodge++)
+        {
+            animator.React(new RigReaction(new WarriorId(1), RigReactionKind.Dodge));
+            Assert.True(Step(animator, CombatState.Idle, frames: 20).RootRotation > -1f);
+            Step(animator, CombatState.Idle, frames: 60);
+        }
+    }
+
+    [Fact]
     public void TheOneArmedFightWithWhatIsLeft()
     {
         var animator = new RigAnimator();

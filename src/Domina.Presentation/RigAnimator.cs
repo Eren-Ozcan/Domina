@@ -21,7 +21,14 @@ public sealed class RigAnimator
 {
     // Reaction timers fall from 1 to 0; the larger the number, the shorter the reaction.
     private const double _flinchDecayPerSecond = 4.0;
-    private const double _dodgeDecayPerSecond = 3.4;
+    private const double _dodgeDecayPerSecond = 2.6;
+    private const double _rollDecayPerSecond = 1.5;
+
+    /// <summary>Every this-many evasions of a man's is a roll rather than a step back.</summary>
+    private const int _rollEvery = 3;
+
+    /// <summary>Where a rolling body turns about: its middle when tucked, above the feet.</summary>
+    private const float _rollPivot = 100f;
     private const double _overswingDecayPerSecond = 2.6;
     private const double _opportunityDecayPerSecond = 2.4;
     private const double _stumbleDecayPerSecond = 1.8;
@@ -33,11 +40,19 @@ public sealed class RigAnimator
     private double _clock;
     private double _flinch;
     private double _dodge;
+    private double _roll;
+    private int _dodges;
     private double _overswing;
     private double _opportunity;
     private double _stumble;
     private double _catch;
     private double _deathLean;
+
+    /// <summary>
+    /// Can he roll clear of a blade? Not in the smith's plate: an o-yoroi's weight keeps a man on his feet,
+    /// and the steps back are all he has.
+    /// </summary>
+    public bool CanRoll { get; set; } = true;
 
     /// <summary>Lost limbs are permanent — they are not put back.</summary>
     public bool HasLost(BodyPart part) => _lost.Contains(part);
@@ -59,7 +74,19 @@ public sealed class RigAnimator
                 break;
 
             case RigReactionKind.Dodge:
-                _dodge = 1;
+                // Most evasions are a step back; every third is a roll, when he can roll and is not
+                // already rolling. Counted, not drawn from a die: the picture has no random source of
+                // its own, and the same fight must look the same every time it is replayed.
+                _dodges++;
+                if (CanRoll && _roll <= 0 && _dodges % _rollEvery == 2)
+                {
+                    _roll = 1;
+                }
+                else if (_roll <= 0)
+                {
+                    _dodge = 1;
+                }
+
                 break;
 
             case RigReactionKind.Overswing:
@@ -132,6 +159,7 @@ public sealed class RigAnimator
         _clock += delta;
         _flinch = Decay(_flinch, delta, _flinchDecayPerSecond);
         _dodge = Decay(_dodge, delta, _dodgeDecayPerSecond);
+        _roll = Decay(_roll, delta, _rollDecayPerSecond);
         _overswing = Decay(_overswing, delta, _overswingDecayPerSecond);
         _opportunity = Decay(_opportunity, delta, _opportunityDecayPerSecond);
         _stumble = Decay(_stumble, delta, _stumbleDecayPerSecond);
@@ -204,6 +232,37 @@ public sealed class RigAnimator
 
         pose = Injuries(pose, state);
         return Reactions(pose);
+    }
+
+    /// <summary>A backward roll out of the blade's way, <paramref name="s"/> from 0 to 1.</summary>
+    /// <remarks>
+    /// The body tucks, turns a full circle backwards about its middle and comes up where it began: the
+    /// fight never moved him, so the roll ends on his own spot. The turn is about a point above the feet,
+    /// so the root is shifted to keep that point still while the body turns under it.
+    /// </remarks>
+    private static RigPose Roll(RigPose pose, float s)
+    {
+        float tuck = Curves.Smooth(Math.Min(1f, Math.Min(s, 1f - s) / 0.18f));
+        float turn = -MathF.Tau * Curves.Smooth(s);
+        float back = -26f * MathF.Sin(MathF.PI * s);
+        float pivotX = -_rollPivot * MathF.Sin(turn);
+        float pivotY = -_rollPivot + (_rollPivot * MathF.Cos(turn));
+
+        return pose with
+        {
+            RootRotation = turn,
+            RootOffsetX = back + pivotX,
+            RootOffsetY = pivotY,
+            HipOffsetY = pose.HipOffsetY + (34f * tuck),
+            Torso = pose.Torso + ((0.55f - pose.Torso) * tuck),
+            Head = pose.Head + ((0.45f - pose.Head) * tuck),
+            NearHip = pose.NearHip + ((-1.85f - pose.NearHip) * tuck),
+            NearKnee = pose.NearKnee + ((2.30f - pose.NearKnee) * tuck),
+            FarHip = pose.FarHip + ((-1.70f - pose.FarHip) * tuck),
+            FarKnee = pose.FarKnee + ((2.20f - pose.FarKnee) * tuck),
+            NearElbow = pose.NearElbow + ((-1.4f - pose.NearElbow) * tuck),
+            FarElbow = pose.FarElbow + ((-1.4f - pose.FarElbow) * tuck),
+        };
     }
 
     private RigPose Idle()
@@ -495,15 +554,24 @@ public sealed class RigAnimator
     /// <summary>One-off reactions layered on top of the pose.</summary>
     private RigPose Reactions(RigPose pose)
     {
-        if (_dodge > 0)
+        if (_roll > 0)
         {
-            // Evasion costs stamina; where that cost goes has to be visible on screen.
+            pose = Roll(pose, 1 - (float)_roll);
+        }
+        else if (_dodge > 0)
+        {
+            // Evasion costs stamina; where that cost goes has to be visible on screen. He sways back
+            // from the blade and the near foot steps back under him.
             float t = Curves.Smooth(_dodge);
             pose = pose with
             {
-                RootRotation = pose.RootRotation - (0.20f * t),
-                Torso = pose.Torso - (0.28f * t),
-                Head = pose.Head - (0.18f * t),
+                RootRotation = pose.RootRotation - (0.16f * t),
+                RootOffsetX = pose.RootOffsetX - (16f * t),
+                HipOffsetX = pose.HipOffsetX - (8f * t),
+                Torso = pose.Torso - (0.42f * t),
+                Head = pose.Head - (0.26f * t),
+                NearHip = pose.NearHip + (0.42f * t),
+                NearKnee = pose.NearKnee + (0.30f * t),
                 FarHip = pose.FarHip - (0.22f * t),
             };
         }

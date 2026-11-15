@@ -32,6 +32,14 @@ public readonly record struct RigPose
     /// </remarks>
     public float RootOffsetY { get; init; }
 
+    /// <summary>The whole body shifted along the ground; a negative value is backwards, away from the foe.</summary>
+    /// <remarks>
+    /// Only the evasions fill it: a man who steps or rolls clear of a blade has to be seen to leave the
+    /// spot, and he is back where the fight put him by the time the move ends. It never moves him in the
+    /// fight; where he stands is the core's.
+    /// </remarks>
+    public float RootOffsetX { get; init; }
+
     /// <summary>The hip's horizontal shift from its resting point (filled while limping).</summary>
     public float HipOffsetX { get; init; }
 

@@ -171,6 +171,7 @@ public sealed partial class WarriorRig : Node2D
         WarriorName = name;
         _look = WarriorLook.Of(id, name);
         _kit = kit ?? WarriorKit.Default;
+        _animator.CanRoll = _kit.Torso != PlateWeight.Heavy;
 
         // The man's own shade is a nudge on the team tint, not a colour of his own: the side must stay
         // readable across a room, and six men on one side still have to be told apart on a sheet.
@@ -343,7 +344,7 @@ public sealed partial class WarriorRig : Node2D
         }
 
         _body.Rotation = pose.RootRotation;
-        _body.Position = new Vector2(0, pose.RootOffsetY);
+        _body.Position = new Vector2(pose.RootOffsetX, pose.RootOffsetY);
         _hip.Position = new Vector2(pose.HipOffsetX, -_hipHeight + pose.HipOffsetY);
         _torso.Rotation = pose.Torso;
         _head.Rotation = pose.Head;
