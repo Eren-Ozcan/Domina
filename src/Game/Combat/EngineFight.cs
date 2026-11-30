@@ -213,9 +213,9 @@ internal sealed class EngineFight
         return Snapshot(_fighterOf[c]);
     }
 
-    private static CombatantSnapshot Snapshot(Fighter f) => Snapshot(f.Core, f.Armour);
+    private static CombatantSnapshot Snapshot(Fighter f) => Snapshot(f.Core, f.Armour, f.Poison);
 
-    private static CombatantSnapshot Snapshot(Combatant c, Armour armour) => new(
+    private static CombatantSnapshot Snapshot(Combatant c, Armour armour, Poison poison) => new(
         c.Id,
         c.Team,
         c.State,
@@ -230,7 +230,7 @@ internal sealed class EngineFight
         c.Position,
         c.Facing,
         c.SpeedThisTick,
-        c.IsPoisoned,
+        poison.IsPoisoned,
         c.Disarmed,
         armour.Destroyed);
 
@@ -330,7 +330,7 @@ internal sealed class EngineFight
                 continue;
             }
 
-            TickPoison(c);
+            TickPoison(f);
 
             if (!c.IsActive)
             {
@@ -877,12 +877,18 @@ internal sealed class EngineFight
         }
 
         Combatant? target = FindTarget(c);
-        if (target is null || !target.IsPoisoned)
+        if (target is null)
         {
             return false;
         }
 
-        return target.PoisonDose >= _tuning.PoisonMaxDose * _tuning.PoisonBackstepHeadroom;
+        Poison dose = _fighterOf[target].Poison;
+        if (!dose.IsPoisoned)
+        {
+            return false;
+        }
+
+        return dose.Dose >= _tuning.PoisonMaxDose * _tuning.PoisonBackstepHeadroom;
     }
 
     /// <summary>The nearest enemy still on the field, or <c>null</c>.</summary>
@@ -1150,13 +1156,9 @@ internal sealed class EngineFight
 
     /// <summary>How far the dose in this warrior's blood has gone, as a share of the cap (0-1).</summary>
     /// <remarks>
-    /// The one reading the three affliction shares are taken from. It is a share of
-    /// <see cref="CombatTuning.PoisonMaxDose"/> and not of the dose itself, so the sickness stops
-    /// growing where the dose does and a poisoner cannot stack a man into a statue.
+    /// The one reading the three affliction shares are taken from; the rule is <see cref="Poison.Grip"/>.
     /// </remarks>
-    private double PoisonGrip(Combatant c) => !c.IsPoisoned || _tuning.PoisonMaxDose <= 0
-        ? 0
-        : Math.Clamp(c.PoisonDose / _tuning.PoisonMaxDose, 0, 1);
+    private double PoisonGrip(Combatant c) => _fighterOf[c].Poison.Grip;
 
     /// <summary>His Accuracy as the dose leaves it.</summary>
     private double SickenedAccuracy(Combatant c) =>
@@ -1992,34 +1994,21 @@ internal sealed class EngineFight
     /// </remarks>
     private void ApplyPoison(Combatant attacker, Combatant defender, double potency)
     {
-        bool wasClean = !defender.IsPoisoned;
-
         // The class half of the product (docs/GDD.md §4). Poison is not zeroed for the classless —
         // the dose is on the blade and whoever scratches skin with it delivers something; what the
         // poison class buys is the difference between something and the full dose.
         double dose = potency * ClassAptitude.PoisonFactor(
             attacker.Warrior.Class, _tuning.UnclassedPoisonFactor);
 
-        defender.PoisonDose = Math.Min(defender.PoisonDose + dose, _tuning.PoisonMaxDose);
-        defender.PoisonSecondsLeft = _tuning.PoisonSeconds;
-        defender.PoisonSource = attacker;
-
-        // The clock is only started when the first dose enters clean blood: reset on every strike, a
-        // fast poisoned weapon would cancel its own poison by endlessly postponing the damage.
-        if (wasClean)
-        {
-            defender.PoisonTickTimer = _tuning.PoisonTickSeconds;
-        }
-
-        defender.TimesPoisoned++;
-        attacker.PoisonsInflicted++;
+        Poison blood = _fighterOf[defender].Poison;
+        blood.Take(dose, _fighterOf[attacker]);
 
         Emit(new WarriorPoisoned(
             ElapsedSeconds,
             attacker.Id,
             defender.Id,
-            defender.PoisonDose,
-            defender.PoisonSecondsLeft));
+            blood.Dose,
+            blood.SecondsLeft));
     }
 
     /// <summary>
@@ -2041,46 +2030,23 @@ internal sealed class EngineFight
     /// die but the continuation of a price already paid — the key is not an antidote.
     /// </para>
     /// </remarks>
-    private void TickPoison(Combatant c)
+    private void TickPoison(Fighter f)
     {
-        if (!c.IsPoisoned)
+        if (!f.Poison.Advance(out double damage, out Fighter? source))
         {
             return;
         }
 
-        c.PoisonSecondsLeft -= _tuning.TickSeconds;
-        c.PoisonTickTimer -= _tuning.TickSeconds;
-
-        if (c.PoisonTickTimer > 0)
-        {
-            if (c.PoisonSecondsLeft <= 0)
-            {
-                c.ClearPoison();
-            }
-
-            return;
-        }
-
-        double damage = _tuning.PoisonDamagePerTick * c.PoisonDose;
-
+        Combatant c = f.Core;
         c.Health -= damage;
-        c.PoisonDamageTaken += damage;
         c.DamageTaken += damage;
 
-        if (c.PoisonSource is Combatant source)
+        if (source is not null)
         {
-            source.PoisonDamageDealt += damage;
-            source.DamageDealt += damage;
+            source.Core.DamageDealt += damage;
         }
-
-        c.PoisonTickTimer += _tuning.PoisonTickSeconds;
 
         Emit(new PoisonTicked(ElapsedSeconds, c.Id, damage, Math.Max(0, c.Health)));
-
-        if (c.PoisonSecondsLeft <= 0)
-        {
-            c.ClearPoison();
-        }
 
         if (c.Health <= 0)
         {
@@ -2753,10 +2719,10 @@ internal sealed class EngineFight
                 TimesStunned = c.TimesStunned,
                 StunsInflicted = c.StunsInflicted,
                 DeathCause = c.DeathCause,
-                TimesPoisoned = c.TimesPoisoned,
-                PoisonsInflicted = c.PoisonsInflicted,
-                PoisonDamageTaken = c.PoisonDamageTaken,
-                PoisonDamageDealt = c.PoisonDamageDealt,
+                TimesPoisoned = f.Poison.TimesPoisoned,
+                PoisonsInflicted = f.Poison.Inflicted,
+                PoisonDamageTaken = f.Poison.DamageTaken,
+                PoisonDamageDealt = f.Poison.DamageDealt,
                 CatchesMade = c.CatchesMade,
                 TimesCaught = c.TimesCaught,
                 Disarmed = c.Disarmed,

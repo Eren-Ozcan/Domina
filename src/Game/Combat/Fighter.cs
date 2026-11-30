@@ -14,7 +14,7 @@ namespace Domina.Game.Combat;
 /// </para>
 /// <para>
 /// What has not moved yet he still reads off <see cref="Core"/>, the engine-free resolver's fighter state;
-/// each slice takes a piece of that state with the decision it serves. Moved so far: his nerve (slice 1) and his armour's wear (slice 2).
+/// each slice takes a piece of that state with the decision it serves. Moved so far: his nerve (slice 1), his armour's wear (slice 2) and the poison in his blood (slice 3).
 /// </para>
 /// </remarks>
 internal sealed class Fighter
@@ -25,6 +25,7 @@ internal sealed class Fighter
         Body = body;
         Nerve = new Nerve(tuning);
         Armour = new Armour(core.Warrior, tuning);
+        Poison = new Poison(tuning);
     }
 
     /// <summary>The fighter state the slices have not taken yet.</summary>
@@ -38,4 +39,7 @@ internal sealed class Fighter
 
     /// <summary>What covers him and how it wears (slice 2).</summary>
     public Armour Armour { get; }
+
+    /// <summary>The poison in his blood (slice 3).</summary>
+    public Poison Poison { get; }
 }
