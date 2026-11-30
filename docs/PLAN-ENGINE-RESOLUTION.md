@@ -142,6 +142,14 @@ server carried out (Open Decision #25), and the picture draws what the fight dec
 only it answers — the later slices' queries (the blade against the body, threat range, the weapon on the
 ground) — and each one is counted against the same gate.
 
+**Slice 3, poison, read 2026-12-22: passes both gates and changes nothing measurable.** The record is
+`docs/engine-bed/2026-12-phase-c-3-poison/`. The dose, its two clocks, the source and the four counters live on the
+engine's man (`Fighter.Poison`); the speed, the attack cycle, Accuracy, Evasion, the step back, the snapshot and the
+summary read them there. The first slice read on the slide: all 104 parity reports line for line the core's, every
+duel line at z 0.0, all 36 campaign figures inside their band; 10,000 fights in 2.44 / 2.39 / 2.49 s with no engine
+call. The core's campaigns no longer reproduce the slide baseline line for line (two dojo-layer fixes of 2026-12-10,
+inside noise); refreshing the baseline is left open in the record.
+
 ---
 
 ## 1. What option (c) actually means
