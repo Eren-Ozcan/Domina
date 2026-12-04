@@ -178,6 +178,19 @@ ground — where a weapon falls, which is nearest, the pick-up radius — stays 
 the weapon on the ground a server object and the radius a query is left open in the record, beside the threat range
 and the flank.
 
+**Slice 7, striking, read 2026-12-22: passes both gates and changes nothing measurable.** The record is
+`docs/engine-bed/2026-12-phase-c-7-striking/`. The strike's rules and counts live on the engine's man
+(`Fighter.Striking`, `Fighter.Throwing`): the stamina a strike costs, the hit die with the flank's bonus, the damage
+with the flank's multiplier, where the blow lands, what Defence and the struck piece leave of it, the grievous, severing
+and stun dice, the limbs he has lost, the ammunition, the throw's timings, flight and hit die, and the counts of strikes,
+hits, damage and stuns; the windup's end, the opportunity strikes, the blow, the projectile and the summary read them
+there. All 104 parity reports line for line the core's, every duel line at z 0.0, all 36 campaign figures inside their
+band; 10,000 fights in 1.66 / 1.49 / 1.45 s with no engine call (core 1.49 s). Slice 6's cost is gone: the dictionary
+from the core's man to the engine's became a scan of the battle's few men by reference, and the parity bed reads 255 s
+and 1,086 s against the core's 244 s and 1,056 s (3-5%, slice 6 15-20%). The flank, the reach and the throwing range
+stay the fight's C# reads on the slide and the hit location a weighted die; reach as the blade's shape against the body
+and the location where it meets are left open in the record, beside the threat range and the ground.
+
 ---
 
 ## 1. What option (c) actually means
