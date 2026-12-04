@@ -1,0 +1,138 @@
+campaign-rich-master-s1.txt:fights 162740; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-master-s1.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty master --seed 1" exit=0 seconds=40.164
+duel-3v3-armored-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-armored-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=7.787
+duel-3v3-armored-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-armored-never.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=8.253
+duel-3v3-jitte-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-jitte-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3-jitte --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=6.880
+duel-3v3-jitte-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-jitte-never.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3-jitte --battles 20000 --seed 1 --policy never" exit=0 seconds=7.089
+duel-3v3-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3 --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=6.351
+duel-3v3-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-never.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3 --battles 20000 --seed 1 --policy never" exit=0 seconds=7.002
+duel-3v3-poison-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-poison-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3-poison --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=6.655
+duel-3v3-poison-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-poison-never.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3-poison --battles 20000 --seed 1 --policy never" exit=0 seconds=6.936
+duel-3v3-torite-katana-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-torite-katana-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3-torite-katana --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=6.665
+duel-3v3-torite-katana-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-torite-katana-never.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3-torite-katana --battles 20000 --seed 1 --policy never" exit=0 seconds=6.898
+duel-ambush-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-ambush-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario ambush --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.527
+duel-ambush-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-ambush-never.txt:RESULT fighter=engine ground=slide sim "--scenario ambush --battles 20000 --seed 1 --policy never" exit=0 seconds=4.053
+duel-blade-armored-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-blade-armored-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario blade-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.412
+duel-blade-armored-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-blade-armored-never.txt:RESULT fighter=engine ground=slide sim "--scenario blade-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=3.651
+duel-blade-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-blade-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario blade --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.564
+duel-blade-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-blade-never.txt:RESULT fighter=engine ground=slide sim "--scenario blade --battles 20000 --seed 1 --policy never" exit=0 seconds=2.407
+duel-club-armored-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-club-armored-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario club-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.462
+duel-club-armored-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-club-armored-never.txt:RESULT fighter=engine ground=slide sim "--scenario club-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=3.643
+duel-club-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-club-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario club --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.797
+duel-club-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-club-never.txt:RESULT fighter=engine ground=slide sim "--scenario club --battles 20000 --seed 1 --policy never" exit=0 seconds=2.435
+duel-duel-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-duel-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario duel --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.137
+duel-duel-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-duel-never.txt:RESULT fighter=engine ground=slide sim "--scenario duel --battles 20000 --seed 1 --policy never" exit=0 seconds=1.963
+duel-jitte-armored-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-jitte-armored-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario jitte-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=5.974
+duel-jitte-armored-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-jitte-armored-never.txt:RESULT fighter=engine ground=slide sim "--scenario jitte-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=5.610
+duel-jitte-heavy-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-jitte-heavy-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario jitte-heavy --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.985
+duel-jitte-heavy-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-jitte-heavy-never.txt:RESULT fighter=engine ground=slide sim "--scenario jitte-heavy --battles 20000 --seed 1 --policy never" exit=0 seconds=3.254
+duel-jitte-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-jitte-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario jitte --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.494
+duel-jitte-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-jitte-never.txt:RESULT fighter=engine ground=slide sim "--scenario jitte --battles 20000 --seed 1 --policy never" exit=0 seconds=3.782
+duel-jitte-unclassed-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-jitte-unclassed-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario jitte-unclassed --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.249
+duel-jitte-unclassed-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-jitte-unclassed-never.txt:RESULT fighter=engine ground=slide sim "--scenario jitte-unclassed --battles 20000 --seed 1 --policy never" exit=0 seconds=3.424
+duel-katana-armored-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-katana-armored-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario katana-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=5.296
+duel-katana-armored-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-katana-armored-never.txt:RESULT fighter=engine ground=slide sim "--scenario katana-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=5.053
+duel-katana-heavy-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-katana-heavy-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario katana-heavy --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.543
+duel-katana-heavy-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-katana-heavy-never.txt:RESULT fighter=engine ground=slide sim "--scenario katana-heavy --battles 20000 --seed 1 --policy never" exit=0 seconds=2.543
+duel-katana-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-katana-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario katana --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.172
+duel-katana-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-katana-never.txt:RESULT fighter=engine ground=slide sim "--scenario katana --battles 20000 --seed 1 --policy never" exit=0 seconds=3.155
+duel-patrol-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-patrol-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario patrol --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.715
+duel-patrol-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-patrol-never.txt:RESULT fighter=engine ground=slide sim "--scenario patrol --battles 20000 --seed 1 --policy never" exit=0 seconds=3.882
+duel-poison-armored-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-poison-armored-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario poison-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=4.189
+duel-poison-armored-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-poison-armored-never.txt:RESULT fighter=engine ground=slide sim "--scenario poison-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=4.093
+duel-poison-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-poison-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario poison --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.443
+duel-poison-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-poison-never.txt:RESULT fighter=engine ground=slide sim "--scenario poison --battles 20000 --seed 1 --policy never" exit=0 seconds=3.279
+duel-poison-unclassed-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-poison-unclassed-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario poison-unclassed --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.201
+duel-poison-unclassed-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-poison-unclassed-never.txt:RESULT fighter=engine ground=slide sim "--scenario poison-unclassed --battles 20000 --seed 1 --policy never" exit=0 seconds=3.294
+duel-sai-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-sai-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario sai --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.345
+duel-sai-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-sai-never.txt:RESULT fighter=engine ground=slide sim "--scenario sai --battles 20000 --seed 1 --policy never" exit=0 seconds=3.762
+duel-spear-armored-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-spear-armored-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario spear-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=5.030
+duel-spear-armored-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-spear-armored-never.txt:RESULT fighter=engine ground=slide sim "--scenario spear-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=4.882
+duel-tanto-armored-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-tanto-armored-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario tanto-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=5.834
+duel-tanto-armored-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-tanto-armored-never.txt:RESULT fighter=engine ground=slide sim "--scenario tanto-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=5.619
+duel-tanto-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-tanto-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario tanto --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.931
+duel-tanto-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-tanto-never.txt:RESULT fighter=engine ground=slide sim "--scenario tanto --battles 20000 --seed 1 --policy never" exit=0 seconds=3.976
+duel-thrown-kyudo-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-thrown-kyudo-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario thrown-kyudo --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.413
+duel-thrown-kyudo-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-thrown-kyudo-never.txt:RESULT fighter=engine ground=slide sim "--scenario thrown-kyudo --battles 20000 --seed 1 --policy never" exit=0 seconds=3.395
+duel-thrown-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-thrown-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario thrown --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.187
+duel-thrown-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-thrown-never.txt:RESULT fighter=engine ground=slide sim "--scenario thrown --battles 20000 --seed 1 --policy never" exit=0 seconds=3.217
+duel-torite-katana-armored-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-torite-katana-armored-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario torite-katana-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=5.238
+duel-torite-katana-armored-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-torite-katana-armored-never.txt:RESULT fighter=engine ground=slide sim "--scenario torite-katana-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=5.186
+duel-torite-katana-heavy-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-torite-katana-heavy-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario torite-katana-heavy --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.614
+duel-torite-katana-heavy-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-torite-katana-heavy-never.txt:RESULT fighter=engine ground=slide sim "--scenario torite-katana-heavy --battles 20000 --seed 1 --policy never" exit=0 seconds=2.587
+duel-torite-katana-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-torite-katana-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario torite-katana --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.112
+duel-torite-katana-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-torite-katana-never.txt:RESULT fighter=engine ground=slide sim "--scenario torite-katana --battles 20000 --seed 1 --policy never" exit=0 seconds=3.188
+duel-veteran-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-veteran-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario veteran --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.520
+duel-veteran-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-veteran-never.txt:RESULT fighter=engine ground=slide sim "--scenario veteran --battles 20000 --seed 1 --policy never" exit=0 seconds=2.513
+duel-yumi-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-yumi-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario yumi --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.921
+duel-yumi-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-yumi-never.txt:RESULT fighter=engine ground=slide sim "--scenario yumi --battles 20000 --seed 1 --policy never" exit=0 seconds=3.025
+duel-yumi-unclassed-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-yumi-unclassed-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario yumi-unclassed --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.491
+duel-yumi-unclassed-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-yumi-unclassed-never.txt:RESULT fighter=engine ground=slide sim "--scenario yumi-unclassed --battles 20000 --seed 1 --policy never" exit=0 seconds=2.594

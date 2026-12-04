@@ -150,6 +150,14 @@ duel line at z 0.0, all 36 campaign figures inside their band; 10,000 fights in 
 call. The core's campaigns no longer reproduce the slide baseline line for line (two dojo-layer fixes of 2026-12-10,
 inside noise); refreshing the baseline is left open in the record.
 
+**Slice 4, blocking, read 2026-12-22: passes both gates and changes nothing measurable.** The record is
+`docs/engine-bed/2026-12-phase-c-4-blocking/`. The rhythm, the die and the blow met by the stance live on the engine's
+man (`Fighter.Guard`), with the count of blows met; the attack cycle's decision, the strike and the summary read them
+there. All 104 parity reports line for line the core's, every duel line at z 0.0, all 36 campaign figures inside their
+band; 10,000 fights in 1.97 / 1.52 / 1.54 s with no engine call. The threat-range read — is a sword gathered inside the
+longer reach — stays the fight's C# read on the slide, so the slice could be read fight for fight; handing it to the
+engine as a query is left open in the record.
+
 ---
 
 ## 1. What option (c) actually means
