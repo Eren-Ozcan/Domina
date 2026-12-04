@@ -1,0 +1,6 @@
+Godot Engine v4.7.stable.mono.official.5b4e0cb0f - https://godotengine.org
+
+engine bed - fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty apprentice --seed 300001"
+build: Godot 4.7-stable (official), .NET 10.0.12; optimised: Domina.Game yes, Domina.Core yes, Domina.Sim yes, GodotSharp NO (C:\Projects\domina\tools\Godot_v4.7-stable_mono_win64\GodotSharp\Api\Debug\GodotSharp.dll)
+fights 188706; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty apprentice --seed 300001" exit=0 seconds=37.448

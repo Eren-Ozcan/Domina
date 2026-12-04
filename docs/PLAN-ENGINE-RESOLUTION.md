@@ -167,6 +167,17 @@ inside their band; 10,000 fights in 1.94 / 1.67 / 1.52 s with no engine call. Th
 from behind — stays the fight's C# read on the slide, as slice 4's threat range did; handing both to the engine as
 queries is left open in the records.
 
+**Slice 6, disarming, read 2026-12-22: passes both gates and changes nothing measurable.** The record is
+`docs/engine-bed/2026-12-phase-c-6-disarming/`. The grip lives on the engine's man (`Fighter.Disarming`): the weapon
+in his hand, the armour and stun dice that knock it out, the drop the hook's lever lands on, what he may pick up, and
+the weapons lost, knocked out and picked up; every read of a weapon in a hand, the walk to the ground, the snapshot
+and the summary read them there. All 104 parity reports line for line the core's, every duel line at z 0.0, all 36
+campaign figures inside their band; 10,000 fights in 2.04 / 1.70 / 1.69 s with no engine call (core 1.59 s; the
+weapon read is now a lookup from the core's man to the engine's, about 15-20% on the side-by-side parity clocks). The
+ground — where a weapon falls, which is nearest, the pick-up radius — stays the fight's C# read on the slide; making
+the weapon on the ground a server object and the radius a query is left open in the record, beside the threat range
+and the flank.
+
 ---
 
 ## 1. What option (c) actually means
