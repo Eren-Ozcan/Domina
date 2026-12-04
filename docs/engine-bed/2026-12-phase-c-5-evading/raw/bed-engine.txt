@@ -1,0 +1,208 @@
+campaign-plain-apprentice-s1.txt:fights 191027; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-plain-apprentice-s1.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty apprentice --seed 1" exit=0 seconds=34.118
+campaign-plain-apprentice-s100001.txt:fights 188918; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-plain-apprentice-s100001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty apprentice --seed 100001" exit=0 seconds=33.234
+campaign-plain-apprentice-s200001.txt:fights 191689; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-plain-apprentice-s200001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty apprentice --seed 200001" exit=0 seconds=33.956
+campaign-plain-apprentice-s300001.txt:fights 189491; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-plain-apprentice-s300001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty apprentice --seed 300001" exit=0 seconds=33.890
+campaign-plain-apprentice-s400001.txt:fights 186943; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-plain-apprentice-s400001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty apprentice --seed 400001" exit=0 seconds=33.324
+campaign-plain-apprentice-s500001.txt:fights 188105; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-plain-apprentice-s500001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty apprentice --seed 500001" exit=0 seconds=33.134
+campaign-plain-legend-s1.txt:fights 128679; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-plain-legend-s1.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty legend --seed 1" exit=0 seconds=25.382
+campaign-plain-legend-s100001.txt:fights 122951; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-plain-legend-s100001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty legend --seed 100001" exit=0 seconds=24.618
+campaign-plain-legend-s200001.txt:fights 125460; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-plain-legend-s200001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty legend --seed 200001" exit=0 seconds=25.730
+campaign-plain-legend-s300001.txt:fights 128842; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-plain-legend-s300001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty legend --seed 300001" exit=0 seconds=26.342
+campaign-plain-legend-s400001.txt:fights 126121; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-plain-legend-s400001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty legend --seed 400001" exit=0 seconds=25.956
+campaign-plain-legend-s500001.txt:fights 126588; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-plain-legend-s500001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty legend --seed 500001" exit=0 seconds=26.777
+campaign-plain-master-s1.txt:fights 161960; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-plain-master-s1.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty master --seed 1" exit=0 seconds=30.385
+campaign-plain-master-s100001.txt:fights 159036; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-plain-master-s100001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty master --seed 100001" exit=0 seconds=29.880
+campaign-plain-master-s200001.txt:fights 159287; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-plain-master-s200001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty master --seed 200001" exit=0 seconds=29.582
+campaign-plain-master-s300001.txt:fights 158707; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-plain-master-s300001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty master --seed 300001" exit=0 seconds=29.553
+campaign-plain-master-s400001.txt:fights 160953; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-plain-master-s400001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty master --seed 400001" exit=0 seconds=30.146
+campaign-plain-master-s500001.txt:fights 159198; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-plain-master-s500001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --difficulty master --seed 500001" exit=0 seconds=30.001
+campaign-rich-apprentice-s1.txt:fights 188844; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-apprentice-s1.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty apprentice --seed 1" exit=0 seconds=35.178
+campaign-rich-apprentice-s100001.txt:fights 188262; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-apprentice-s100001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty apprentice --seed 100001" exit=0 seconds=34.485
+campaign-rich-apprentice-s200001.txt:fights 188374; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-apprentice-s200001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty apprentice --seed 200001" exit=0 seconds=34.293
+campaign-rich-apprentice-s300001.txt:fights 188706; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-apprentice-s300001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty apprentice --seed 300001" exit=0 seconds=34.050
+campaign-rich-apprentice-s400001.txt:fights 190162; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-apprentice-s400001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty apprentice --seed 400001" exit=0 seconds=33.711
+campaign-rich-apprentice-s500001.txt:fights 186778; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-apprentice-s500001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty apprentice --seed 500001" exit=0 seconds=34.866
+campaign-rich-legend-s1.txt:fights 129602; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-legend-s1.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty legend --seed 1" exit=0 seconds=26.973
+campaign-rich-legend-s100001.txt:fights 126066; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-legend-s100001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty legend --seed 100001" exit=0 seconds=26.597
+campaign-rich-legend-s200001.txt:fights 126663; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-legend-s200001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty legend --seed 200001" exit=0 seconds=27.138
+campaign-rich-legend-s300001.txt:fights 128289; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-legend-s300001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty legend --seed 300001" exit=0 seconds=27.503
+campaign-rich-legend-s400001.txt:fights 126860; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-legend-s400001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty legend --seed 400001" exit=0 seconds=26.794
+campaign-rich-legend-s500001.txt:fights 132647; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-legend-s500001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty legend --seed 500001" exit=0 seconds=26.474
+campaign-rich-master-s1.txt:fights 162740; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-master-s1.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty master --seed 1" exit=0 seconds=31.424
+campaign-rich-master-s100001.txt:fights 163580; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-master-s100001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty master --seed 100001" exit=0 seconds=31.728
+campaign-rich-master-s200001.txt:fights 160672; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-master-s200001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty master --seed 200001" exit=0 seconds=31.635
+campaign-rich-master-s300001.txt:fights 161448; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-master-s300001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty master --seed 300001" exit=0 seconds=31.006
+campaign-rich-master-s400001.txt:fights 159585; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-master-s400001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty master --seed 400001" exit=0 seconds=30.906
+campaign-rich-master-s500001.txt:fights 159739; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+campaign-rich-master-s500001.txt:RESULT fighter=engine ground=slide sim "--mode campaign --days 180 --campaigns 1600 --accept-ratio 2.0 --offers on --market on --school on --paths on --staff on --bounty on --province on --smith-upgrades on --standing on --charms on --thrown-fit everyone --retire maimed --class-fit torite --train-classes on --difficulty master --seed 500001" exit=0 seconds=30.963
+duel-3v3-armored-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-armored-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=7.980
+duel-3v3-armored-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-armored-never.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=8.404
+duel-3v3-jitte-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-jitte-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3-jitte --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=6.089
+duel-3v3-jitte-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-jitte-never.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3-jitte --battles 20000 --seed 1 --policy never" exit=0 seconds=6.127
+duel-3v3-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3 --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=5.923
+duel-3v3-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-never.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3 --battles 20000 --seed 1 --policy never" exit=0 seconds=6.544
+duel-3v3-poison-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-poison-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3-poison --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=5.994
+duel-3v3-poison-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-poison-never.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3-poison --battles 20000 --seed 1 --policy never" exit=0 seconds=6.042
+duel-3v3-torite-katana-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-torite-katana-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3-torite-katana --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=6.133
+duel-3v3-torite-katana-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-3v3-torite-katana-never.txt:RESULT fighter=engine ground=slide sim "--scenario 3v3-torite-katana --battles 20000 --seed 1 --policy never" exit=0 seconds=6.530
+duel-ambush-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-ambush-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario ambush --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.002
+duel-ambush-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-ambush-never.txt:RESULT fighter=engine ground=slide sim "--scenario ambush --battles 20000 --seed 1 --policy never" exit=0 seconds=3.754
+duel-blade-armored-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-blade-armored-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario blade-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.843
+duel-blade-armored-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-blade-armored-never.txt:RESULT fighter=engine ground=slide sim "--scenario blade-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=3.023
+duel-blade-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-blade-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario blade --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.034
+duel-blade-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-blade-never.txt:RESULT fighter=engine ground=slide sim "--scenario blade --battles 20000 --seed 1 --policy never" exit=0 seconds=2.044
+duel-club-armored-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-club-armored-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario club-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.080
+duel-club-armored-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-club-armored-never.txt:RESULT fighter=engine ground=slide sim "--scenario club-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=3.023
+duel-club-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-club-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario club --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.269
+duel-club-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-club-never.txt:RESULT fighter=engine ground=slide sim "--scenario club --battles 20000 --seed 1 --policy never" exit=0 seconds=2.409
+duel-duel-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-duel-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario duel --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=1.670
+duel-duel-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-duel-never.txt:RESULT fighter=engine ground=slide sim "--scenario duel --battles 20000 --seed 1 --policy never" exit=0 seconds=1.762
+duel-jitte-armored-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-jitte-armored-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario jitte-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=5.204
+duel-jitte-armored-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-jitte-armored-never.txt:RESULT fighter=engine ground=slide sim "--scenario jitte-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=5.029
+duel-jitte-heavy-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-jitte-heavy-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario jitte-heavy --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.747
+duel-jitte-heavy-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-jitte-heavy-never.txt:RESULT fighter=engine ground=slide sim "--scenario jitte-heavy --battles 20000 --seed 1 --policy never" exit=0 seconds=2.812
+duel-jitte-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-jitte-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario jitte --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.044
+duel-jitte-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-jitte-never.txt:RESULT fighter=engine ground=slide sim "--scenario jitte --battles 20000 --seed 1 --policy never" exit=0 seconds=3.109
+duel-jitte-unclassed-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-jitte-unclassed-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario jitte-unclassed --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.827
+duel-jitte-unclassed-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-jitte-unclassed-never.txt:RESULT fighter=engine ground=slide sim "--scenario jitte-unclassed --battles 20000 --seed 1 --policy never" exit=0 seconds=2.931
+duel-katana-armored-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-katana-armored-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario katana-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=4.493
+duel-katana-armored-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-katana-armored-never.txt:RESULT fighter=engine ground=slide sim "--scenario katana-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=4.327
+duel-katana-heavy-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-katana-heavy-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario katana-heavy --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.175
+duel-katana-heavy-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-katana-heavy-never.txt:RESULT fighter=engine ground=slide sim "--scenario katana-heavy --battles 20000 --seed 1 --policy never" exit=0 seconds=2.213
+duel-katana-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-katana-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario katana --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.866
+duel-katana-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-katana-never.txt:RESULT fighter=engine ground=slide sim "--scenario katana --battles 20000 --seed 1 --policy never" exit=0 seconds=2.856
+duel-patrol-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-patrol-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario patrol --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=4.965
+duel-patrol-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-patrol-never.txt:RESULT fighter=engine ground=slide sim "--scenario patrol --battles 20000 --seed 1 --policy never" exit=0 seconds=5.002
+duel-poison-armored-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-poison-armored-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario poison-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.696
+duel-poison-armored-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-poison-armored-never.txt:RESULT fighter=engine ground=slide sim "--scenario poison-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=3.783
+duel-poison-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-poison-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario poison --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.753
+duel-poison-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-poison-never.txt:RESULT fighter=engine ground=slide sim "--scenario poison --battles 20000 --seed 1 --policy never" exit=0 seconds=2.743
+duel-poison-unclassed-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-poison-unclassed-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario poison-unclassed --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.150
+duel-poison-unclassed-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-poison-unclassed-never.txt:RESULT fighter=engine ground=slide sim "--scenario poison-unclassed --battles 20000 --seed 1 --policy never" exit=0 seconds=3.039
+duel-sai-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-sai-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario sai --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.062
+duel-sai-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-sai-never.txt:RESULT fighter=engine ground=slide sim "--scenario sai --battles 20000 --seed 1 --policy never" exit=0 seconds=2.866
+duel-spear-armored-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-spear-armored-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario spear-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=4.375
+duel-spear-armored-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-spear-armored-never.txt:RESULT fighter=engine ground=slide sim "--scenario spear-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=4.440
+duel-tanto-armored-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-tanto-armored-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario tanto-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=4.918
+duel-tanto-armored-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-tanto-armored-never.txt:RESULT fighter=engine ground=slide sim "--scenario tanto-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=5.055
+duel-tanto-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-tanto-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario tanto --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=3.545
+duel-tanto-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-tanto-never.txt:RESULT fighter=engine ground=slide sim "--scenario tanto --battles 20000 --seed 1 --policy never" exit=0 seconds=3.529
+duel-thrown-kyudo-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-thrown-kyudo-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario thrown-kyudo --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.671
+duel-thrown-kyudo-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-thrown-kyudo-never.txt:RESULT fighter=engine ground=slide sim "--scenario thrown-kyudo --battles 20000 --seed 1 --policy never" exit=0 seconds=2.741
+duel-thrown-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-thrown-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario thrown --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.732
+duel-thrown-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-thrown-never.txt:RESULT fighter=engine ground=slide sim "--scenario thrown --battles 20000 --seed 1 --policy never" exit=0 seconds=2.905
+duel-torite-katana-armored-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-torite-katana-armored-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario torite-katana-armored --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=4.693
+duel-torite-katana-armored-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-torite-katana-armored-never.txt:RESULT fighter=engine ground=slide sim "--scenario torite-katana-armored --battles 20000 --seed 1 --policy never" exit=0 seconds=4.691
+duel-torite-katana-heavy-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-torite-katana-heavy-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario torite-katana-heavy --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.357
+duel-torite-katana-heavy-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-torite-katana-heavy-never.txt:RESULT fighter=engine ground=slide sim "--scenario torite-katana-heavy --battles 20000 --seed 1 --policy never" exit=0 seconds=2.430
+duel-torite-katana-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-torite-katana-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario torite-katana --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.817
+duel-torite-katana-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-torite-katana-never.txt:RESULT fighter=engine ground=slide sim "--scenario torite-katana --battles 20000 --seed 1 --policy never" exit=0 seconds=2.919
+duel-veteran-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-veteran-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario veteran --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.339
+duel-veteran-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-veteran-never.txt:RESULT fighter=engine ground=slide sim "--scenario veteran --battles 20000 --seed 1 --policy never" exit=0 seconds=2.348
+duel-yumi-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-yumi-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario yumi --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.605
+duel-yumi-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-yumi-never.txt:RESULT fighter=engine ground=slide sim "--scenario yumi --battles 20000 --seed 1 --policy never" exit=0 seconds=2.545
+duel-yumi-unclassed-losing07.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-yumi-unclassed-losing07.txt:RESULT fighter=engine ground=slide sim "--scenario yumi-unclassed --battles 20000 --seed 1 --policy losing:0.7" exit=0 seconds=2.761
+duel-yumi-unclassed-never.txt:fights 20000; engine calls 0.0 a fight (set-up 0.0, motion 0.0, hand-over 0.0, query 0.0); motion tests 0.0 a fight
+duel-yumi-unclassed-never.txt:RESULT fighter=engine ground=slide sim "--scenario yumi-unclassed --battles 20000 --seed 1 --policy never" exit=0 seconds=2.734

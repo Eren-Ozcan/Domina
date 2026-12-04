@@ -158,6 +158,15 @@ band; 10,000 fights in 1.97 / 1.52 / 1.54 s with no engine call. The threat-rang
 longer reach — stays the fight's C# read on the slide, so the slice could be read fight for fight; handing it to the
 engine as a query is left open in the record.
 
+**Slice 5, evading and catching, read 2026-12-22: passes both gates and changes nothing measurable.** The record is
+`docs/engine-bed/2026-12-phase-c-5-evading/`. The rules, the dice and the counts of the defender's two answers inside
+the strike live on the engine's man (`Fighter.Dodge`, `Fighter.Catching`): who may slip or catch a blow, the Evasion
+die, the catch die and the hook's lever, the dodges made and the catches made and suffered; the strike and the summary
+read them there. All 104 parity reports line for line the core's, every duel line at z 0.0, all 36 campaign figures
+inside their band; 10,000 fights in 1.94 / 1.67 / 1.52 s with no engine call. The flank read — does the strike come
+from behind — stays the fight's C# read on the slide, as slice 4's threat range did; handing both to the engine as
+queries is left open in the records.
+
 ---
 
 ## 1. What option (c) actually means
