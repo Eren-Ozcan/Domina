@@ -54,20 +54,16 @@ internal sealed class EngineFight
     private readonly bool[] _leftTheSpace;
 
     /// <summary>
-    /// The limbs lost in this fight, per warrior.
+    /// The resolver's fighters in the battle's order, beside <see cref="_fighters"/>: the readings that start
+    /// from a <see cref="Combatant"/> find their man here (<see cref="FighterOf"/>).
     /// </summary>
     /// <remarks>
-    /// A <b>set</b> is kept per warrior, not a single part: a surrounded warrior takes an
-    /// opportunity attack from every enemy in reach while fleeing (§5), so he can lose more
-    /// than one limb in a single fight. With a single part kept, every new loss erased the
-    /// previous one, and because <see cref="AlreadyLost"/> only looked at the last one the
-    /// same limb could come off over and over (measured: 22 severings on one warrior,
-    /// arm/leg in turn).
+    /// The limbs lost in the fight, which were kept here per warrior, are each man's own since slice 7
+    /// (<see cref="Striking.LostParts"/>) — still a <b>set</b>, not a single part: a surrounded warrior
+    /// takes an opportunity attack from every enemy in reach while fleeing (§5), so he can lose more than one
+    /// limb in a single fight (measured once with a single part kept: 22 severings on one warrior).
     /// </remarks>
-    private readonly Dictionary<WarriorId, BodyPartSet> _lostParts = [];
-
-    /// <summary>The man each resolver fighter belongs to, for the readings that start from a <see cref="Combatant"/>.</summary>
-    private readonly Dictionary<Combatant, Fighter> _fighterOf = [];
+    private readonly Combatant[] _cores;
 
     /// <summary>
     /// Projectiles in the air. They stay in the order they were thrown and resolve in order.
@@ -152,10 +148,10 @@ internal sealed class EngineFight
 
         _leftTheSpace = new bool[_combatants.Count];
         _fighters = new Fighter[_combatants.Count];
+        _cores = [.. _combatants];
         for (int body = 0; body < _fighters.Length; body++)
         {
             _fighters[body] = new Fighter(_combatants[body], body, _tuning);
-            _fighterOf[_combatants[body]] = _fighters[body];
         }
 
         PlaceCombatants();
@@ -210,12 +206,12 @@ internal sealed class EngineFight
         Combatant c = _combatants.Find(x => x.Id == id)
                       ?? throw new ArgumentException($"No such warrior in the fight: {id}", nameof(id));
 
-        return Snapshot(_fighterOf[c]);
+        return Snapshot(FighterOf(c));
     }
 
-    private static CombatantSnapshot Snapshot(Fighter f) => Snapshot(f.Core, f.Armour, f.Poison);
+    private static CombatantSnapshot Snapshot(Fighter f) => Snapshot(f.Core, f.Armour, f.Poison, f.Disarming);
 
-    private static CombatantSnapshot Snapshot(Combatant c, Armour armour, Poison poison) => new(
+    private static CombatantSnapshot Snapshot(Combatant c, Armour armour, Poison poison, Disarming grip) => new(
         c.Id,
         c.Team,
         c.State,
@@ -231,7 +227,7 @@ internal sealed class EngineFight
         c.Facing,
         c.SpeedThisTick,
         poison.IsPoisoned,
-        c.Disarmed,
+        grip.Disarmed,
         armour.Destroyed);
 
     /// <summary>
@@ -469,7 +465,7 @@ internal sealed class EngineFight
                 {
                     FaceToward(c, near);
 
-                    double want = c.Weapon.Reach * _tuning.PreferredReachFraction
+                    double want = WeaponOf(c).Reach * _tuning.PreferredReachFraction
                                   * (1 + _tuning.PoisonBackstepReachShare);
                     double gap = c.Position.DistanceTo(near.Position);
 
@@ -479,7 +475,7 @@ internal sealed class EngineFight
                     }
                 }
             }
-            else if (c.Unarmed && !c.RetreatRequested && NearestDropped(c) is GroundWeapon dropped)
+            else if (FighterOf(c).Disarming.Unarmed && !c.RetreatRequested && NearestDropped(c) is GroundWeapon dropped)
             {
                 // An empty-handed warrior's first job is to find a weapon: instead of fighting with
                 // his fists he walks to the blade on the ground. While walking he is not defenceless,
@@ -495,7 +491,7 @@ internal sealed class EngineFight
             {
                 FaceToward(c, target);
 
-                double reach = c.Weapon.Reach * _tuning.PreferredReachFraction;
+                double reach = WeaponOf(c).Reach * _tuning.PreferredReachFraction;
                 double gap = c.Position.DistanceTo(target.Position);
 
                 if (gap > reach)
@@ -542,7 +538,7 @@ internal sealed class EngineFight
         }
 
         c.Health -= damage;
-        c.DamageTaken += damage;
+        FighterOf(c).Striking.Take(damage);
         Emit(new EscapeMishap(ElapsedSeconds, c.Id, damage, c.Health));
     }
 
@@ -586,12 +582,13 @@ internal sealed class EngineFight
     /// </remarks>
     private GroundWeapon? NearestDropped(Combatant c)
     {
+        Disarming grip = FighterOf(c).Disarming;
         GroundWeapon? best = null;
         double bestDistance = double.MaxValue;
 
         foreach (GroundWeapon g in _dropped)
         {
-            if (!CanWield(c, g.Weapon))
+            if (!grip.CanWield(g.Weapon))
             {
                 continue;
             }
@@ -606,10 +603,6 @@ internal sealed class EngineFight
 
         return best;
     }
-
-    /// <summary>Can this warrior wield this weapon?</summary>
-    private static bool CanWield(Combatant c, Weapon weapon) =>
-        !weapon.TwoHanded || !c.Warrior.Disabilities.Any(d => d.BlocksTwoHandedWeapons);
 
     /// <summary>
     /// Where the dropped weapon is flung: <b>behind</b> the other man.
@@ -646,11 +639,14 @@ internal sealed class EngineFight
     /// </remarks>
     private void TryPickUp(Combatant c)
     {
+        // Whether he can wield it and the count are the man's (Disarming, Phase C slice 6); the ground, and
+        // whether he stands within the radius, are the fight's read.
+        Disarming grip = FighterOf(c).Disarming;
         for (int i = 0; i < _dropped.Count; i++)
         {
             GroundWeapon g = _dropped[i];
 
-            if (!CanWield(c, g.Weapon)
+            if (!grip.CanWield(g.Weapon)
                 || c.Position.DistanceTo(g.Position) > _tuning.WeaponPickupRadius)
             {
                 continue;
@@ -658,9 +654,7 @@ internal sealed class EngineFight
 
             _dropped.RemoveAt(i);
 
-            c.HeldWeapon = g.Weapon;
-            c.Disarmed = false;
-            c.WeaponsPickedUp++;
+            grip.PickUp(g.Weapon);
 
             Emit(new WeaponPickedUp(ElapsedSeconds, c.Id, g.Weapon.Name));
             return;
@@ -684,7 +678,7 @@ internal sealed class EngineFight
         }
         else if (c.State is CombatState.Charging)
         {
-            speed *= _tuning.ChargeSpeedMultiplier;
+            speed *= FighterOf(c).Charging.SpeedMultiplier;
         }
 
         return speed * _tuning.TickSeconds;
@@ -713,8 +707,35 @@ internal sealed class EngineFight
     }
 
     /// <summary>Is the warrior close enough to strike his target?</summary>
-    private static bool InReach(Combatant attacker, Combatant target) =>
-        attacker.Position.DistanceTo(target.Position) <= attacker.Weapon.Reach;
+    private bool InReach(Combatant attacker, Combatant target) =>
+        attacker.Position.DistanceTo(target.Position) <= WeaponOf(attacker).Reach;
+
+    /// <summary>
+    /// The weapon in his hand right now — the man's (<see cref="Disarming"/>, Phase C slice 6). Every read of
+    /// the weapon in a hand goes through here, never through <c>Combatant.Weapon</c>, whose disarm state the
+    /// engine's fight no longer keeps.
+    /// </summary>
+    private Weapon WeaponOf(Combatant c) => FighterOf(c).Disarming.Weapon;
+
+    /// <summary>The engine's man a resolver fighter belongs to.</summary>
+    /// <remarks>
+    /// A scan of the battle's few men by reference rather than a dictionary: it is read many times a tick
+    /// (every weapon in a hand, every strike and blow), and slice 6 measured the dictionary at about 15-20% of
+    /// the fight's wall clock. The answer is the same man either way.
+    /// </remarks>
+    private Fighter FighterOf(Combatant c)
+    {
+        Combatant[] cores = _cores;
+        for (int i = 0; i < cores.Length; i++)
+        {
+            if (ReferenceEquals(cores[i], c))
+            {
+                return _fighters[i];
+            }
+        }
+
+        throw new ArgumentException("Not a man of this fight.", nameof(c));
+    }
 
     /// <summary>
     /// Has the fleeing warrior really left the arena? The edge of the frame is not enough — he
@@ -871,7 +892,7 @@ internal sealed class EngineFight
     /// </remarks>
     private bool WantsBackstep(Combatant c)
     {
-        if (_tuning.PoisonBackstepSeconds <= 0 || !c.Weapon.IsPoisoned || _tuning.PoisonMaxDose <= 0)
+        if (_tuning.PoisonBackstepSeconds <= 0 || !WeaponOf(c).IsPoisoned || _tuning.PoisonMaxDose <= 0)
         {
             return false;
         }
@@ -882,7 +903,7 @@ internal sealed class EngineFight
             return false;
         }
 
-        Poison dose = _fighterOf[target].Poison;
+        Poison dose = FighterOf(target).Poison;
         if (!dose.IsPoisoned)
         {
             return false;
@@ -934,9 +955,9 @@ internal sealed class EngineFight
         // The opening is refreshed at every decision step — even while in reach. There is no
         // opening while in reach, so when he leaves the fight and distance opens again, that
         // counts as a new opening and the warrior makes his decision anew.
-        bool hadOpening = attacker.SawChargeOpening;
-        attacker.SawChargeOpening = HasRoomToGather(attacker);
-        bool openingIsNew = attacker.SawChargeOpening && !hadOpening;
+        // The room to gather is the fight's read; whether the opening is new is the man's (Charging, slice 8).
+        Charging charge = FighterOf(attacker).Charging;
+        bool openingIsNew = charge.SeeOpening(HasRoomToGather(attacker));
 
         // If out of reach he keeps closing — but if he has something to throw, he throws it.
         // Throwing's real job is filling this gap: closing and fleeing are no longer free.
@@ -946,9 +967,9 @@ internal sealed class EngineFight
             {
                 BeginThrow(attacker, target);
             }
-            else if (ShouldCharge(attacker, target, openingIsNew))
+            else if (ShouldCharge(attacker, charge, target, openingIsNew))
             {
-                BeginCharge(attacker, target);
+                BeginCharge(attacker, charge, target);
             }
             else
             {
@@ -960,15 +981,16 @@ internal sealed class EngineFight
 
         // The third option of a warrior in reach: waiting instead of striking. The decision comes
         // out of the Defence stat — the way the charge comes out of Aggression (docs/GDD.md §5).
-        if (ShouldBlock(attacker))
+        Guard guard = FighterOf(attacker).Guard;
+        if (ShouldBlock(attacker, guard))
         {
-            attacker.JustBlocked = true;
+            guard.Raise();
             attacker.BeginState(CombatState.Blocking, _tuning.BlockSeconds);
             Emit(new BlockRaised(ElapsedSeconds, attacker.Id));
             return;
         }
 
-        attacker.JustBlocked = false;
+        guard.Strike();
 
         attacker.BeginState(
             CombatState.AttackWindup,
@@ -995,10 +1017,14 @@ internal sealed class EngineFight
     /// A warrior who wants to pull out does not block: the key is an order to leave, and taking
     /// the stance would delay it (docs/GDD.md §5 interruption table).
     /// </para>
+    /// <para>
+    /// The read of the incoming swing is the fight's; the rhythm and the die are the man's
+    /// (<see cref="Guard"/>, Phase C slice 4).
+    /// </para>
     /// </remarks>
-    private bool ShouldBlock(Combatant c)
+    private bool ShouldBlock(Combatant c, Guard guard)
     {
-        if (c.RetreatRequested || c.JustBlocked)
+        if (!guard.MayRaise(c.RetreatRequested))
         {
             return false;
         }
@@ -1018,27 +1044,25 @@ internal sealed class EngineFight
                 continue;
             }
 
-            if (c.Position.DistanceTo(enemy.Position) <= Math.Max(c.Weapon.Reach, enemy.Weapon.Reach))
+            if (c.Position.DistanceTo(enemy.Position) <= Math.Max(WeaponOf(c).Reach, WeaponOf(enemy).Reach))
             {
                 swingIncoming = true;
                 break;
             }
         }
 
-        return swingIncoming && _rng.Chance(BlockChanceFor(c));
+        return swingIncoming && guard.Rises(c.Stats, _rng);
     }
-
-    /// <summary>This warrior's probability of taking a block stance — it comes out of his identity.</summary>
-    private double BlockChanceFor(Combatant c) =>
-        Math.Clamp(c.Stats.Defense / 100.0, 0, 1) * _tuning.MaxBlockChance;
 
     private void ResolveWindupEnd(Combatant attacker)
     {
         Combatant? target = FindTarget(attacker);
         if (target is not null)
         {
-            attacker.Stamina = Math.Max(0, attacker.Stamina - _tuning.AttackStaminaCost);
-            attacker.AttacksMade++;
+            // The cost and the count are the man's (Striking, Phase C slice 7); the reach is the fight's read.
+            Striking strikes = FighterOf(attacker).Striking;
+            attacker.Stamina = Math.Max(0, attacker.Stamina - strikes.StaminaCost);
+            strikes.Attack();
 
             // If the target left reach during the move, the sword lands on empty air. The price of
             // committing to a strike: while the target flees you are nailed in place.
@@ -1091,12 +1115,12 @@ internal sealed class EngineFight
     /// Closing distance is not the ranged warrior's problem to solve; the charge is the answer
     /// given to distance by the one who cannot hit from afar.
     /// </para>
+    /// <para>
+    /// The rule, the chance and the die are the man's (<see cref="Charging.Launches"/>, Phase C slice 8).
+    /// </para>
     /// </remarks>
-    private bool ShouldCharge(Combatant c, Combatant target, bool openingIsNew) =>
-        !c.RetreatRequested
-        && target.State is not CombatState.Retreating
-        && openingIsNew
-        && _rng.Chance(ChargeChanceFor(c));
+    private bool ShouldCharge(Combatant c, Charging charge, Combatant target, bool openingIsNew) =>
+        charge.Launches(c.Stats, c.RetreatRequested, target.State is CombatState.Retreating, openingIsNew, _rng);
 
     /// <summary>
     /// Is there enough room to finish the windup?
@@ -1131,7 +1155,7 @@ internal sealed class EngineFight
                 continue;
             }
 
-            double gap = c.Position.DistanceTo(enemy.Position) - enemy.Weapon.Reach;
+            double gap = c.Position.DistanceTo(enemy.Position) - WeaponOf(enemy).Reach;
 
             if (gap <= 0 || gap / BaseMoveSpeed(enemy) <= _tuning.ChargeWindupSeconds)
             {
@@ -1150,7 +1174,7 @@ internal sealed class EngineFight
         * (1 - (PoisonGrip(c) * _tuning.PoisonSlowAtMaxDose));
 
     /// <summary>The attack cycle stretched by the weight of the armour and by the sickness.</summary>
-    private double AttackCycleSeconds(Combatant c) => c.Weapon.AttackSeconds
+    private double AttackCycleSeconds(Combatant c) => WeaponOf(c).AttackSeconds
         * (1 + (ArmorLoad(c) * _tuning.ArmorAttackSlowdownAtFullWeight))
         * (1 + (PoisonGrip(c) * _tuning.PoisonSlowAtMaxDose));
 
@@ -1158,54 +1182,36 @@ internal sealed class EngineFight
     /// <remarks>
     /// The one reading the three affliction shares are taken from; the rule is <see cref="Poison.Grip"/>.
     /// </remarks>
-    private double PoisonGrip(Combatant c) => _fighterOf[c].Poison.Grip;
+    private double PoisonGrip(Combatant c) => FighterOf(c).Poison.Grip;
 
     /// <summary>His Accuracy as the dose leaves it.</summary>
-    private double SickenedAccuracy(Combatant c) =>
-        c.Stats.Accuracy * (1 - (PoisonGrip(c) * _tuning.PoisonAccuracyPenaltyAtMaxDose));
+    private double SickenedAccuracy(Combatant c) => SickenedAccuracy(FighterOf(c));
+
+    /// <inheritdoc cref="SickenedAccuracy(Combatant)"/>
+    private double SickenedAccuracy(Fighter f) =>
+        f.Core.Stats.Accuracy * (1 - (f.Poison.Grip * _tuning.PoisonAccuracyPenaltyAtMaxDose));
 
     /// <summary>His Evasion as the dose leaves it.</summary>
-    private double SickenedEvasion(Combatant c) =>
-        c.Stats.Evasion * (1 - (PoisonGrip(c) * _tuning.PoisonEvasionPenaltyAtMaxDose));
+    private double SickenedEvasion(Fighter f) =>
+        f.Core.Stats.Evasion * (1 - (f.Poison.Grip * _tuning.PoisonEvasionPenaltyAtMaxDose));
 
     /// <summary>The armour's ratio to full weight (0-1). All penalties are read from this.</summary>
     private double ArmorLoad(Combatant c) => _tuning.ArmorWeightAtFullPenalty <= 0
         ? 0
-        : Math.Clamp(_fighterOf[c].Armour.Weight / _tuning.ArmorWeightAtFullPenalty, 0, 1);
+        : Math.Clamp(FighterOf(c).Armour.Weight / _tuning.ArmorWeightAtFullPenalty, 0, 1);
 
-    /// <summary>This warrior's probability of launching a charge — it comes out of his identity.</summary>
-    /// <remarks>
-    /// The class has a word on top of the stat, and only the poison class has one
-    /// (<see cref="CombatTuning.PoisonChargeAppetite"/>, 1.0 by default, which is silence).
-    /// </remarks>
-    private double ChargeChanceFor(Combatant c) => Math.Clamp(
-        Lerp(
-            _tuning.ChargeChanceAtZeroAggression,
-            _tuning.ChargeChanceAtMaxAggression,
-            Math.Clamp(c.Stats.Aggression / 100.0, 0, 1))
-        * ClassAptitude.ChargeAppetite(c.Warrior.Class, _tuning.PoisonChargeAppetite)
-        * (c.Team == PlayerTeam ? _tuning.PlayerChargeAppetite : _tuning.EnemyChargeAppetite),
-        0,
-        1);
-
-    private void BeginCharge(Combatant c, Combatant target)
+    /// <summary>
+    /// The charge starts: the man commits to the target and counts it (<see cref="Charging.Begin"/>); the fight
+    /// turns him, sets his state and tells it.
+    /// </summary>
+    private void BeginCharge(Combatant c, Charging charge, Combatant target)
     {
-        c.ClearCharge();
-
-        // The opening is spent. If there is still a gap when the charge ends, that is a new
-        // opening and the warrior decides again — a warrior who cuts down his target and finds a
-        // gap in front of him being able to launch at the next one depends on this.
-        c.SawChargeOpening = false;
-
         FaceToward(c, target);
-        c.ChargeTarget = target.Id;
-        c.ChargesStarted++;
-        c.ChargeStartSecondsSum += ElapsedSeconds;
-        c.LastChargeStartSeconds = ElapsedSeconds;
+        charge.Begin(target.Id, ElapsedSeconds);
 
-        if (_tuning.ChargeWindupSeconds > 0)
+        if (charge.WindupSeconds > 0)
         {
-            c.BeginState(CombatState.ChargeWindup, _tuning.ChargeWindupSeconds);
+            c.BeginState(CombatState.ChargeWindup, charge.WindupSeconds);
             Emit(new ChargeStarted(ElapsedSeconds, c.Id, target.Id));
             return;
         }
@@ -1220,11 +1226,12 @@ internal sealed class EngineFight
     /// </summary>
     private void LaunchCharge(Combatant c)
     {
-        Combatant? target = ChargeTargetOf(c);
+        Charging charge = FighterOf(c).Charging;
+        Combatant? target = ChargeTargetOf(charge);
 
         if (target is null || !target.IsActive || target.State is CombatState.Retreating)
         {
-            EndCharge(c, connected: false);
+            EndCharge(c, charge, connected: false);
             return;
         }
 
@@ -1246,8 +1253,7 @@ internal sealed class EngineFight
     /// </remarks>
     private void BreakChargeWindup(Combatant c)
     {
-        c.ClearCharge();
-        c.ChargesBroken++;
+        FighterOf(c).Charging.Break();
         Emit(new ChargeBroken(ElapsedSeconds, c.Id));
 
         if (c.RetreatRequested)
@@ -1268,31 +1274,27 @@ internal sealed class EngineFight
     /// </remarks>
     private void AdvanceCharge(Combatant c)
     {
-        RollChargeOpportunities(c);
+        Charging charge = FighterOf(c).Charging;
+        RollChargeOpportunities(c, charge);
 
         if (!c.IsActive || c.State != CombatState.Charging)
         {
             return;
         }
 
-        Combatant? target = ChargeTargetOf(c);
+        Combatant? target = ChargeTargetOf(charge);
 
         if (target is null || !target.IsActive || target.State is CombatState.Retreating)
         {
-            EndCharge(c, connected: false);
+            EndCharge(c, charge, connected: false);
             return;
         }
 
         if (InReach(c, target))
         {
-            c.ChargeSeconds = 0;
-            c.ChargeOpportunists.Clear();
-            c.ChargeBonusPending = !c.ChargeMomentumBroken;
-
-            // The strike resolves on later ticks, by which time the warrior is no longer running.
-            // That is why momentum is captured at the moment of impact.
-            c.ChargeImpactSpeed = BaseMoveSpeed(c) * _tuning.ChargeSpeedMultiplier;
-            c.ChargesConnected++;
+            // The momentum is caught at the moment of impact, on the man (Charging.Arrive); the walk is
+            // the fight's read.
+            charge.Arrive(BaseMoveSpeed(c));
             Emit(new ChargeConnected(ElapsedSeconds, c.Id, target.Id));
 
             c.BeginState(
@@ -1303,11 +1305,9 @@ internal sealed class EngineFight
             return;
         }
 
-        c.ChargeSeconds += _tuning.TickSeconds;
-
-        if (c.ChargeSeconds >= _tuning.ChargeMaxSeconds)
+        if (charge.RunsOut())
         {
-            EndCharge(c, connected: false);
+            EndCharge(c, charge, connected: false);
             return;
         }
 
@@ -1331,27 +1331,27 @@ internal sealed class EngineFight
     /// finds no second chance in the same run.
     /// </para>
     /// </remarks>
-    private void RollChargeOpportunities(Combatant c)
+    private void RollChargeOpportunities(Combatant c, Charging charge)
     {
         foreach (Combatant hunter in _combatants)
         {
             if (hunter.Team == c.Team
                 || !hunter.IsActive
                 || !InReach(hunter, c)
-                || !c.ChargeOpportunists.Add(hunter.Id))
+                || !charge.PassesBy(hunter.Id))
             {
                 continue;
             }
 
             // Meeting it head-on is hard: the target's counter-hit is rare, the passers-by's is not.
-            if (hunter.Id == c.ChargeTarget && !_rng.Chance(_tuning.ChargeTargetCounterChance))
+            if (charge.IsTarget(hunter.Id) && !charge.Countered(_rng))
             {
                 continue;
             }
 
             Emit(new OpportunityAttack(ElapsedSeconds, hunter.Id, c.Id));
-            hunter.AttacksMade++;
-            c.ChargeOpportunitiesTaken++;
+            FighterOf(hunter).Striking.Attack();
+            charge.OweHit();
             ResolveStrike(hunter, c);
 
             if (!c.IsActive)
@@ -1361,11 +1361,10 @@ internal sealed class EngineFight
         }
     }
 
-    /// <summary>The charge ended without reaching the target — the bonus is not spent, the warrior is left exposed.</summary>
     /// <summary>The target the charge committed to — returned even if dead, so the caller can report the miss.</summary>
-    private Combatant? ChargeTargetOf(Combatant c)
+    private Combatant? ChargeTargetOf(Charging charge)
     {
-        if (c.ChargeTarget is not WarriorId id)
+        if (charge.Target is not WarriorId id)
         {
             return null;
         }
@@ -1381,9 +1380,10 @@ internal sealed class EngineFight
         return null;
     }
 
-    private void EndCharge(Combatant c, bool connected)
+    /// <summary>The charge ended without reaching the target — the bonus is not spent, the warrior is left exposed.</summary>
+    private void EndCharge(Combatant c, Charging charge, bool connected)
     {
-        c.ClearCharge();
+        charge.Clear();
 
         if (!connected)
         {
@@ -1409,14 +1409,15 @@ internal sealed class EngineFight
     /// </remarks>
     private void BeginRetreat(Combatant c)
     {
+        Charging charge = FighterOf(c).Charging;
         if (c.State is CombatState.Charging or CombatState.ChargeWindup)
         {
             // The move was cut short: the bonus is not spent, the hits taken do not come back.
-            c.ClearCharge();
+            charge.Clear();
             Emit(new ChargeMissed(ElapsedSeconds, c.Id));
         }
 
-        c.ClearCharge();
+        charge.Clear();
         c.BeginState(CombatState.Retreating, _tuning.TickSeconds);
         Emit(new RetreatStarted(ElapsedSeconds, c.Id));
 
@@ -1428,8 +1429,8 @@ internal sealed class EngineFight
             }
 
             Emit(new OpportunityAttack(ElapsedSeconds, hunter.Id, c.Id));
-            hunter.AttacksMade++;
-            c.ChargeOpportunitiesTaken++;
+            FighterOf(hunter).Striking.Attack();
+            charge.OweHit();
             ResolveStrike(hunter, c);
 
             if (!c.IsActive)
@@ -1445,33 +1446,37 @@ internal sealed class EngineFight
     // -------------------------------------------------------------- throwing
 
     /// <summary>Is the target outside melee reach but inside throwing range?</summary>
-    private static bool InThrowRange(Combatant attacker, Combatant target) =>
-        attacker.CanThrow
-        && attacker.Warrior.UsableThrown is ThrownWeapon t
-        && attacker.Position.DistanceTo(target.Position) <= t.Range;
+    /// <remarks>The ammunition and the range are the man's (<see cref="Throwing"/>, Phase C slice 7).</remarks>
+    private bool InThrowRange(Combatant attacker, Combatant target) =>
+        FighterOf(attacker).Throwing.InRange(attacker.Position, target.Position);
 
     private void BeginThrow(Combatant attacker, Combatant target)
     {
-        ThrownWeapon thrown = attacker.Warrior.UsableThrown!;
+        Throwing throwing = FighterOf(attacker).Throwing;
+        ThrownWeapon thrown = throwing.Weapon!;
 
         FaceToward(attacker, target);
-        attacker.BeginState(CombatState.ThrowWindup, thrown.ThrowSeconds * _tuning.WindupFraction);
+        attacker.BeginState(CombatState.ThrowWindup, throwing.WindupSeconds(thrown));
         Emit(new AttackStarted(ElapsedSeconds, attacker.Id, target.Id));
     }
 
     /// <summary>The move is over: the projectile takes off. From here on it is the flight's job.</summary>
     private void ReleaseThrow(Combatant attacker)
     {
-        ThrownWeapon? thrown = attacker.Warrior.UsableThrown;
+        // The ammunition, the count and the throw's timings are the man's (Throwing, Striking, Phase C slice 7);
+        // the projectile in the air is the fight's.
+        Fighter f = FighterOf(attacker);
+        Throwing throwing = f.Throwing;
+        ThrownWeapon? thrown = throwing.Weapon;
         Combatant? target = FindTarget(attacker);
 
-        if (thrown is not null && target is not null && attacker.CanThrow)
+        if (thrown is not null && target is not null && throwing.CanThrow)
         {
-            attacker.ThrowsLeft--;
-            attacker.AttacksMade++;
+            throwing.Release();
+            f.Striking.Attack();
 
             double distance = attacker.Position.DistanceTo(target.Position);
-            double flight = Math.Max(_tuning.TickSeconds, distance / thrown.Speed);
+            double flight = throwing.FlightSeconds(thrown, distance);
 
             _projectiles.Add(new Projectile(attacker, target, thrown, attacker.Position, flight));
             Emit(new ProjectileLaunched(
@@ -1486,9 +1491,7 @@ internal sealed class EngineFight
 
         if (attacker.State != CombatState.Dead)
         {
-            attacker.BeginState(
-                CombatState.ThrowRecovery,
-                (thrown?.ThrowSeconds ?? _tuning.TickSeconds) * (1 - _tuning.WindupFraction));
+            attacker.BeginState(CombatState.ThrowRecovery, throwing.RecoverySeconds(thrown));
         }
     }
 
@@ -1541,25 +1544,14 @@ internal sealed class EngineFight
             return;
         }
 
-        WarriorStats atkStats = attacker.Stats;
-        double reachedFraction =
-            Math.Clamp(attacker.Position.DistanceTo(target.Position) / p.Weapon.Range, 0, 1);
-        // The class half of the product (docs/GDD.md §4): the range class throws with a full hand,
-        // everyone else keeps a share of it. Shuriken and the tantō stay open to all; the implement
-        // that is taught rather than picked up — the yumi — deepens the penalty itself.
-        double hitChance = (_tuning.BaseThrowHitChance
-                            + (SickenedAccuracy(attacker) * _tuning.AccuracyHitBonus))
-                           * (1 - (reachedFraction * _tuning.ThrowFalloffAtMaxRange))
-                           * ClassAptitude.RangeFactor(
-                               attacker.Warrior.Class,
-                               _tuning.UnclassedRangeFactor * p.Weapon.UntrainedShare);
-
-        if (!target.CanDefend)
-        {
-            hitChance += _tuning.RetreatingHitBonus;
-        }
-
-        if (!_rng.Chance(Math.Clamp(hitChance, 0.05, 0.95)))
+        // The hit die is the thrower's (Throwing, Phase C slice 7); the distances are the fight's read.
+        Fighter thrower = FighterOf(attacker);
+        if (!thrower.Throwing.Lands(
+                p.Weapon,
+                SickenedAccuracy(thrower),
+                attacker.Position.DistanceTo(target.Position),
+                target.CanDefend,
+                _rng))
         {
             Emit(new ProjectileMissed(ElapsedSeconds, attacker.Id, target.Id));
             return;
@@ -1567,8 +1559,8 @@ internal sealed class EngineFight
 
         // Strength does not enter into throwing: what drives the javelin is the throw itself, not the arm.
         ApplyBlow(
-            attacker,
-            target,
+            thrower,
+            FighterOf(target),
             p.Weapon.Damage,
             p.Weapon.DismembermentFactor,
             p.Weapon.StunFactor,
@@ -1585,38 +1577,23 @@ internal sealed class EngineFight
             return;
         }
 
-        WarriorStats atkStats = attacker.Stats;
-        WarriorStats defStats = defender.Stats;
-        double staminaFactor = StaminaFactor(attacker);
+        // The hit die, the damage and the stamina factor are the striker's (Striking, Phase C slice 7); the
+        // flank is the fight's read; the charge's momentum is the striker's (Charging, slice 8).
+        Fighter striker = FighterOf(attacker);
+        Fighter struck = FighterOf(defender);
+        Striking strikes = striker.Striking;
+        double staminaFactor = strikes.StaminaFactor(attacker.Stamina, attacker.Stats.MaxStamina);
 
         // The charge bonus is spent even on a miss: momentum is used once. It is never applied to
         // a target who has started fleeing — momentum comes from crashing into an enemy who stands
         // his ground, not into one who turns his back. Measured: with the bonus applying to fleers
         // too, the charge made the key pressed at first contact more lethal than pressing late and
         // inverted GDD §5's ladder.
-        double impactSpeed = attacker.ChargeImpactSpeed;
-        double chargeMultiplier =
-            attacker.ConsumeChargeBonus() && defender.State is not CombatState.Retreating
-                ? 1 + (impactSpeed / _tuning.MoveSpeedAtMaxSpeed * _tuning.ChargeDamageAtFullSpeed)
-                : 1.0;
+        double chargeMultiplier = striker.Charging.SpendMomentum(defender.State is CombatState.Retreating);
 
         // 1) Hit
         bool flanking = IsFlanking(attacker, defender);
-        double hitChance =
-            (_tuning.BaseHitChance + (SickenedAccuracy(attacker) * _tuning.AccuracyHitBonus))
-            * staminaFactor;
-
-        if (!defender.CanDefend)
-        {
-            hitChance += _tuning.RetreatingHitBonus;
-        }
-
-        if (flanking)
-        {
-            hitChance += _tuning.FlankHitBonus;
-        }
-
-        if (!_rng.Chance(Math.Clamp(hitChance, 0.05, 0.98)))
+        if (!strikes.Lands(SickenedAccuracy(striker), staminaFactor, defender.CanDefend, flanking, _rng))
         {
             Emit(new AttackMissed(ElapsedSeconds, attacker.Id, defender.Id));
             return;
@@ -1637,26 +1614,21 @@ internal sealed class EngineFight
         // and the stance's measured value would fall below its own cost.
         bool blocking = !flanking && defender.State is CombatState.Blocking;
 
-        // 4) Evasion — no evading while pulling out, and no evading a strike from behind
-        if (!blocking && !flanking && defender.CanDefend && defender.Stamina >= _tuning.DodgeStaminaCost)
+        // 4) Evasion — no evading while pulling out, and no evading a strike from behind. The rule and
+        // its count are the man's (Dodge, Phase C slice 5); the flank is the fight's read.
+        Dodge dodge = struck.Dodge;
+        if (dodge.MayTry(blocking, flanking, defender.CanDefend, defender.Stamina)
+            && dodge.Slips(SickenedEvasion(struck), _rng))
         {
-            double evasionChance = SickenedEvasion(defender) / 100.0 * _tuning.MaxEvasionChance;
-            if (_rng.Chance(evasionChance))
-            {
-                defender.Stamina -= _tuning.DodgeStaminaCost;
-                defender.DodgesPerformed++;
-                Emit(new AttackDodged(ElapsedSeconds, attacker.Id, defender.Id));
-                return;
-            }
+            dodge.Slip();
+            defender.Stamina -= dodge.StaminaCost;
+            Emit(new AttackDodged(ElapsedSeconds, attacker.Id, defender.Id));
+            return;
         }
 
         // 5) Damage — the blow first lands on a region (armour and dismemberment are read from it)
-        Weapon weapon = attacker.Weapon;
-        double raw = weapon.Damage
-                     * (1 + (atkStats.Strength / 100.0 * _tuning.StrengthDamageBonusAtMax))
-                     * staminaFactor
-                     * (flanking ? _tuning.FlankDamageMultiplier : 1.0)
-                     * chargeMultiplier;
+        Weapon weapon = striker.Disarming.Weapon;
+        double raw = strikes.Damage(weapon, attacker.Stats.Strength, staminaFactor, flanking, chargeMultiplier);
 
         // How much the stance holds is read from the weapon in the warrior's hand: a long haft meets
         // the blow with its shaft, a fist meets almost nothing.
@@ -1665,19 +1637,15 @@ internal sealed class EngineFight
 
         if (blocking)
         {
-            double quality = _tuning.BlockDamageReduction * defender.Weapon.BlockFactor;
+            Guard guard = struck.Guard;
+            guard.Meet(struck.Disarming.Weapon, ref raw, ref dismemberment, ref stun);
 
-            raw *= 1 - Math.Clamp(quality, 0, 1);
-            dismemberment *= _tuning.BlockDismembermentShare;
-            stun *= _tuning.BlockStunShare;
-
-            defender.Stamina = Math.Max(0, defender.Stamina - _tuning.BlockStaminaCost);
-            defender.BlocksPerformed++;
+            defender.Stamina = Math.Max(0, defender.Stamina - guard.StaminaCost);
         }
 
         ApplyBlow(
-            attacker,
-            defender,
+            striker,
+            struck,
             raw,
             dismemberment,
             stun,
@@ -1709,65 +1677,47 @@ internal sealed class EngineFight
     /// </remarks>
     private bool TryCatch(Combatant attacker, Combatant defender, bool flanking)
     {
-        if (flanking || !defender.CanDefend || defender.RetreatRequested)
+        // The rule, its die and its counts are the men's (Catching, Phase C slice 5); the flank is the
+        // fight's read. The class is the system's one hard zero: a warrior with no class does not catch
+        // even with a jitte in his hand, while a torite holding the wrong thing still catches, badly.
+        Catching catching = FighterOf(defender).Catching;
+        if (!catching.MayTry(
+                flanking,
+                defender.CanDefend,
+                defender.RetreatRequested,
+                defender.Warrior.Class,
+                defender.Stamina))
         {
             return false;
         }
 
-        // The class half of the product (docs/GDD.md §4). This is the system's one hard zero: a
-        // warrior with no class does not catch even with a jitte in his hand. The implement half
-        // below is the soft end — a torite holding the wrong thing still catches, badly.
-        if (!ClassAptitude.CanCatch(defender.Warrior.Class))
+        Weapon caught = WeaponOf(attacker);
+        if (!catching.Holds(WeaponOf(defender), caught, SickenedAccuracy(defender), _rng))
         {
             return false;
         }
 
-        Weapon catcher = defender.Weapon;
-        if (defender.Stamina < _tuning.CatchStaminaCost)
-        {
-            return false;
-        }
-
-        double implementFactor =
-            catcher.CanCatch ? catcher.CatchSkill : _tuning.UnskilledCatchImplementFactor;
-
-        Weapon caught = attacker.Weapon;
-        double accuracyBonus =
-            SickenedAccuracy(defender) / 100.0 * _tuning.CatchAccuracyBonusAtMax;
-
-        double chance = _tuning.BaseCatchChance
-                        * implementFactor
-                        * caught.CatchFactor
-                        * (caught.TwoHanded ? _tuning.CatchTwoHandedFactor : 1.0)
-                        * (1 + accuracyBonus);
-
-        if (!_rng.Chance(Math.Clamp(chance, 0, 1)))
-        {
-            return false;
-        }
-
-        defender.Stamina -= _tuning.CatchStaminaCost;
-        defender.CatchesMade++;
-        attacker.TimesCaught++;
+        defender.Stamina -= catching.StaminaCost;
+        catching.Hold(FighterOf(attacker).Catching);
 
         // The warrior who is caught loses his charge too — a bound arm carries no momentum.
-        attacker.ClearCharge();
+        FighterOf(attacker).Charging.Clear();
 
         // The hook does not only hold: it levers the weapon out of the palm. Disarming does not stack
         // ON TOP OF the bind, it takes its PLACE — with the weapon gone the bind is released too, and
         // the attacker is free but unarmed. Stacked, the catching implement would take both the window
         // and the weapon on a single die, and what it loses in damage would be more than repaid.
 
-        double disarmChance = _tuning.CatchDisarmChance * caught.DisarmFactor;
+        double disarmChance = catching.LeverChance(caught);
         if (disarmChance > 0 && _rng.Chance(Math.Clamp(disarmChance, 0, 1)))
         {
             DropWeapon(attacker, defender, past: defender);
             return true;
         }
 
-        attacker.BeginState(CombatState.WeaponBound, _tuning.CatchBindSeconds);
+        attacker.BeginState(CombatState.WeaponBound, catching.BindSeconds);
         Emit(new AttackCaught(
-            ElapsedSeconds, attacker.Id, defender.Id, _tuning.CatchBindSeconds));
+            ElapsedSeconds, attacker.Id, defender.Id, catching.BindSeconds));
 
         return true;
     }
@@ -1788,8 +1738,8 @@ internal sealed class EngineFight
     /// quietly fall behind.
     /// </remarks>
     private void ApplyBlow(
-        Combatant attacker,
-        Combatant defender,
+        Fighter striker,
+        Fighter struck,
         double rawDamage,
         double dismembermentFactor,
         double stunFactor,
@@ -1797,26 +1747,24 @@ internal sealed class EngineFight
         BlowSource source,
         bool blocked = false)
     {
-        WarriorStats defStats = defender.Stats;
-        HitLocation location = RollHitLocation();
-        Armour armour = _fighterOf[defender].Armour;
+        // Where it lands, what Defence and the piece leave of it, the dice and the counts are the men's
+        // (Striking, Phase C slice 7); the order of the dice, the health and the events are the fight's.
+        Combatant attacker = striker.Core;
+        Combatant defender = struck.Core;
+        Striking taken = struck.Striking;
+        HitLocation location = taken.Location(_rng);
+        Armour armour = struck.Armour;
         ArmorPiece struckPiece = armour.At(location);
 
-        double afterDefense =
-            rawDamage * (1 - (defStats.Defense / 100.0 * _tuning.MaxDefenseReduction));
-        double damage = Math.Max(
-            _tuning.MinimumDamage,
-            afterDefense - struckPiece.DamageReduction);
+        double afterDefense = taken.AfterDefense(rawDamage, defender.Stats.Defense);
+        double damage = taken.Through(afterDefense, struckPiece);
 
         // A piece wears as much as it stops. No die: every point it absorbs comes off its pool, and
         // when the pool runs out the piece breaks and is gone PERMANENTLY (docs/GDD.md §7).
         WearArmor(defender, armour, location, struckPiece, afterDefense - damage);
 
         defender.Health -= damage;
-        defender.TimesHit++;
-        defender.DamageTaken += damage;
-        attacker.HitsLanded++;
-        attacker.DamageDealt += damage;
+        striker.Striking.Land(taken, damage);
 
         double remaining = Math.Max(0, defender.Health);
 
@@ -1842,14 +1790,13 @@ internal sealed class EngineFight
         // A hit does not scatter a charge already running — but the rare counter-hit of the target
         // meeting it head-on KILLS THE MOMENTUM: the arrival blow drops to an ordinary strike.
         // A passer-by's blow cannot do this; both the difficulty and the value are in meeting it in time.
-        if (defender.State is CombatState.Charging && defender.ChargeTarget == attacker.Id)
+        if (defender.State is CombatState.Charging && struck.Charging.IsTarget(attacker.Id))
         {
-            defender.ChargeMomentumBroken = true;
+            struck.Charging.LoseMomentum();
         }
 
         // Heavy blow → dismemberment die (low health is NOT A PRECONDITION)
-        bool grievous =
-            TryGrievousBlow(defender, damage, defStats, location, struckPiece, dismembermentFactor);
+        bool grievous = TryGrievousBlow(struck, damage, location, struckPiece, dismembermentFactor);
 
         if (!grievous && defender.Health <= 0)
         {
@@ -1868,7 +1815,7 @@ internal sealed class EngineFight
         // resolve in a fixed order — with the same seed, the fight stays the same.
         if (defender.IsActive && defender.Health > 0)
         {
-            TryStun(attacker, defender, damage, defStats, location, struckPiece, stunFactor);
+            TryStun(striker, struck, damage, location, struckPiece, stunFactor);
         }
 
         // The disarm die comes last and only in melee: what breaks the grip is the weapon striking
@@ -1920,15 +1867,8 @@ internal sealed class EngineFight
     /// </remarks>
     private void TryDisarmOnArmor(Combatant attacker, Combatant defender, ArmorPiece struckPiece)
     {
-        if (!attacker.IsActive || attacker.Disarmed)
-        {
-            return;
-        }
-
-        double hardness = struckPiece.DismembermentResistance * _tuning.ArmorHardnessShare;
-        double chance = _tuning.BaseDisarmChance * attacker.Weapon.DisarmFactor * hardness;
-
-        if (chance <= 0 || !_rng.Chance(Math.Clamp(chance, 0, 1)))
+        // The rule and the die are the man's (Disarming, Phase C slice 6).
+        if (!FighterOf(attacker).Disarming.LosesOnArmour(attacker.IsActive, struckPiece, _rng))
         {
             return;
         }
@@ -1957,21 +1897,14 @@ internal sealed class EngineFight
     /// </remarks>
     private void DropWeapon(Combatant owner, Combatant? disarmer, Combatant past)
     {
-        Weapon lost = owner.Weapon;
+        // The grip and the counts are the men's (Disarming, Phase C slice 6); where the weapon falls is the
+        // fight's read.
+        Weapon lost = FighterOf(owner).Disarming.Drop(disarmer is null ? null : FighterOf(disarmer).Disarming);
         string name = lost.Name;
 
         // The weapon is not destroyed, it falls to the ground: anyone left unarmed — the disarmer, a
         // teammate, an enemy — can walk to it. That is what choosing dropping over breaking buys.
         _dropped.Add(new GroundWeapon(lost, Clamped(DropPoint(owner, past))));
-
-        owner.HeldWeapon = null;
-        owner.Disarmed = true;
-        owner.TimesDisarmed++;
-
-        if (disarmer is not null)
-        {
-            disarmer.DisarmsInflicted++;
-        }
 
         Emit(new WeaponDropped(ElapsedSeconds, owner.Id, name, disarmer?.Id));
     }
@@ -2000,8 +1933,8 @@ internal sealed class EngineFight
         double dose = potency * ClassAptitude.PoisonFactor(
             attacker.Warrior.Class, _tuning.UnclassedPoisonFactor);
 
-        Poison blood = _fighterOf[defender].Poison;
-        blood.Take(dose, _fighterOf[attacker]);
+        Poison blood = FighterOf(defender).Poison;
+        blood.Take(dose, FighterOf(attacker));
 
         Emit(new WarriorPoisoned(
             ElapsedSeconds,
@@ -2039,12 +1972,8 @@ internal sealed class EngineFight
 
         Combatant c = f.Core;
         c.Health -= damage;
-        c.DamageTaken += damage;
-
-        if (source is not null)
-        {
-            source.Core.DamageDealt += damage;
-        }
+        f.Striking.Take(damage);
+        source?.Striking.Deal(damage);
 
         Emit(new PoisonTicked(ElapsedSeconds, c.Id, damage, Math.Max(0, c.Health)));
 
@@ -2073,32 +2002,26 @@ internal sealed class EngineFight
     /// </para>
     /// </remarks>
     private void TryStun(
-        Combatant attacker,
-        Combatant defender,
+        Fighter striker,
+        Fighter struck,
         double damage,
-        WarriorStats defStats,
         HitLocation location,
         ArmorPiece struckPiece,
         double stunFactor)
     {
-        if (defender.State is CombatState.Retreating or CombatState.Stunned
-            || defender.RetreatRequested)
-        {
-            return;
-        }
-
-        if (damage / defStats.MaxHealth < _tuning.StunSeverityThreshold)
-        {
-            return;
-        }
-
-        double resistance = struckPiece.DismembermentResistance * _tuning.ArmorStunResistanceShare;
-        double chance = _tuning.BaseStunChance
-                        * stunFactor
-                        * (location == HitLocation.Head ? _tuning.StunHeadMultiplier : 1.0)
-                        * (1 - resistance);
-
-        if (!_rng.Chance(Math.Clamp(chance, 0, 1)))
+        // The rule, the die and the counts are the men's (Striking, Phase C slice 7).
+        Combatant attacker = striker.Core;
+        Combatant defender = struck.Core;
+        Striking taken = struck.Striking;
+        if (!taken.Stuns(
+                defender.State,
+                defender.RetreatRequested,
+                damage,
+                defender.Stats.MaxHealth,
+                location,
+                struckPiece,
+                stunFactor,
+                _rng))
         {
             return;
         }
@@ -2106,12 +2029,11 @@ internal sealed class EngineFight
         // A stunned warrior loses his charge too: a run is cut short, a windup scatters. The counters
         // are not kept here rather than in BreakChargeWindup — that is the rule about a hit scattering
         // a charge, this is the rule about a blow freezing the warrior.
-        defender.ClearCharge();
+        struck.Charging.Clear();
 
-        defender.TimesStunned++;
-        attacker.StunsInflicted++;
-        defender.BeginState(CombatState.Stunned, _tuning.StunSeconds);
-        Emit(new WarriorStunned(ElapsedSeconds, attacker.Id, defender.Id, _tuning.StunSeconds));
+        taken.Stun(striker.Striking);
+        defender.BeginState(CombatState.Stunned, taken.StunSeconds);
+        Emit(new WarriorStunned(ElapsedSeconds, attacker.Id, defender.Id, taken.StunSeconds));
 
         TryDropOnStun(attacker, defender);
     }
@@ -2128,14 +2050,8 @@ internal sealed class EngineFight
     /// </remarks>
     private void TryDropOnStun(Combatant attacker, Combatant defender)
     {
-        if (defender.Disarmed || !defender.IsActive)
-        {
-            return;
-        }
-
-        double chance = _tuning.StunDisarmChance * defender.Weapon.DisarmFactor;
-
-        if (chance <= 0 || !_rng.Chance(Math.Clamp(chance, 0, 1)))
+        // The rule and the die are the man's (Disarming, Phase C slice 6).
+        if (!FighterOf(defender).Disarming.LosesOnStun(defender.IsActive, _rng))
         {
             return;
         }
@@ -2151,33 +2067,24 @@ internal sealed class EngineFight
     /// Resistance is read from the armour of the region the blow <b>landed on</b> — not of the limb
     /// that comes off. The die asks "did this strike cut through"; a kote covering the arm cannot stop
     /// a blow landing on the torso. A torso hit still costing a limb is a separate rule
-    /// (see <see cref="SeverablePart"/>).
+    /// (see <see cref="Striking.SeverablePart"/>).
     /// </remarks>
     private bool TryGrievousBlow(
-        Combatant defender,
+        Fighter struck,
         double damage,
-        WarriorStats defStats,
         HitLocation location,
         ArmorPiece struckPiece,
         double dismembermentFactor)
     {
-        double severity = damage / defStats.MaxHealth;
-        if (severity < _tuning.GrievousSeverityThreshold)
-        {
-            return false;
-        }
-
-        double chance = _tuning.BaseDismembermentChance
-                        * dismembermentFactor
-                        * (1 - struckPiece.DismembermentResistance);
-
-        if (!_rng.Chance(chance))
+        // The die is the struck man's (Striking, Phase C slice 7); the outcome tree is the fight's.
+        Combatant defender = struck.Core;
+        if (!struck.Striking.Grievous(damage, defender.Stats.MaxHealth, struckPiece, dismembermentFactor, _rng))
         {
             return false;
         }
 
         // The outcome tree (docs/GDD.md §7): what decides is whether the blow was lethal.
-        bool severed = TrySever(defender, location);
+        bool severed = TrySever(struck, location);
 
         // A heavy blow that does not kill: the limb goes, the warrior stays on the field and keeps
         // fighting. No key is needed — which makes WINNING while losing a limb possible.
@@ -2200,129 +2107,20 @@ internal sealed class EngineFight
 
     /// <summary>Takes a limb if there is one that can be taken.</summary>
     /// <returns>True if a limb came off.</returns>
-    private bool TrySever(Combatant defender, HitLocation location)
+    /// <remarks>
+    /// Which limb, and the limbs already lost, are the man's (<see cref="Striking.SeverablePart"/>, Phase C
+    /// slice 7): even a torso blow takes a limb, so the "pull out" key is never free (docs/GDD.md §7).
+    /// </remarks>
+    private bool TrySever(Fighter struck, HitLocation location)
     {
-        if (SeverablePart(defender, location) is not BodyPart part)
+        if (struck.Striking.SeverablePart(location, _rng) is not BodyPart part)
         {
             return false;
         }
 
-        defender.LostLimb = true;
-        _lostParts[defender.Id] = _lostParts.GetValueOrDefault(defender.Id) | part.AsFlag();
-        Emit(new WarriorDismembered(ElapsedSeconds, defender.Id, part));
+        struck.Striking.Sever(part);
+        Emit(new WarriorDismembered(ElapsedSeconds, struck.Core.Id, part));
         return true;
-    }
-
-    /// <summary>
-    /// Which limb the warrior brought back from death lost. <c>null</c> if he has no limb left to
-    /// lose.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// Even if the blow landed on the torso, <b>a limb goes</b>: the region concerns only damage and
-    /// armour, not the outcome tree. Otherwise the "pull out" key would be <b>free</b> on torso blows
-    /// — you come back from death and lose nothing. GDD §7's promise is the opposite: "pressing the
-    /// key saves a life but is not free".
-    /// </para>
-    /// <para>
-    /// Measured: with torso hits made not to take limbs, player victory rose from 36% to 53%, that is,
-    /// intervention became almost riskless.
-    /// </para>
-    /// <para>
-    /// The choice among the remaining limbs is made with the region weights themselves — torso
-    /// excluded. The same limb does not come off twice.
-    /// </para>
-    /// </remarks>
-    private BodyPart? SeverablePart(Combatant defender, HitLocation location)
-    {
-        BodyPart? direct = location switch
-        {
-            HitLocation.SwordArm => BodyPart.SwordArm,
-            HitLocation.OffArm => BodyPart.OffArm,
-            HitLocation.RightLeg => BodyPart.RightLeg,
-            HitLocation.LeftLeg => BodyPart.LeftLeg,
-            HitLocation.Head => BodyPart.Eye,
-            _ => null,
-        };
-
-        if (direct is BodyPart hit && !AlreadyLost(defender, hit))
-        {
-            return hit;
-        }
-
-        // It landed on the torso, or that limb is already gone: a weighted choice among the rest.
-        Span<double> weights =
-        [
-            Weight(BodyPart.SwordArm, _tuning.ArmHitWeight),
-            Weight(BodyPart.OffArm, _tuning.ArmHitWeight),
-            Weight(BodyPart.RightLeg, _tuning.LegHitWeight),
-            Weight(BodyPart.LeftLeg, _tuning.LegHitWeight),
-            Weight(BodyPart.Eye, _tuning.HeadHitWeight),
-        ];
-
-        double total = 0;
-        foreach (double w in weights)
-        {
-            total += w;
-        }
-
-        if (total <= 0)
-        {
-            return null;
-        }
-
-        double roll = _rng.NextDouble() * total;
-        double running = 0;
-        for (int i = 0; i < weights.Length; i++)
-        {
-            running += weights[i];
-            if (roll < running)
-            {
-                return (BodyPart)i;
-            }
-        }
-
-        return BodyPart.Eye;
-
-        double Weight(BodyPart part, double weight) => AlreadyLost(defender, part) ? 0 : weight;
-    }
-
-    private bool AlreadyLost(Combatant defender, BodyPart part) =>
-        defender.Warrior.HasDisability(part)
-        || _lostParts.GetValueOrDefault(defender.Id).Has(part);
-
-    /// <summary>Where the blow lands — a weighted die, a single RNG call.</summary>
-    private HitLocation RollHitLocation()
-    {
-        double torso = _tuning.TorsoHitWeight;
-        double rightLeg = torso + _tuning.LegHitWeight;
-        double leftLeg = rightLeg + _tuning.LegHitWeight;
-        double swordArm = leftLeg + _tuning.ArmHitWeight;
-        double offArm = swordArm + _tuning.ArmHitWeight;
-        double total = offArm + _tuning.HeadHitWeight;
-
-        double roll = _rng.NextDouble() * total;
-        if (roll < torso)
-        {
-            return HitLocation.Torso;
-        }
-
-        if (roll < rightLeg)
-        {
-            return HitLocation.RightLeg;
-        }
-
-        if (roll < leftLeg)
-        {
-            return HitLocation.LeftLeg;
-        }
-
-        if (roll < swordArm)
-        {
-            return HitLocation.SwordArm;
-        }
-
-        return roll < offArm ? HitLocation.OffArm : HitLocation.Head;
     }
 
     private void Die(Combatant c, DeathCause cause)
@@ -2455,12 +2253,6 @@ internal sealed class EngineFight
         }
     }
 
-    private double StaminaFactor(Combatant c)
-    {
-        double fraction = c.Stamina / c.Stats.MaxStamina;
-        return fraction < _tuning.LowStaminaThreshold ? _tuning.LowStaminaPenalty : 1.0;
-    }
-
     private double SpacingSeconds(Combatant c)
     {
         double t = Math.Clamp(c.Stats.Aggression / 100.0, 0, 1);
@@ -2558,7 +2350,7 @@ internal sealed class EngineFight
 
         // 1) Distance — on its own, the old rule itself. An enemy within reach takes no penalty;
         // the penalty is paid only for the road to be walked.
-        double gap = Math.Max(0, attacker.Position.DistanceTo(enemy.Position) - attacker.Weapon.Reach);
+        double gap = Math.Max(0, attacker.Position.DistanceTo(enemy.Position) - WeaponOf(attacker).Reach);
         double score = -gap * _tuning.TargetDistanceWeight * profile.Distance;
 
         // An opportunity is only an opportunity as far as it can be reached: a wound and an exposed
@@ -2576,7 +2368,7 @@ internal sealed class EngineFight
 
         // 3) Exposed region — an enemy whose armour has broken is softer and the warrior sees it.
         // Armour wear's in-combat meaning closes here (docs/GDD.md §7).
-        score += _fighterOf[enemy].Armour.Destroyed.Count() / 6.0 * opportunity * _tuning.TargetExposedWeight * profile.Exposed;
+        score += FighterOf(enemy).Armour.Destroyed.Count() / 6.0 * opportunity * _tuning.TargetExposedWeight * profile.Exposed;
 
         // 4) Crowd — piling onto the same target is the natural result of the first three items, but
         // left unbounded, the team chases one enemy while the other two strike for free.
@@ -2703,38 +2495,38 @@ internal sealed class EngineFight
                 c.Team,
                 c.State,
                 Math.Max(0, c.Health),
-                c.AttacksMade,
-                c.HitsLanded,
-                c.TimesHit,
-                c.DodgesPerformed,
-                c.DamageDealt,
-                c.DamageTaken,
-                c.LostLimb)
+                f.Striking.AttacksMade,
+                f.Striking.HitsLanded,
+                f.Striking.TimesHit,
+                f.Dodge.Performed,
+                f.Striking.DamageDealt,
+                f.Striking.DamageTaken,
+                f.Striking.LostLimb)
             {
                 Panicked = f.Nerve.Panicked,
-                LostParts = _lostParts.GetValueOrDefault(c.Id),
+                LostParts = f.Striking.LostParts,
                 DestroyedArmor = f.Armour.Destroyed,
                 ArmorWear = f.Armour.Wear,
-                BlocksPerformed = c.BlocksPerformed,
-                TimesStunned = c.TimesStunned,
-                StunsInflicted = c.StunsInflicted,
+                BlocksPerformed = f.Guard.BlocksPerformed,
+                TimesStunned = f.Striking.TimesStunned,
+                StunsInflicted = f.Striking.StunsInflicted,
                 DeathCause = c.DeathCause,
                 TimesPoisoned = f.Poison.TimesPoisoned,
                 PoisonsInflicted = f.Poison.Inflicted,
                 PoisonDamageTaken = f.Poison.DamageTaken,
                 PoisonDamageDealt = f.Poison.DamageDealt,
-                CatchesMade = c.CatchesMade,
-                TimesCaught = c.TimesCaught,
-                Disarmed = c.Disarmed,
-                TimesDisarmed = c.TimesDisarmed,
-                DisarmsInflicted = c.DisarmsInflicted,
-                WeaponsPickedUp = c.WeaponsPickedUp,
-                ChargesStarted = c.ChargesStarted,
-                ChargesConnected = c.ChargesConnected,
-                ChargeOpportunitiesTaken = c.ChargeOpportunitiesTaken,
-                ChargesBroken = c.ChargesBroken,
-                ChargeStartSecondsSum = c.ChargeStartSecondsSum,
-                LastChargeStartSeconds = c.LastChargeStartSeconds,
+                CatchesMade = f.Catching.Made,
+                TimesCaught = f.Catching.Suffered,
+                Disarmed = f.Disarming.Disarmed,
+                TimesDisarmed = f.Disarming.Lost,
+                DisarmsInflicted = f.Disarming.Inflicted,
+                WeaponsPickedUp = f.Disarming.PickedUp,
+                ChargesStarted = f.Charging.Started,
+                ChargesConnected = f.Charging.Connected,
+                ChargeOpportunitiesTaken = f.Charging.OpportunitiesTaken,
+                ChargesBroken = f.Charging.Broken,
+                ChargeStartSecondsSum = f.Charging.StartSecondsSum,
+                LastChargeStartSeconds = f.Charging.LastStartSeconds,
             });
         }
 
