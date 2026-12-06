@@ -1,0 +1,14 @@
+engine-1: fighter=engine lane=manual ground=slide slots=1 fights=10000 seconds=2.208 fights_per_s=4529 ticks=3954550 digest=f51f3eda0b8a05bc
+engine-2: fighter=engine lane=manual ground=slide slots=1 fights=10000 seconds=1.829 fights_per_s=5467 ticks=3954550 digest=f51f3eda0b8a05bc
+engine-3: fighter=engine lane=manual ground=slide slots=1 fights=10000 seconds=1.635 fights_per_s=6117 ticks=3954550 digest=f51f3eda0b8a05bc
+space: fighter=space lane=manual motion=contact slots=1 fights=10000 seconds=4.417 fights_per_s=2264 ticks=3954562 digest=23fdb732949477e3
+space: engine calls 475.4 a fight (set-up 38.0, motion 363.2, hand-over 74.2, query 0.0); motion tests 76.4 a fight
+core: fighter=core lane=manual slots=1 fights=10000 seconds=1.786 fights_per_s=5598 ticks=3954550 digest=f51f3eda0b8a05bc
+engine-server: fighter=engine lane=manual motion=contact ground=server slots=1 fights=10000 seconds=4.352 fights_per_s=2298 ticks=3954562 digest=23fdb732949477e3
+engine-server: engine calls 475.4 a fight (set-up 38.0, motion 363.2, hand-over 74.2, query 0.0); motion tests 76.4 a fight
+engine-frame-256: fighter=engine lane=frame ground=slide slots=256 fights=10000 seconds=5.577 fights_per_s=1793 ticks=3954550 digest=f51f3eda0b8a05bc
+
+identical fights, engine run 1 vs run 2:          10000/10000
+identical fights, engine vs core (the slide):     10000/10000
+identical fights, engine vs space (the server):   10000/10000
+identical fights, manual lane vs frame lane:      10000/10000

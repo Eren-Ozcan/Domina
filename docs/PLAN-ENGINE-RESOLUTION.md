@@ -191,6 +191,19 @@ and 1,086 s against the core's 244 s and 1,056 s (3-5%, slice 6 15-20%). The fla
 stay the fight's C# reads on the slide and the hit location a weighted die; reach as the blade's shape against the body
 and the location where it meets are left open in the record, beside the threat range and the ground.
 
+**Slice 8, charging, read 2026-12-22: passes both gates and changes nothing measurable.** The record is
+`docs/engine-bed/2026-12-phase-c-8-charging/`. The charge lives on the engine's man (`Fighter.Charging`): whether an
+opening is new, the Aggression die with the class's and the side's appetites, the target committed to, the windup and
+its scattering, the run's clock, the once-a-charge free hits and the target's counter die, the momentum caught on
+arrival and spent on the first strike, and the six counts; the decision step, the run, the strike, the catch, the blow,
+the stun, the retreat and the summary read them there. All 104 parity reports line for line the core's, every duel line
+at z 0.0, all 36 campaign figures inside their band; 10,000 fights in 2.21 / 1.83 / 1.64 s with no engine call (core
+1.79 s, a more loaded machine than slice 7's). Side by side the parity bed read 385 s and 1,714 s against the core's
+407 s and 1,116 s; the campaign figure is the machine's (the engine's campaigns ran after the core's, overlapping the
+duel jobs): read one at a time the rich master campaign takes 16.6 / 16.6 s against 15.7 / 16.3 s, 2-6% over. The room
+to gather — every enemy's distance less his reach over his walk, against the windup — stays the fight's C# read on the
+slide; making it a query is left open in the record, beside the threat range, the flank, the ground and the reach.
+
 ---
 
 ## 1. What option (c) actually means
