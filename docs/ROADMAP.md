@@ -426,7 +426,7 @@ that runs, four things hold in every phase:
       orthographic side camera, flat colour, hand-placed shade shapes, a Freestyle ink outline) and
       rendered into the rig's parts, plus both stumps and the cut end, in indigo and ochre cloth
       (`src/Game/Art/Warrior/Boards/`, `CutoutArt.cs`). It is watched in a real fight with
-      `res://main.tscn -- --art-slice` (seed 4 has an arm come off). Concepts were made in Google Flow
+      `res://main.tscn -- --seed 4` (an arm comes off). Concepts were made in Google Flow
       for reference only and nothing generated ships; whether reference use still has to be disclosed is
       checked with `/store-rules` before release. **Cost:** about an
       hour of machine-driven work for the whole tier, roughly 5 minutes a part. **Source chosen
@@ -440,15 +440,17 @@ that runs, four things hold in every phase:
       kusazuri, haidate and a horned kabuto, the silhouette markedly bigger. The sode follow the
       cuirass, the kote and greaves their own slot, so a mixed kit draws as worn
       (`CutoutArt.Worn`, `src/Game/Art/Warrior/`). **Still open on the slice:** the arena, and the
-      sash, hair and build variety the stand-in draws but the art does not. The art
-      is left out of exports (`export_presets.cfg`) until every tier is drawn, since a fight mixes
-      tiers.
+      sash, hair and build variety the stand-in draws but the art does not. **The default since
+      2026-12-23 (the user's call), as test art:** the arena, the yard and the body plates hang the
+      drawings, and exports carry them; the visuals are to be replaced later. `-- --stand-in` brings the
+      code-built figure back. The head chips in the lists keep the stand-in head, because every drawn
+      man has the same face until hair and beard are drawn.
 - [ ] Hanging the real art assets on the bones
 - [ ] Cut-surface assets: the shoulder stump, the hip stump, the severed limb's cut end
 - [ ] The camera, the arena scene, hit effects, sound
 - [ ] Death/finisher (gore) animations
 - [x] The visual counterpart of the armour tiers (4 tiers × 6 slots: head, torso, two arms,
-      two legs — GDD §7) — **drawn 2026-12-10** in the slice above, behind `--art-slice`
+      two legs — GDD §7) — **drawn 2026-12-10** in the slice above; the default since 2026-12-23
 
 > **The asset production rule:** assets are drawn flat and clean (no gradients, no baked
 > light, a transparent ground, the same side projection, an overlap margin at the ends); the
