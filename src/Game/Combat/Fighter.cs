@@ -14,7 +14,7 @@ namespace Domina.Game.Combat;
 /// </para>
 /// <para>
 /// What has not moved yet he still reads off <see cref="Core"/>, the engine-free resolver's fighter state;
-/// each slice takes a piece of that state with the decision it serves. Moved so far: his nerve (slice 1), his armour's wear (slice 2), the poison in his blood (slice 3), his guard (slice 4), his dodge and his catching (slice 5), the weapon in his hand (slice 6), his strikes and his throws (slice 7), and his charge (slice 8).
+/// each slice takes a piece of that state with the decision it serves. Moved so far: his nerve (slice 1), his armour's wear (slice 2), the poison in his blood (slice 3), his guard (slice 4), his dodge and his catching (slice 5), the weapon in his hand (slice 6), his strikes and his throws (slice 7), his charge (slice 8), and the choice of whom to go for (slice 9).
 /// </para>
 /// </remarks>
 internal sealed class Fighter
@@ -33,6 +33,7 @@ internal sealed class Fighter
         Striking = new Striking(core.Warrior, tuning);
         Throwing = new Throwing(core.Warrior, tuning);
         Charging = new Charging(core.Warrior, core.Team == EngineFight.PlayerTeam, tuning);
+        Targeting = new Targeting(core.Targeting, tuning);
     }
 
     /// <summary>The fighter state the slices have not taken yet.</summary>
@@ -70,4 +71,7 @@ internal sealed class Fighter
 
     /// <summary>Whether he takes an opening and runs at a man, and what the run leaves him (slice 8).</summary>
     public Charging Charging { get; }
+
+    /// <summary>Whom he goes for, and what each enemy is worth to him (slice 9).</summary>
+    public Targeting Targeting { get; }
 }

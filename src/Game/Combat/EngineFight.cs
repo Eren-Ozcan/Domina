@@ -209,9 +209,9 @@ internal sealed class EngineFight
         return Snapshot(FighterOf(c));
     }
 
-    private static CombatantSnapshot Snapshot(Fighter f) => Snapshot(f.Core, f.Armour, f.Poison, f.Disarming);
+    private static CombatantSnapshot Snapshot(Fighter f) => Snapshot(f.Core, f.Armour, f.Poison, f.Disarming, f.Targeting);
 
-    private static CombatantSnapshot Snapshot(Combatant c, Armour armour, Poison poison, Disarming grip) => new(
+    private static CombatantSnapshot Snapshot(Combatant c, Armour armour, Poison poison, Disarming grip, Targeting targeting) => new(
         c.Id,
         c.Team,
         c.State,
@@ -222,7 +222,7 @@ internal sealed class EngineFight
         c.RetreatRequested,
         c.StateProgress,
         c.IsCancellable,
-        c.Target is { IsActive: true } t ? t.Id : null,
+        targeting.Current?.Id,
         c.Position,
         c.Facing,
         c.SpeedThisTick,
@@ -944,7 +944,7 @@ internal sealed class EngineFight
     {
         // The decision step: the target is weighed again here. An enemy who is wounded, whose
         // armour has broken, or on whom teammates have piled up is only noticed here.
-        Combatant? target = ChooseTarget(attacker);
+        Combatant? target = ChooseTarget(FighterOf(attacker));
 
         if (target is null)
         {
@@ -2260,137 +2260,74 @@ internal sealed class EngineFight
                + ((_tuning.SpacingSecondsAtMaxAggression - _tuning.SpacingSecondsAtZeroAggression) * t);
     }
 
-    /// <remarks>
-    /// A plain loop instead of LINQ: these two helpers are called for every warrior on every tick, and
-    /// the variables the lambdas captured allocated hundreds of thousands of bytes per fight. Batch
-    /// simulation runs tens of thousands of fights; the hot loop must not allocate
-    /// (see <c>ThroughputTests</c>).
-    /// </remarks>
-    /// <summary>
-    /// The attacker's target: the one he has if it is still standing, otherwise the <b>nearest</b> enemy.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// The target is <b>sticky</b>: once chosen it is kept until the enemy dies or flees. Returning to
-    /// the nearest on every tick would make warriors oscillate between two enemies and never land a
-    /// hit.
-    /// </para>
-    /// <para>
-    /// Before space existed the target was chosen at random — with no such thing as distance, there
-    /// was no other meaningful rule. Now the rule comes out of space as it does in Domina: the nearest
-    /// enemy the sword can reach.
-    /// </para>
-    /// </remarks>
     /// <summary>
     /// The warrior's current target; if he has none, makes him choose again.
     /// </summary>
     /// <remarks>
+    /// The choice is the man's (<see cref="Targeting"/>, Phase C slice 9); the fight decides when it is made.
     /// The target is chosen at <b>decision steps</b> (<see cref="ChooseTarget"/>), not on every tick.
     /// The movement loop reads here too and takes the choice as it is: were the scoring to run per
     /// tick, the choice would flicker every frame and the cost would grow with the square of the
     /// warrior count — measured, 10,000 fights went to twice the budget.
     /// </remarks>
-    private Combatant? FindTarget(Combatant attacker) =>
-        attacker.Target is { IsActive: true } current ? current : ChooseTarget(attacker);
-
-    /// <inheritdoc cref="TargetScore"/>
-    private Combatant? ChooseTarget(Combatant attacker)
+    private Combatant? FindTarget(Combatant attacker)
     {
+        Fighter man = FighterOf(attacker);
+        return man.Targeting.Current ?? ChooseTarget(man);
+    }
+
+    /// <summary>
+    /// The decision step: every enemy on the field is put to the man, and he settles on the one worth most to
+    /// him — the first of them in the battle's order when two are worth the same.
+    /// </summary>
+    private Combatant? ChooseTarget(Fighter man)
+    {
+        Combatant attacker = man.Core;
+        double weaponReach = man.Disarming.Weapon.Reach;
         Combatant? best = null;
         double bestScore = double.NegativeInfinity;
 
-        foreach (Combatant c in _combatants)
+        foreach (Fighter other in _fighters)
         {
-            if (c.Team == attacker.Team || !c.IsActive)
+            Combatant enemy = other.Core;
+            if (enemy.Team == attacker.Team || !enemy.IsActive)
             {
                 continue;
             }
 
-            double score = TargetScore(attacker, c);
+            double gap = Math.Max(0, attacker.Position.DistanceTo(enemy.Position) - weaponReach);
+            double score = man.Targeting.Score(
+                enemy, gap, other.Armour.Destroyed.Count(), MatesOn(attacker, enemy));
 
             if (score > bestScore)
             {
                 bestScore = score;
-                best = c;
+                best = enemy;
             }
         }
 
-        attacker.Target = best;
+        man.Targeting.Settle(best);
         return best;
     }
 
-    /// <summary>
-    /// How attractive an enemy is to this warrior. The highest is chosen.
-    /// </summary>
+    /// <summary>How many of his teammates have settled on this enemy.</summary>
     /// <remarks>
-    /// <para>
-    /// The rule replaces "pick the nearest and stay loyal to him until he dies". The old form was not
-    /// a decision: a wounded enemy went unnoticed, a region exposed by broken armour went unnoticed,
-    /// and three warriors did not know whether they had piled onto the same target.
-    /// </para>
-    /// <para>
-    /// No die — the scoring is <b>deterministic</b>. The randomness is not in the decision itself but
-    /// in the warrior's identity: two warriors standing on the same field choose different targets with
-    /// different stats. With a die, the choice would jitter every tick and measurement would drown in noise.
-    /// </para>
-    /// <para>
-    /// <b>Stickiness is required:</b> the current target gets extra points. Without it, a warrior
-    /// caught between two enemies would change direction at every decision step and reach neither —
-    /// the price of switching targets is that the road already walked is wasted.
-    /// </para>
+    /// It counts teammates who are dead, fled or yielded as well, because <c>Battle</c> does: that is one of the
+    /// reference resolver's bugs held back until after Phase C (docs/PLAN-ENGINE-RESOLUTION.md, section 4).
     /// </remarks>
-    private double TargetScore(Combatant attacker, Combatant enemy)
+    private int MatesOn(Combatant attacker, Combatant enemy)
     {
-        WarriorStats stats = enemy.Stats;
-
-        // The attacker's appetites. Every term below is the tuning's weight through this man's own
-        // profile, so a kind's character (docs/GDD.md §4) bends the same decision instead of forking
-        // it; the dojo's men carry TargetProfile.Default and read exactly as they did before.
-        TargetProfile profile = _tuning.TargetProfiles ? attacker.Targeting : TargetProfile.Default;
-
-        // 1) Distance — on its own, the old rule itself. An enemy within reach takes no penalty;
-        // the penalty is paid only for the road to be walked.
-        double gap = Math.Max(0, attacker.Position.DistanceTo(enemy.Position) - WeaponOf(attacker).Reach);
-        double score = -gap * _tuning.TargetDistanceWeight * profile.Distance;
-
-        // An opportunity is only an opportunity as far as it can be reached: a wound and an exposed
-        // region count while they are in front of the warrior, not at the far end of the arena.
-        // Without the bound, measurement turned the rule into an outright difficulty increase — the
-        // warrior left the healthy enemy beside him and walked to the distant wounded one, taking free hits along the way.
-        double opportunity = _tuning.TargetOpportunityRange <= 0
-            ? 0
-            : 1 - Math.Clamp(gap / _tuning.TargetOpportunityRange, 0, 1);
-
-        // 2) Wound — an enemy close to being finished is finished first. A numbers advantage settles
-        // the fight itself: felling one enemy is better than wounding three.
-        double missing = stats.MaxHealth <= 0 ? 0 : 1 - Math.Clamp(enemy.Health / stats.MaxHealth, 0, 1);
-        score += missing * opportunity * _tuning.TargetWoundedWeight * profile.Wounded;
-
-        // 3) Exposed region — an enemy whose armour has broken is softer and the warrior sees it.
-        // Armour wear's in-combat meaning closes here (docs/GDD.md §7).
-        score += FighterOf(enemy).Armour.Destroyed.Count() / 6.0 * opportunity * _tuning.TargetExposedWeight * profile.Exposed;
-
-        // 4) Crowd — piling onto the same target is the natural result of the first three items, but
-        // left unbounded, the team chases one enemy while the other two strike for free.
         int engaged = 0;
 
-        foreach (Combatant mate in _combatants)
+        foreach (Fighter mate in _fighters)
         {
-            if (mate.Team == attacker.Team && mate.Id != attacker.Id && mate.Target == enemy)
+            if (mate.Core.Team == attacker.Team && mate.Core.Id != attacker.Id && mate.Targeting.Chosen == enemy)
             {
                 engaged++;
             }
         }
 
-        score -= engaged * _tuning.TargetCrowdPenalty * profile.Crowd;
-
-        // 5) Stickiness — the price of changing direction.
-        if (attacker.Target == enemy)
-        {
-            score += _tuning.TargetStickiness * profile.Stickiness;
-        }
-
-        return score;
+        return engaged;
     }
 
     /// <summary>A random one of the standing warriors on the other side; <c>null</c> if there is none.</summary>
@@ -2426,7 +2363,13 @@ internal sealed class EngineFight
         return null;
     }
 
-    /// <inheritdoc cref="FindTarget"/>
+    /// <summary>How many of a side are still on the field.</summary>
+    /// <remarks>
+    /// A plain loop instead of LINQ: this helper is called for every warrior on every tick, and
+    /// the variables the lambdas captured allocated hundreds of thousands of bytes per fight. Batch
+    /// simulation runs tens of thousands of fights; the hot loop must not allocate
+    /// (see <c>ThroughputTests</c>).
+    /// </remarks>
     private int CountActive(int team)
     {
         int count = 0;
