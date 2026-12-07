@@ -24,6 +24,9 @@ public sealed class CutoutArt
 {
     private const string Root = "res://Art/Warrior";
 
+    private static readonly Lazy<CutoutArt?> Player = new(() => Default("indigo"));
+    private static readonly Lazy<CutoutArt?> Enemy = new(() => Default("ochre"));
+
     private readonly string _team;
     private readonly float _pixelsPerUnit;
     private readonly Dictionary<string, (Vector2 Pivot, Vector2 Bone)> _parts = [];
@@ -34,12 +37,23 @@ public sealed class CutoutArt
         _pixelsPerUnit = pixelsPerUnit;
     }
 
-    /// <summary>Loads the slice drawn in one side's cloth.</summary>
+    /// <summary>The drawings one side's men wear in the game: indigo for the player, ochre for the enemy.</summary>
+    /// <remarks>
+    /// The one place that decides whether a man is drawn or built in code, so the arena, the yard and the
+    /// portraits cannot disagree. <c>-- --stand-in</c> on the command line turns the drawings off everywhere.
+    /// </remarks>
+    /// <returns><c>null</c> when the stand-in figure is to be drawn instead.</returns>
+    public static CutoutArt? ForSide(bool player) => (player ? Player : Enemy).Value;
+
+    private static CutoutArt? Default(string team) =>
+        ArenaArguments.Parse(OS.GetCmdlineUserArgs()).StandIn ? null : Load(team);
+
+    /// <summary>Loads the drawings in one side's cloth.</summary>
     /// <param name="team"><c>indigo</c> for the player's side, <c>ochre</c> for the enemy (GDD §12).</param>
     /// <returns>The drawings, or <c>null</c> when they are missing from this build.</returns>
     public static CutoutArt? Load(string team)
     {
-        // The slice is left out of exports; asking first keeps a shipped build's log clean.
+        // Asking first keeps the log clean in a build that left the drawings out.
         if (!ResourceLoader.Exists($"{Root}/art.json")
             || GD.Load<Json>($"{Root}/art.json")?.Data.AsGodotDictionary() is not { } data)
         {

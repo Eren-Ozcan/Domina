@@ -33,13 +33,13 @@ public class ArenaArgumentsTests
         Assert.Null(ArenaArguments.Parse(["--speed", "0,25"]).SpeedMultiplier);
     }
 
-    /// <summary>The slice flag stands alone, anywhere in the list, and takes no value.</summary>
+    /// <summary>The stand-in flag stands alone, anywhere in the list, and takes no value.</summary>
     [Fact]
-    public void TheArtSliceFlagIsRead()
+    public void TheStandInFlagIsReadAndTheDrawingsAreTheDefault()
     {
-        Assert.True(ArenaArguments.Parse(["--art-slice"]).ArtSlice);
-        Assert.True(ArenaArguments.Parse(["--seed", "52", "--art-slice"]).ArtSlice);
-        Assert.False(ArenaArguments.Parse(["--seed", "52"]).ArtSlice);
+        Assert.True(ArenaArguments.Parse(["--stand-in"]).StandIn);
+        Assert.True(ArenaArguments.Parse(["--seed", "52", "--stand-in"]).StandIn);
+        Assert.False(ArenaArguments.Parse(["--seed", "52"]).StandIn);
     }
 
     [Fact]

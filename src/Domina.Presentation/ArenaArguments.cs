@@ -5,15 +5,14 @@ namespace Domina.Presentation;
 /// <summary>The arena's command-line arguments.</summary>
 /// <param name="Seed">The seed of the fight to watch.</param>
 /// <param name="SpeedMultiplier">Playback speed; 1 = real time.</param>
-/// <param name="ArtSlice">
-/// Draws every man in the art vertical slice's cutout instead of the stand-in figure
-/// (docs/ROADMAP.md, 2.2). It is a way to watch the slice in a real fight, not a setting: the slice is one
-/// armour tier, so a man drawn in it is not drawn in his own kit.
+/// <param name="StandIn">
+/// Draws every man as the stand-in figure built in code instead of the cutout drawings
+/// (docs/ROADMAP.md, 2.2). A way to compare the two, not a setting: the drawings are the default.
 /// </param>
-public readonly record struct ArenaArguments(long? Seed, double? SpeedMultiplier, bool ArtSlice = false)
+public readonly record struct ArenaArguments(long? Seed, double? SpeedMultiplier, bool StandIn = false)
 {
     /// <summary>
-    /// Reads arguments in the form <c>-- --seed 52 --speed 4 --art-slice</c>.
+    /// Reads arguments in the form <c>-- --seed 52 --speed 4 --stand-in</c>.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -32,7 +31,7 @@ public readonly record struct ArenaArguments(long? Seed, double? SpeedMultiplier
 
         long? seed = null;
         double? speed = null;
-        bool artSlice = args.Contains("--art-slice");
+        bool standIn = args.Contains("--stand-in");
 
         for (int i = 0; i < args.Count - 1; i++)
         {
@@ -54,6 +53,6 @@ public readonly record struct ArenaArguments(long? Seed, double? SpeedMultiplier
             }
         }
 
-        return new ArenaArguments(seed, speed, artSlice);
+        return new ArenaArguments(seed, speed, standIn);
     }
 }

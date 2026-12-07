@@ -39,6 +39,11 @@ public enum PortraitCrop
 /// six warriors is six different figures, and the one the player sent out is the one he watches fight.
 /// </para>
 /// <para>
+/// A body plate hangs the cutout drawings as the arena does. A <see cref="PortraitCrop.Head"/> chip keeps
+/// the stand-in head: a chip is there to tell one name in a list from the next, and the drawings have one
+/// face for everybody until hair and beard are drawn (docs/ROADMAP.md, 2.2).
+/// </para>
+/// <para>
 /// It is a <b>portrait, not an animation</b>. Nothing here runs per frame: the rig is built, posed at
 /// the clock's zero and left alone, so a sheet open on the yard costs no processing. What the man has
 /// lost is already gone from the body — an arm off, a leg off, a bar over a blinded eye — because the
@@ -56,6 +61,7 @@ public sealed partial class WarriorPortrait : PanelContainer
     private readonly PortraitCrop _crop;
     private readonly float _margin;
     private readonly Color _ink;
+    private readonly bool _enemy;
     private readonly Control _stage;
     private WarriorRig? _rig;
 
@@ -70,15 +76,18 @@ public sealed partial class WarriorPortrait : PanelContainer
     /// The colour he is drawn in. The default is the ink a paper sheet takes; a plate laid on the
     /// night (the gateway, the hut) passes a pale one, or the man disappears into the dark.
     /// </param>
+    /// <param name="enemy">Is he one of theirs? His drawing is in ochre cloth instead of indigo.</param>
     public WarriorPortrait(
         PortraitCrop crop = PortraitCrop.Full,
         Vector2? size = null,
         bool framed = true,
-        Color? ink = null)
+        Color? ink = null,
+        bool enemy = false)
     {
         _crop = crop;
         _margin = crop == PortraitCrop.Full ? Margin : 4f;
         _ink = ink ?? LivingTint;
+        _enemy = enemy;
 
         CustomMinimumSize = size ?? Default(crop);
         SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
@@ -118,7 +127,7 @@ public sealed partial class WarriorPortrait : PanelContainer
     {
         Clear();
 
-        _rig = new WarriorRig();
+        _rig = new WarriorRig { Art = _crop == PortraitCrop.Head ? null : CutoutArt.ForSide(!_enemy) };
         _stage.AddChild(_rig);
         _rig.Build(id, name ?? string.Empty, alive ? _ink : DeadTint, facing: 1f, kit);
         _rig.Stand(lost);

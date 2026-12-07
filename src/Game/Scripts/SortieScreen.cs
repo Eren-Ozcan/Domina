@@ -354,7 +354,8 @@ public sealed partial class SortieScreen : CanvasLayer
         WarriorPortrait figure = new(
             PortraitCrop.Full,
             new Vector2(104, 150),
-            ink: new Color(0.46f, 0.24f, 0.20f));
+            ink: new Color(0.46f, 0.24f, 0.20f),
+            enemy: true);
         figure.Print(default, line.Name);
         column.AddChild(figure);
 

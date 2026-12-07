@@ -125,7 +125,7 @@ public sealed partial class YardMen : Node2D
     {
         bool near = index % 2 == 0;
 
-        WarriorRig rig = new();
+        WarriorRig rig = new() { Art = CutoutArt.ForSide(player: true) };
         AddChild(rig);
 
         // The men are spread across the whole ground by their place in the roster and put in the near

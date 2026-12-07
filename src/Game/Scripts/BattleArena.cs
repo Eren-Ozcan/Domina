@@ -49,10 +49,6 @@ public sealed partial class BattleArena : Node2D
 
     private readonly Dictionary<WarriorId, WarriorRig> _rigs = [];
 
-    // The art vertical slice's drawings, one set per side's cloth; null unless the demo fight was
-    // started with --art-slice (docs/ROADMAP.md, 2.2).
-    private CutoutArt? _playerArt;
-    private CutoutArt? _enemyArt;
     private readonly ReactionReader _reactions = new();
 
     private ArenaChoreography _choreography = null!;
@@ -101,11 +97,6 @@ public sealed partial class BattleArena : Node2D
             ArenaArguments arguments = ArenaArguments.Parse(OS.GetCmdlineUserArgs());
             Seed = arguments.Seed ?? Seed;
             SpeedMultiplier = arguments.SpeedMultiplier ?? SpeedMultiplier;
-            if (arguments.ArtSlice)
-            {
-                _playerArt = CutoutArt.Load("indigo");
-                _enemyArt = CutoutArt.Load("ochre");
-            }
         }
 
         _battle = new Battle(_setup, new SeededRandom((ulong)Seed));
@@ -236,7 +227,7 @@ public sealed partial class BattleArena : Node2D
             Warrior warrior = side[i];
 
             // The starting position is given by the core; only the node is built here.
-            var rig = new WarriorRig { Art = isPlayer ? _playerArt : _enemyArt };
+            var rig = new WarriorRig { Art = CutoutArt.ForSide(isPlayer) };
             AddChild(rig);
             rig.Build(warrior, isPlayer ? PlayerTint : EnemyTint, isPlayer ? 1f : -1f);
 
