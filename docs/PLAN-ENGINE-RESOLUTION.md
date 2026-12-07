@@ -204,6 +204,14 @@ duel jobs): read one at a time the rich master campaign takes 16.6 / 16.6 s agai
 to gather — every enemy's distance less his reach over his walk, against the windup — stays the fight's C# read on the
 slide; making it a query is left open in the record, beside the threat range, the flank, the ground and the reach.
 
+**Slice 9, target selection, read 2026-12-23: passes both gates and changes nothing measurable.** The record is
+`docs/engine-bed/2026-12-phase-c-9-targeting/`. The choice lives on the engine's man (`Fighter.Targeting`): the enemy he
+has settled on and the five-term score through his own profile; who is on the field, the distances, the teammates on
+the same enemy and the moment of the choice stay the fight's. All 104 parity reports line for line the core's, every
+duel line at z 0.0, all 36 campaign figures inside their band; 10,000 fights in 2.07 / 1.51 / 1.63 s with no engine call
+(core 1.53 s). **Every decision Phase C names has moved.** What Phase C's acceptance still asks for is the GDD §5/§7
+table re-read; the geometric reads as engine queries and the five resolver bugs are open beside it.
+
 ---
 
 ## 1. What option (c) actually means
