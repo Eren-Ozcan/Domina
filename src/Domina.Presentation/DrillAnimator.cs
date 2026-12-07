@@ -58,9 +58,9 @@ public static class DrillAnimator
             Visible = true,
             Torso = -0.04f + bob,
             Head = 0.03f - bob,
-            NearShoulder = 2.85f + bob,
+            NearShoulder = -0.29f + bob,
             NearElbow = -0.25f,
-            FarShoulder = 3.00f - bob,
+            FarShoulder = -0.14f - bob,
             FarElbow = -0.20f,
             NearHip = 0.06f,
             NearKnee = 0.04f,
@@ -87,9 +87,9 @@ public static class DrillAnimator
             Visible = true,
             Torso = 0.18f + sway,
             Head = 0.24f,
-            NearShoulder = 3.05f,
+            NearShoulder = -0.09f,
             NearElbow = -0.10f,
-            FarShoulder = 3.10f,
+            FarShoulder = -0.04f,
             FarElbow = -0.08f,
             HipOffsetY = 8f,
             NearHip = 0.20f,
@@ -116,15 +116,15 @@ public static class DrillAnimator
             Visible = true,
             Torso = -0.08f - (0.18f * t),
             Head = 0.06f * t,
-            NearShoulder = 2.15f + (1.45f * t),
-            NearElbow = -0.70f - (0.55f * t),
-            FarShoulder = 2.45f + (1.15f * t),
-            FarElbow = -0.55f - (0.40f * t),
+            NearShoulder = -0.60f - (2.15f * t),
+            NearElbow = -0.70f - (0.40f * t),
+            FarShoulder = -0.75f - (1.85f * t),
+            FarElbow = -0.55f - (0.55f * t),
             NearHip = -0.14f,
             NearKnee = 0.10f,
             FarHip = 0.16f,
             FarKnee = 0.12f,
-            Weapon = -0.35f - (0.55f * t),
+            Weapon = -0.35f - (0.20f * t),
         };
     }
 
@@ -150,7 +150,7 @@ public static class DrillAnimator
 
             // Face down along the ground, and held off it by the length of an arm: the body pivots on
             // the toes, so without the lift he would be lying on the ground he is pressing away from.
-            RootRotation = -1.50f,
+            RootRotation = 1.50f,
             RootOffsetY = -86f + (30f * t),
             HipOffsetY = 6f,
             Torso = 0.10f,
@@ -158,9 +158,9 @@ public static class DrillAnimator
 
             // The arms come out of a torso that is now horizontal, so they reach "down" to the ground
             // beside it; bending the elbow is what lowers the chest.
-            NearShoulder = 1.45f,
+            NearShoulder = -1.60f,
             NearElbow = -0.10f - (0.95f * t),
-            FarShoulder = 1.60f,
+            FarShoulder = -1.50f,
             FarElbow = -0.10f - (0.95f * t),
             NearHip = 0.04f,
             NearKnee = 0.02f,
@@ -169,7 +169,7 @@ public static class DrillAnimator
 
             // The weapon is set down beside him rather than left hanging: with the body flat, a blade
             // held at the waiting angle stands straight up out of his hand like a flagpole.
-            Weapon = -1.55f,
+            Weapon = 0.05f,
         };
     }
 
@@ -187,9 +187,9 @@ public static class DrillAnimator
             HipOffsetY = 14f - (hop * 12f),
             Torso = -0.20f,
             Head = 0.10f,
-            NearShoulder = 1.90f,
+            NearShoulder = -0.90f,
             NearElbow = -1.05f,
-            FarShoulder = 2.15f,
+            FarShoulder = -0.75f,
             FarElbow = -0.95f,
             NearHip = 0.30f - (side * 0.24f),
             NearKnee = 0.34f - (hop * 0.20f),
@@ -211,9 +211,9 @@ public static class DrillAnimator
             Torso = -0.14f,
             Head = 0.08f,
             HipOffsetY = 6f - (lift * 5f),
-            NearShoulder = 2.45f + (run * 0.55f),
+            NearShoulder = -0.10f - (run * 0.55f),
             NearElbow = -1.15f,
-            FarShoulder = 2.45f - (run * 0.55f),
+            FarShoulder = -0.10f + (run * 0.55f),
             FarElbow = -1.15f,
 
             // The knee comes up rather than the stride going out: he is not covering ground. A negative
@@ -246,17 +246,17 @@ public static class DrillAnimator
             HipOffsetY = 84f,
             Torso = 0.02f + breath,
             Head = -0.02f - breath,
-            NearShoulder = 2.60f,
-            NearElbow = -0.95f,
-            FarShoulder = 2.70f,
-            FarElbow = -0.95f,
+            NearShoulder = -0.25f,
+            NearElbow = -0.60f,
+            FarShoulder = -0.20f,
+            FarElbow = -0.60f,
             NearHip = -1.42f,
             NearKnee = 2.70f,
             FarHip = -1.36f,
             FarKnee = 2.66f,
 
             // The sword is across his knees, which is where it is when it is not being held.
-            Weapon = -1.30f,
+            Weapon = -0.60f,
         };
     }
 
