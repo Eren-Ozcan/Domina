@@ -50,6 +50,12 @@ public readonly record struct RigPose
 
     public float Head { get; init; }
 
+    /// <summary>The upper arm against the torso; zero hangs it straight down.</summary>
+    /// <remarks>
+    /// The same sense for every limb of a man facing right: <b>negative swings it forward</b>, positive
+    /// backward. A quarter turn forward (-1.57) points the arm at the foe, a half turn (-3.14) straight up.
+    /// An elbow folds on the negative side and a knee on the positive.
+    /// </remarks>
     public float NearShoulder { get; init; }
 
     public float NearElbow { get; init; }

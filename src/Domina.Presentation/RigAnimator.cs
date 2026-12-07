@@ -269,21 +269,21 @@ public sealed class RigAnimator
     {
         float bob = MathF.Sin((float)_clock * 3f) * 0.04f;
 
-        // The weapon arm is ready, the off arm slightly open for balance.
+        // The blade is held out in front of him, both hands by the hilt.
         return new RigPose
         {
             Visible = true,
             Torso = -0.06f + bob,
             Head = 0.04f - bob,
-            NearShoulder = 2.15f + bob,
-            NearElbow = -0.75f,
-            FarShoulder = 2.55f - bob,
-            FarElbow = -0.45f,
+            NearShoulder = -0.55f + bob,
+            NearElbow = -0.80f,
+            FarShoulder = -0.75f - bob,
+            FarElbow = -0.50f,
             NearHip = 0.10f + bob,
             NearKnee = 0.06f,
             FarHip = -0.10f - bob,
             FarKnee = 0.06f,
-            Weapon = -0.35f,
+            Weapon = -0.45f,
         };
     }
 
@@ -303,15 +303,15 @@ public sealed class RigAnimator
             Visible = true,
             Torso = 0.26f + sway,
             Head = 0.34f + (sway * 0.5f),
-            NearShoulder = 1.25f + sway,
-            NearElbow = -0.20f,
-            FarShoulder = 1.05f - sway,
-            FarElbow = -0.15f,
+            NearShoulder = -0.30f + sway,
+            NearElbow = -0.25f,
+            FarShoulder = -0.10f - sway,
+            FarElbow = -0.20f,
             NearHip = 0.24f + sway,
             NearKnee = 0.28f,
             FarHip = -0.22f,
             FarKnee = 0.20f,
-            Weapon = 0.35f,
+            Weapon = 0.25f,
         };
     }
 
@@ -333,22 +333,22 @@ public sealed class RigAnimator
         return new RigPose
         {
             Visible = true,
-            Torso = -0.22f + strain,
-            Head = 0.16f - strain,
-            NearShoulder = 3.05f + strain,
-            NearElbow = -1.05f - strain,
-            FarShoulder = 2.30f,
-            FarElbow = -0.60f,
+            Torso = 0.22f + strain,
+            Head = -0.10f - strain,
+            NearShoulder = -1.95f + strain,
+            NearElbow = -0.50f - strain,
+            FarShoulder = -1.10f,
+            FarElbow = -0.70f,
             NearHip = -0.20f,
             NearKnee = 0.14f,
             FarHip = 0.18f,
             FarKnee = 0.22f,
-            Weapon = -0.95f + strain,
+            Weapon = -0.30f + strain,
         };
     }
 
     /// <summary>
-    /// The block stance: the warrior is crouched, his weapon horizontal in front of his body.
+    /// The block stance: the warrior is crouched, his weapon upright in front of his body.
     /// </summary>
     /// <remarks>
     /// It has to be distinguishable from waiting (<see cref="Idle"/>) — in both the warrior is not
@@ -360,20 +360,20 @@ public sealed class RigAnimator
         Visible = true,
         Torso = -0.30f,
         Head = 0.10f,
-        NearShoulder = 1.75f,
-        NearElbow = -1.35f,
-        FarShoulder = 2.05f,
-        FarElbow = -1.15f,
+        NearShoulder = -0.95f,
+        NearElbow = -1.10f,
+        FarShoulder = -0.80f,
+        FarElbow = -1.20f,
         NearHip = 0.22f,
         NearKnee = 0.30f,
         FarHip = -0.26f,
         FarKnee = 0.34f,
-        Weapon = -1.55f,
+        Weapon = -1.00f,
     };
 
     private static RigPose Windup(double phase)
     {
-        // The uninterruptible window: the sword gathers back and up. The pose has to be distinct so the
+        // The uninterruptible window: the sword is raised over the head. The pose has to be distinct so the
         // player can visually read the moment of "I can no longer pull out".
         float t = Curves.Smooth(phase);
 
@@ -382,15 +382,15 @@ public sealed class RigAnimator
             Visible = true,
             Torso = -0.06f - (0.30f * t),
             Head = 0.10f * t,
-            NearShoulder = 2.15f + (1.35f * t),
-            NearElbow = -0.75f - (0.55f * t),
-            FarShoulder = 2.55f - (0.65f * t),
-            FarElbow = -0.45f,
+            NearShoulder = -0.55f - (2.20f * t),
+            NearElbow = -0.80f - (0.30f * t),
+            FarShoulder = -0.75f - (1.85f * t),
+            FarElbow = -0.50f - (0.60f * t),
             NearHip = -0.18f * t,
             NearKnee = 0.06f,
             FarHip = -0.10f,
             FarKnee = 0.06f,
-            Weapon = -0.35f - (0.55f * t),
+            Weapon = -0.45f - (0.10f * t),
         };
     }
 
@@ -402,15 +402,15 @@ public sealed class RigAnimator
             Visible = true,
             Torso = -0.36f + (0.62f * t),
             Head = 0.10f - (0.22f * t),
-            NearShoulder = 3.50f - (1.95f * t),
-            NearElbow = -1.30f + (1.15f * t),
-            FarShoulder = 1.90f + (0.75f * t),
-            FarElbow = -0.45f,
+            NearShoulder = -2.75f + (1.70f * t),
+            NearElbow = -1.10f + (0.95f * t),
+            FarShoulder = -2.60f + (1.50f * t),
+            FarElbow = -1.10f + (0.90f * t),
             NearHip = -0.18f + (0.34f * t),
             NearKnee = 0.06f,
             FarHip = -0.10f,
             FarKnee = 0.06f,
-            Weapon = -0.90f + (0.80f * t),
+            Weapon = -0.55f + (0.45f * t),
         };
     }
 
@@ -427,8 +427,8 @@ public sealed class RigAnimator
         {
             RootRotation = pose.RootRotation + (0.10f * t),
             Torso = pose.Torso + (0.20f * t),
-            NearShoulder = pose.NearShoulder - (0.30f * t),
-            Weapon = pose.Weapon - (0.45f * t),
+            NearShoulder = pose.NearShoulder + (0.30f * t),
+            Weapon = pose.Weapon + (0.45f * t),
         };
     }
 
@@ -447,17 +447,17 @@ public sealed class RigAnimator
         return new RigPose
         {
             Visible = true,
-            Torso = -0.34f,
-            Head = 0.12f,
-            NearShoulder = 1.75f + (run * 0.5f),
-            NearElbow = -1.05f,
-            FarShoulder = 2.9f - (run * 0.5f),
-            FarElbow = -0.7f,
+            Torso = 0.30f,
+            Head = -0.14f,
+            NearShoulder = 0.55f - (run * 0.35f),
+            NearElbow = -0.35f,
+            FarShoulder = -0.45f + (run * 0.5f),
+            FarElbow = -0.95f,
             NearHip = run * 0.95f,
             NearKnee = MathF.Max(0, -run) * 1.05f,
             FarHip = -run * 0.95f,
             FarKnee = MathF.Max(0, run) * 1.05f,
-            Weapon = -0.6f,
+            Weapon = 0.60f,
         };
     }
 
@@ -472,10 +472,10 @@ public sealed class RigAnimator
             Visible = true,
             Torso = 0.28f,
             Head = -0.35f,
-            NearShoulder = 2.4f + (run * 0.7f),
-            NearElbow = -0.9f,
-            FarShoulder = 2.4f - (run * 0.7f),
-            FarElbow = -0.9f,
+            NearShoulder = -(run * 0.7f),
+            NearElbow = -1.10f,
+            FarShoulder = run * 0.7f,
+            FarElbow = -1.10f,
             NearHip = run * 0.75f,
             NearKnee = MathF.Max(0, -run) * 0.9f,
             FarHip = -run * 0.75f,
@@ -488,19 +488,21 @@ public sealed class RigAnimator
     {
         float t = Curves.Smooth(_deathLean);
 
+        // He goes down on his face: the sword arm ends along the ground past his head, the other by his side.
+
         return new RigPose
         {
             Visible = true,
             RootRotation = t * 1.45f,
             Torso = 0.35f * t,
             Head = 0.5f * t,
-            NearShoulder = 2.2f,
-            NearElbow = -0.2f,
-            FarShoulder = 2.6f,
-            FarElbow = -0.2f,
+            NearShoulder = -0.55f - (2.60f * t),
+            NearElbow = -0.80f + (0.65f * t),
+            FarShoulder = -0.75f + (0.60f * t),
+            FarElbow = -0.50f + (0.40f * t),
             NearHip = 0.4f * t,
             FarHip = -0.25f * t,
-            Weapon = -0.35f,
+            Weapon = -0.45f + (0.40f * t),
         };
     }
 
@@ -596,9 +598,9 @@ public sealed class RigAnimator
             {
                 RootRotation = pose.RootRotation + (0.12f * t),
                 Torso = pose.Torso - (0.18f * t),
-                FarShoulder = pose.FarShoulder + (0.85f * t),
+                FarShoulder = pose.FarShoulder - (0.85f * t),
                 FarElbow = pose.FarElbow - (0.50f * t),
-                NearShoulder = pose.NearShoulder + (0.30f * t),
+                NearShoulder = pose.NearShoulder - (0.30f * t),
             };
         }
 

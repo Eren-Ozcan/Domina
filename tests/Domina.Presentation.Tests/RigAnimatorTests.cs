@@ -70,6 +70,32 @@ public class RigAnimatorTests
         Assert.Equal(0f, Step(animator, CombatState.Dead).HurtBlend);
     }
 
+    /// <summary>
+    /// Every arm once pointed behind the man, because the angles were written as if zero were straight up.
+    /// Zero hangs the arm down and a negative angle swings it forward, so this pins where the hand ends up.
+    /// </summary>
+    [Fact]
+    public void AWaitingManHoldsHisBladeInFrontOfHim()
+    {
+        RigPose waiting = Step(new RigAnimator(), CombatState.Idle);
+
+        Assert.True(Ahead(waiting.NearShoulder) > 0);
+        Assert.True(Ahead(waiting.NearShoulder + waiting.NearElbow) > 0.9f);
+        Assert.True(Ahead(waiting.FarShoulder + waiting.FarElbow) > 0.9f);
+        Assert.True(Ahead(waiting.NearShoulder + waiting.NearElbow + waiting.Weapon) > 0.9f);
+    }
+
+    [Fact]
+    public void ACutComesDownInFrontOfHim()
+    {
+        RigPose finished = Step(new RigAnimator(), CombatState.AttackRecovery, phase: 1);
+
+        Assert.True(Ahead(finished.NearShoulder + finished.NearElbow + finished.Weapon) > 0.9f);
+    }
+
+    /// <summary>How far ahead of its joint a bone turned by this angle reaches, -1 to 1.</summary>
+    private static float Ahead(float angle) => -MathF.Sin(angle);
+
     [Fact]
     public void AFlinchFadesInsteadOfSticking()
     {
@@ -92,7 +118,7 @@ public class RigAnimatorTests
         RigPose overswung = Step(missed, CombatState.AttackRecovery, phase: 0.2);
         RigPose clean = Step(new RigAnimator(), CombatState.AttackRecovery, phase: 0.2);
 
-        Assert.True(overswung.Weapon < clean.Weapon);
+        Assert.True(overswung.Weapon > clean.Weapon);
         Assert.True(overswung.Torso > clean.Torso);
     }
 
@@ -109,7 +135,7 @@ public class RigAnimatorTests
         RigPose swinging = Step(hunter, CombatState.Idle);
         RigPose waiting = Step(new RigAnimator(), CombatState.Idle);
 
-        Assert.True(swinging.NearShoulder > waiting.NearShoulder + 1f);
+        Assert.True(swinging.NearShoulder < waiting.NearShoulder - 1f);
 
         // After roughly half a second he must return to waiting.
         RigPose after = Step(hunter, CombatState.Idle, frames: 60);
@@ -233,7 +259,7 @@ public class RigAnimatorTests
         RigPose start = Step(animator, CombatState.AttackWindup, phase: 0);
         RigPose locked = Step(animator, CombatState.AttackWindup, phase: 1);
 
-        Assert.True(locked.NearShoulder > start.NearShoulder);
+        Assert.True(locked.NearShoulder < start.NearShoulder);
         Assert.True(locked.Weapon < start.Weapon);
     }
 
@@ -245,7 +271,7 @@ public class RigAnimatorTests
         RigPose raised = Step(animator, CombatState.AttackRecovery, phase: 0);
         RigPose finished = Step(animator, CombatState.AttackRecovery, phase: 1);
 
-        Assert.True(finished.NearShoulder < raised.NearShoulder);
+        Assert.True(finished.NearShoulder > raised.NearShoulder);
         Assert.True(finished.Weapon > raised.Weapon);
     }
 
