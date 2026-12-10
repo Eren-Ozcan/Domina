@@ -212,6 +212,15 @@ public class WeaponCatchTests
             withBlade < withHook,
             $"The wrong implement was not weaker ({withBlade} >= {withHook}).");
 
+        // The die itself, with no accuracy to help: 0.24 times the grip, 1.0 on the jitte and 1.25 on the sai
+        // (docs/GDD.md §7), and a tenth of it with the wrong thing in hand (§4).
+        Assert.True(CatchesAt(Hook, die: 0.23));
+        Assert.False(CatchesAt(Hook, die: 0.25));
+        Assert.True(CatchesAt(Hook with { CatchSkill = 1.25 }, die: 0.29));
+        Assert.False(CatchesAt(Hook with { CatchSkill = 1.25 }, die: 0.31));
+        Assert.True(CatchesAt(Blade, die: 0.023));
+        Assert.False(CatchesAt(Blade, die: 0.025));
+
         static int CatchesWith(Weapon weapon, CombatTuning tuning)
         {
             int total = 0;
@@ -224,6 +233,16 @@ public class WeaponCatchTests
 
             return total;
         }
+    }
+
+    /// <summary>Does this man catch the first blow that finds him, at the locked chance and on this die?</summary>
+    private static bool CatchesAt(Weapon weapon, double die, double accuracy = 0, double evasion = 0)
+    {
+        CombatTuning locked = CatchOnly with { BaseCatchChance = CombatTuning.Default.BaseCatchChance };
+        BattleSetup setup = Bout(weapon with { AttackSeconds = 1000 }, Blade, accuracy, evasion, tuning: locked);
+        var battle = new Battle(setup, new FixedRandom(die));
+        RuleFixtures.StepUntil(battle, b => b.Events.Any(e => e is AttackCaught or AttackLanded or AttackDodged));
+        return battle.Events.OfType<AttackCaught>().Any();
     }
 
     /// <summary>
@@ -343,6 +362,22 @@ public class WeaponCatchTests
         Assert.DoesNotContain(
             battle.Events.OfType<AttackCaught>(),
             e => e.Defender == new WarriorId(1) && e.AtSeconds > commandedAt);
+
+        // The blow that matters is the free one at the moment he turns. This man draws first blood himself, so
+        // his pool is whole, and his hook holds whatever a standing man could hold.
+        var setup = new BattleSetup(
+            [TestBuilders.Warrior(1, health: 400, aggression: 100, weapon: Hook, klass: WarriorClass.Torite)],
+            [TestBuilders.Warrior(101, health: 400, weapon: RuleFixtures.Raised)])
+        {
+            Tuning = CatchOnly,
+        };
+        var turning = new Battle(setup, new FixedRandom(0.0));
+        RuleFixtures.StepUntil(turning, b => b.ContactMade);
+        Assert.True(turning.CommandRetreat());
+
+        Assert.Single(turning.Events.OfType<OpportunityAttack>());
+        Assert.Contains(turning.Events.OfType<AttackLanded>(), e => e.Defender == new WarriorId(1));
+        Assert.Empty(turning.Events.OfType<AttackCaught>());
     }
 
     /// <summary>
@@ -363,6 +398,12 @@ public class WeaponCatchTests
         Assert.True(
             highAccuracy > lowAccuracy,
             $"The accuracy axis did not work ({highAccuracy} <= {lowAccuracy}).");
+
+        // The counts above also move with how long the fight lasts. The die itself: half as much again at
+        // Accuracy 100 (docs/GDD.md §7), and nothing for Evasion.
+        Assert.True(CatchesAt(Hook, die: 0.35, accuracy: 100));
+        Assert.False(CatchesAt(Hook, die: 0.37, accuracy: 100));
+        Assert.False(CatchesAt(Hook, die: 0.25, accuracy: 0, evasion: 100));
 
         static int CatchesWith(double accuracy, double evasion, CombatTuning tuning)
         {

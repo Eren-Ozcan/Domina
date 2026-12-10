@@ -147,6 +147,17 @@ public class RetreatTests
         double buffered = battle.Events.OfType<RetreatBuffered>().First().AtSeconds;
         double started = battle.Events.OfType<RetreatStarted>().First().AtSeconds;
         Assert.True(started > buffered, "A buffered escape must not start immediately.");
+
+        // It waits for the swing and for nothing after it: the blade has come down, and he has not gone back
+        // to pacing before he turns.
+        double swung = battle.Events.OfType<AttackStarted>()
+            .Last(e => e.Attacker == _fighter && e.AtSeconds <= buffered).AtSeconds;
+        double cycle = Duel().PlayerSide[0].Weapon.AttackSeconds;
+        double tick = TestBuilders.PointBlank.TickSeconds;
+        Assert.InRange(
+            started,
+            swung + (cycle * TestBuilders.PointBlank.WindupFraction) - tick,
+            swung + cycle + (3 * tick));
     }
 
     [Fact]

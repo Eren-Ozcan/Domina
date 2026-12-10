@@ -136,6 +136,20 @@ public class PoisonTests
         Assert.True(
             lastTick <= poisoned.AtSeconds + PoisonOnly.PoisonSeconds,
             $"The poison outlived its duration ({lastTick:F2} > {poisoned.AtSeconds + PoisonOnly.PoisonSeconds:F2}).");
+
+        // That fight ends before the dose could. In one that outlasts it, a dose of 1 is six bites of 2.5
+        // (docs/GDD.md §7), and then the blood is clean.
+        var longer = new Battle(
+            Bout(slowFang, tuning: PoisonOnly with { StallGuardSeconds = 30 }),
+            new FixedRandom(0.0));
+        longer.Run();
+
+        PoisonTicked[] bites = [.. longer.Events.OfType<PoisonTicked>()];
+        Assert.Single(longer.Events.OfType<WarriorPoisoned>());
+        Assert.True(longer.ElapsedSeconds > poisoned.AtSeconds + PoisonOnly.PoisonSeconds + 2);
+        Assert.Equal(6, bites.Length);
+        Assert.All(bites, t => Assert.Equal(2.5, t.Damage, precision: 6));
+        Assert.False(longer.SnapshotOf(new WarriorId(1)).Poisoned);
     }
 
     /// <summary>A clean weapon leaves no dose — the control side.</summary>
@@ -270,6 +284,32 @@ public class PoisonTests
         }
 
         Assert.True(Swings(0.5) < Swings(0));
+
+        // The swing itself is longer by the share, not only the walk to it.
+        double clean = SwingSeconds(slow: 0);
+        Assert.Equal(clean * 1.5, SwingSeconds(slow: 0.5), tolerance: 0.11);
+
+        static double SwingSeconds(double slow)
+        {
+            BattleSetup setup = new(
+                [TestBuilders.Warrior(1, health: 4000, aggression: 0, weapon: RuleFixtures.Blade(attackSeconds: 2))],
+                [TestBuilders.Warrior(101, health: 4000, aggression: 100, weapon: Fang, klass: WarriorClass.Dokushi)])
+            {
+                Tuning = PoisonOnly with { PoisonSlowAtMaxDose = slow, PoisonMaxDose = 1 },
+            };
+
+            var battle = new Battle(
+                setup,
+                new FixedRandom(0.0),
+                new PlacedGround(new ArenaPoint(500, 200), new ArenaPoint(560, 200)));
+
+            // The dose is in him before his blade goes back.
+            RuleFixtures.StepUntil(battle, b => b.SnapshotOf(new WarriorId(1)).State is CombatState.AttackWindup);
+            Assert.True(battle.SnapshotOf(new WarriorId(1)).Poisoned);
+            double from = battle.ElapsedSeconds;
+            RuleFixtures.StepUntil(battle, b => b.SnapshotOf(new WarriorId(1)).State is CombatState.AttackRecovery);
+            return battle.ElapsedSeconds - from;
+        }
     }
 
     /// <summary>Poison is carried on a projectile too — the rule belongs to the blade, not to melee.</summary>

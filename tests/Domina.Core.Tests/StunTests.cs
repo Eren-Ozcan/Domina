@@ -109,6 +109,23 @@ public class StunTests
 
         Assert.True(blunt > cutting, $"Blunt did not come ahead on stunning ({blunt} <= {cutting}).");
 
+        // The die itself, on one blow to the torso: 0.35 times the class's multiplier, blunt 1.0, cutting
+        // 0.25, piercing 0.15 (docs/GDD.md §7).
+        Weapon spear = Blade with { Class = WeaponClass.Piercing };
+        Assert.True(StunsAt(Club, die: 0.34));
+        Assert.False(StunsAt(Club, die: 0.36));
+        Assert.True(StunsAt(Blade, die: 0.08));
+        Assert.False(StunsAt(Blade, die: 0.09));
+        Assert.True(StunsAt(spear, die: 0.05));
+        Assert.False(StunsAt(spear, die: 0.06));
+
+        static bool StunsAt(Weapon weapon, double die)
+        {
+            var battle = new Battle(Beating(weapon), new FixedRandom(die));
+            RuleFixtures.StepUntil(battle, b => b.Events.OfType<AttackLanded>().Any(e => e.Damage > 1));
+            return battle.Events.OfType<WarriorStunned>().Any();
+        }
+
         static int StunsIn(Weapon weapon)
         {
             int total = 0;
@@ -221,6 +238,11 @@ public class StunTests
         battle.Run();
 
         Assert.Contains(battle.Events.OfType<RetreatStarted>(), e => e.Warrior == new WarriorId(1));
+
+        // It is processed there, when the stun ends, and not after he has paced about again.
+        double freeAt = battle.Events.OfType<WarriorStunned>().First().AtSeconds + StunOnly.StunSeconds;
+        double left = battle.Events.OfType<RetreatStarted>().First(e => e.Warrior == new WarriorId(1)).AtSeconds;
+        Assert.InRange(left, freeAt - StunOnly.TickSeconds, freeAt + (2 * StunOnly.TickSeconds));
     }
 
     /// <summary>Armour damps the stun too — but less than it stops a cut.</summary>

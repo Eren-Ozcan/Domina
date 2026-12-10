@@ -90,7 +90,9 @@ public class BlockTests
     [Fact]
     public void AGuardedBlowCannotTakeALimb()
     {
-        CombatTuning alwaysSevers = BlockOnly with { BaseDismembermentChance = 1.0 };
+        // Any blow is heavy enough for the die here: what keeps the limb on has to be the guard, not a
+        // health pool too deep for a blow to matter.
+        CombatTuning alwaysSevers = BlockOnly with { BaseDismembermentChance = 1.0, GrievousSeverityThreshold = 0 };
 
         var battle = new Battle(Bout(defense: 100, alwaysSevers), new FixedRandom(0.0));
         BattleResult result = battle.Run();
@@ -103,6 +105,7 @@ public class BlockTests
             .Where(d => d.Warrior == new WarriorId(1))
             .Select(d => d.AtSeconds);
 
+        Assert.NotEmpty(severedAt);
         Assert.All(severedAt, at => Assert.DoesNotContain(at, blockedAt));
         Assert.NotNull(result);
     }
@@ -187,6 +190,24 @@ public class BlockTests
         // the first stance.
         Assert.True(result.SummaryFor(new WarriorId(1)).AttacksMade > 0);
         Assert.NotEmpty(battle.Events.OfType<BlockRaised>());
+
+        // Against a blade that stays back there is a swing to read at every decision. Still, a strike of his
+        // own stands between one guard and the next.
+        BattleSetup alwaysThreatened = Bout(defense: 100) with
+        {
+            EnemySide = [TestBuilders.Warrior(101, aggression: 100, weapon: RuleFixtures.Raised)],
+        };
+        var threatened = new Battle(alwaysThreatened, new FixedRandom(0.0));
+        threatened.Run();
+
+        bool[] guards =
+        [
+            .. threatened.Events
+                .Where(e => e is BlockRaised || (e is AttackStarted a && a.Attacker == new WarriorId(1)))
+                .Select(e => e is BlockRaised),
+        ];
+        Assert.True(guards.Count(g => g) >= 3, "He guarded too seldom to tell.");
+        Assert.All(guards.Zip(guards.Skip(1)), pair => Assert.NotEqual(pair.First, pair.Second));
     }
 
     /// <summary>How much the stance holds is read from the weapon in his hand.</summary>
@@ -223,5 +244,35 @@ public class BlockTests
         // and its quality is that. When it was favoured, measurement broke a locked brake — the jitte
         // stopped being the wrong choice in front of an enemy carrying a heavy weapon (docs/GDD.md §5).
         Assert.Equal(0.85, Weapon.Jitte().BlockFactor);
+
+        // He holds the stance against the man in front, whose blade stays back. The same blow meets the guard
+        // from the front and does not see it from behind.
+        Assert.IsType<AttackBlocked>(BlowOnTheStance(fromBehind: false));
+        Assert.IsType<AttackLanded>(BlowOnTheStance(fromBehind: true));
+
+        static BattleEvent BlowOnTheStance(bool fromBehind)
+        {
+            var setup = new BattleSetup(
+                [TestBuilders.Warrior(1, health: 4000, aggression: 50, defense: 100, weapon: Guardpole)],
+                [
+                    TestBuilders.Warrior(101, aggression: 100, weapon: RuleFixtures.Raised),
+                    TestBuilders.Warrior(102, aggression: 100, weapon: RuleFixtures.Blade(attackSeconds: 2)),
+                ])
+            {
+                Tuning = BlockOnly with { BlockSeconds = 5 },
+            };
+
+            var battle = new Battle(
+                setup,
+                new FixedRandom(0.0),
+                new PlacedGround(
+                    new ArenaPoint(500, 200),
+                    new ArenaPoint(560, 200),
+                    new ArenaPoint(fromBehind ? 440 : 560, 200)));
+
+            RuleFixtures.StepUntil(battle, b => b.ContactMade);
+            Assert.Equal(CombatState.Blocking, battle.SnapshotOf(new WarriorId(1)).State);
+            return battle.Events.Single(e => e is AttackBlocked or AttackLanded);
+        }
     }
 }

@@ -80,6 +80,16 @@ public class ChargeTests
         Assert.True(
             chargedGap < walkedGap,
             $"The charge is not faster than walking: {chargedGap:F1} >= {walkedGap:F1}");
+
+        // The run is the man's own walk times the multiplier.
+        var run = new Battle(Duel(AlwaysCharges), new SeededRandom(7));
+        run.Step();
+        double walk = run.SnapshotOf(_fighter).Speed;
+        Assert.True(StepUntil(run, b => b.SnapshotOf(_fighter).State == CombatState.Charging));
+        run.Step();
+
+        Assert.True(walk > 0);
+        Assert.Equal(walk * AlwaysCharges.ChargeSpeedMultiplier, run.SnapshotOf(_fighter).Speed, precision: 6);
     }
 
     /// <summary>
@@ -378,6 +388,30 @@ public class ChargeTests
         Assert.True(
             ChargeCount(aggression: 90) > ChargeCount(aggression: 10),
             "Aggression does not change charge frequency.");
+
+        // The count above also moves with how often a bolder man decides. The chance itself is the locked
+        // pair of docs/GDD.md §4: 0.35 at Aggression 0, 0.50 at 100.
+        Assert.True(TakesTheOpening(aggression: 0, die: 0.34));
+        Assert.False(TakesTheOpening(aggression: 0, die: 0.36));
+        Assert.True(TakesTheOpening(aggression: 100, die: 0.49));
+        Assert.False(TakesTheOpening(aggression: 100, die: 0.51));
+
+        // Does he charge at the one opening of a duel, the gap the fight starts with?
+        static bool TakesTheOpening(double aggression, double die)
+        {
+            var setup = new BattleSetup(
+                [TestBuilders.Warrior(1, aggression: aggression)], [TestBuilders.Warrior(101)])
+            {
+                Tuning = CombatTuning.Default with { BasePanicChance = 0 },
+            };
+
+            var battle = new Battle(
+                setup,
+                new FixedRandom(die),
+                new PlacedGround(new ArenaPoint(400, 200), new ArenaPoint(1400, 200)));
+            RuleFixtures.StepTo(battle, 2);
+            return battle.Events.OfType<ChargeStarted>().Any(e => e.Warrior == _fighter);
+        }
     }
 
     /// <summary>

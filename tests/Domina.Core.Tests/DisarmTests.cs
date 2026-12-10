@@ -276,6 +276,13 @@ public class DisarmTests
         Assert.DoesNotContain(
             battle.Events.OfType<AttackCaught>(),
             c => Math.Abs(c.AtSeconds - dropped.AtSeconds) < 1e-9);
+
+        // And the man is not held either: he comes free, without a weapon.
+        var torn = new Battle(setup, new FixedRandom(0.0));
+        RuleFixtures.StepUntil(torn, b => b.Events.OfType<WeaponDropped>().Any());
+        CombatantSnapshot loser = torn.SnapshotOf(new WarriorId(101));
+        Assert.True(loser.Disarmed);
+        Assert.NotEqual(CombatState.WeaponBound, loser.State);
     }
 
     /// <summary>A projectile knocks nobody's weapon out.</summary>
@@ -309,6 +316,22 @@ public class DisarmTests
 
         Assert.NotEmpty(battle.Events.OfType<ProjectileHit>());
         Assert.Empty(battle.Events.OfType<WeaponDropped>());
+
+        // Fists cannot fall, so the same again with a blade in the thrower's hand, and nobody ever in reach.
+        BattleSetup armed = setup with
+        {
+            EnemySide =
+            [
+                TestBuilders.Warrior(
+                    101, health: 4000, aggression: 100, weapon: Blade, thrown: ThrownWeapon.Shuriken()),
+            ],
+        };
+        var apart = new Battle(
+            armed, new FixedRandom(0.0), new PlacedGround(new ArenaPoint(500, 200), new ArenaPoint(900, 200)));
+        apart.Run();
+
+        Assert.NotEmpty(apart.Events.OfType<ProjectileHit>());
+        Assert.Empty(apart.Events.OfType<WeaponDropped>());
     }
 
     /// <summary>Disarming does not touch the persistent state — a fight does not take the warrior's weapon.</summary>

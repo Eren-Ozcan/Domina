@@ -168,5 +168,45 @@ public class ArmorDurabilityTests
         // When all six slots break the kit's weight goes to zero; the snapshot carries that.
         CombatantSnapshot snapshot = battle.SnapshotOf(new WarriorId(1));
         Assert.NotEqual(HitLocationSet.None, snapshot.DestroyedArmor);
+
+        // A cuirass as heavy as a whole ō-yoroi, gone at the first blow. His swing before that blow carries it,
+        // his swing after it does not (docs/GDD.md §7: a broken piece leaves its weight behind).
+        var cuirass = new ArmorPiece("Test cuirass", 5, 0.5, Weight: WearOnly.ArmorWeightAtFullPenalty, Durability: 5);
+        var setup = new BattleSetup(
+            [
+                TestBuilders.Warrior(
+                    1,
+                    health: 4000,
+                    aggression: 100,
+                    weapon: RuleFixtures.Blade(attackSeconds: 2),
+                    armor: Armor.None().With(HitLocation.Torso, cuirass)),
+            ],
+            [TestBuilders.Warrior(101, health: 4000, aggression: 0, weapon: RuleFixtures.Blade(attackSeconds: 3))])
+        {
+            Tuning = WearOnly,
+        };
+
+        var swings = new Battle(
+            setup,
+            new FixedRandom(0.0),
+            new PlacedGround(new ArenaPoint(500, 200), new ArenaPoint(560, 200)));
+
+        double loaded = NextSwing(swings);
+        Assert.Empty(swings.Events.OfType<ArmorDestroyed>());
+        RuleFixtures.StepUntil(swings, b => b.Events.OfType<ArmorDestroyed>().Any());
+        double light = NextSwing(swings);
+
+        Assert.Equal(light * (1 + WearOnly.ArmorAttackSlowdownAtFullWeight), loaded, tolerance: 0.11);
+
+        // From the blade going back to the blow, the first time from now on.
+        static double NextSwing(Battle battle)
+        {
+            WarriorId id = new(1);
+            RuleFixtures.StepUntil(battle, b => b.SnapshotOf(id).State is not CombatState.AttackWindup);
+            RuleFixtures.StepUntil(battle, b => b.SnapshotOf(id).State is CombatState.AttackWindup);
+            double from = battle.ElapsedSeconds;
+            RuleFixtures.StepUntil(battle, b => b.SnapshotOf(id).State is not CombatState.AttackWindup);
+            return battle.ElapsedSeconds - from;
+        }
     }
 }

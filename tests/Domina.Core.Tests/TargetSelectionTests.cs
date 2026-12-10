@@ -106,6 +106,36 @@ public class TargetSelectionTests
         PushAway(battle, new WarriorId(102), by: 600);
 
         Assert.Equal(new WarriorId(101), FirstTargetOf(battle, new WarriorId(1)));
+
+        // The gain of a wound falls to zero over 200 units of road (docs/GDD.md §4). A man almost dead is
+        // worth nearly 120 points in front of the chooser, twelve near the end of the window, nothing past it.
+        Assert.True(PrefersTheWounded(roadToWounded: 80, roadToHealthy: 60));
+        Assert.True(PrefersTheWounded(roadToWounded: 180, roadToHealthy: 170));
+        Assert.False(PrefersTheWounded(roadToWounded: 180, roadToHealthy: 165));
+        Assert.False(PrefersTheWounded(roadToWounded: 201, roadToHealthy: 200));
+
+        // Only the player's men can start a fight wounded, so the chooser is the enemy.
+        static bool PrefersTheWounded(double roadToWounded, double roadToHealthy)
+        {
+            var setup = new BattleSetup(
+                [TestBuilders.Warrior(1, "Wounded"), TestBuilders.Warrior(2, "Healthy")],
+                [TestBuilders.Warrior(101, "Chooser", weapon: RuleFixtures.Blade())])
+            {
+                Tuning = RuleFixtures.OneRule,
+                StartingHealthShare = new Dictionary<WarriorId, double> { [new WarriorId(1)] = 0.01 },
+            };
+
+            double reach = RuleFixtures.Blade().Reach;
+            var battle = new Battle(
+                setup,
+                new FixedRandom(0.999),
+                new PlacedGround(
+                    new ArenaPoint(900 - reach - roadToWounded, 200),
+                    new ArenaPoint(900 + reach + roadToHealthy, 200),
+                    new ArenaPoint(900, 200)));
+            RuleFixtures.StepTo(battle, 2);
+            return battle.SnapshotOf(new WarriorId(101)).TargetId == new WarriorId(1);
+        }
     }
 
     /// <summary>A region whose armour has broken draws the target.</summary>
@@ -187,6 +217,33 @@ public class TargetSelectionTests
 
         Assert.NotEmpty(targets);
         Assert.All(targets, t => Assert.Equal(targets[0], t));
+
+        // Equal enemies would also leave the first of them chosen without the rule. Its price is 80 points
+        // (docs/GDD.md §4), one a unit of road: another man has to be more than 80 nearer to turn him.
+        Assert.False(TurnsTo(nearerBy: 79));
+        Assert.True(TurnsTo(nearerBy: 81));
+
+        static bool TurnsTo(double nearerBy)
+        {
+            var setup = new BattleSetup(
+                [TestBuilders.Warrior(1, "Chooser")],
+                [TestBuilders.Warrior(101, "Chosen"), TestBuilders.Warrior(102, "Other")])
+            {
+                Tuning = RuleFixtures.OneRule,
+            };
+
+            var ground = new PlacedGround(
+                new ArenaPoint(900, 200), new ArenaPoint(1050, 200), new ArenaPoint(600, 200));
+            var battle = new Battle(setup, new FixedRandom(0.999), ground);
+
+            RuleFixtures.StepTo(battle, 2);
+            Assert.Equal(new WarriorId(101), battle.SnapshotOf(new WarriorId(1)).TargetId);
+
+            ground.Place(1, new ArenaPoint(900 + 300, 200));
+            ground.Place(2, new ArenaPoint(900 - 300 + nearerBy, 200));
+            RuleFixtures.StepTo(battle, 4);
+            return battle.SnapshotOf(new WarriorId(1)).TargetId == new WarriorId(102);
+        }
     }
 
     /// <summary>The crowd penalty: the team does not pile onto the same enemy.</summary>

@@ -47,6 +47,11 @@ public class MovementTests
 
         Assert.DoesNotContain(battle.Events, e => e is AttackStarted);
         Assert.Equal(CombatState.Idle, battle.SnapshotOf(new WarriorId(1)).State);
+
+        // And when a blade does go back, its man has walked into his own reach: both hold the same weapon.
+        RuleFixtures.StepUntil(battle, b => b.Events.OfType<AttackStarted>().Any());
+        double reach = Approach().PlayerSide[0].Weapon.Reach;
+        Assert.True(Gap(battle) <= reach, $"The first swing started {Gap(battle):F1} away, with a reach of {reach}.");
     }
 
     /// <summary>
@@ -157,6 +162,31 @@ public class MovementTests
         StepMany(battle, 60);
 
         Assert.Contains(battle.Events, e => e is AttackMissed or OpportunityAttack);
+
+        // A slow enemy has his blade back when the man he meant it for runs. Every die lands, so nothing but
+        // the distance can make the blade come down on empty air.
+        setup = new BattleSetup(
+            [TestBuilders.Warrior(1, health: 900, aggression: 100, speed: 100, weapon: RuleFixtures.Blade())],
+            [TestBuilders.Warrior(101, health: 900, aggression: 100, speed: 0, weapon: RuleFixtures.Blade(4))])
+        {
+            Tuning = RuleFixtures.OneRule,
+        };
+
+        battle = new Battle(
+            setup,
+            new FixedRandom(0),
+            new PlacedGround(new ArenaPoint(500, 200), new ArenaPoint(560, 200)) { Walks = true });
+        RuleFixtures.StepUntil(battle, b => b.ContactMade);
+        Assert.Equal(CombatState.AttackWindup, battle.SnapshotOf(new WarriorId(101)).State);
+        Assert.True(battle.CommandRetreat());
+        battle.Run();
+
+        Assert.Single(battle.Events.OfType<AttackMissed>(), e => e.Attacker == new WarriorId(101));
+
+        // What he did land is the free hit at the moment the man turned.
+        AttackLanded landed = Assert.Single(
+            battle.Events.OfType<AttackLanded>(), e => e.Attacker == new WarriorId(101));
+        Assert.Equal(battle.Events.OfType<RetreatStarted>().Single().AtSeconds, landed.AtSeconds);
     }
 
     private static void StepUntilSwinging(Battle battle)
