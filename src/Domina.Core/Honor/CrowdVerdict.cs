@@ -33,11 +33,7 @@ public readonly record struct CrowdVerdict(int Bushi, int Ronin)
     {
         ArgumentNullException.ThrowIfNull(tuning);
 
-        double span = tuning.MaxRewardMultiplier - tuning.MinRewardMultiplier;
-        return Math.Clamp(
-            tuning.MinRewardMultiplier + (BushiRatio * span),
-            tuning.MinRewardMultiplier,
-            tuning.MaxRewardMultiplier);
+        return tuning.RewardMultiplierAt(BushiRatio);
     }
 
     public CrowdVerdict WithBushi(int count = 1) => this with { Bushi = Bushi + count };

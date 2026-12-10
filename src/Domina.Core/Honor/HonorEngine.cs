@@ -60,16 +60,11 @@ public sealed class HonorEngine(HonorTuning? tuning = null)
     }
 
     /// <summary>The effect on honour of a chat reaction to a live fight.</summary>
-    public double LiveVoteDelta(CrowdVerdict verdict)
-    {
-        if (!verdict.HasVotes)
-        {
-            return 0;
-        }
+    public double LiveVoteDelta(CrowdVerdict verdict) => verdict.HasVotes ? LiveDelta(verdict.BushiRatio) : 0;
 
-        // The ratio 0.5 is neutral; it is moved to the -1..+1 range.
-        return (verdict.BushiRatio - 0.5) * 2 * _tuning.LiveVoteHonorSwing;
-    }
+    /// <summary>The same for a ratio with no votes behind it, the artificial crowd's (<see cref="Audience"/>).</summary>
+    /// <remarks>The ratio 0.5 is neutral; it is moved to the -1..+1 range.</remarks>
+    public double LiveDelta(double bushiRatio) => (bushiRatio - 0.5) * 2 * _tuning.LiveVoteHonorSwing;
 
     /// <summary>
     /// The effect of a command targeting a warrior outside a fight. Deliberately small.

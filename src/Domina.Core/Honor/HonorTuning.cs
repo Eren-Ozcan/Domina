@@ -104,5 +104,20 @@ public sealed record HonorTuning
     /// </remarks>
     public int PardonImmunityDays { get; init; } = 14;
 
+    /// <summary>What a ratio of bushi to ronin does to a fee: straight from the lower bound to the upper.</summary>
+    public double RewardMultiplierAt(double bushiRatio) => Math.Clamp(
+        MinRewardMultiplier + (bushiRatio * (MaxRewardMultiplier - MinRewardMultiplier)),
+        MinRewardMultiplier,
+        MaxRewardMultiplier);
+
     public static HonorTuning Default { get; } = new();
+
+    /// <summary>
+    /// What a watched fight's crowd runs on, the chat's and the artificial one alike.
+    /// </summary>
+    /// <remarks>
+    /// The defaults, except the reward band: GDD §6 narrowed it to 0.75-1.25 on 2026-09-07 and
+    /// <see cref="Default"/> still carries the old 0.5-1.5.
+    /// </remarks>
+    public static HonorTuning Watched { get; } = new() { MinRewardMultiplier = 0.75, MaxRewardMultiplier = 1.25 };
 }
