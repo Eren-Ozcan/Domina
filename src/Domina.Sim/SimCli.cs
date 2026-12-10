@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Domina.Core.Combat;
+using Domina.Core.Model;
 
 namespace Domina.Sim;
 
@@ -20,11 +21,11 @@ internal static class SimCli
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
 
-        // The replay and the played season ask the door for the default resolver and are not handed this
-        // one, so asking for them over another resolver would quietly run the old one.
-        if (fighter is not null and not CoreFightRunner && (ReplayCommand.Wanted(args) || PlayCommand.Wanted(args)))
+        // The played season asks the door for the default resolver and is not handed this one, so asking for
+        // it over another resolver would quietly run the old one.
+        if (fighter is not null and not CoreFightRunner && !ReplayCommand.Wanted(args) && PlayCommand.Wanted(args))
         {
-            error.WriteLine("the replay and the played season run on the engine-free resolver only");
+            error.WriteLine("the played season runs on the engine-free resolver only");
             return ExitUsage;
         }
 
@@ -32,7 +33,7 @@ internal static class SimCli
         // options are parsed: the two commands share no settings (see ReplayCommand).
         if (ReplayCommand.Wanted(args))
         {
-            return ReplayCommand.Run(args, output, error);
+            return ReplayCommand.Run(args, output, error, fighter is CoreFightRunner ? null : fighter);
         }
 
         // The played season is answered here for the same reason: it takes a script and a seed, and
@@ -62,6 +63,18 @@ internal static class SimCli
 
         SimOptions options = parsed.Options;
 
+        if (options.Field != FieldFeature.Open && fighter is null or CoreFightRunner)
+        {
+            error.WriteLine("--field is a rule of the engine's fight: run it on the engine bed, --fighter engine");
+            return ExitUsage;
+        }
+
+        if (options.Trial.Has(TrialRulesText.InTheFight | TrialRules.BoardFields) && fighter is null or CoreFightRunner)
+        {
+            error.WriteLine("--trial 2, 3, 4 and 17 are rules of the engine's fight: run them on the engine bed, --fighter engine");
+            return ExitUsage;
+        }
+
         // The implements the run was asked to measure, before the first weapon is built.
         ImplementBench.Apply(options.Implements);
 
@@ -85,7 +98,9 @@ internal static class SimCli
             options.PlayerMorale,
             options.PlayerMastery,
             options.EffectiveMasteryBand,
-            fighter);
+            fighter,
+            options.Field,
+            options.Trial);
 
         try
         {

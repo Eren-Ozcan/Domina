@@ -6,6 +6,7 @@ using Domina.Sim;
 namespace Domina.Sim.Tests;
 
 /// <summary>Command-line parsing and the output format.</summary>
+[Collection(SharedImplementBench.Name)]
 public class SimCliTests
 {
     private static SimOptions Parse(params string[] args)
@@ -312,17 +313,21 @@ public class SimCliTests
         Assert.Equal(WithoutWallClock(plain.ToString()), WithoutWallClock(output.ToString()));
     }
 
+    /// <summary>
+    /// The played season is not handed the fighter, so it refuses one; the replay is, for the fights recorded on
+    /// the engine's resolver (<c>MoveReplay</c>), and goes on to look for its file.
+    /// </summary>
     [Theory]
-    [InlineData(ReplayCommand.Flag)]
-    [InlineData(PlayCommand.Flag)]
-    public void TheReplayAndThePlayedSeasonRefuseAnotherFighter(string flag)
+    [InlineData(PlayCommand.Flag, SimCli.ExitUsage, "engine-free resolver only")]
+    [InlineData(ReplayCommand.Flag, SimCli.ExitIoError, "No moves could be read")]
+    public void ThePlayedSeasonRefusesAnotherFighterAndTheReplayTakesIt(string flag, int code, string said)
     {
         var error = new StringWriter();
 
         int exit = SimCli.Run([flag, "unused"], TextWriter.Null, error, new CountingRunner());
 
-        Assert.Equal(SimCli.ExitUsage, exit);
-        Assert.Contains("engine-free resolver only", error.ToString(), StringComparison.Ordinal);
+        Assert.Equal(code, exit);
+        Assert.Contains(said, error.ToString(), StringComparison.Ordinal);
     }
 
     private static string WithoutWallClock(string report) =>

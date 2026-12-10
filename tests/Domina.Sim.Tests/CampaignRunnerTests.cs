@@ -10,6 +10,7 @@ namespace Domina.Sim.Tests;
 /// is <b>deterministic</b> (the same seed gives the same result, or two price settings cannot be
 /// compared) and the economy numbers are sweepable from the command line.
 /// </summary>
+[Collection(SharedImplementBench.Name)]
 public class CampaignRunnerTests
 {
     private static CampaignOptions Options(int campaigns = 3, int days = 20) => new(

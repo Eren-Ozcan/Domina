@@ -1,4 +1,6 @@
 using System.Globalization;
+using Domina.Core.Combat;
+using Domina.Core.Model;
 
 namespace Domina.Sim;
 
@@ -80,6 +82,16 @@ internal static class SummaryReport
         writer.WriteLine($"Fights          : {report.Battles} (seed {options.FirstSeed}..{lastSeed})");
         writer.WriteLine($"Retreat policy  : {options.PolicyLabel}");
         writer.WriteLine($"Kit             : {options.ArmorLabel}");
+        if (options.Field != FieldFeature.Open)
+        {
+            writer.WriteLine($"Field           : {options.Field.ToString().ToLowerInvariant()}");
+        }
+
+        if (options.Trial != TrialRules.None)
+        {
+            writer.WriteLine($"Trial rules     : {TrialRulesText.Format(options.Trial & TrialRulesText.InTheFight)}");
+        }
+
         writer.WriteLine($"Wall clock      : {wallClock.TotalSeconds:F2} s ({perSecond:F0} fights/s)");
         writer.WriteLine($"Fight duration  : {report.AverageSeconds:F1} s on average (in game)");
         writer.WriteLine(
@@ -156,6 +168,15 @@ internal static class CampaignSummaryReport
         writer.WriteLine(
             $"Expedition run  : {report.Campaigns} dojos × {options.Days} days, party of {options.PartySize}, roster of {options.RosterTarget}");
         writer.WriteLine($"Starting purse  : {options.StartingGold} gold");
+        if (options.Trial != TrialRules.None)
+        {
+            writer.WriteLine($"Trial rules     : {TrialRulesText.Format(options.Trial)}");
+            writer.WriteLine($"  Closed stranded        {report.StrandedRate * 100:F2}% of dojos  on day {report.AverageStrandedDay:F0}");
+            writer.WriteLine(
+                $"  Off the open field     {report.FieldShare * 100:F1}% of the board's fights"
+                + $"  won {report.FieldWinRate * 100:F1}%, on the open field {report.OpenWinRate * 100:F1}%");
+        }
+
         writer.WriteLine($"Wall clock      : {wallClock.TotalSeconds:F2} s");
         writer.WriteLine();
 
@@ -248,5 +269,11 @@ internal static class CampaignSummaryReport
         writer.WriteLine($"  Dojos closed           {report.CollapseRate * 100:F1}%");
         writer.WriteLine(
             $"  Days survived          average {report.AverageDaysSurvived:F0}, median {report.MedianDaysSurvived}");
+
+        // Nothing is printed without the switch, so the reports of the earlier beds stay as they were.
+        if (options.UseAudience)
+        {
+            AudienceReport.Write(writer, report.AudienceLog);
+        }
     }
 }

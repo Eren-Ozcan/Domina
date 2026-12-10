@@ -205,6 +205,15 @@ internal sealed record CampaignOptions(
 
     /// <summary>What fights the campaign's fights; the engine-free resolver unless the bed says otherwise.</summary>
     public IFightRunner Fighter { get; init; } = CoreFightRunner.Instance;
+
+    /// <summary>
+    /// Does the artificial crowd judge every fight (docs/GDD.md §9)? Off, no crowd is seated at all: the bed every
+    /// earlier season was measured on.
+    /// </summary>
+    public bool UseAudience { get; init; }
+
+    /// <summary>The balance trial's rules every dojo is run under; none is the bed every earlier season was measured on.</summary>
+    public TrialRules Trial { get; init; }
 }
 
 /// <summary>The policy for picking a candidate from the market.</summary>
@@ -267,7 +276,11 @@ internal sealed class CampaignRunner(CampaignOptions options)
             season: (_options.Season ?? new SeasonTuning()) with { Days = _options.Days },
             province: _options.Province,
             standing: _options.Standing,
-            honor: _options.Honor);
+            honor: _options.Honor)
+        {
+            Trial = _options.Trial,
+        };
+
         // The measurement runs tens of thousands of campaigns and reads none of their journals, so the
         // recording is turned off: it would be the run's largest allocation and would buy nothing. A
         // single campaign worth inspecting is replayed from the game's own journal instead.
@@ -410,7 +423,11 @@ internal sealed class CampaignRunner(CampaignOptions options)
                 row.HungryDays++;
             }
 
-            if (!state.Roster.Living.Any())
+            // Stranded: the term closed under him with men still in it (the balance trial's No. 27). The last
+            // day closes every term, so it is not one of these.
+            row.Stranded = state.Season.IsOver && day + 1 < _options.Days && state.Roster.Living.Any();
+
+            if (row.Stranded || !state.Roster.Living.Any())
             {
                 row.Collapsed = true;
                 row.DaysSurvived = day + 1;
@@ -457,7 +474,7 @@ internal sealed class CampaignRunner(CampaignOptions options)
         }
 
         row.ReachedTheNight = true;
-        FinalNight night = new(fighter: _options.Fighter);
+        FinalNight night = new(fighter: FighterFor(state, row));
 
         while (state.Season.Phase == SeasonPhase.FinalNight)
         {
@@ -540,7 +557,7 @@ internal sealed class CampaignRunner(CampaignOptions options)
             return null;
         }
 
-        ExpeditionResult result = new Expedition(fighter: _options.Fighter).Send(
+        ExpeditionResult result = new Expedition(fighter: FighterFor(state, row)).Send(
             state,
             raid,
             party,
@@ -634,7 +651,7 @@ internal sealed class CampaignRunner(CampaignOptions options)
             return Rest(state, row);
         }
 
-        ExpeditionResult result = new Expedition(fighter: _options.Fighter).Send(
+        ExpeditionResult result = new Expedition(fighter: FighterFor(state, row)).Send(
             state,
             offer,
             party,
@@ -655,6 +672,18 @@ internal sealed class CampaignRunner(CampaignOptions options)
         row.ArmorPiecesLost += result.Aftermath.Warriors.Sum(w => w.ShatteredArmor.Count);
         row.WarriorBattles += party.Count;
         row.PowerSum += offer.EnemyHealth;
+
+        int won = result.Battle.Outcome == BattleOutcome.PlayerVictory ? 1 : 0;
+        if (offer.Field == FieldFeature.Open)
+        {
+            row.OpenFights++;
+            row.OpenWins += won;
+        }
+        else
+        {
+            row.FieldFights++;
+            row.FieldWins += won;
+        }
 
         return result.Day;
     }
@@ -682,7 +711,7 @@ internal sealed class CampaignRunner(CampaignOptions options)
 
         state.AcceptBounty();
 
-        BountyResult result = new Expedition(fighter: _options.Fighter).SendToBounty(
+        BountyResult result = new Expedition(fighter: FighterFor(state, row)).SendToBounty(
             state,
             contract,
             party,
@@ -784,6 +813,10 @@ internal sealed class CampaignRunner(CampaignOptions options)
         return state.AdvanceDay();
     }
 
+    /// <summary>What fights this dojo's fights: the run's own fighter, with the crowd seated if the run asks for it.</summary>
+    private IFightRunner FighterFor(DojoState state, CampaignRow row) =>
+        _options.UseAudience ? new WatchingRunner(_options.Fighter, state, row.Audience) : _options.Fighter;
+
     private void Fight(DojoState state, List<RosterEntry> party, ulong seed, CampaignRow row)
     {
         BattleSetup template = _options.Scenario.Build();
@@ -792,6 +825,7 @@ internal sealed class CampaignRunner(CampaignOptions options)
             Tuning = _options.Tuning,
             RetreatPolicy = _options.RetreatPolicy,
             CollectEvents = false,
+            Trial = _options.Trial & TrialRulesText.InTheFight,
         };
 
         BattleResult result = _options.Fighter.Fight(setup, new SeededRandom(seed));
@@ -1692,6 +1726,9 @@ internal sealed class CampaignRow
     /// <summary>The first day a living warrior stood below the seppuku threshold; <c>0</c> if none did.</summary>
     public int DayAtSeppukuRisk { get; set; }
 
+    /// <summary>The fights the artificial crowd judged; empty when the run seated none.</summary>
+    public List<AudienceSample> Audience { get; } = [];
+
     /// <summary>The living roster's average honour on the last day.</summary>
     public double EndingHonor { get; set; }
 
@@ -1706,6 +1743,21 @@ internal sealed class CampaignRow
 
     /// <summary>Nobody is left on the roster — the dojo has closed.</summary>
     public bool Collapsed { get; set; }
+
+    /// <summary>It closed with men still alive in it, because none of them could eat or go out.</summary>
+    public bool Stranded { get; set; }
+
+    /// <summary>The board's fights on the open field, and off it.</summary>
+    public int OpenFights { get; set; }
+
+    /// <inheritdoc cref="OpenFights"/>
+    public int FieldFights { get; set; }
+
+    /// <summary>The wins among them.</summary>
+    public int OpenWins { get; set; }
+
+    /// <inheritdoc cref="OpenWins"/>
+    public int FieldWins { get; set; }
 }
 
 /// <summary>The sum of many dojo lifetimes.</summary>
@@ -1739,6 +1791,21 @@ internal sealed class CampaignReport(int days)
     public double HungryDayShare => Share(r => r.HungryDays);
 
     public double CollapseRate => Campaigns == 0 ? 0 : (double)_rows.Count(r => r.Collapsed) / Campaigns;
+
+    /// <summary>The dojos that closed with men still in them.</summary>
+    public double StrandedRate => Campaigns == 0 ? 0 : (double)_rows.Count(r => r.Stranded) / Campaigns;
+
+    /// <summary>The day they closed on.</summary>
+    public double AverageStrandedDay => _rows.Where(r => r.Stranded).Select(r => (double)r.DaysSurvived).DefaultIfEmpty(0).Average();
+
+    /// <summary>The share of the board's fights that were off the open field.</summary>
+    public double FieldShare => Rate(_rows.Sum(r => r.FieldFights), _rows.Sum(r => r.FieldFights + r.OpenFights));
+
+    public double FieldWinRate => Rate(_rows.Sum(r => r.FieldWins), _rows.Sum(r => r.FieldFights));
+
+    public double OpenWinRate => Rate(_rows.Sum(r => r.OpenWins), _rows.Sum(r => r.OpenFights));
+
+    private static double Rate(int part, int whole) => whole == 0 ? 0 : (double)part / whole;
 
     public double AverageDeaths => Average(r => r.Deaths);
 
@@ -1822,6 +1889,9 @@ internal sealed class CampaignReport(int days)
 
     /// <summary>The living roster's average honour on the last day, in the dojos still standing.</summary>
     public double AverageEndingHonor => Standing(r => r.EndingHonor);
+
+    /// <summary>Every fight the artificial crowd judged, in the dojos' order.</summary>
+    public IReadOnlyList<AudienceSample> AudienceLog => [.. _rows.SelectMany(r => r.Audience)];
 
     /// <summary>The share of dojos in which somebody crossed the seppuku threshold.</summary>
     public double SeppukuRiskRate =>

@@ -8,6 +8,7 @@ namespace Domina.Sim.Tests;
 /// wrongly leads silently to a wrong balance setting. That is why the totals are verified against the
 /// per-fight rows.
 /// </summary>
+[Collection(SharedImplementBench.Name)]
 public class BatchRunnerTests
 {
     private static Scenario Scenario(string name = "3v3") =>

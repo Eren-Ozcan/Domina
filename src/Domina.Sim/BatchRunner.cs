@@ -82,6 +82,8 @@ internal sealed class BatchRunner
     /// <param name="fighter">
     /// What fights the fights; the engine-free resolver if left out (<see cref="IFightRunner"/>).
     /// </param>
+    /// <param name="field">The ground the fights take place on; only the engine's fight takes another than the open one.</param>
+    /// <param name="trial">The balance trial's rules; a duel knows only the fight's own.</param>
     public BatchRunner(
         Scenario scenario,
         IRetreatPolicy? retreatPolicy,
@@ -92,7 +94,9 @@ internal sealed class BatchRunner
         double? playerMorale = null,
         double? playerMastery = null,
         MasteryBand? masteryBand = null,
-        IFightRunner? fighter = null)
+        IFightRunner? fighter = null,
+        FieldFeature field = FieldFeature.Open,
+        TrialRules trial = TrialRules.None)
     {
         ArgumentNullException.ThrowIfNull(scenario);
 
@@ -159,6 +163,8 @@ internal sealed class BatchRunner
         {
             RetreatPolicy = retreatPolicy,
             Tuning = tuning ?? built.Tuning,
+            Field = field,
+            Trial = trial & TrialRulesText.InTheFight,
 
             // The event stream is only for visualisation; collecting it here would mean hundreds of
             // needless allocations per fight.

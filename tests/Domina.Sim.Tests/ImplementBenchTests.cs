@@ -4,6 +4,7 @@ using Domina.Sim;
 namespace Domina.Sim.Tests;
 
 /// <summary>The implement sweep — Open Decision #19's knobs.</summary>
+[Collection(SharedImplementBench.Name)]
 public class ImplementBenchTests : IDisposable
 {
     public void Dispose()

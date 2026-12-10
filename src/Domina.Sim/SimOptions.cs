@@ -27,8 +27,12 @@ internal sealed record SimOptions(
     double? PlayerMorale = null,
     double? PlayerMastery = null,
     MasteryBand MasteryBand = default,
-    ImplementSpec Implements = default)
+    ImplementSpec Implements = default,
+    FieldFeature Field = FieldFeature.Open)
 {
+    /// <summary>The balance trial's rules the run is measured under (<c>--trial</c>); none unless asked for.</summary>
+    public TrialRules Trial { get; init; }
+
     /// <summary>The band actually used — an unset record field defaults to zeroes, not to the design's band.</summary>
     public MoraleBand EffectiveMoraleBand =>
         MoraleBand == default ? Domina.Core.Model.MoraleBand.Default : MoraleBand;
@@ -105,6 +109,7 @@ internal static class SimArgs
         OfferPick offerPick = OfferPick.Newest;
         ProvinceTuning provinceTuning = new();
         bool meetRaids = true;
+        bool useAudience = false;
         RetirementPolicy retirement = RetirementPolicy.None;
         bool smithUpgrades = false;
         StandingTuning standingTuning = new();
@@ -121,6 +126,10 @@ internal static class SimArgs
         SeasonTuning seasonTuning = new();
         bool hide = false;
         int finalRest = 0;
+        FieldFeature field = FieldFeature.Open;
+        HashSet<FieldFeature> numbersOf = [];
+        TrialRules trial = TrialRules.None;
+        bool shoulderNumber = false;
 
         for (int i = 0; i < args.Count; i++)
         {
@@ -506,6 +515,142 @@ internal static class SimArgs
                     tuning = tuning with { Ground = ground };
                     break;
 
+                case "--field":
+                    if (!Enum.TryParse(value, ignoreCase: true, out field) || !Enum.IsDefined(field))
+                    {
+                        return ParsedArgs.Fail($"--field must be open, fog, mud, bridge, night or tate: {value}");
+                    }
+
+                    break;
+
+                case "--trial":
+                    if (!TrialRulesText.TryParse(value, out trial))
+                    {
+                        return ParsedArgs.Fail($"--trial must be all, none or some of 2,3,4,17,27,28: {value}");
+                    }
+
+                    break;
+
+                case "--shoulder-block":
+                    if (!TryFraction(value, out double shoulderBlock))
+                    {
+                        return ParsedArgs.Fail($"--shoulder-block must be between 0 and 1: {value}");
+                    }
+
+                    tuning = tuning with { ShoulderBlockBonus = shoulderBlock };
+                    shoulderNumber = true;
+                    break;
+
+                case "--fog-sight":
+                    if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double fogSight)
+                        || fogSight is < 0 or > 1)
+                    {
+                        return ParsedArgs.Fail($"--fog-sight must be between 0 and 1: {value}");
+                    }
+
+                    tuning = tuning with { FogSight = fogSight };
+                    numbersOf.Add(FieldFeature.Fog);
+                    break;
+
+                case "--mud-speed":
+                    if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double mudSpeed)
+                        || mudSpeed is <= 0 or > 1)
+                    {
+                        return ParsedArgs.Fail($"--mud-speed must be above 0 and at most 1: {value}");
+                    }
+
+                    tuning = tuning with { MudSpeed = mudSpeed };
+                    numbersOf.Add(FieldFeature.Mud);
+                    break;
+
+                case "--mud-armor":
+                    if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double mudArmor)
+                        || mudArmor < 0)
+                    {
+                        return ParsedArgs.Fail($"--mud-armor must be a non-negative number: {value}");
+                    }
+
+                    tuning = tuning with { MudArmorPenaltyAtFullWeight = mudArmor };
+                    numbersOf.Add(FieldFeature.Mud);
+                    break;
+
+                case "--mud-charge":
+                    if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double mudCharge)
+                        || mudCharge is < 0 or > 1)
+                    {
+                        return ParsedArgs.Fail($"--mud-charge must be between 0 and 1: {value}");
+                    }
+
+                    tuning = tuning with { MudCharge = mudCharge };
+                    numbersOf.Add(FieldFeature.Mud);
+                    break;
+
+                case "--bridge-width":
+                    if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double bridgeWidth)
+                        || bridgeWidth < 0)
+                    {
+                        return ParsedArgs.Fail($"--bridge-width must be a non-negative number: {value}");
+                    }
+
+                    tuning = tuning with { BridgeWidth = bridgeWidth };
+                    numbersOf.Add(FieldFeature.Bridge);
+                    break;
+
+                case "--night-accuracy":
+                    if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double nightAccuracy)
+                        || nightAccuracy is < 0 or > 1)
+                    {
+                        return ParsedArgs.Fail($"--night-accuracy must be between 0 and 1: {value}");
+                    }
+
+                    tuning = tuning with { NightAccuracy = nightAccuracy };
+                    numbersOf.Add(FieldFeature.Night);
+                    break;
+
+                case "--night-first-blow":
+                    if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double nightFirstBlow)
+                        || nightFirstBlow < 1)
+                    {
+                        return ParsedArgs.Fail($"--night-first-blow must be at least 1: {value}");
+                    }
+
+                    tuning = tuning with { NightFirstBlow = nightFirstBlow };
+                    numbersOf.Add(FieldFeature.Night);
+                    break;
+
+                case "--tate-width":
+                    if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double tateWidth)
+                        || tateWidth < 0)
+                    {
+                        return ParsedArgs.Fail($"--tate-width must be a non-negative number: {value}");
+                    }
+
+                    tuning = tuning with { TateWidth = tateWidth };
+                    numbersOf.Add(FieldFeature.Tate);
+                    break;
+
+                case "--tate-cover":
+                    if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double tateCover)
+                        || tateCover < 0)
+                    {
+                        return ParsedArgs.Fail($"--tate-cover must be a non-negative number: {value}");
+                    }
+
+                    tuning = tuning with { TateCover = tateCover };
+                    numbersOf.Add(FieldFeature.Tate);
+                    break;
+
+                case "--tate-protection":
+                    if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double tateProtection)
+                        || tateProtection is < 0 or > 1)
+                    {
+                        return ParsedArgs.Fail($"--tate-protection must be between 0 and 1: {value}");
+                    }
+
+                    tuning = tuning with { TateProtection = tateProtection };
+                    numbersOf.Add(FieldFeature.Tate);
+                    break;
+
                 case "--stamina-regen":
                     if (!double.TryParse(
                             value, NumberStyles.Float, CultureInfo.InvariantCulture, out double staminaRegen)
@@ -835,6 +980,16 @@ internal static class SimArgs
                             GuildPricePerTier = 0,
                             TempleCharmPerTier = 0,
                         };
+                    break;
+
+                case "--ai-crowd":
+                    if (!string.Equals(value, "on", StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(value, "off", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return ParsedArgs.Fail($"--ai-crowd must be on or off: {value}");
+                    }
+
+                    useAudience = string.Equals(value, "on", StringComparison.OrdinalIgnoreCase);
                     break;
 
                 case "--retire":
@@ -2021,6 +2176,21 @@ internal static class SimArgs
                 + "(never | below:<0-1> | losing:<0-1> | at:<seconds>)");
         }
 
+        if (FieldRefusal(field, numbersOf, tuning.Ground, campaign) is string refusal)
+        {
+            return ParsedArgs.Fail(refusal);
+        }
+
+        if (TrialRefusal(trial, shoulderNumber, tuning.Ground, campaign, useOffers) is string untried)
+        {
+            return ParsedArgs.Fail(untried);
+        }
+
+        if (useAudience && !(campaign && useOffers))
+        {
+            return ParsedArgs.Fail("--ai-crowd needs --mode campaign --offers on: only a season's own work pays a fee it can move");
+        }
+
         CampaignOptions? campaignOptions = campaign
             ? new CampaignOptions(
                 scenario,
@@ -2078,12 +2248,63 @@ internal static class SimArgs
                 armFit,
                 classFit,
                 offerPick)
+            {
+                UseAudience = useAudience,
+                Trial = trial,
+            }
             : null;
 
         return ParsedArgs.Ok(new SimOptions(
             scenario, battles, firstSeed, policy, label, csvPath, tuning, playerArmor, armorLabel,
             playerSpeed, campaignOptions, moraleBand, playerMorale, playerMastery, masteryBand,
-            implements));
+            implements, field)
+        {
+            Trial = trial,
+        });
+    }
+
+    /// <summary>What a trial set cannot be measured on, or <c>null</c>; refused for the reason a field is.</summary>
+    private static string? TrialRefusal(
+        TrialRules trial, bool shoulderNumber, ArenaGround ground, bool campaign, bool useOffers)
+    {
+        if (shoulderNumber && !trial.Has(TrialRules.ShoulderBlock))
+        {
+            return "--shoulder-block is the trial's number: it needs --trial 2 or all";
+        }
+
+        if (trial != TrialRules.None && !campaign && !trial.Has(TrialRulesText.InTheFight))
+        {
+            return "--trial 17, 27 and 28 are a season's rules: they need --mode campaign";
+        }
+
+        if (campaign && trial.Has(TrialRules.BoardFields) && !useOffers)
+        {
+            return "--trial 17 deals fields to the board's jobs: it needs --offers on";
+        }
+
+        return campaign && trial.Has(TrialRules.BoardFields) && ground != ArenaGround.Slide
+            ? "--trial 17 needs --ground slide: the push-out ground has no edges to narrow for a bridge"
+            : null;
+    }
+
+    /// <summary>What cannot be measured on a field, or <c>null</c>.</summary>
+    /// <remarks>Each of these would otherwise be ignored in silence, and the report would read as if it had been.</remarks>
+    private static string? FieldRefusal(
+        FieldFeature field, HashSet<FieldFeature> numbersOf, ArenaGround ground, bool campaign)
+    {
+        if (numbersOf.Any(f => f != field))
+        {
+            return $"a field's numbers need that field: --field {numbersOf.First(f => f != field).ToString().ToLowerInvariant()}";
+        }
+
+        if (field != FieldFeature.Open && campaign)
+        {
+            return "--field is the duel bed's: no campaign deals a field out";
+        }
+
+        return field == FieldFeature.Bridge && ground != ArenaGround.Slide
+            ? "--field bridge needs --ground slide: the push-out ground has no edges to narrow"
+            : null;
     }
 
     /// <summary>
@@ -2225,6 +2446,13 @@ internal static class SimArgs
         writer.WriteLine("             [--disarm-chance <0-1>] [--disarm-catch <0-1>]");
         writer.WriteLine("             [--disarm-armor-share <0-1>] [--drop-distance <units>]");
         writer.WriteLine("             [--pickup-radius <units>]");
+        writer.WriteLine("             [--field open|fog|mud|bridge|night|tate] (the engine's fight only)");
+        writer.WriteLine("             [--trial all|none|2,3,4,17,27,28] [--shoulder-block <0-1>] (the engine's fight only, but for 27 and 28)");
+        writer.WriteLine("             [--fog-sight <0-1>] [--bridge-width <units>]");
+        writer.WriteLine("             [--mud-speed <0-1>] [--mud-armor <number>] [--mud-charge <0-1>]");
+        writer.WriteLine("             [--night-accuracy <0-1>] [--night-first-blow <>=1>]");
+        writer.WriteLine("             [--tate-width <units>] [--tate-cover <units>]");
+        writer.WriteLine("             [--tate-protection <0-1>]");
         writer.WriteLine();
         writer.WriteLine("Options:");
         writer.WriteLine($"  --scenario  The matchup to run (default: {DefaultScenario})");
@@ -2311,6 +2539,7 @@ internal static class SimArgs
         writer.WriteLine("  --master-worth     What a retired man is worth in a post he was trained for");
         writer.WriteLine("  --smith-upgrades on|off  The policy fits full plate and reforges blades");
         writer.WriteLine("  --standing on|off  Whether the three parties' tiers are worth anything");
+        writer.WriteLine("  --ai-crowd on|off  The artificial crowd judges every fight (campaign, needs --offers on, default off)");
         writer.WriteLine("  --train-classes on|off  The policy trains its own men into a class");
         writer.WriteLine("  --classed-chance   How often the stall puts out a ready-classed candidate");
         writer.WriteLine("  --classed-price    What the stall charges for one, as a multiple");

@@ -1,3 +1,4 @@
+using Domina.Core.Combat;
 using Domina.Core.Dojo.Journal;
 
 namespace Domina.Sim;
@@ -47,12 +48,20 @@ internal static class ReplayCommand
     }
 
     /// <summary>Walks the journal and writes the report.</summary>
+    /// <param name="engine">
+    /// What fights the fights recorded on the engine's resolver; they are skipped if it is left out
+    /// (<see cref="MoveReplay"/>).
+    /// </param>
     /// <returns>
     /// <see cref="SimCli.ExitOk"/> if every move came out the same, <see cref="ExitDiverged"/> if one
     /// did not, <see cref="SimCli.ExitUsage"/> if no file was named and
     /// <see cref="SimCli.ExitIoError"/> if it could not be read.
     /// </returns>
-    public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error)
+    public static int Run(
+        IReadOnlyList<string> args,
+        TextWriter output,
+        TextWriter error,
+        IFightRunner? engine = null)
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
@@ -91,7 +100,18 @@ internal static class ReplayCommand
             output.WriteLine($"Warning: {complaint}");
         }
 
-        ReplayReport report = MoveReplay.Run(journal);
+        ReplayReport report;
+        try
+        {
+            report = MoveReplay.Run(journal, engine: engine);
+        }
+        catch (InvalidOperationException unknown)
+        {
+            // The opening line asks for something this build does not have: no move of the run can be made.
+            error.WriteLine($"The journal cannot be replayed: {unknown.Message}.");
+            return SimCli.ExitIoError;
+        }
+
         bool verbose = args.Contains("--verbose");
 
         Header(output, path, journal, report);
@@ -118,7 +138,9 @@ internal static class ReplayCommand
         if (report.FirstDivergence is not ReplayNote drift)
         {
             output.WriteLine();
-            output.WriteLine("The run came out the same, move for move.");
+            output.WriteLine(report.Skipped.Any()
+                ? "Every move that could be made again came out the same."
+                : "The run came out the same, move for move.");
             return SimCli.ExitOk;
         }
 
@@ -176,6 +198,10 @@ internal static class ReplayCommand
         writer.WriteLine("  Rebuilds the dojo from the journal's seed and makes every move again,");
         writer.WriteLine("  comparing it line by line. Exit 0 if the run came out the same, 1 if it");
         writer.WriteLine("  diverged — and the line it diverged at is where the change bit.");
-        writer.WriteLine("  The game writes its journal beside the save, as user://moves.jsonl.");
+        writer.WriteLine("  The game writes its journal beside the save, as user://moves<slot>.jsonl.");
+        writer.WriteLine();
+        writer.WriteLine("  A fight the game fought on the engine's resolver is skipped here, and the days after");
+        writer.WriteLine("  it then differ. The engine bed walks it too, inside Godot:");
+        writer.WriteLine("  res://Bed/engine_bed.tscn -- --fighter engine --sim --replay <moves.jsonl>");
     }
 }
