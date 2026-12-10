@@ -520,7 +520,7 @@ public sealed partial class DayScreen : DojoScreen
         Fight(new PendingBattle(
             setup,
             BattleSeed(),
-            battle => Log(new Expedition().Settle(dojo, setup, battle), dojo),
+            battle => Log(new Expedition().Settle(dojo, setup, battle, offer), dojo),
             [.. party.Select(entry => entry.Id)]));
     });
 

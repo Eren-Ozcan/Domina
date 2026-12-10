@@ -112,6 +112,41 @@ public class TribunalTests
         Assert.True(doomed.Warrior.IsAlive);
     }
 
+    /// <summary>
+    /// With no voice at all the verdict is a weighted chance on his honour (docs/GDD.md §9): the lower it is, the
+    /// likelier the blade, and neither end is certain.
+    /// </summary>
+    [Fact]
+    public void WithNoVoiceTheVerdictIsAChanceWeighedByHonour()
+    {
+        static double Pardoned(double honour)
+        {
+            int pardons = 0;
+            const int dojos = 600;
+
+            for (ulong seed = 1; seed <= dojos; seed++)
+            {
+                DojoState state = new(seed: seed, events: new EventTuning { ChancePerDay = 0 });
+                RosterEntry man = state.Roster.Recruit("Kenji", WarriorStats.Recruit() with { Willpower = 50 });
+                man.Warrior.Honor = honour;
+                state.AdvanceDay();
+                TribunalVerdict verdict = state.AdvanceDay().Tribunal!;
+
+                Assert.True(verdict.DecidedByAudience);
+                Assert.False(verdict.Verdict.HasVotes);
+                pardons += verdict.Outcome == SeppukuOutcome.Pardoned ? 1 : 0;
+            }
+
+            return (double)pardons / dojos;
+        }
+
+        // 5% at no honour, 50% at the threshold of 30, a straight line between them; the decay of the first
+        // night lifts each man by half a point.
+        Assert.InRange(Pardoned(1), 0.02, 0.13);
+        Assert.InRange(Pardoned(14), 0.20, 0.34);
+        Assert.InRange(Pardoned(28), 0.42, 0.55);
+    }
+
     /// <summary>A pardoned man cannot be dragged back the next morning.</summary>
     [Fact]
     public void APardonBuysHimDays()

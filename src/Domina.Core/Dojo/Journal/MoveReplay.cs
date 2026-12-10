@@ -1,5 +1,7 @@
 using Domina.Core.Campaign;
+using Domina.Core.Combat;
 using Domina.Core.Model;
+using Domina.Core.Rng;
 
 namespace Domina.Core.Dojo.Journal;
 
@@ -65,14 +67,43 @@ public sealed record ReplayReport(DojoState Dojo, IReadOnlyList<ReplayNote> Note
 /// (an older journal), a facility since removed, a name no catalogue carries. The replay says so and
 /// walks on, because the moves before it are still worth checking.
 /// </para>
+/// <para>
+/// <b>A fight goes back to the resolver it was fought on.</b> The line names it
+/// (<see cref="ResolverArg"/>); a line that names none is the core's, which is what every journal from before
+/// the screens moved to the engine's fight holds, so an old run still comes out as it was played. The core
+/// cannot fight the engine's fight itself: whoever replays such a journal hands that runner in, and without
+/// it the fight is skipped with the reason rather than fought on the wrong resolver and called a divergence.
+/// One run may hold both kinds — a term saved before the move and played on after it.
+/// </para>
 /// </remarks>
 public static class MoveReplay
 {
+    /// <summary>The argument a fight's line names its resolver under (<see cref="FightDetail.Resolver"/>).</summary>
+    public const string ResolverArg = "resolver";
+
+    /// <summary>The argument a fight's line names its ground under (<see cref="FightDetail.Field"/>).</summary>
+    public const string FieldArg = "field";
+
+    /// <summary>The argument a line names the balance trial's rules under (<see cref="FightDetail.Trial"/>).</summary>
+    public const string TrialArg = "trial";
+
+    /// <summary>The trial's rules a line names; one that says nothing had none.</summary>
+    /// <exception cref="InvalidOperationException">If the line names a rule this build does not have.</exception>
+    internal static TrialRules TrialOf(Move? move) => move?.Text(TrialArg) is not string written
+        ? TrialRules.None
+        : TrialRulesText.TryParse(written, out TrialRules trial)
+            ? trial
+            : throw new InvalidOperationException($"this build does not know the trial rules '{written}'");
+
     /// <summary>Replays a journal into a dojo built from its own opening line.</summary>
     /// <param name="journal">The journal to walk.</param>
     /// <param name="tuning">The day-loop settings; the defaults if not given.</param>
+    /// <param name="engine">
+    /// What fights the fights the journal says were fought on the engine's resolver; those are skipped if it
+    /// is left out.
+    /// </param>
     /// <exception cref="InvalidOperationException">If the journal carries no opening line.</exception>
-    public static ReplayReport Run(MoveJournal journal, DojoTuning? tuning = null)
+    public static ReplayReport Run(MoveJournal journal, DojoTuning? tuning = null, IFightRunner? engine = null)
     {
         ArgumentNullException.ThrowIfNull(journal);
 
@@ -82,8 +113,8 @@ public static class MoveReplay
                 "The journal has no Start line, so the run's seed is unknown and it cannot be replayed.");
         }
 
-        DojoState dojo = NewGame.Create(seed, tuning, journal.Difficulty ?? DifficultyTier.Master);
-        return Run(journal, dojo);
+        DojoState dojo = NewGame.Create(seed, tuning, journal.Difficulty ?? DifficultyTier.Master, trial: journal.Trial);
+        return Run(journal, dojo, engine);
     }
 
     /// <summary>Replays a journal into a dojo that has already been built.</summary>
@@ -91,7 +122,7 @@ public static class MoveReplay
     /// The dojo's own journal is <b>turned off</b> for the walk: a replay that recorded itself would
     /// double every move and the second run's file would not compare with the first.
     /// </remarks>
-    public static ReplayReport Run(MoveJournal journal, DojoState dojo)
+    public static ReplayReport Run(MoveJournal journal, DojoState dojo, IFightRunner? engine = null)
     {
         ArgumentNullException.ThrowIfNull(journal);
         ArgumentNullException.ThrowIfNull(dojo);
@@ -104,7 +135,7 @@ public static class MoveReplay
         {
             for (int i = 0; i < journal.Moves.Count; i++)
             {
-                notes.Add(Walk(dojo, journal.Moves[i], i));
+                notes.Add(Walk(dojo, journal.Moves[i], i, engine));
             }
         }
         finally
@@ -115,7 +146,7 @@ public static class MoveReplay
         return new ReplayReport(dojo, notes);
     }
 
-    private static ReplayNote Walk(DojoState dojo, Move move, int index)
+    private static ReplayNote Walk(DojoState dojo, Move move, int index, IFightRunner? engine)
     {
         if (move.Kind == MoveKind.Start)
         {
@@ -158,7 +189,7 @@ public static class MoveReplay
         string? refusal;
         try
         {
-            refusal = Apply(dojo, move, attempt);
+            refusal = Apply(dojo, move, attempt, engine);
         }
         catch (Exception broken) when (broken is ArgumentException or InvalidOperationException)
         {
@@ -235,7 +266,7 @@ public static class MoveReplay
     /// <c>null</c> if the move was made — <paramref name="done"/> then says whether it took effect —
     /// or a sentence saying why this build could not make it.
     /// </returns>
-    private static string? Apply(DojoState dojo, Move move, Attempt done)
+    private static string? Apply(DojoState dojo, Move move, Attempt done, IFightRunner? engine)
     {
         switch (move.Kind)
         {
@@ -304,6 +335,11 @@ public static class MoveReplay
                 done.Ok = true;
                 return null;
 
+            case MoveKind.SetTrial:
+                dojo.SetTrial(TrialOf(move));
+                done.Ok = true;
+                return null;
+
             case MoveKind.Restock:
                 done.Ok = dojo.Quartermaster.Restock(
                     dojo,
@@ -341,6 +377,33 @@ public static class MoveReplay
             case MoveKind.CastVote:
                 done.Ok = dojo.CastVote(move.Text("user") ?? string.Empty, move.Flag("bushi") == true);
                 return null;
+
+            case MoveKind.CrowdSpoke:
+                if (move.Measure("honor") is not double swing || move.Measure("reward") is not double scale)
+                {
+                    return "the line does not say what the crowd did";
+                }
+
+                if (move.Text("by") == DojoState.ByAudience)
+                {
+                    done.Ok = dojo.HearCrowd(move.Measure("ratio") ?? 0.5, swing, scale);
+                    return null;
+                }
+
+                done.Ok = dojo.HearCrowd(
+                    new Honor.CrowdVerdict(move.Number("bushi") ?? 0, move.Number("ronin") ?? 0), swing, scale);
+                return null;
+
+            case MoveKind.CrowdNamed:
+                if (move.Measure("honor") is not double named)
+                {
+                    return "the line does not say what the crowd did";
+                }
+
+                return Warrior(move, id => done.Ok = dojo.HearNamed(id, named, move.Number("voices") ?? 1));
+
+            case MoveKind.TakeIn:
+                return TakeIn(dojo, move, done);
 
             case MoveKind.BuyCharm:
                 return Charm(move, kind => done.Ok = dojo.BuyCharm(kind));
@@ -431,13 +494,13 @@ public static class MoveReplay
                 return OnWarrior(dojo, move, w => done.Ok = dojo.Quartermaster.Forge(dojo, w));
 
             case MoveKind.Fight:
-                return Fight(dojo, move, done);
+                return Fight(dojo, move, done, engine);
 
             case MoveKind.BountyFight:
-                return BountyFight(dojo, move, done);
+                return BountyFight(dojo, move, done, engine);
 
             case MoveKind.FinalRound:
-                return FinalRound(dojo, move, done);
+                return FinalRound(dojo, move, done, engine);
 
             case MoveKind.Unknown:
             default:
@@ -445,7 +508,43 @@ public static class MoveReplay
         }
     }
 
-    private static string? Fight(DojoState dojo, Move move, Attempt done)
+    /// <summary>
+    /// The man is read off the line rather than drawn again: he was drawn when he came to the gate, against
+    /// the roster of that moment, and the line is written when he is let in.
+    /// </summary>
+    private static string? TakeIn(DojoState dojo, Move move, Attempt done)
+    {
+        if (move.Text("name") is not string name || string.IsNullOrWhiteSpace(name))
+        {
+            return "the line names no man to take in";
+        }
+
+        if (move.Measure("health") is not double health
+            || move.Measure("aggression") is not double aggression
+            || move.Measure("defense") is not double defense
+            || move.Measure("evasion") is not double evasion
+            || move.Measure("strength") is not double strength
+            || move.Measure("accuracy") is not double accuracy
+            || move.Measure("stamina") is not double stamina
+            || move.Measure("speed") is not double speed
+            || move.Measure("willpower") is not double willpower
+            || move.Measure("talent") is not double talent)
+        {
+            return "the line does not carry the whole man";
+        }
+
+        if (move.Choice<WarriorClass>("class") is not WarriorClass klass)
+        {
+            return $"this build has no class called {move.Text("class")}";
+        }
+
+        WarriorStats stats = new(
+            health, aggression, defense, evasion, strength, accuracy, stamina, speed, willpower);
+        done.Ok = dojo.TakeIn(new RecruitOffer(name, stats, talent, Price: 0) { Class = klass }) is not null;
+        return null;
+    }
+
+    private static string? Fight(DojoState dojo, Move move, Attempt done, IFightRunner? engine)
     {
         if (move.Seed("seed") is not ulong seed)
         {
@@ -469,12 +568,26 @@ public static class MoveReplay
             return $"the posting of day {posted} is not on the replay's board";
         }
 
-        new Expedition().Send(dojo, offer, party, seed, retreat: Presses(move));
+        if (FighterOf(move, engine, out IFightRunner fighter) is string unknown)
+        {
+            return unknown;
+        }
+
+        if (move.Text(FieldArg) is string ground && move.Choice<FieldFeature>(FieldArg) is null)
+        {
+            return $"this build has no field called {ground}";
+        }
+
+        // The ground and the rules are the line's, not the board's: it says what was fought, whatever this
+        // build would post today, and a line that says nothing was fought on the open field under none.
+        offer = offer with { Field = move.Choice<FieldFeature>(FieldArg) ?? FieldFeature.Open };
+        BattleSetup setup = AsWritten(Expedition.Prepare(dojo, offer, party, retreat: Presses(move)), move);
+        new Expedition(fighter: fighter).Settle(dojo, setup, fighter.Fight(setup, new SeededRandom(seed)), offer, seed);
         done.Ok = true;
         return null;
     }
 
-    private static string? BountyFight(DojoState dojo, Move move, Attempt done)
+    private static string? BountyFight(DojoState dojo, Move move, Attempt done, IFightRunner? engine)
     {
         if (move.Seed("seed") is not ulong seed)
         {
@@ -492,12 +605,19 @@ public static class MoveReplay
             return "the contract the journal names is not the one posted in the replay";
         }
 
-        new Expedition().SendToBounty(dojo, contract, party, seed, retreat: Presses(move));
+        if (FighterOf(move, engine, out IFightRunner fighter) is string unknown)
+        {
+            return unknown;
+        }
+
+        BattleSetup setup = AsWritten(Expedition.PrepareBounty(dojo, contract, party, retreat: Presses(move)), move);
+        new Expedition(fighter: fighter)
+            .SettleBounty(dojo, contract, party, setup, fighter.Fight(setup, new SeededRandom(seed)), seed);
         done.Ok = true;
         return null;
     }
 
-    private static string? FinalRound(DojoState dojo, Move move, Attempt done)
+    private static string? FinalRound(DojoState dojo, Move move, Attempt done, IFightRunner? engine)
     {
         if (move.Seed("seed") is not ulong seed)
         {
@@ -509,9 +629,59 @@ public static class MoveReplay
             return "somebody in the party is not on the replay's roster";
         }
 
-        new FinalNight().Fight(dojo, party, seed, retreat: Presses(move));
+        if (FighterOf(move, engine, out IFightRunner fighter) is string unknown)
+        {
+            return unknown;
+        }
+
+        BattleSetup setup = AsWritten(FinalNight.Prepare(dojo, party, retreat: Presses(move)), move);
+        new FinalNight(fighter: fighter).Settle(dojo, setup, fighter.Fight(setup, new SeededRandom(seed)), seed);
         done.Ok = true;
         return null;
+    }
+
+    /// <summary>The fight under the trial's rules its line names.</summary>
+    private static BattleSetup AsWritten(BattleSetup setup, Move move) => setup with { Trial = TrialOf(move) };
+
+    /// <summary>The resolver the line was fought on, or a sentence saying why this replay does not have it.</summary>
+    private static string? FighterOf(Move move, IFightRunner? engine, out IFightRunner fighter)
+    {
+        fighter = CoreFightRunner.Instance;
+
+        switch (move.Text(ResolverArg))
+        {
+            case null or FightResolver.Core:
+                return null;
+
+            case FightResolver.Engine when engine is not null:
+                fighter = new EngineOnly(engine);
+                return null;
+
+            case FightResolver.Engine:
+                return "it was fought on the engine's resolver, and this replay was not given it";
+
+            case string other:
+                return $"this build has no resolver called {other}";
+        }
+    }
+
+    /// <summary>
+    /// The runner handed in for the engine's fights, held to its word.
+    /// </summary>
+    /// <remarks>
+    /// Another resolver's fight on the same seed would read as a run that drifted. The throw comes before any
+    /// book is written, and the walk files it as a skipped move like any other it cannot make again.
+    /// </remarks>
+    private sealed class EngineOnly(IFightRunner engine) : IFightRunner
+    {
+        public BattleResult Fight(BattleSetup setup, IRandomSource random)
+        {
+            BattleResult result = engine.Fight(setup, random);
+            return result.Resolver == FightResolver.Engine
+                ? result
+                : throw new InvalidOperationException(
+                    $"it was fought on the engine's resolver, and the runner handed in is the {result.Resolver}'s");
+        }
     }
 
     /// <summary>Whether the move took effect, in a shape the small helpers below can write into.</summary>
@@ -527,7 +697,7 @@ public static class MoveReplay
     /// A fight nobody intervened in gives <c>null</c>, which is what the resolver expects when there is
     /// no policy at all — a scripted policy with nothing in it would be the same thing said louder.
     /// </remarks>
-    private static Combat.ScriptedRetreat? Presses(Move move)
+    private static ScriptedRetreat? Presses(Move move)
     {
         string? written = move.Text("retreats");
         if (string.IsNullOrWhiteSpace(written))
@@ -548,7 +718,7 @@ public static class MoveReplay
             }
         }
 
-        return seconds.Count == 0 ? null : new Combat.ScriptedRetreat(seconds);
+        return seconds.Count == 0 ? null : new ScriptedRetreat(seconds);
     }
 
     private static List<RosterEntry>? Party(DojoState dojo, Move move)

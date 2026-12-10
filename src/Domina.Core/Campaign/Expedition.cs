@@ -144,6 +144,8 @@ public sealed class Expedition(BattleAftermath? aftermath = null, IFightRunner? 
             Tuning = tuning ?? CombatTuning.Default,
             RetreatPolicy = retreat,
             CollectEvents = collectEvents,
+            Field = offer.Field,
+            Trial = state.Trial & TrialRulesText.InTheFight,
         };
     }
 
@@ -166,11 +168,19 @@ public sealed class Expedition(BattleAftermath? aftermath = null, IFightRunner? 
     /// simply not hang the game (docs/GDD.md §7, §10).
     /// </para>
     /// </remarks>
+    /// <param name="state">The dojo.</param>
+    /// <param name="setup">The fight as it was prepared.</param>
+    /// <param name="battle">Its result.</param>
+    /// <param name="taken">
+    /// The posting the party was sent on; <c>null</c> for a fight that came from no posting. It has no default,
+    /// because a screen that forgot it left the job standing on the board and paid other spoils than the card's.
+    /// </param>
+    /// <param name="seed">The fight's seed, for the journal.</param>
     public ExpeditionResult Settle(
         DojoState state,
         BattleSetup setup,
         BattleResult battle,
-        EncounterOffer? taken = null,
+        EncounterOffer? taken,
         ulong? seed = null)
     {
         ArgumentNullException.ThrowIfNull(state);
@@ -184,6 +194,12 @@ public sealed class Expedition(BattleAftermath? aftermath = null, IFightRunner? 
             state.TakeOffer(taken);
         }
 
+        // Written before the books are closed: the re-run has to meet the men as they walked out, not with the
+        // wounds this fight is about to write onto them.
+        string? log = battle.Outcome == BattleOutcome.Stalled
+            ? Dojo.Journal.StallReport.Write(state, setup, seed, "expedition", _fighter, battle.RetreatPresses)
+            : null;
+
         AftermathReport aftermath = _aftermath.Apply(state, battle);
 
         // The stall guard is documented as <b>an anomaly, not a result</b> (docs/GDD.md §7): a fight
@@ -191,7 +207,6 @@ public sealed class Expedition(BattleAftermath? aftermath = null, IFightRunner? 
         // as a fault, so the seed and the day are written down beside the fight that hung.
         if (battle.Outcome == BattleOutcome.Stalled)
         {
-            string? log = Dojo.Journal.StallReport.Write(state, setup, seed, "expedition", _fighter);
             state.RecordFault(
                 "combat",
                 $"the fight hit the stall guard after {battle.ElapsedSeconds:F0} s",
@@ -232,6 +247,9 @@ public sealed class Expedition(BattleAftermath? aftermath = null, IFightRunner? 
             Dojo.Journal.FightDetail.Presses(battle),
             Dojo.Journal.MoveArg.Of("posted", taken?.Day),
             Dojo.Journal.MoveArg.Of("seed", seed),
+            Dojo.Journal.FightDetail.Resolver(battle),
+            Dojo.Journal.FightDetail.Field(setup),
+            Dojo.Journal.FightDetail.Trial(setup),
             Dojo.Journal.Move.List("party", setup.PlayerSide.Select(w => w.Id.Value)),
             Dojo.Journal.MoveArg.Of("enemies", setup.EnemySide.Count),
             Dojo.Journal.MoveArg.Of("outcome", battle.Outcome),
@@ -339,11 +357,16 @@ public sealed class Expedition(BattleAftermath? aftermath = null, IFightRunner? 
         ArgumentNullException.ThrowIfNull(setup);
         ArgumentNullException.ThrowIfNull(battle);
 
+        // Written before the books are closed: the re-run has to meet the men as they walked out, not with the
+        // wounds this fight is about to write onto them.
+        string? log = battle.Outcome == BattleOutcome.Stalled
+            ? Dojo.Journal.StallReport.Write(state, setup, seed, "bounty", _fighter, battle.RetreatPresses)
+            : null;
+
         AftermathReport aftermath = _aftermath.Apply(state, battle);
 
         if (battle.Outcome == BattleOutcome.Stalled)
         {
-            string? log = Dojo.Journal.StallReport.Write(state, setup, seed, "bounty", _fighter);
             state.RecordFault(
                 "combat",
                 $"the hunt hit the stall guard after {battle.ElapsedSeconds:F0} s",
@@ -399,6 +422,8 @@ public sealed class Expedition(BattleAftermath? aftermath = null, IFightRunner? 
             Dojo.Journal.FightDetail.Presses(battle),
             Dojo.Journal.MoveArg.Of("posted", contract.PostedDay),
             Dojo.Journal.MoveArg.Of("seed", seed),
+            Dojo.Journal.FightDetail.Resolver(battle),
+            Dojo.Journal.FightDetail.Trial(setup),
             Dojo.Journal.Move.List("party", party.Select(e => e.Id.Value)),
             Dojo.Journal.MoveArg.Of("target", contract.Target.Name),
             Dojo.Journal.MoveArg.Of("outcome", battle.Outcome),

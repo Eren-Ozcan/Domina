@@ -70,6 +70,10 @@ public enum MoveKind
     /// </remarks>
     SetPurse,
 
+    /// <summary>The run went over to another set of the balance trial's rules (<see cref="DojoState.SetTrial"/>).</summary>
+    /// <remarks>A term saved before the trial and played on under it holds both kinds of days; this line parts them.</remarks>
+    SetTrial,
+
     /// <summary>The stores were topped up at the market.</summary>
     Restock,
 
@@ -138,4 +142,16 @@ public enum MoveKind
 
     /// <summary>A round of the final night was fought.</summary>
     FinalRound,
+
+    /// <summary>
+    /// The crowd's reaction to a watched fight, written just before the fight whose books it goes into. A
+    /// chat's line counts its votes; the artificial crowd's says <c>by: audience</c> and has a ratio instead.
+    /// </summary>
+    CrowdSpoke,
+
+    /// <summary>The crowd spoke for or against a man by name, outside a fight.</summary>
+    CrowdNamed,
+
+    /// <summary>A man was taken in for nothing — from the gate, or because a viewer sent him.</summary>
+    TakeIn,
 }

@@ -1,5 +1,6 @@
 using System.Text;
 using Domina.Core.Campaign;
+using Domina.Core.Model;
 
 namespace Domina.Core.Dojo.Journal;
 
@@ -49,7 +50,8 @@ public sealed class MoveJournal
     public IReadOnlyList<string> Warnings { get; private set; } = [];
 
     /// <summary>Writes the run's opening line: the seed and the tier every later move is read against.</summary>
-    public Move? Start(ulong seed, DifficultyTier tier, int day = 1)
+    /// <remarks>The balance trial's rules are written only when there are any: a line without them means none.</remarks>
+    public Move? Start(ulong seed, DifficultyTier tier, int day = 1, TrialRules trial = TrialRules.None)
     {
         if (!Enabled)
         {
@@ -59,7 +61,14 @@ public sealed class MoveJournal
         Move move = new(
             day,
             MoveKind.Start,
-            [MoveArg.Of("seed", seed), MoveArg.Of("difficulty", tier)],
+            trial == TrialRules.None
+                ? [MoveArg.Of("seed", seed), MoveArg.Of("difficulty", tier)]
+                :
+                [
+                    MoveArg.Of("seed", seed),
+                    MoveArg.Of("difficulty", tier),
+                    MoveArg.Of(MoveReplay.TrialArg, TrialRulesText.Format(trial)),
+                ],
             []);
 
         _moves.Add(move);
@@ -262,6 +271,10 @@ public sealed class MoveJournal
 
     /// <summary>The seed the run opened with, read off the <see cref="MoveKind.Start"/> line.</summary>
     public ulong? Seed => _moves.FirstOrDefault(m => m.Kind == MoveKind.Start)?.Seed("seed");
+
+    /// <summary>The balance trial's rules the run opened under, read off the same line; one that names none had none.</summary>
+    /// <exception cref="InvalidOperationException">If the line names a rule this build does not have.</exception>
+    public TrialRules Trial => MoveReplay.TrialOf(_moves.FirstOrDefault(m => m.Kind == MoveKind.Start));
 
     /// <summary>The tier the run was played at, read off the same line.</summary>
     public DifficultyTier? Difficulty => _moves

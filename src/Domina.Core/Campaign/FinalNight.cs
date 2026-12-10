@@ -140,6 +140,7 @@ public sealed class FinalNight(BattleAftermath? aftermath = null, IFightRunner? 
             Tuning = tuning ?? CombatTuning.Default,
             RetreatPolicy = retreat,
             CollectEvents = collectEvents,
+            Trial = state.Trial & TrialRulesText.InTheFight,
             StartingHealthShare = WoundedShares(state, party),
 
             // The night is fought in front of the lord under an agreed form, so it is the one place a
@@ -225,11 +226,16 @@ public sealed class FinalNight(BattleAftermath? aftermath = null, IFightRunner? 
         ArgumentNullException.ThrowIfNull(battle);
 
         int round = state.Season.FinalRound;
+        // Written before the books are closed: the re-run has to meet the men as they walked out, not with the
+        // wounds this fight is about to write onto them.
+        string? log = battle.Outcome == BattleOutcome.Stalled
+            ? Dojo.Journal.StallReport.Write(state, setup, seed, $"finalround{round}", _fighter, battle.RetreatPresses)
+            : null;
+
         AftermathReport aftermath = _aftermath.Apply(state, battle);
 
         if (battle.Outcome == BattleOutcome.Stalled)
         {
-            string? log = Dojo.Journal.StallReport.Write(state, setup, seed, $"finalround{round}", _fighter);
             state.RecordFault(
                 "combat",
                 $"the bout hit the stall guard after {battle.ElapsedSeconds:F0} s",
@@ -258,6 +264,8 @@ public sealed class FinalNight(BattleAftermath? aftermath = null, IFightRunner? 
             Dojo.Journal.FightDetail.Presses(battle),
             Dojo.Journal.MoveArg.Of("round", round),
             Dojo.Journal.MoveArg.Of("seed", seed),
+            Dojo.Journal.FightDetail.Resolver(battle),
+            Dojo.Journal.FightDetail.Trial(setup),
             Dojo.Journal.Move.List("party", setup.PlayerSide.Select(w => w.Id.Value)),
             Dojo.Journal.MoveArg.Of("outcome", battle.Outcome),
             Dojo.Journal.MoveArg.Of("seconds", battle.ElapsedSeconds),

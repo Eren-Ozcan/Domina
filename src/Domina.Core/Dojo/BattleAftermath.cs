@@ -36,6 +36,8 @@ public sealed class BattleAftermath(HonorEngine? honor = null)
         bool won = result.Outcome == BattleOutcome.PlayerVictory;
         bool stalled = result.Outcome == BattleOutcome.Stalled;
 
+        CrowdReaction crowd = state.TakeCrowd(stalled);
+
         List<WarriorAftermath> lines = [];
         foreach (WarriorBattleSummary summary in result.Summaries)
         {
@@ -50,7 +52,7 @@ public sealed class BattleAftermath(HonorEngine? honor = null)
                 continue;
             }
 
-            lines.Add(ApplyTo(state, entry, summary, won, stalled));
+            lines.Add(ApplyTo(state, entry, summary, won, stalled, crowd));
         }
 
         SettleMorale(state, result, won, stalled, fallen);
@@ -209,7 +211,8 @@ public sealed class BattleAftermath(HonorEngine? honor = null)
         RosterEntry entry,
         WarriorBattleSummary summary,
         bool won,
-        bool stalled)
+        bool stalled,
+        CrowdReaction crowd)
     {
         Warrior warrior = entry.Warrior;
 
@@ -320,7 +323,7 @@ public sealed class BattleAftermath(HonorEngine? honor = null)
         HonorEngine honor = _honor ?? state.Honor;
         double honorDelta = stalled
             ? 0
-            : honor.PerformanceDelta(summary) + honor.RetreatDelta(summary);
+            : honor.PerformanceDelta(summary) + honor.RetreatDelta(summary) + crowd.HonorDelta;
         warrior.Honor = HonorScale.Clamp(warrior.Honor + honorDelta);
 
         int days = RecoveryDays(state.Tuning, warrior, summary, lost.Count);
@@ -330,6 +333,7 @@ public sealed class BattleAftermath(HonorEngine? honor = null)
         {
             Lesson = lesson,
             SavedParts = saved,
+            CrowdHonor = crowd.HonorDelta,
         };
     }
 
@@ -406,7 +410,7 @@ public sealed record AftermathReport(BattleOutcome Outcome, IReadOnlyList<Warrio
 /// <param name="LostParts">The limbs permanently lost in this fight.</param>
 /// <param name="ShatteredArmor">The armour slots that broke and were removed from the kit.</param>
 /// <param name="RecoveryDays">How many days he cannot go on an expedition.</param>
-/// <param name="HonorDelta">The fight's effect on honour.</param>
+/// <param name="HonorDelta">The fight's effect on honour, the crowd's share included.</param>
 public sealed record WarriorAftermath(
     WarriorId Id,
     bool Died,
@@ -423,6 +427,11 @@ public sealed record WarriorAftermath(
     /// wounded still came back having learned something (docs/COMPARISON-DOMINA.md, section 3).
     /// </remarks>
     public Drill? Lesson { get; init; }
+
+    /// <summary>
+    /// The crowd's share of <see cref="HonorDelta"/>; 0 if nobody watched, or nobody spoke.
+    /// </summary>
+    public double CrowdHonor { get; init; }
 
     /// <summary>
     /// The limbs the fight took and the infirmary kept. The day's report should say so out loud — it is

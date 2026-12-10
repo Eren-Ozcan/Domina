@@ -92,7 +92,8 @@ public static class DojoSaveFile
             [.. state.Marks],
             state.Instructor,
             state.RecruitStallTerms,
-            [.. state.StaffHiredToday]);
+            [.. state.StaffHiredToday],
+            state.Trial == TrialRules.None ? null : TrialRulesText.Format(state.Trial));
     }
 
     private static ProvinceSnapshot CaptureProvince(DojoState state) => new(
@@ -216,6 +217,7 @@ public static class DojoSaveFile
             difficulty: snapshot.Difficulty)
         {
             Resources = snapshot.Resources,
+            Trial = TrialOf(snapshot, warnings),
         };
 
         if (snapshot.Day < 1)
@@ -281,6 +283,23 @@ public static class DojoSaveFile
         state.VerifyPosts();
 
         return new LoadResult(state, warnings);
+    }
+
+    /// <summary>The trial's rules the file names; an unreadable set loads as none, and says so.</summary>
+    private static TrialRules TrialOf(DojoSnapshot snapshot, List<string> warnings)
+    {
+        if (snapshot.Trial is null)
+        {
+            return TrialRules.None;
+        }
+
+        if (TrialRulesText.TryParse(snapshot.Trial, out TrialRules trial))
+        {
+            return trial;
+        }
+
+        warnings.Add($"The trial rules '{snapshot.Trial}' are not known to this version; the term loaded with none.");
+        return TrialRules.None;
     }
 
     private static void RestoreWarrior(DojoState state, WarriorSnapshot record, List<string> warnings)

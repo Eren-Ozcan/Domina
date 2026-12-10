@@ -72,7 +72,8 @@ public static class NewGame
         DojoTuning? tuning = null,
         DifficultyTier tier = DifficultyTier.Master,
         string? dojoName = null,
-        string? instructor = null)
+        string? instructor = null,
+        TrialRules trial = TrialRules.None)
     {
         Difficulty difficulty = Difficulty.Of(tier);
 
@@ -84,6 +85,7 @@ public static class NewGame
             difficulty: tier)
         {
             Resources = new Resources(Gold: StartingGold),
+            Trial = trial,
         };
 
         if (!string.IsNullOrWhiteSpace(dojoName))
@@ -138,7 +140,7 @@ public static class NewGame
         // those two are the only things a replay needs to rebuild the dojo the player started with; the
         // starting roster is deliberately not written down, because writing it would let an old file
         // override a later draw (docs/GDD.md §2, the save's own rule).
-        dojo.Journal.Start(seed, tier);
+        dojo.Journal.Start(seed, tier, trial: trial);
 
         return dojo;
     }

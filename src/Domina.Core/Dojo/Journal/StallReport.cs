@@ -31,13 +31,19 @@ public static class StallReport
     /// <param name="setup">The fight as it was set up; it is re-run from this.</param>
     /// <param name="seed">The seed it was fought on; without it nothing can be re-run.</param>
     /// <param name="label">What the fight was — an expedition, a hunt, a bout of the last night.</param>
+    /// <param name="fighter">What fought it, so that the same resolver fights it again; the core's if left out.</param>
+    /// <param name="presses">
+    /// The seconds the player pressed the pull-out key at (<see cref="BattleResult.RetreatPresses"/>): the one
+    /// part of a watched fight its seed does not decide.
+    /// </param>
     /// <returns>The path written, or <c>null</c> if nothing was.</returns>
     public static string? Write(
         DojoState state,
         BattleSetup setup,
         ulong? seed,
         string label,
-        IFightRunner? fighter = null)
+        IFightRunner? fighter = null,
+        IReadOnlyList<double>? presses = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(setup);
@@ -50,9 +56,15 @@ public static class StallReport
         try
         {
             // The same setup and the same seed give the same fight; the one thing changed is that the
-            // stream is kept this time.
-            BattleResult again = (fighter ?? CoreFightRunner.Instance)
-                .Fight(setup with { CollectEvents = true }, new Rng.SeededRandom(stream));
+            // stream is kept this time. A fight with a policy of its own presses for itself again; a watched
+            // one is handed the presses it had.
+            BattleSetup kept = setup with { CollectEvents = true };
+            if (kept.RetreatPolicy is null && presses is { Count: > 0 })
+            {
+                kept = kept with { RetreatPolicy = new ScriptedRetreat(presses) };
+            }
+
+            BattleResult again = (fighter ?? CoreFightRunner.Instance).Fight(kept, new Rng.SeededRandom(stream));
 
             string path = Path.Combine(
                 state.DiagnosticsFolder,

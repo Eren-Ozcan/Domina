@@ -82,7 +82,7 @@ public class FinalNightTests
         int day = state.Day;
         int food = state.Resources.Food;
 
-        FinalRoundResult result = new FinalNight().Fight(
+        FinalRoundResult result = new FinalNight(fighter: RunnerUnderTest.Instance).Fight(
             state,
             [.. state.Roster.FitForCampaign],
             new SeededRandom(4));
@@ -99,7 +99,7 @@ public class FinalNightTests
     {
         SeasonTuning tuning = Easy();
         DojoState state = AtTheGate(tuning);
-        FinalNight night = new();
+        FinalNight night = new(fighter: RunnerUnderTest.Instance);
 
         for (int round = 1; round <= tuning.FinalRounds; round++)
         {
@@ -137,7 +137,7 @@ public class FinalNightTests
         }
 
         RosterEntry doomed = state.Roster.Living.Single();
-        FinalRoundResult result = new FinalNight().Fight(state, [doomed], new SeededRandom(3));
+        FinalRoundResult result = new FinalNight(fighter: RunnerUnderTest.Instance).Fight(state, [doomed], new SeededRandom(3));
 
         Assert.False(result.Won);
         Assert.Equal(SeasonPhase.Fallen, state.Season.Phase);
@@ -248,7 +248,7 @@ public class FinalNightTests
         SeasonTuning tuning = Easy();
         DojoState before = AtTheGate(tuning, men: 2);
 
-        FinalRoundResult first = new FinalNight().Fight(
+        FinalRoundResult first = new FinalNight(fighter: RunnerUnderTest.Instance).Fight(
             before,
             [before.Roster.Living.First()],
             new SeededRandom(4));
@@ -287,7 +287,7 @@ public class FinalNightTests
         BountyContract? contract = state.AcceptBounty();
         Assert.NotNull(contract);
 
-        BountyResult result = new Expedition()
+        BountyResult result = new Expedition(fighter: RunnerUnderTest.Instance)
             .SendToBounty(state, contract, [master], new SeededRandom(5));
 
         Assert.True(result.Claimed, "the master could not fell the target");

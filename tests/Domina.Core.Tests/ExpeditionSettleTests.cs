@@ -39,7 +39,7 @@ public class ExpeditionSettleTests
         DojoState resolved = Dojo();
         DojoState watched = Dojo();
 
-        ExpeditionResult direct = new Expedition().Send(
+        ExpeditionResult direct = new Expedition(fighter: RunnerUnderTest.Instance).Send(
             resolved,
             resolved.Offer,
             Party(resolved),
@@ -47,12 +47,13 @@ public class ExpeditionSettleTests
 
         BattleSetup setup = Expedition.Prepare(watched, watched.Offer, Party(watched));
         BattleResult battle = new Battle(setup, new SeededRandom(99)).Run();
-        ExpeditionResult settled = new Expedition().Settle(watched, setup, battle);
+        ExpeditionResult settled = new Expedition().Settle(watched, setup, battle, watched.Offer);
 
         Assert.Equal(direct.Battle.Outcome, settled.Battle.Outcome);
         Assert.Equal(direct.Reward, settled.Reward);
         Assert.Equal(direct.Day.Day, settled.Day.Day);
-        Assert.Equal(resolved.Resources.Gold, watched.Resources.Gold);
+        Assert.Equal(resolved.TakenOffers, watched.TakenOffers);
+        Assert.Equal(resolved.Resources, watched.Resources);
         Assert.Equal(
             resolved.Roster.Entries.Select(e => (e.Name, e.Warrior.IsAlive, e.RecoveryDaysRemaining)),
             watched.Roster.Entries.Select(e => (e.Name, e.Warrior.IsAlive, e.RecoveryDaysRemaining)));

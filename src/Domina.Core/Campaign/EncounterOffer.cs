@@ -1,3 +1,4 @@
+using Domina.Core.Combat;
 using Domina.Core.Model;
 
 namespace Domina.Core.Campaign;
@@ -29,6 +30,10 @@ public sealed record EncounterOffer(
     string Sighting,
     int? RequiredPartySize = null)
 {
+    /// <summary>The ground the job is fought on (docs/GDD.md §4); the open field unless the posting says otherwise.</summary>
+    /// <remarks>Only the balance trial's ordinary jobs say otherwise (<see cref="FieldDraw"/>).</remarks>
+    public FieldFeature Field { get; init; }
+
     /// <summary>The raw size the reward scales with (see <c>Quartermaster.PromisedReward</c>).</summary>
     public double EnemyHealth => Enemies.Sum(e => e.EffectiveStats.MaxHealth);
 

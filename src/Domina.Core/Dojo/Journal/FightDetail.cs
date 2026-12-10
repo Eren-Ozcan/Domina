@@ -56,6 +56,43 @@ public static class FightDetail
                 t => Math.Round(t, 3).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))));
     }
 
+    /// <summary>
+    /// The resolver the fight was fought on — written only when it was not the core's.
+    /// </summary>
+    /// <remarks>
+    /// It is an <b>argument</b> for the same reason the presses are: the seed gives the same fight only on the
+    /// same resolver. The core's is written as nothing, because that is what every journal from before the
+    /// screens moved says about its fights, and it is what they were fought on.
+    /// </remarks>
+    public static MoveArg Resolver(BattleResult battle)
+    {
+        ArgumentNullException.ThrowIfNull(battle);
+
+        return MoveArg.Of(
+            MoveReplay.ResolverArg,
+            battle.Resolver == FightResolver.Core ? null : battle.Resolver);
+    }
+
+    /// <summary>The ground the fight was fought on — written only when it was not the open field.</summary>
+    public static MoveArg Field(BattleSetup setup)
+    {
+        ArgumentNullException.ThrowIfNull(setup);
+
+        return MoveArg.Of(
+            MoveReplay.FieldArg,
+            setup.Field == FieldFeature.Open ? null : setup.Field.ToString());
+    }
+
+    /// <summary>The balance trial's rules the fight was fought under — written only when there were any.</summary>
+    public static MoveArg Trial(BattleSetup setup)
+    {
+        ArgumentNullException.ThrowIfNull(setup);
+
+        return MoveArg.Of(
+            MoveReplay.TrialArg,
+            setup.Trial == TrialRules.None ? null : TrialRulesText.Format(setup.Trial));
+    }
+
     private static MoveRow Row(WarriorBattleSummary summary, WarriorAftermath? books)
     {
         List<MoveArg> args =

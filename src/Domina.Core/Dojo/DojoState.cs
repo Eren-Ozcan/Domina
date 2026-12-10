@@ -1,5 +1,6 @@
 using Domina.Core.Campaign;
 using Domina.Core.Dojo.Journal;
+using Domina.Core.Honor;
 using Domina.Core.Model;
 using Domina.Core.Rng;
 
@@ -36,6 +37,8 @@ public sealed class DojoState
     private BountyContract? _bounty;
     private bool _bountyRead;
     private readonly HashSet<int> _hiredToday = [];
+    private CrowdReaction _crowdWaiting = CrowdReaction.None;
+    private CrowdReaction _crowdOnTheBooks = CrowdReaction.None;
     private readonly HashSet<StaffRole> _staffHiredToday = [];
     private readonly Dictionary<OmamoriKind, int> _charms = [];
 
@@ -334,6 +337,39 @@ public sealed class DojoState
             MoveArg.Of("sake", purse.Sake));
     }
 
+    /// <summary>The balance trial's rules this term is played under; none unless whoever opened it asked.</summary>
+    /// <remarks>
+    /// It is part of the opening, like the seed, and goes into the journal's first line and the save. A running
+    /// term changes it through <see cref="SetTrial"/>, which writes the change down.
+    /// </remarks>
+    public TrialRules Trial
+    {
+        get => _trial;
+        init => _trial = value;
+    }
+
+    private TrialRules _trial;
+
+    /// <summary>Puts a running term under another set of the trial's rules, and writes it down.</summary>
+    /// <remarks>
+    /// The game does this once, to a term saved under another set than the build's. Nothing happens and nothing
+    /// is written when the set is the one it already has. The board is read again: the jobs standing on it are
+    /// the same jobs, only the ground some of them are on may change.
+    /// </remarks>
+    public void SetTrial(TrialRules trial)
+    {
+        if (trial == Trial)
+        {
+            return;
+        }
+
+        _trial = trial;
+        _offer = null;
+        _board = null;
+
+        Note(MoveKind.SetTrial, true, MoveArg.Of(MoveReplay.TrialArg, TrialRulesText.Format(trial)));
+    }
+
     /// <summary>Which day it is. The game starts on day 1.</summary>
     public int Day { get; private set; } = 1;
 
@@ -493,7 +529,8 @@ public sealed class DojoState
         }
 
         Season.RecordStanding(Roster.FitForCampaign.Any());
-        SeasonDayClose season = Season.Close(Day, Roster.Living.Any());
+        bool closes = Trial.Has(TrialRules.StrandedCloses) && Stranded;
+        SeasonDayClose season = Season.Close(Day, Roster.Living.Any() && !closes);
 
         // A gate opened with nobody fit to answer the bell is a night lost before it starts: the same
         // rule FinalNight applies between bouts, applied at the door, so the screen never opens on a
@@ -515,6 +552,8 @@ public sealed class DojoState
 
         int closed = Day;
         Day++;
+        _crowdWaiting = CrowdReaction.None;
+        _crowdOnTheBooks = CrowdReaction.None;
         _offer = null;
         _board = null;
 
@@ -833,7 +872,18 @@ public sealed class DojoState
         int payroll = Staff.DailyWage(StaffTuning);
         int paid = Math.Min(payroll, Resources.Gold);
         List<StaffRole> left = [];
-        if (payroll > 0)
+        if (payroll > Resources.Gold && Trial.Has(TrialRules.UnpaidLeave))
+        {
+            left = UnpaidPosts(Resources.Gold, out paid);
+            Resources = Resources with { Gold = Resources.Gold - paid };
+            foreach (StaffRole role in left)
+            {
+                Staff.Remove(role);
+            }
+
+            ApplySchool();
+        }
+        else if (payroll > 0)
         {
             Resources = Resources with { Gold = Resources.Gold - paid };
             if (paid < payroll)
@@ -850,7 +900,19 @@ public sealed class DojoState
 
         int food = Math.Min(Resources.Food, need.Food);
         int water = Math.Min(Resources.Water, need.Water);
-        int medicine = Math.Min(Resources.Medicine, need.Medicine);
+        // A fed mouth is measured against the ration the kitchen actually served: with a cook the day's
+        // whole need is smaller, so the same store feeds the same men.
+        double servedPer = Math.Max(foodPer * cookFactor, 0);
+        int fedMouths = servedPer <= 0 ? living.Count : (int)Math.Floor(food / servedPer);
+        int wateredMouths = waterPer <= 0 ? living.Count : water / waterPer;
+        int served = Math.Min(fedMouths, wateredMouths);
+
+        // The wounded eat first, so the ones who go without are the ones past the last ration. Medicine does
+        // nothing for a man who has not eaten: under the trial it stays in the store for him.
+        int treated = Trial.Has(TrialRules.UnpaidLeave) ? Math.Min(wounded, served) : wounded;
+        int medicine = Math.Min(
+            Resources.Medicine,
+            treated == wounded ? need.Medicine : medicineWorks ? treated * Economy.MedicinePerInfirmaryDay : 0);
 
         Resources = Resources with
         {
@@ -858,13 +920,6 @@ public sealed class DojoState
             Water = Resources.Water - water,
             Medicine = Resources.Medicine - medicine,
         };
-
-        // A fed mouth is measured against the ration the kitchen actually served: with a cook the day's
-        // whole need is smaller, so the same store feeds the same men.
-        double servedPer = Math.Max(foodPer * cookFactor, 0);
-        int fedMouths = servedPer <= 0 ? living.Count : (int)Math.Floor(food / servedPer);
-        int wateredMouths = waterPer <= 0 ? living.Count : water / waterPer;
-        int served = Math.Min(fedMouths, wateredMouths);
 
         int dosed = !medicineWorks
             ? 0
@@ -880,6 +935,77 @@ public sealed class DojoState
         return new UpkeepReport(spent, food, water, medicine, hungry, medicated, paid, left);
     }
 
+    /// <summary>The posts the purse does not reach (the balance trial's No. 28).</summary>
+    /// <remarks>
+    /// The posts are paid in full and in one fixed order, <see cref="StaffRole"/>'s own: the three teachers, the
+    /// physician, the smith, the steward, the broker, the bard, the monk, the cook, the diviner. A post the purse
+    /// cannot cover is passed over and a cheaper one behind it may still be paid; nobody is paid a part. The
+    /// order the men were taken on in is not used, because a save does not keep it. A master of the house draws
+    /// no wage and stays.
+    /// </remarks>
+    private List<StaffRole> UnpaidPosts(int purse, out int paid)
+    {
+        paid = 0;
+        List<StaffRole> unpaid = [];
+
+        foreach (StaffRole role in Staff.Hired.Where(role => !Staff.HeldByMaster(role)).Order())
+        {
+            int wage = StaffTuning.WageOf(role);
+            if (paid + wage <= purse)
+            {
+                paid += wage;
+            }
+            else
+            {
+                unpaid.Add(role);
+            }
+        }
+
+        return unpaid;
+    }
+
+    /// <summary>
+    /// Is the term over in all but name: nobody can go out, and nobody can be brought back to it?
+    /// </summary>
+    /// <remarks>
+    /// <para>All of these at once:</para>
+    /// <list type="number">
+    /// <item>the season is running and somebody is alive;</item>
+    /// <item>nobody is fit to be sent out;</item>
+    /// <item>one man's food and water for one day cannot be had: what the store is short of it is more than the
+    /// gold left, counted at one gold a measure, the least the market ever asks;</item>
+    /// <item>there is no charm to sell, in the store or on a living man;</item>
+    /// <item>the last night is not waiting: the gate is shut, or nobody's wound is short enough to answer it.</item>
+    /// </list>
+    /// <para>
+    /// Nothing else brings anything in without a man going out: a wounded man heals only on a day he eats, and
+    /// nothing but charms can be sold back. Any single thing left keeps the doors open, until it is gone.
+    /// A man a viewer sends is not waited for. The balance trial's No. 27 closes such a dojo.
+    /// </para>
+    /// </remarks>
+    public bool Stranded
+    {
+        get
+        {
+            if (Season.Phase != SeasonPhase.Running
+                || !Roster.Living.Any()
+                || Roster.FitForCampaign.Any()
+                || _charms.Values.Any(count => count > 0)
+                || Roster.Living.Any(entry => entry.Warrior.Charms.Count > 0)
+                || (Season.GateOpen && Roster.Living.Any(FinalNight.CanAnswerTheBell(this))))
+            {
+                return false;
+            }
+
+            DayRates rates = RatesFor(null);
+            int food = Economy.FoodPrice <= 0 ? 0 : (int)Math.Ceiling(rates.FoodPer * rates.CookFactor);
+            int water = Economy.WaterPrice <= 0 ? 0 : rates.WaterPer;
+            int missing = Math.Max(0, food - Resources.Food) + Math.Max(0, water - Resources.Water);
+
+            return missing > Resources.Gold;
+        }
+    }
+
     /// <summary>
     /// Today's encounter offer (GDD §10: one offer a day, take it or leave it).
     /// </summary>
@@ -890,7 +1016,14 @@ public sealed class DojoState
     /// </remarks>
     public EncounterOffer Offer => _offer ??= Province.RaidPending
         ? Encounters.Raid(Day, new SeededRandom(Seed + ((ulong)Day * 6_364_136_223_846_793_005UL)), Province.RaidSize)
-        : Encounters.Offer(Day, Seed);
+        : OnItsGround(Encounters.Offer(Day, Seed));
+
+    /// <summary>The posting with the ground it is fought on: the open field, but for a third of them under the trial.</summary>
+    /// <remarks>A raid never comes through here: he is met in the yard. Nor does a contract, which is no posting.</remarks>
+    private EncounterOffer OnItsGround(EncounterOffer posting) =>
+        Trial.Has(TrialRules.BoardFields) && FieldDraw.Of(Seed, posting.Day) is var field && field != Combat.FieldFeature.Open
+            ? posting with { Field = field }
+            : posting;
 
     /// <summary>
     /// The jobs standing on the clerk's board today, the newest first.
@@ -1026,7 +1159,7 @@ public sealed class DojoState
             return [Offer];
         }
 
-        return [.. Encounters.Board(Day, Seed).Where(o => !_takenOffers.Contains(o.Day))];
+        return [.. Encounters.Board(Day, Seed).Where(o => !_takenOffers.Contains(o.Day)).Select(OnItsGround)];
     }
 
     /// <summary>Is today's offer him at the gate rather than work on the road?</summary>
@@ -1416,7 +1549,8 @@ public sealed class DojoState
 
         // The clerk's office owns the queue, so its standing is what the work is worth — the map's
         // share is the rival's trade, this is the file the lord reads on his return.
-        return (int)Math.Round(reward * Standing.ClerkReward);
+        // The crowd colours the fee of the fight on the books, and only if somebody watched it.
+        return (int)Math.Round(reward * Standing.ClerkReward * _crowdOnTheBooks.RewardMultiplier);
     }
 
     /// <summary>
@@ -2185,6 +2319,191 @@ public sealed class DojoState
             MoveArg.Of("standing", Tribunal.Standing?.Name));
 
         return ok;
+    }
+
+    /// <summary>
+    /// What the crowd made of the fight that has just ended and is about to be settled.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Call it <b>before</b> the fight is settled. The settling pays the reward and closes the day, so a
+    /// reaction written after it would reach neither, nor the tribunal that sits that evening.
+    /// </para>
+    /// <para>
+    /// It is a move of its own on the line before the fight's: what a crowd did is not a function of the
+    /// seed. It waits for the next fight to be settled and is dropped when a day closes without one, so
+    /// it can never be paid on a later fight. It is not in the save, because nothing is saved between it
+    /// and the settling.
+    /// </para>
+    /// <para>
+    /// The numbers are rounded to what the journal writes, before they are used: a replay then applies
+    /// the same number and not a near one.
+    /// </para>
+    /// </remarks>
+    /// <param name="verdict">The voices, for the record.</param>
+    /// <param name="honorDelta">What each man who comes back gains or loses.</param>
+    /// <param name="rewardMultiplier">What the fight's fee is multiplied by.</param>
+    /// <returns><c>false</c> if nobody spoke or the numbers mean nothing.</returns>
+    public bool HearCrowd(CrowdVerdict verdict, double honorDelta, double rewardMultiplier)
+    {
+        bool ok = verdict.HasVotes && Hear(honorDelta, rewardMultiplier);
+        CrowdReaction reaction = ok ? _crowdWaiting : CrowdReaction.None;
+
+        Note(
+            MoveKind.CrowdSpoke,
+            ok,
+            MoveArg.Of("bushi", verdict.Bushi),
+            MoveArg.Of("ronin", verdict.Ronin),
+            MoveArg.Of("honor", reaction.HonorDelta),
+            MoveArg.Of("reward", reaction.RewardMultiplier));
+
+        return ok;
+    }
+
+    /// <summary>
+    /// The same door for the artificial crowd, when no viewer spoke (<see cref="Domina.Core.Honor.Audience"/>,
+    /// docs/GDD.md §9).
+    /// </summary>
+    /// <remarks>
+    /// The line says who it was and carries a ratio and no votes, because there were none. The effect is on it
+    /// as on a chat's: a replay applies what was written and never asks the crowd again, so its numbers can be
+    /// tuned without an old journal coming out differently.
+    /// </remarks>
+    /// <param name="bushiRatio">Its ratio, for the record.</param>
+    /// <param name="honorDelta">What each man who comes back gains or loses.</param>
+    /// <param name="rewardMultiplier">What the fight's fee is multiplied by.</param>
+    /// <returns><c>false</c> if the numbers mean nothing.</returns>
+    public bool HearCrowd(double bushiRatio, double honorDelta, double rewardMultiplier)
+    {
+        bool ok = bushiRatio is >= 0 and <= 1 && Hear(honorDelta, rewardMultiplier);
+        CrowdReaction reaction = ok ? _crowdWaiting : CrowdReaction.None;
+
+        Note(
+            MoveKind.CrowdSpoke,
+            ok,
+            MoveArg.Of("by", ByAudience),
+            MoveArg.Of("ratio", ok ? bushiRatio : 0),
+            MoveArg.Of("honor", reaction.HonorDelta),
+            MoveArg.Of("reward", reaction.RewardMultiplier));
+
+        return ok;
+    }
+
+    /// <summary>What the journal calls the artificial crowd; a line that names nobody is a chat's.</summary>
+    internal const string ByAudience = "audience";
+
+    /// <summary>Holds a crowd's effect for the next fight settled, if its numbers mean something.</summary>
+    private bool Hear(double honorDelta, double rewardMultiplier)
+    {
+        if (!double.IsFinite(honorDelta) || !double.IsFinite(rewardMultiplier) || rewardMultiplier < 0)
+        {
+            return false;
+        }
+
+        _crowdWaiting = new CrowdReaction(Math.Round(honorDelta, 3), Math.Round(rewardMultiplier, 3));
+        return true;
+    }
+
+    /// <summary>
+    /// Hands the waiting reaction to the fight being settled; every fight's books pass here once.
+    /// </summary>
+    /// <remarks>
+    /// A stalled fight takes it and uses none of it: its honour stays as it was, in either direction
+    /// (docs/GDD.md §7).
+    /// </remarks>
+    internal CrowdReaction TakeCrowd(bool stalled)
+    {
+        _crowdOnTheBooks = stalled ? CrowdReaction.None : _crowdWaiting;
+        _crowdWaiting = CrowdReaction.None;
+        return _crowdOnTheBooks;
+    }
+
+    /// <summary>
+    /// The crowd spoke for or against a man by name (<c>!bushi-&lt;name&gt;</c>, docs/GDD.md §6).
+    /// </summary>
+    /// <remarks>
+    /// Who spoke is not written down, only how many: the journal is a file on disk, and what the replay
+    /// needs is the change.
+    /// </remarks>
+    /// <param name="id">The man.</param>
+    /// <param name="honorDelta">The change, all the voices together.</param>
+    /// <param name="voices">How many voices it is made of, for the record.</param>
+    /// <returns><c>false</c> if he is not a living man of this dojo.</returns>
+    public bool HearNamed(WarriorId id, double honorDelta, int voices = 1)
+    {
+        RosterEntry? entry = Roster.Find(id);
+        bool ok = entry is not null
+            && entry.Warrior.IsAlive
+            && !entry.Released
+            && double.IsFinite(honorDelta);
+        double delta = ok ? Math.Round(honorDelta, 3) : 0;
+
+        if (ok)
+        {
+            entry!.Warrior.Honor = HonorScale.Clamp(entry.Warrior.Honor + delta);
+        }
+
+        Note(
+            MoveKind.CrowdNamed,
+            ok,
+            MoveArg.Of("warrior", id.Value),
+            MoveArg.Of("honor", delta),
+            MoveArg.Of("voices", voices),
+            MoveArg.Of("name", entry?.Name));
+
+        return ok;
+    }
+
+    /// <summary>
+    /// Takes a man in for nothing: one who stood at the gate, or one a viewer sent.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// He needs a bed like anybody else, and a name somebody living already has gets the suffix a bought
+    /// recruit's would (<see cref="Quartermaster.Hire(DojoState, RecruitOffer, Weapon?, Armor?)"/>).
+    /// </para>
+    /// <para>
+    /// The whole man goes on the line, his numbers in full. A bought recruit is found again by his place
+    /// at the stall; this one was drawn at a moment the replay has no line for.
+    /// </para>
+    /// </remarks>
+    /// <param name="man">The man. His price is not asked.</param>
+    /// <returns>The roster entry, or <c>null</c> if there is no bed for him.</returns>
+    public RosterEntry? TakeIn(RecruitOffer man)
+    {
+        ArgumentNullException.ThrowIfNull(man);
+
+        RosterEntry? entry = null;
+        if (HasRoomForAnother)
+        {
+            string name = man.Name;
+            for (int suffix = 2; Roster.IsNameTaken(name); suffix++)
+            {
+                name = $"{man.Name} {suffix}";
+            }
+
+            entry = Roster.Recruit(name, man.Stats, talent: man.Talent);
+            entry.Warrior.Class = man.Class;
+        }
+
+        Note(
+            MoveKind.TakeIn,
+            entry is not null,
+            MoveArg.Of("name", man.Name),
+            MoveArg.Exact("health", man.Stats.MaxHealth),
+            MoveArg.Exact("aggression", man.Stats.Aggression),
+            MoveArg.Exact("defense", man.Stats.Defense),
+            MoveArg.Exact("evasion", man.Stats.Evasion),
+            MoveArg.Exact("strength", man.Stats.Strength),
+            MoveArg.Exact("accuracy", man.Stats.Accuracy),
+            MoveArg.Exact("stamina", man.Stats.MaxStamina),
+            MoveArg.Exact("speed", man.Stats.Speed),
+            MoveArg.Exact("willpower", man.Stats.Willpower),
+            MoveArg.Exact("talent", man.Talent),
+            MoveArg.Of("class", man.Class),
+            MoveArg.Of("warrior", entry?.Id.Value));
+
+        return entry;
     }
 
     /// <summary>

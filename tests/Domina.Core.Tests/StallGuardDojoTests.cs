@@ -43,7 +43,7 @@ public class StallGuardDojoTests
         BattleResult battle = new Battle(setup, new SeededRandom(15)).Run();
 
         Assert.Equal(BattleOutcome.Stalled, battle.Outcome);
-        return (dojo, new Expedition().Settle(dojo, setup, battle));
+        return (dojo, new Expedition().Settle(dojo, setup, battle, taken: null));
     }
 
     /// <summary>Nobody held the field, so nobody is paid for it.</summary>
@@ -78,7 +78,7 @@ public class StallGuardDojoTests
         double before = dojo.Roster.Living.First().Warrior.Morale;
 
         BattleResult battle = new Battle(setup, new SeededRandom(15)).Run();
-        new Expedition().Settle(dojo, setup, battle);
+        new Expedition().Settle(dojo, setup, battle, taken: null);
 
         Assert.Equal(before, dojo.Roster.Living.First().Warrior.Morale, 3);
     }

@@ -51,6 +51,13 @@ public sealed record MoveArg(string Name, string Value, MoveArgType Type = MoveA
         Math.Round(value, 3).ToString("0.###", CultureInfo.InvariantCulture),
         MoveArgType.Number);
 
+    /// <summary>
+    /// A number written in full, for an argument a replay computes with: a rounded one would come back as
+    /// another number.
+    /// </summary>
+    public static MoveArg Exact(string name, double value) =>
+        new(name, value.ToString("R", CultureInfo.InvariantCulture), MoveArgType.Number);
+
     public static MoveArg Of(string name, bool value) =>
         new(name, value ? "true" : "false", MoveArgType.Flag);
 
@@ -160,6 +167,12 @@ public sealed record Move(
     /// <summary>An argument read as a seed.</summary>
     public ulong? Seed(string name, IReadOnlyList<MoveArg>? within = null) =>
         ulong.TryParse(Text(name, within), NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong value)
+            ? value
+            : null;
+
+    /// <summary>An argument read as a measured number.</summary>
+    public double? Measure(string name, IReadOnlyList<MoveArg>? within = null) =>
+        double.TryParse(Text(name, within), NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
             ? value
             : null;
 

@@ -1,0 +1,401 @@
+using Domina.Core.Campaign;
+using Domina.Core.Combat;
+using Domina.Core.Dojo;
+using Domina.Core.Dojo.Journal;
+using Domina.Core.Dojo.Save;
+using Domina.Core.Model;
+
+namespace Domina.Core.Tests;
+
+/// <summary>
+/// The balance trial's rules of the dojo (<see cref="TrialRules"/>, No. 17, 27 and 28;
+/// docs/engine-bed/2026-12-balance-trial/), and how a set is written down.
+/// </summary>
+/// <remarks>Every rule is read twice, with its flag and without it: the second reading is today's game.</remarks>
+public class TrialRulesTests
+{
+    // ------------------------------------------------------------------ the set's own words
+
+    [Theory]
+    [InlineData("none", TrialRules.None, "none")]
+    [InlineData("ALL", TrialRules.All, "2,3,4,17,27,28")]
+    [InlineData("27, 2,3", TrialRules.ShoulderBlock | TrialRules.EyeHitRate | TrialRules.StrandedCloses, "2,3,27")]
+    [InlineData("28", TrialRules.UnpaidLeave, "28")]
+    public void ASetIsReadAndWrittenByTheReportsNumbers(string asked, TrialRules set, string written)
+    {
+        Assert.True(TrialRulesText.TryParse(asked, out TrialRules read));
+        Assert.Equal(set, read);
+        Assert.Equal(written, TrialRulesText.Format(read));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(null)]
+    [InlineData("5")]
+    [InlineData("2,5")]
+    [InlineData("2,,3")]
+    [InlineData("EyeHitRate")]
+    public void AnUnknownRuleIsRefused(string? asked) => Assert.False(TrialRulesText.TryParse(asked, out _));
+
+    [Fact]
+    public void NobodyIsUnderTheTrialUnlessHeAsks()
+    {
+        Assert.Equal(TrialRules.None, new DojoState().Trial);
+        Assert.Equal(TrialRules.None, NewGame.Create(3).Trial);
+        Assert.Equal(TrialRules.None, new BattleSetup([], []).Trial);
+    }
+
+    // ------------------------------------------------------------------ No. 17, the board's fields
+
+    private const int Seeds = 60;
+
+    /// <summary>About a third of the jobs, the five fields in equal shares, and nothing else about them moved.</summary>
+    [Fact]
+    public void AThirdOfTheJobsAreOffTheOpenField()
+    {
+        Dictionary<FieldFeature, int> dealt = [];
+        for (ulong seed = 1; seed <= Seeds; seed++)
+        {
+            DojoState on = new(seed: seed) { Trial = TrialRules.BoardFields };
+            DojoState off = new(seed: seed) { Trial = TrialRules.All & ~TrialRules.BoardFields & ~TrialRules.StrandedCloses };
+            for (int day = 1; day <= 100; day++)
+            {
+                EncounterOffer job = on.Offer;
+                dealt[job.Field] = dealt.GetValueOrDefault(job.Field) + 1;
+
+                Assert.Equal(FieldFeature.Open, off.Offer.Field);
+                Assert.Equal(off.Offer.Sighting, job.Sighting);
+                Assert.Equal(off.Offer.EnemyHealth, job.EnemyHealth);
+
+                on.AdvanceDay();
+                off.AdvanceDay();
+            }
+        }
+
+        double jobs = Seeds * 100;
+        Assert.InRange(1 - (dealt[FieldFeature.Open] / jobs), 0.31, 0.36);
+        foreach (FieldFeature field in Enum.GetValues<FieldFeature>().Where(f => f != FieldFeature.Open))
+        {
+            Assert.InRange(dealt[field] / jobs, 0.055, 0.079);
+        }
+    }
+
+    /// <summary>The ground belongs to the posting: the same on the board, as the day's offer, tomorrow and after a load.</summary>
+    [Fact]
+    public void APostingKeepsItsGround()
+    {
+        int seen = 0;
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            DojoState dojo = new(seed: seed) { Trial = TrialRules.BoardFields };
+            Dictionary<int, FieldFeature> posted = [];
+            for (int day = 1; day <= 30; day++)
+            {
+                posted[dojo.Day] = dojo.Offer.Field;
+                foreach (EncounterOffer standing in dojo.Board)
+                {
+                    Assert.Equal(posted[standing.Day], standing.Field);
+                    Assert.Equal(FieldDraw.Of(seed, standing.Day), standing.Field);
+                    seen += standing.Field == FieldFeature.Open ? 0 : 1;
+                }
+
+                dojo.AdvanceDay();
+            }
+
+            DojoState loaded = DojoSaveFile.Load(DojoSaveFile.Write(dojo)).State!;
+            Assert.Equal(TrialRules.BoardFields, loaded.Trial);
+            Assert.Equal(dojo.Board.Select(o => (o.Day, o.Field)), loaded.Board.Select(o => (o.Day, o.Field)));
+        }
+
+        Assert.True(seen > 100);
+    }
+
+    /// <summary>The ground is handed to the fight; a contract's and the last night's stay open.</summary>
+    [Fact]
+    public void TheFightIsHandedTheGround()
+    {
+        DojoState dojo = DojoWithAFieldJob(out EncounterOffer job);
+        List<RosterEntry> party = [.. dojo.Roster.FitForCampaign.Take(job.RequiredPartySize ?? 2)];
+
+        BattleSetup setup = Expedition.Prepare(dojo, job, party);
+        Assert.Equal(job.Field, setup.Field);
+        Assert.Equal(TrialRulesText.InTheFight, setup.Trial);
+        Assert.Equal(FieldFeature.Open, dojo.Bounty!.AsOffer(dojo.Day).Field);
+    }
+
+    private static DojoState DojoWithAFieldJob(out EncounterOffer job)
+    {
+        for (ulong seed = 1; ; seed++)
+        {
+            DojoState dojo = NewGame.Create(seed, trial: TrialRules.All);
+            job = dojo.Offer;
+            if (job.Field != FieldFeature.Open)
+            {
+                return dojo;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ No. 27, the stranded dojo
+
+    /// <summary>One wounded man, no gold, no food: the season closes on the day it happens, and not without the rule.</summary>
+    [Fact]
+    public void ADojoThatCanDoNothingCloses()
+    {
+        DojoState closing = Stranded(TrialRules.StrandedCloses);
+        Assert.True(closing.Stranded);
+        closing.AdvanceDay();
+        Assert.Equal(SeasonPhase.Closed, closing.Season.Phase);
+        Assert.Equal(2, closing.Day);
+
+        DojoState old = Stranded(TrialRules.All & ~TrialRules.StrandedCloses);
+        while (old.Day < 180)
+        {
+            old.AdvanceDay();
+        }
+
+        // Nothing changed in the whole term: it could not recover.
+        Assert.Equal(SeasonPhase.Running, old.Season.Phase);
+        Assert.Equal(14, old.Roster.Living.Single().RecoveryDaysRemaining);
+        Assert.False(old.Roster.FitForCampaign.Any());
+    }
+
+    /// <summary>Any one thing left keeps the doors open.</summary>
+    [Theory]
+    [InlineData("gold")]
+    [InlineData("rations")]
+    [InlineData("a charm in the store")]
+    [InlineData("a charm on the man")]
+    [InlineData("a man on his feet")]
+    public void ADojoThatCouldStillRecoverStaysOpen(string left)
+    {
+        DojoState dojo = Stranded(TrialRules.StrandedCloses);
+        switch (left)
+        {
+            case "gold":
+                dojo.SetPurse(new Resources(Gold: 2));
+                break;
+            case "rations":
+                dojo.SetPurse(new Resources(Food: 1, Water: 1));
+                break;
+            case "a charm in the store":
+                dojo.SetPurse(new Resources(Gold: 5000));
+                Assert.True(dojo.BuySchoolNode(SchoolNodeId.Shrine));
+                Assert.True(dojo.BuyCharm(OmamoriKind.IronGate));
+                dojo.SetPurse(default);
+                break;
+            case "a charm on the man":
+                dojo.Roster.Living.Single().Warrior.Wear(OmamoriKind.IronGate);
+                break;
+            default:
+                dojo.Roster.Recruit("Kenji");
+                break;
+        }
+
+        Assert.False(dojo.Stranded, left);
+    }
+
+    /// <summary>A single measure of gold too few is too few: food without water feeds nobody.</summary>
+    [Theory]
+    [InlineData(1, 0, 0, true)]
+    [InlineData(0, 1, 0, true)]
+    [InlineData(1, 1, 0, false)]
+    [InlineData(1, 0, 1, false)]
+    public void TheLineIsOneMansDay(int gold, int food, int water, bool stranded)
+    {
+        DojoState dojo = Stranded(TrialRules.StrandedCloses);
+        dojo.SetPurse(new Resources(Gold: gold, Food: food, Water: water));
+        Assert.Equal(stranded, dojo.Stranded);
+    }
+
+    /// <summary>With the gate open, a man whose wound is short enough still has the last night in front of him.</summary>
+    [Fact]
+    public void TheLastNightIsWaitedFor()
+    {
+        DojoState dojo = Stranded(TrialRules.StrandedCloses, heads: true);
+        Assert.True(dojo.Season.GateOpen);
+        Assert.True(dojo.Stranded, "Fourteen days are too long a wound for the bell.");
+
+        int shortEnough = dojo.Season.Tuning.NightMaxWoundDays;
+        Assert.False(Stranded(TrialRules.StrandedCloses, heads: true, wound: shortEnough).Stranded);
+        Assert.True(Stranded(TrialRules.StrandedCloses, heads: false, wound: shortEnough).Stranded);
+    }
+
+    private static DojoState Stranded(TrialRules trial, bool heads = false, int wound = 14)
+    {
+        DojoState dojo = new(
+            events: new EventTuning { ChancePerDay = 0 },
+            school: new SchoolTuning { BuildDaysFactor = 0 })
+        {
+            Trial = trial,
+        };
+        if (heads)
+        {
+            while (!dojo.Season.GateOpen)
+            {
+                dojo.Season.RecordHead();
+            }
+        }
+
+        dojo.Roster.Recruit("Sora").Injure(wound);
+        return dojo;
+    }
+
+    // ------------------------------------------------------------------ No. 28, the unpaid leave
+
+    /// <summary>Five gold against wages of six and four: the four is paid and stays, the six leaves, one is kept.</summary>
+    [Fact]
+    public void WhoeverIsPaidStays()
+    {
+        (DojoState dojo, UpkeepReport day) = Payday(TrialRules.UnpaidLeave, gold: 5);
+        Assert.Equal([StaffRole.Physician], day.Walked);
+        Assert.Equal([StaffRole.Cook], dojo.Staff.Hired);
+        Assert.Equal(4, day.Wages);
+        Assert.Equal(1, dojo.Resources.Gold);
+
+        (DojoState old, UpkeepReport before) = Payday(TrialRules.All & ~TrialRules.UnpaidLeave, gold: 5);
+        Assert.Equal([StaffRole.Physician, StaffRole.Cook], before.Walked!.Order());
+        Assert.Empty(old.Staff.Hired);
+        Assert.Equal(5, before.Wages);
+        Assert.Equal(0, old.Resources.Gold);
+    }
+
+    /// <summary>The order is the posts' own, not the order they were taken on in; and a full purse pays them all.</summary>
+    [Fact]
+    public void TheOrderIsThePostsOwn()
+    {
+        Assert.Equal([StaffRole.Cook], Payday(TrialRules.UnpaidLeave, gold: 6).Day.Walked);
+        Assert.Equal([StaffRole.Cook], Payday(TrialRules.UnpaidLeave, gold: 6, cookFirst: true).Day.Walked);
+        Assert.Empty(Payday(TrialRules.UnpaidLeave, gold: 10).Day.Walked!);
+        Assert.Equal(2, Payday(TrialRules.UnpaidLeave, gold: 0).Day.Walked!.Count);
+    }
+
+    private static (DojoState Dojo, UpkeepReport Day) Payday(TrialRules trial, int gold, bool cookFirst = false)
+    {
+        DojoState dojo = new(
+            events: new EventTuning { ChancePerDay = 0 },
+            school: new SchoolTuning { BuildDaysFactor = 0 },
+            staff: new StaffTuning { BranchWagePerDay = 6, SituationalWagePerDay = 4 })
+        {
+            Trial = trial,
+        };
+        dojo.SetPurse(new Resources(Gold: 5000));
+        Assert.True(dojo.BuySchoolNode(SchoolNodeId.Infirmary));
+        Assert.True(dojo.BuySchoolNode(SchoolNodeId.Kitchen));
+        foreach (StaffRole role in cookFirst ? [StaffRole.Cook, StaffRole.Physician] : (StaffRole[])[StaffRole.Physician, StaffRole.Cook])
+        {
+            Assert.True(dojo.Hire(role));
+        }
+
+        Assert.Equal(10, dojo.Staff.DailyWage(dojo.StaffTuning));
+        dojo.SetPurse(new Resources(Gold: gold, Food: 50, Water: 50, Medicine: 5));
+        return (dojo, dojo.AdvanceDay().Upkeep);
+    }
+
+    /// <summary>Three wounded, one ration: one dose is drawn, and two stay in the store.</summary>
+    [Fact]
+    public void MedicineIsNotDrawnForAManWhoGoesHungry()
+    {
+        Assert.Equal((1, 2, 1), Doses(TrialRules.UnpaidLeave));
+        Assert.Equal((3, 0, 1), Doses(TrialRules.All & ~TrialRules.UnpaidLeave));
+
+        static (int Drawn, int Left, int Treated) Doses(TrialRules trial)
+        {
+            DojoState dojo = new(events: new EventTuning { ChancePerDay = 0 }) { Trial = trial };
+            for (int i = 0; i < 3; i++)
+            {
+                dojo.Roster.Recruit($"Man {i}").Injure(9);
+            }
+
+            dojo.SetPurse(new Resources(Food: 1, Water: 1, Medicine: 3));
+            UpkeepReport day = dojo.AdvanceDay().Upkeep;
+            Assert.Equal(2, day.Hungry.Count);
+            return (day.Medicine, dojo.Resources.Medicine, day.Medicated.Count);
+        }
+    }
+
+    // ------------------------------------------------------------------ off is today's game, and what is written
+
+    /// <summary>
+    /// The whole trial's dojo half on a term where nothing calls for it leaves the term as it was: the rules act
+    /// on their own subjects only.
+    /// </summary>
+    [Fact]
+    public void AWellRunDojoLivesTheSameTerm()
+    {
+        DojoState on = Term(TrialRules.StrandedCloses | TrialRules.UnpaidLeave);
+        DojoState off = Term(TrialRules.None);
+        Assert.Equal(DojoSaveFile.Write(off), DojoSaveFile.Write(on).Replace("\"27,28\"", "null", StringComparison.Ordinal));
+
+        static DojoState Term(TrialRules trial)
+        {
+            DojoState dojo = NewGame.Create(11, trial: trial);
+            dojo.SetPurse(new Resources(Gold: 9000));
+            for (int day = 0; day < 60; day++)
+            {
+                dojo.AdvanceDay();
+            }
+
+            return dojo;
+        }
+    }
+
+    /// <summary>A save and a journal from before the trial have no word of it, and are played under none.</summary>
+    [Fact]
+    public void AnOldSaveAndAnOldJournalHaveNoTrial()
+    {
+        DojoState dojo = NewGame.Create(5);
+        dojo.AdvanceDay();
+
+        string save = DojoSaveFile.Write(dojo);
+        string old = System.Text.RegularExpressions.Regex.Replace(save, ",\\s*\"[Tt]rial\":\\s*null", string.Empty);
+        Assert.DoesNotContain("trial", old, StringComparison.OrdinalIgnoreCase);
+        LoadResult loaded = DojoSaveFile.Load(old);
+        Assert.Empty(loaded.Warnings);
+        Assert.Equal(TrialRules.None, loaded.State!.Trial);
+
+        string journal = dojo.Journal.ToJsonl();
+        Assert.DoesNotContain("trial", journal, StringComparison.OrdinalIgnoreCase);
+        ReplayReport report = MoveReplay.Run(MoveJournal.Parse(journal));
+        Assert.True(report.Faithful, report.Describe());
+        Assert.Equal(TrialRules.None, report.Dojo.Trial);
+    }
+
+    /// <summary>A save naming a rule this build lacks still loads, under none, and says so.</summary>
+    [Fact]
+    public void AnUnknownSetInASaveIsSaidAndDropped()
+    {
+        string save = DojoSaveFile.Write(NewGame.Create(5, trial: TrialRules.UnpaidLeave));
+        LoadResult loaded = DojoSaveFile.Load(save.Replace("\"28\"", "\"28,99\"", StringComparison.Ordinal));
+
+        Assert.Equal(TrialRules.None, loaded.State!.Trial);
+        Assert.Contains(loaded.Warnings, w => w.Contains("28,99", StringComparison.Ordinal));
+    }
+
+    /// <summary>A journal naming one is not replayed under other rules in silence.</summary>
+    [Fact]
+    public void AnUnknownSetInAJournalStopsTheReplay()
+    {
+        string journal = NewGame.Create(5, trial: TrialRules.UnpaidLeave).Journal.ToJsonl();
+        MoveJournal later = MoveJournal.Parse(journal.Replace("\"28\"", "\"99\"", StringComparison.Ordinal));
+
+        Assert.Throws<InvalidOperationException>(() => MoveReplay.Run(later));
+    }
+
+    /// <summary>The trial's own days replay under it: the staff who stayed, the season that closed.</summary>
+    [Fact]
+    public void ATrialTermReplaysUnderItsRules()
+    {
+        DojoState dojo = NewGame.Create(9, trial: TrialRules.All);
+        dojo.SetPurse(default);
+        foreach (RosterEntry man in dojo.Roster.Living)
+        {
+            man.Warrior.Honor = 60;
+        }
+
+        dojo.AdvanceDay();
+        ReplayReport report = MoveReplay.Run(MoveJournal.Parse(dojo.Journal.ToJsonl()));
+        Assert.True(report.Faithful, report.Describe());
+        Assert.Equal(TrialRules.All, report.Dojo.Trial);
+    }
+}
