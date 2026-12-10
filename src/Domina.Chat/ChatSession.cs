@@ -1,0 +1,553 @@
+using Domina.Core.Combat;
+using Domina.Core.Dojo;
+using Domina.Core.Honor;
+using Domina.Core.Model;
+using Domina.Core.Rng;
+
+namespace Domina.Chat;
+
+/// <summary>
+/// Chat as the game sees it: one object that holds the connection, reads the lines and carries what they do
+/// into the dojo.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Make one when the game opens and keep it until it closes, because a viewer's <c>!no</c> lasts that long
+/// (<see cref="NamePool"/>). A term is handed to it with <see cref="BeginTerm"/>, and again whenever another
+/// dojo is loaded.
+/// </para>
+/// <para>
+/// <b>Threads.</b> Everything here is called from the game's own thread; the source's threads end at the inbox.
+/// Nothing here waits for the network, and a failing network never throws out of it: it shows in
+/// <see cref="State"/> and <see cref="Problem"/>.
+/// </para>
+/// <para>
+/// <b>Everything that touches the term goes through a door of the dojo that writes the journal</b>, because what
+/// a crowd did is not a function of the seed. A session that is off, or a chat that says nothing, opens none of
+/// them, and leaves the dojo and its journal as they would have been.
+/// </para>
+/// </remarks>
+public sealed class ChatSession : IDisposable, IAsyncDisposable
+{
+    /// <summary>Longer than any platform's name or line; what is past it is not worth holding in memory.</summary>
+    private const int LongestUser = 64;
+
+    private const int LongestLine = 500;
+
+    /// <summary>
+    /// How often the targeted voices are written into the dojo. A raid shouting one name would otherwise write
+    /// a journal line for every shout.
+    /// </summary>
+    private static readonly TimeSpan NamedEvery = TimeSpan.FromSeconds(1);
+
+    private readonly FrameClock _clock;
+    private readonly IRandomSource _random;
+    private readonly Func<string, IChatSource> _open;
+    private readonly Func<string, bool> _printable;
+    private readonly ChatInbox _inbox = new();
+    private readonly ChatEngine _engine;
+
+    private readonly Dictionary<WarriorId, (double Honor, int Voices)> _named = [];
+    private readonly HashSet<string> _voters = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Queue<HeroRequest> _heroes = new();
+    private readonly Roster _nobody = new();
+    private List<ChatOutcome> _outcomes = [];
+    private DateTimeOffset _namedAt = DateTimeOffset.MinValue;
+    private (WarriorId Warrior, int Day)? _votedOn;
+
+    private DojoState? _dojo;
+    private ViewerGate _gate = new();
+
+    private IChatSource? _source;
+    private Task _starting = Task.CompletedTask;
+    private Task _stopping = Task.CompletedTask;
+    private string? _refused;
+    private bool _disposed;
+
+    /// <summary>Makes a session with chat off.</summary>
+    /// <param name="open">Makes the source for a channel; Twitch by default.</param>
+    /// <param name="random">
+    /// What the names are drawn with. Its own stream and never the dojo's: the name drawn is in the journal, so
+    /// a replay does not need the draw.
+    /// </param>
+    /// <param name="time">The clock the sources stamp their events with.</param>
+    /// <param name="tuning">The numbers and the open readings.</param>
+    /// <param name="filter">The username filter.</param>
+    /// <param name="heroes">
+    /// What a donation buys. No scale is decided yet (docs/ROADMAP.md 5.4), so without one it buys nothing.
+    /// </param>
+    /// <param name="printable">
+    /// Can the game's letters print this name? A name they cannot is never put on a man; all pass if left out.
+    /// </param>
+    public ChatSession(
+        Func<string, IChatSource>? open = null,
+        IRandomSource? random = null,
+        TimeProvider? time = null,
+        ChatTuning? tuning = null,
+        UsernameFilter? filter = null,
+        IReadOnlyDictionary<ChatPlatform, HeroScale>? heroes = null,
+        Func<string, bool>? printable = null)
+    {
+        TimeProvider clock = time ?? TimeProvider.System;
+        _clock = new FrameClock(clock.GetUtcNow());
+        _random = random ?? new SeededRandom(unchecked((ulong)clock.GetUtcNow().Ticks));
+        _open = open ?? (channel => new TwitchChatSource(channel, time: clock));
+        _printable = printable ?? (static _ => true);
+        _engine = new ChatEngine(_random, _clock, tuning, filter, heroes);
+    }
+
+    /// <summary>Is chat turned on? It stays on through a network failure.</summary>
+    public bool IsOn => _source is not null;
+
+    /// <summary>The connection as it stands.</summary>
+    public ChatConnectionState State => _source?.State ?? ChatConnectionState.Stopped;
+
+    /// <summary>What is wrong now, in words for the streamer; <c>null</c> if nothing is.</summary>
+    public string? Problem => _refused ?? (_source is null ? null : Describe(_source));
+
+    /// <summary>
+    /// The last thing that was wrong since chat was turned on, even if it has passed. Read by
+    /// <see cref="Process"/>.
+    /// </summary>
+    public string? LastProblem { get; private set; }
+
+    /// <summary>How many lines were lost because the game did not read them in time.</summary>
+    public long Dropped => _inbox.Dropped;
+
+    /// <summary>The voices of the fight being watched, for a live indicator; <c>null</c> between fights.</summary>
+    public LiveHonorResult? Crowd => _engine.Fight?.Result;
+
+    /// <summary>The men donations have paid for who are not in the dojo yet, oldest first.</summary>
+    /// <remarks>They are kept over a change of term, and lost when the game closes.</remarks>
+    public IReadOnlyCollection<HeroRequest> Heroes => _heroes;
+
+    // ------------------------------------------------------------ connection
+
+    /// <summary>
+    /// Turns chat on or off as the settings say. Returns at once; <see cref="State"/> tells how it went.
+    /// </summary>
+    public void Connect(ChatSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        Disconnect();
+        if (!settings.Enabled)
+        {
+            return;
+        }
+
+        if (!TwitchChatSource.TryReadChannel(settings.Channel, out string? channel))
+        {
+            Refuse("That is not a channel name. It is the last part of the channel's address.");
+            return;
+        }
+
+        try
+        {
+            IChatSource source = _open(channel);
+            source.Received += Accept;
+            _source = source;
+            _starting = source.StartAsync(CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            // Whatever a source throws on its way up, the game goes on without chat and says so.
+            Disconnect();
+            Refuse("Chat could not be started.");
+        }
+    }
+
+    /// <summary>
+    /// Turns chat off. Returns at once; the connection closes behind it.
+    /// </summary>
+    /// <remarks>What was said before this still counts: a fight being watched keeps its voices.</remarks>
+    public void Disconnect()
+    {
+        _refused = null;
+        LastProblem = null;
+
+        if (_source is not IChatSource source)
+        {
+            return;
+        }
+
+        source.Received -= Accept;
+        _source = null;
+        _stopping = Task.WhenAll(_stopping, CloseAsync(source, _starting));
+        _starting = Task.CompletedTask;
+    }
+
+    // ------------------------------------------------------------------ term
+
+    /// <summary>Gives the session the dojo being played. Call it for a new term and for a loaded one.</summary>
+    /// <param name="dojo">The dojo.</param>
+    /// <param name="gate">The queue the gateway screen reads; its own if left out (<see cref="Gate"/>).</param>
+    public void BeginTerm(DojoState dojo, ViewerGate? gate = null)
+    {
+        ArgumentNullException.ThrowIfNull(dojo);
+
+        EndTerm();
+        _dojo = dojo;
+        _gate = gate ?? new ViewerGate();
+    }
+
+    /// <summary>
+    /// The term is over or was left. Chat stays connected and the pool goes on filling; nothing reaches a dojo.
+    /// </summary>
+    public void EndTerm()
+    {
+        AbandonFight();
+        _named.Clear();
+        _voters.Clear();
+        _votedOn = null;
+        _dojo = null;
+    }
+
+    /// <summary>The gateway of this term.</summary>
+    public ViewerGate Gate => _gate;
+
+    /// <summary>
+    /// Reads what chat said since the last call and carries it into the dojo. Called once a frame, a paused
+    /// game included.
+    /// </summary>
+    /// <param name="now">The time, on the same clock the sources stamp with (UTC).</param>
+    /// <returns>What happened, for the screens and later for the bot.</returns>
+    public IReadOnlyList<ChatOutcome> Process(DateTimeOffset now)
+    {
+        if (_disposed)
+        {
+            return [];
+        }
+
+        _clock.Now = now;
+        LastProblem = Problem ?? LastProblem;
+        Read();
+
+        // The first voice is felt at once and the ones after it once a second.
+        if (now - _namedAt >= NamedEvery || now < _namedAt)
+        {
+            ApplyNamed();
+        }
+
+        if (_outcomes.Count == 0)
+        {
+            return [];
+        }
+
+        List<ChatOutcome> told = _outcomes;
+        _outcomes = [];
+        return told;
+    }
+
+    // ----------------------------------------------------------------- fight
+
+    /// <summary>
+    /// A fight the player watches has begun. A fight resolved without the arena never comes here, and so has no
+    /// crowd.
+    /// </summary>
+    /// <param name="fighters">The dojo's men on the field.</param>
+    public void BeginFight(IEnumerable<WarriorId> fighters)
+    {
+        ArgumentNullException.ThrowIfNull(fighters);
+        if (_disposed)
+        {
+            return;
+        }
+
+        // What is waiting was typed before the fight, and belongs to what was open then.
+        AbandonFight();
+        Read();
+        ApplyNamed();
+        _engine.BeginFight(fighters);
+    }
+
+    /// <summary>
+    /// The watched fight has ended. Call it <b>before</b> the fight is settled: the settling pays the reward and
+    /// closes the day.
+    /// </summary>
+    /// <returns>
+    /// What the crowd put into the books; <c>null</c> if it put nothing there — nobody spoke, or the fight hit
+    /// the stall guard, which has no honour to give (docs/GDD.md §7).
+    /// </returns>
+    public LiveHonorResult? EndFight(BattleResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        if (_disposed || _engine.Fight is null)
+        {
+            return null;
+        }
+
+        Read();
+        LiveHonorResult told = _engine.EndFight();
+
+        return result.Outcome != BattleOutcome.Stalled
+            && told.Verdict.HasVotes
+            && _dojo?.HearCrowd(told.Verdict, told.HonorDelta, told.RewardMultiplier) == true
+                ? told
+                : null;
+    }
+
+    /// <summary>The watched fight was left without an end; its voices are dropped.</summary>
+    public void AbandonFight()
+    {
+        if (_engine.Fight is not null)
+        {
+            _engine.EndFight();
+        }
+    }
+
+    // ----------------------------------------------------------------- names
+
+    /// <summary>
+    /// Names a man who has just joined after a viewer. Call it after the hiring; the player can still rename him.
+    /// </summary>
+    /// <returns>The name, or <c>null</c> if chat has nobody to give: he keeps the one he came with.</returns>
+    public string? NameRecruit(WarriorId recruit)
+    {
+        if (_dojo is not DojoState dojo || dojo.Roster.Find(recruit) is null)
+        {
+            return null;
+        }
+
+        return Draw(dojo, static _ => false) is string name && dojo.RenameWarrior(recruit, name) ? name : null;
+    }
+
+    /// <summary>
+    /// Draws a viewer and stands his man in the gateway. How often that happens is the game's to decide.
+    /// </summary>
+    /// <returns>The viewer, or <c>null</c> if there is nobody who has not had his one man this term.</returns>
+    public string? CallToGate()
+    {
+        if (_dojo is not DojoState dojo)
+        {
+            return null;
+        }
+
+        return Draw(dojo, _gate.HasAsked) is string name && _gate.Ask(name, dojo) ? name : null;
+    }
+
+    /// <summary>Lets the man standing in the gateway in.</summary>
+    /// <returns>The man, or <c>null</c> if nobody stands there or there is no bed; he then goes on standing.</returns>
+    public RosterEntry? LetIn()
+    {
+        if (_gate.Next() is not GateArrival arrival || _dojo?.TakeIn(arrival.Man) is not RosterEntry entry)
+        {
+            return null;
+        }
+
+        _gate.Take();
+        return entry;
+    }
+
+    /// <summary>Takes in the oldest man a donation paid for.</summary>
+    /// <param name="man">
+    /// The man at the level paid for. What a level is worth is not decided, so the game makes him; the donor's
+    /// name goes on him if it can, and he keeps his own if it cannot.
+    /// </param>
+    /// <returns>The man, or <c>null</c> if nobody is waiting or there is no bed; he then goes on waiting.</returns>
+    public RosterEntry? TakeInHero(RecruitOffer man)
+    {
+        ArgumentNullException.ThrowIfNull(man);
+
+        if (_dojo is not DojoState dojo || !_heroes.TryPeek(out HeroRequest? next) || !dojo.HasRoomForAnother)
+        {
+            return null;
+        }
+
+        // Asked again: he may have said !no, or somebody may have taken the name, while he waited.
+        bool named = next.Name is string donor
+            && !_engine.Pool.IsOptedOut(donor)
+            && !dojo.Roster.IsNameTaken(donor);
+
+        _heroes.Dequeue();
+        return dojo.TakeIn(named ? man with { Name = next.Name! } : man);
+    }
+
+    // --------------------------------------------------------------- the end
+
+    /// <summary>Turns chat off for good, without waiting for the connection to close.</summary>
+    public void Dispose()
+    {
+        if (!_disposed)
+        {
+            Disconnect();
+            EndTerm();
+            _disposed = true;
+        }
+    }
+
+    /// <summary>Turns chat off for good and waits until the connection has closed.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        await _stopping.ConfigureAwait(false);
+    }
+
+    // ----------------------------------------------------------------- inside
+
+    /// <summary>On the source's thread: nothing is touched here but the inbox.</summary>
+    private void Accept(ChatEvent said)
+    {
+        switch (said)
+        {
+            // Dropped, unless it was paid for: his name will not be used, but his donation is reported.
+            case ChatMessage when said.User.Length > LongestUser:
+                return;
+
+            case ChatMessage message when message.Text.Length > LongestLine:
+                _inbox.Post(message with { Text = message.Text[..LongestLine] });
+                return;
+
+            case ChatDonation donation when donation.Text.Length > LongestLine:
+                _inbox.Post(donation with { Text = donation.Text[..LongestLine] });
+                return;
+
+            default:
+                _inbox.Post(said);
+                return;
+        }
+    }
+
+    private void Read()
+    {
+        foreach (ChatOutcome outcome in _engine.Process(_inbox, _dojo?.Roster ?? _nobody))
+        {
+            _outcomes.Add(Carry(outcome));
+        }
+    }
+
+    private ChatOutcome Carry(ChatOutcome outcome)
+    {
+        switch (outcome)
+        {
+            case TargetedHonor said:
+                (double honor, int voices) = _named.GetValueOrDefault(said.Warrior);
+                _named[said.Warrior] = (honor + said.HonorDelta, voices + 1);
+                return outcome;
+
+            case CommandIgnored { Reason: IgnoredReason.NothingToJudge } said
+                when _dojo is DojoState dojo && dojo.Tribunal.Standing is Summons standing:
+                return Vote(said.User, said.Command.Verb == ChatVerb.Bushi, dojo, standing)
+                    ? new SeppukuVoteCounted(said.User, standing.Warrior, said.Command.Verb == ChatVerb.Bushi)
+                    : said with { Reason = IgnoredReason.AlreadySpoken };
+
+            case PoolLeft left:
+                _gate.Withdraw(left.User);
+                return outcome;
+
+            case HeroSummoned hero:
+                HeroRequest request = hero.Request.Name is string name && !CanBeWorn(name)
+                    ? hero.Request with { Name = null, NameState = HeroNameState.Filtered }
+                    : hero.Request;
+                _heroes.Enqueue(request);
+                return new HeroSummoned(request);
+
+            default:
+                return outcome;
+        }
+    }
+
+    /// <summary>
+    /// A bare command between fights is a vote on the man before the tribunal: one rulebook, and the verdict
+    /// falls when the day closes (docs/GDD.md §6). During a fight the same words are about the fight.
+    /// </summary>
+    /// <returns><c>false</c> if this viewer has voted on this man.</returns>
+    private bool Vote(string user, bool bushi, DojoState dojo, Summons standing)
+    {
+        (WarriorId, int) summons = (standing.Warrior, standing.OpenedDay);
+        if (_votedOn != summons)
+        {
+            _votedOn = summons;
+            _voters.Clear();
+        }
+
+        // Asked here first, because the dojo writes a refused vote into the journal too.
+        return _voters.Add(user) && dojo.CastVote(ViewerName.Alias(user), bushi);
+    }
+
+    private void ApplyNamed()
+    {
+        if (_named.Count == 0)
+        {
+            return;
+        }
+
+        foreach ((WarriorId warrior, (double honor, int voices)) in _named.OrderBy(n => n.Key.Value))
+        {
+            // He may have died or walked out since he was named.
+            if (_dojo?.Roster.Find(warrior) is { Released: false, Warrior.IsAlive: true } man)
+            {
+                double before = man.Warrior.Honor;
+                _dojo.HearNamed(warrior, honor, voices);
+                _outcomes.Add(new NamedHonorSettled(warrior, man.Warrior.Honor - before, voices));
+            }
+        }
+
+        _named.Clear();
+        _namedAt = _clock.Now;
+    }
+
+    private string? Draw(DojoState dojo, Func<string, bool> isSpent) =>
+        IsOn
+            ? _engine.Pool.Draw(
+                _random,
+                _clock.Now,
+                name => dojo.Roster.IsNameTaken(name) || isSpent(name) || !CanBeWorn(name))
+            : null;
+
+    private bool CanBeWorn(string name) => ViewerName.Fits(name) && _printable(name);
+
+    private void Refuse(string why)
+    {
+        _refused = why;
+        LastProblem = why;
+    }
+
+    private string? Describe(IChatSource source)
+    {
+        if (_starting.IsFaulted)
+        {
+            return "Chat could not be started.";
+        }
+
+        return source is not TwitchChatSource twitch
+            ? null
+            : twitch.Problem switch
+            {
+                TwitchChatProblem.None => null,
+                TwitchChatProblem.ConnectionLost => "The connection to chat was lost. Trying again.",
+                TwitchChatProblem.JoinTimedOut =>
+                    "The channel did not answer. Check its name; trying again.",
+                TwitchChatProblem.LoginRefused => "Twitch refused the connection. Chat is off.",
+                TwitchChatProblem.ChannelUnavailable => "The channel is suspended or closed. Chat is off.",
+                TwitchChatProblem.TagsRefused => "Chat is connected, but Bits cannot be seen.",
+                _ => "Something is wrong with the chat connection.",
+            };
+    }
+
+    private static async Task CloseAsync(IChatSource source, Task starting)
+    {
+        try
+        {
+            await starting.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            await source.StopAsync().ConfigureAwait(false);
+            if (source is IAsyncDisposable disposable)
+            {
+                await disposable.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+        catch (Exception)
+        {
+            // It was being thrown away; there is nobody left to tell.
+        }
+    }
+
+    /// <summary>The time of the frame being played, so that everything read in one frame shares it.</summary>
+    private sealed class FrameClock(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+}

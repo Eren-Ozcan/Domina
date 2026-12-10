@@ -23,9 +23,8 @@ public readonly record struct GateArrival(string Viewer, RecruitOffer Man);
 /// test all obey it — the transport's only job is to call <see cref="Ask"/> with a name.
 /// </para>
 /// <para>
-/// There is no transport in this build. The gate is the seam it will plug into: the chat layer calls
-/// <see cref="Ask"/>, the dojo takes the next arrival at dawn, and nothing else in the game knows where
-/// the name came from.
+/// <see cref="ChatSession.CallToGate"/> draws the viewer and calls <see cref="Ask"/>; how often that
+/// happens is the game's to decide, and nothing else in it knows where the name came from.
 /// </para>
 /// </remarks>
 public sealed class ViewerGate
@@ -65,7 +64,7 @@ public sealed class ViewerGate
 
         // The man is a function of the term's seed and the viewer's name, so the same viewer asking in
         // the same term is the same man however often the save is reopened.
-        SeededRandom stream = new(dojo.Seed ^ GateSalt ^ (ulong)name.GetHashCode(StringComparison.Ordinal));
+        SeededRandom stream = new(dojo.Seed ^ GateSalt ^ ViewerName.Hash(name));
         RecruitOffer drawn = dojo.Market
             .Stock(stream, dojo.Market.AnchorFor(dojo.Roster), dojo.Economy.RecruitPrice)[0];
 
@@ -75,6 +74,21 @@ public sealed class ViewerGate
 
     /// <summary>The next man in the gateway, or nothing when nobody is asking.</summary>
     public GateArrival? Next() => _waiting.Count == 0 ? null : _waiting.Peek();
+
+    /// <summary>Takes a viewer's man out of the queue: he said <c>!no</c> while the man stood there.</summary>
+    public void Withdraw(string viewer)
+    {
+        GateArrival[] standing = [.. _waiting];
+        _waiting.Clear();
+
+        foreach (GateArrival arrival in standing)
+        {
+            if (!string.Equals(arrival.Viewer, viewer.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                _waiting.Enqueue(arrival);
+            }
+        }
+    }
 
     /// <summary>Takes the next man off the gate — he was let in, or sent away.</summary>
     public GateArrival? Take() => _waiting.Count == 0 ? null : _waiting.Dequeue();
