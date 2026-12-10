@@ -1073,5 +1073,64 @@ public sealed record CombatTuning
     /// <inheritdoc cref="EscapeMishapChance"/>
     public double EscapeMishapMaxDamage { get; init; } = 12;
 
+    // ---- Field features (docs/GDD.md §4) ----
+    //
+    // Candidates, not locked numbers: only the balance trial deals a field out (Campaign.FieldDraw). The readings behind them are in
+    // docs/engine-bed/2026-12-field-features/. Only the engine's fight reads them, and only on their own field.
+
+    /// <summary>Fog: how far men still see, as a share of the open field. 1 = no fog.</summary>
+    /// <remarks>
+    /// It scales the two rules that rest on sight: <see cref="TargetOpportunityRange"/>, so a wounded or
+    /// stripped enemy is only noticed close by, and a thrown weapon's range, so a throw starts later and falls
+    /// off sooner (<see cref="ThrowFalloffAtMaxRange"/>).
+    /// </remarks>
+    public double FogSight { get; init; } = 0.5;
+
+    /// <summary>Mud: everyone's walking speed, as a share of the open field's. 1 = firm ground.</summary>
+    public double MudSpeed { get; init; } = 0.75;
+
+    /// <summary>
+    /// Mud: what a full weight of armour adds on top, to the walk and to the attack cycle alike.
+    /// </summary>
+    public double MudArmorPenaltyAtFullWeight { get; init; } = 0.6;
+
+    /// <summary>Mud: the chance of taking an opening to charge, as a share of the open field's.</summary>
+    /// <remarks>The charge that does start is weaker too, because its force is read off the walk.</remarks>
+    public double MudCharge { get; init; } = 0.5;
+
+    /// <summary>The narrow bridge: how far apart in depth two men on it can stand.</summary>
+    /// <remarks>
+    /// Read against <see cref="PersonalSpace"/>, because it is the men's centres that are held to it. Under that
+    /// distance no man can get past another, and that is what makes encirclement impossible; at or over it the
+    /// bridge is only a narrow field.
+    /// </remarks>
+    public double BridgeWidth { get; init; } = 30;
+
+    /// <summary>Night: every man's Accuracy, as a share of the open field's. 1 = daylight.</summary>
+    public double NightAccuracy { get; init; } = 0.6;
+
+    /// <summary>Night: the damage multiplier of the first blow to land on a man, if it is a melee blow.</summary>
+    public double NightFirstBlow { get; init; } = 1.5;
+
+    /// <summary>Tate: how wide the shield in the middle of the arena stands, in depth.</summary>
+    /// <remarks>Three men start 240 apart from the first to the last (<see cref="StartSpacingY"/>).</remarks>
+    public double TateWidth { get; init; } = 300;
+
+    /// <summary>Tate: how close behind the shield a man has to stand to be covered by it.</summary>
+    public double TateCover { get; init; } = 240;
+
+    /// <summary>Tate: the share of the throws at a covered man that the wood stops.</summary>
+    public double TateProtection { get; init; } = 1;
+
+    // ---- Balance trial (docs/engine-bed/2026-12-balance-trial/) ----
+
+    /// <summary>What a pair of whole shoulder plates adds to a block's share, as a fraction of it.</summary>
+    /// <remarks>
+    /// A candidate, not a locked number: docs/GDD.md §5 names the share and gives no figure. Only the engine's
+    /// fight reads it, and only with <see cref="Model.TrialRules.ShoulderBlock"/>. At 0.10 a two-handed block holds
+    /// 77% of the blow instead of 70%.
+    /// </remarks>
+    public double ShoulderBlockBonus { get; init; } = 0.10;
+
     public static CombatTuning Default { get; } = new();
 }

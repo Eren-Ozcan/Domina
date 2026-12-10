@@ -26,6 +26,20 @@ public interface IArenaSpace
     /// <summary>A fight begins with <paramref name="bodies"/> men; whatever stood in the space before is gone.</summary>
     void Begin(int bodies);
 
+    /// <summary>
+    /// The fight takes place on a strip: from here until the next <see cref="Begin"/>, nobody but a man leaving
+    /// the field stands outside these two depths.
+    /// </summary>
+    /// <remarks>
+    /// The narrow bridge (<see cref="FieldFeature.Bridge"/>). Called between <see cref="Begin"/> and the first
+    /// <see cref="Enter"/>. A ground that cannot hold men to a strip refuses rather than fight on open ground.
+    /// </remarks>
+    /// <param name="near">The strip's edge at the smaller depth.</param>
+    /// <param name="far">The strip's edge at the greater depth.</param>
+    /// <exception cref="NotSupportedException">This ground has no strip.</exception>
+    void Narrow(double near, double far) => throw new NotSupportedException(
+        $"{GetType().Name} cannot carry the narrow bridge; it is fought on {nameof(SlideArenaSpace)}.");
+
     /// <summary>Puts body <paramref name="body"/> at its place in the formation.</summary>
     /// <returns>Where it stands.</returns>
     ArenaPoint Enter(int body, ArenaPoint at);

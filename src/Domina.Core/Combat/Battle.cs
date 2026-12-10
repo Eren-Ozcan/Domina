@@ -18,7 +18,7 @@ namespace Domina.Core.Combat;
 /// layer's job. Otherwise tens of thousands of fights could not be simulated with the same warrior object.
 /// </para>
 /// </remarks>
-public sealed class Battle
+public sealed class Battle : ILiveFight
 {
     private readonly List<Combatant> _combatants = [];
     private readonly List<BattleEvent> _events = [];
@@ -96,6 +96,12 @@ public sealed class Battle
     /// </remarks>
     private List<double>? _retreatPresses;
 
+    /// <summary>The recorded presses still to be handed over, when this fight is a replay.</summary>
+    private readonly ScriptedRetreat? _script;
+
+    /// <summary>How many of <see cref="_script"/>'s presses have been handed over.</summary>
+    private int _scriptedPresses;
+
     public Battle(BattleSetup setup, IRandomSource rng)
         : this(setup, rng, null)
     {
@@ -117,9 +123,19 @@ public sealed class Battle
             throw new ArgumentException("Both sides must have at least one warrior.", nameof(setup));
         }
 
+        if (setup.Field != FieldFeature.Open)
+        {
+            // The reference resolver is frozen: the field features are the engine's fight's rules, and a field
+            // ignored here would read as a measurement of it.
+            throw new ArgumentException(
+                $"The engine-free resolver has no rules for the field '{setup.Field}'; only the engine's fight does.",
+                nameof(setup));
+        }
+
         _setup = setup;
         _tuning = setup.Tuning;
         _rng = rng;
+        _script = setup.RetreatPolicy as ScriptedRetreat;
         _space = space ?? (_tuning.Ground == ArenaGround.Kinematic
             ? new KinematicArenaSpace(_tuning)
             : new SlideArenaSpace(_tuning));
@@ -235,6 +251,12 @@ public sealed class Battle
     /// <returns>True if at least one warrior accepted the command.</returns>
     public bool CommandRetreat()
     {
+        if (IsFinished)
+        {
+            // Nobody is left to pull out of anything: not an order, so not in the books either.
+            return false;
+        }
+
         // The list is made on the first press: a measured batch never presses at all, and ten thousand
         // empty lists a run is exactly the allocation the throughput test exists to catch.
         (_retreatPresses ??= []).Add(ElapsedSeconds);
@@ -292,6 +314,8 @@ public sealed class Battle
             return false;
         }
 
+        PressScriptedKeys();
+
         ElapsedSeconds += _tuning.TickSeconds;
 
         Move();
@@ -345,6 +369,28 @@ public sealed class Battle
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Hands a replay's presses over where the player's own landed: between two steps, before this one begins.
+    /// </summary>
+    /// <remarks>
+    /// The key is pressed while the fight stands still, so the press belongs to the tick that has just ended
+    /// and carries its second. Asked inside the step, as a policy is, the same press would act one tick late
+    /// and after some of the men had moved.
+    /// </remarks>
+    private void PressScriptedKeys()
+    {
+        if (_script is null)
+        {
+            return;
+        }
+
+        while (_script.IsDue(_scriptedPresses, ElapsedSeconds))
+        {
+            _scriptedPresses++;
+            CommandRetreat();
+        }
     }
 
     /// <summary>Runs the fight to the end.</summary>

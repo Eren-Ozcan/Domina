@@ -35,26 +35,41 @@ public readonly record struct RetreatContext(
 /// A player whose presses are already known: the pull-out key as a recorded set of seconds.
 /// </summary>
 /// <remarks>
+/// <para>
 /// This is the replay's policy. A watched fight is the only place the player reaches inside the
 /// resolver, so the seed alone does not reproduce it; the move journal writes the seconds down
-/// (<see cref="Battle.RetreatPresses"/>) and this hands them back. Every press is given to the whole
-/// team on the first tick at or after its second, which is what the key itself does.
+/// (<see cref="Battle.RetreatPresses"/>) and this hands them back.
+/// </para>
+/// <para>
+/// It is the one policy a fight does <b>not</b> ask about a man in the middle of a step. A key falls between
+/// two steps, so the resolver hands these presses over there, through the same command the key gives
+/// (<see cref="IsDue"/>). A press refused before first blood is refused again and spends itself, instead of
+/// waiting for the blow that would let it through.
+/// </para>
+/// <para>
+/// It carries no cursor — the fight keeps its own place in the list — so one instance can serve the same setup
+/// fought twice (the stall report's re-run).
+/// </para>
 /// </remarks>
 /// <param name="seconds">The seconds the key was pressed at, in any order.</param>
 public sealed class ScriptedRetreat(IEnumerable<double> seconds) : IRetreatPolicy
 {
-    private readonly Queue<double> _pending = new(seconds.OrderBy(t => t));
+    /// <summary>
+    /// The journal writes seconds to three places and the fight's clock is a sum of ticks, so the two are the
+    /// same moment when they are this close. Far below a tick.
+    /// </summary>
+    private const double SameMoment = 0.001;
 
-    public bool ShouldRetreat(in RetreatContext context)
-    {
-        if (_pending.Count == 0 || context.ElapsedSeconds < _pending.Peek())
-        {
-            return false;
-        }
+    private readonly double[] _seconds = [.. seconds.OrderBy(t => t)];
 
-        _pending.Dequeue();
-        return true;
-    }
+    /// <summary>Is the press at <paramref name="index"/> due, with the fight standing at this second?</summary>
+    /// <param name="index">Which press, counting from 0 in the order they were made.</param>
+    /// <param name="elapsedSeconds">The second the last step ended at; 0 before the first.</param>
+    public bool IsDue(int index, double elapsedSeconds) =>
+        index < _seconds.Length && _seconds[index] <= elapsedSeconds + SameMoment;
+
+    /// <summary>Never inside a step: the presses are handed over between them.</summary>
+    public bool ShouldRetreat(in RetreatContext context) => false;
 }
 
 /// <summary>A player who never pulls out — the baseline for carelessness.</summary>

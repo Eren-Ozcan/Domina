@@ -1,0 +1,108 @@
+namespace Domina.Core.Model;
+
+/// <summary>
+/// The balance trial: rules tried behind a switch, one flag each
+/// (docs/engine-bed/2026-12-balance-trial/). The user has approved No. 27 and 28.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A switch and not a decision. Everything defaults to <see cref="None"/>, which is the game as it was measured
+/// before the trial; the game itself asks for its set in one place (<c>Domina.Game.BalanceTrial</c>), and the
+/// sim and the bed ask with <c>--trial</c>. A flag that is off leaves the old rule exactly as it was, so any one
+/// of them can be taken back alone.
+/// </para>
+/// <para>
+/// <b>A run says which rules it was played under.</b> The journal's opening line, each fight's line and the save
+/// carry the set, and one that says nothing means <see cref="None"/>: a run from before the trial goes on
+/// replaying under the rules it was played on.
+/// </para>
+/// <para>
+/// The first three are the engine's fight's and travel to it on <see cref="Combat.BattleSetup.Trial"/>; the
+/// frozen resolver has none of them. The rest are the dojo's. The numbers are the user's report's.
+/// </para>
+/// </remarks>
+[Flags]
+public enum TrialRules
+{
+    /// <summary>No trial: every rule as it was.</summary>
+    None = 0,
+
+    /// <summary>No. 2: the shoulder plates carry their share of a block (docs/GDD.md §5, the block row).</summary>
+    ShoulderBlock = 1,
+
+    /// <summary>No. 3: a lost eye costs a quarter of the hit rate itself (docs/GDD.md §7, the table).</summary>
+    EyeHitRate = 2,
+
+    /// <summary>No. 4: a limb lost in mid-fight is missed from that moment on.</summary>
+    LimbAtOnce = 4,
+
+    /// <summary>No. 17: a third of the board's ordinary jobs are fought off the open field (§4).</summary>
+    BoardFields = 8,
+
+    /// <summary>No. 27: a dojo that can neither eat nor send anybody out closes.</summary>
+    StrandedCloses = 16,
+
+    /// <summary>No. 28: only the unpaid leave, and medicine is not drawn for a man who goes hungry.</summary>
+    UnpaidLeave = 32,
+
+    /// <summary>The whole trial.</summary>
+    All = ShoulderBlock | EyeHitRate | LimbAtOnce | BoardFields | StrandedCloses | UnpaidLeave,
+}
+
+/// <summary>How a trial set is asked for and written down: <c>all</c>, <c>none</c>, or the report's numbers.</summary>
+public static class TrialRulesText
+{
+    /// <summary>The rules that are the fight's, and the only ones a fight is told of.</summary>
+    public const TrialRules InTheFight = TrialRules.ShoulderBlock | TrialRules.EyeHitRate | TrialRules.LimbAtOnce;
+
+    private static readonly (int Number, TrialRules Rule)[] Numbers =
+    [
+        (2, TrialRules.ShoulderBlock),
+        (3, TrialRules.EyeHitRate),
+        (4, TrialRules.LimbAtOnce),
+        (17, TrialRules.BoardFields),
+        (27, TrialRules.StrandedCloses),
+        (28, TrialRules.UnpaidLeave),
+    ];
+
+    /// <summary>Is this rule on?</summary>
+    public static bool Has(this TrialRules set, TrialRules rule) => (set & rule) != 0;
+
+    /// <summary>The set as the journal and the reports write it: <c>none</c>, or <c>2,3,27</c>.</summary>
+    public static string Format(TrialRules set) => set == TrialRules.None
+        ? "none"
+        : string.Join(',', Numbers.Where(n => set.Has(n.Rule)).Select(n => n.Number));
+
+    /// <summary>Reads a set back; an unknown number is refused, never dropped in silence.</summary>
+    public static bool TryParse(string? text, out TrialRules set)
+    {
+        set = TrialRules.None;
+        string asked = text?.Trim() ?? string.Empty;
+
+        if (asked.Equals("none", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (asked.Equals("all", StringComparison.OrdinalIgnoreCase))
+        {
+            set = TrialRules.All;
+            return true;
+        }
+
+        TrialRules read = TrialRules.None;
+        foreach (string part in asked.Split(','))
+        {
+            TrialRules rule = Numbers.FirstOrDefault(n => n.Number.ToString(System.Globalization.CultureInfo.InvariantCulture) == part.Trim()).Rule;
+            if (rule == TrialRules.None)
+            {
+                return false;
+            }
+
+            read |= rule;
+        }
+
+        set = read;
+        return true;
+    }
+}

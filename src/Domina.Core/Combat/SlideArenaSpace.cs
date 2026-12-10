@@ -30,6 +30,8 @@ public sealed class SlideArenaSpace : IArenaSpace
     private readonly CombatTuning _tuning;
     private ArenaPoint[] _at = [];
     private bool[] _standing = [];
+    private double _near;
+    private double _far;
 
     public SlideArenaSpace(CombatTuning tuning)
     {
@@ -46,7 +48,10 @@ public sealed class SlideArenaSpace : IArenaSpace
         }
 
         Array.Fill(_standing, false);
+        (_near, _far) = (0, _tuning.ArenaDepth);
     }
+
+    public void Narrow(double near, double far) => (_near, _far) = (near, far);
 
     public ArenaPoint Enter(int body, ArenaPoint at)
     {
@@ -89,7 +94,7 @@ public sealed class SlideArenaSpace : IArenaSpace
             }
         }
 
-        _at[body] = new ArenaPoint(Math.Clamp(x, 0, _tuning.ArenaWidth), Math.Clamp(y, 0, _tuning.ArenaDepth));
+        _at[body] = new ArenaPoint(Math.Clamp(x, 0, _tuning.ArenaWidth), Math.Clamp(y, _near, _far));
         return _at[body];
     }
 

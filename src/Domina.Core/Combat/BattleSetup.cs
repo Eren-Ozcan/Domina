@@ -41,6 +41,21 @@ public sealed record BattleSetup(
     /// </remarks>
     public bool Match { get; init; }
 
+    /// <summary>What kind of ground the fight takes place on; the open plane if nobody says otherwise.</summary>
+    /// <remarks>
+    /// Its rules belong to the engine's fight. <see cref="Battle"/> refuses anything but
+    /// <see cref="FieldFeature.Open"/>, so a field is never quietly fought as if it were not there.
+    /// </remarks>
+    public FieldFeature Field { get; init; }
+
+    /// <summary>The balance trial's rules this fight is fought under; none if nobody says otherwise.</summary>
+    /// <remarks>
+    /// Only the fight's own (<see cref="TrialRulesText.InTheFight"/>). They belong to the engine's fight, like
+    /// <see cref="Field"/>: <see cref="Battle"/> knows nothing of them, so the door to it refuses such a fight
+    /// (<see cref="CoreFightRunner"/>).
+    /// </remarks>
+    public TrialRules Trial { get; init; }
+
     /// <summary>
     /// The share of his health a warrior walks onto the field with, when it is not all of it.
     /// </summary>
@@ -86,8 +101,40 @@ public sealed record BattleResult(
     /// </remarks>
     public IReadOnlyList<BattleEvent> Events { get; init; } = [];
 
+    /// <summary>
+    /// Which resolver fought it (<see cref="FightResolver"/>).
+    /// </summary>
+    /// <remarks>
+    /// A seed is only half of "the same fight again": the two resolvers part on the rules one of them fixes. The
+    /// move journal writes this beside the seed so a replay can go back to the resolver the fight was fought on.
+    /// </remarks>
+    public string Resolver { get; init; } = FightResolver.Core;
+
+    /// <summary>
+    /// Did the player's side end the fight by yielding — nobody left on the field, nobody got off it, and at
+    /// least one man threw his weapon down?
+    /// </summary>
+    /// <remarks>
+    /// Such a match is filed as <see cref="BattleOutcome.PlayerWithdrawal"/>, because the men are out of it
+    /// alive (docs/GDD.md §5). The outcome is right and the word is not: nobody was pulled out. The screens ask
+    /// here before they say which it was.
+    /// </remarks>
+    public bool PlayerYielded => Outcome == BattleOutcome.PlayerWithdrawal
+        && Summaries.Any(s => s.Team == Battle.PlayerTeam && s.FinalState == CombatState.Yielded)
+        && !Summaries.Any(s => s.Team == Battle.PlayerTeam && s.Escaped);
+
     public WarriorBattleSummary SummaryFor(WarriorId id) =>
         Summaries.First(s => s.Id == id);
+}
+
+/// <summary>The resolvers' names, as the move journal writes them (<see cref="BattleResult.Resolver"/>).</summary>
+public static class FightResolver
+{
+    /// <summary>The engine-free resolver, <see cref="Battle"/>. The journal leaves this one unsaid.</summary>
+    public const string Core = "core";
+
+    /// <summary>The engine's fight, which the game's screens fight on.</summary>
+    public const string Engine = "engine";
 }
 
 /// <summary>The books a single warrior came out of the fight with.</summary>
