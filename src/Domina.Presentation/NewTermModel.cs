@@ -58,15 +58,15 @@ public static class NewTermModel
 
         return
         [
-            new OpeningLine("Men in the yard", Count(dojo.Roster.Living.Count(), "man", "men")),
-            new OpeningLine("In the chest", $"{purse.Gold.ToString(CultureInfo.InvariantCulture)} koku"),
+            new OpeningLine("Men in the yard", Words.Men(dojo.Roster.Living.Count())),
+            new OpeningLine("In the chest", $"{purse.Gold.ToString(CultureInfo.InvariantCulture)} gold"),
             new OpeningLine("The store", Store(purse, draw)),
             new OpeningLine(
                 "Heads to the gate",
-                Count(dojo.Season.Tuning.BountyGate, "head", "heads")),
+                Words.Count(dojo.Season.Tuning.BountyGate, "head")),
             new OpeningLine(
                 "The term",
-                $"{dojo.Season.Tuning.Days.ToString(CultureInfo.InvariantCulture)} days, one save"),
+                $"{Words.Days(dojo.Season.Tuning.Days)}, one save"),
         ];
     }
 
@@ -94,10 +94,7 @@ public static class NewTermModel
         int rice = purse.Food / draw.Food;
         int water = purse.Water / draw.Water;
 
-        return $"rice {rice.ToString(CultureInfo.InvariantCulture)} days · "
+        return $"rice {Words.Days(rice)} · "
             + $"water {water.ToString(CultureInfo.InvariantCulture)}";
     }
-
-    private static string Count(int many, string one, string more) =>
-        $"{many.ToString(CultureInfo.InvariantCulture)} {(many == 1 ? one : more)}";
 }

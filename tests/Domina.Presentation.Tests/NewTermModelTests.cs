@@ -25,7 +25,7 @@ public class NewTermModelTests
             opened.Roster.Living.Count().ToString(System.Globalization.CultureInfo.InvariantCulture),
             men,
             StringComparison.Ordinal);
-        Assert.Equal($"{opened.Resources.Gold} koku", chest);
+        Assert.Equal($"{opened.Resources.Gold} gold", chest);
     }
 
     [Fact]

@@ -40,6 +40,12 @@ public readonly record struct RetreatRefusalNotice(
     string Text,
     string? AchievementId);
 
+/// <summary>One of the things the pull-out decides, stated before it is given.</summary>
+/// <param name="Label">What is at stake.</param>
+/// <param name="What">What happens to it.</param>
+/// <param name="Clause">Why, or how badly.</param>
+public readonly record struct PullCost(string Label, string What, string Clause);
+
 /// <summary>
 /// Works out what the interface should say. It produces text, it does not draw.
 /// </summary>
@@ -112,6 +118,100 @@ public static class HudModel
     }
 
     /// <summary>
+    /// What pulling the party costs, in the order it is weighed: the men, the work, their names.
+    /// </summary>
+    /// <remarks>
+    /// <b>Nothing here promises a man's life.</b> Turning away opens him to a free blow from every enemy in
+    /// reach (docs/GDD.md §4), and a party pulled in a bad moment dies to the last man. No figure is offered
+    /// either: the game does not hold one.
+    /// </remarks>
+    /// <param name="lastNight">Is this a bout of the last night, where giving up loses more than a day?</param>
+    public static IReadOnlyList<PullCost> PullCosts(bool lastNight) =>
+    [
+        new("WHO GETS OUT", "not every man may",
+            "Every enemy in reach gets a free blow at a man who turns away. It can kill him."),
+        lastNight
+            ? new("THE NIGHT", "is over, and lost", "No bout is fought after this one.")
+            : new("THE WORK", "is given up, unpaid", "The day is spent and the reward is not taken."),
+        new("HONOUR", "less for all who leave", "The crowd came to see it finished."),
+    ];
+
+    /// <summary>Gives the order that pulls the party, if there is still a fight to be pulled out of.</summary>
+    /// <remarks>
+    /// There is nobody to pull once the fight is over, and a resolver that is asked anyway writes the
+    /// winners coming off the field into the finished fight's own record. The order stops here.
+    /// </remarks>
+    /// <returns>Did the fight take the order?</returns>
+    public static bool GivePull(ILiveFight fight)
+    {
+        ArgumentNullException.ThrowIfNull(fight);
+        return !fight.IsFinished && fight.CommandRetreat();
+    }
+
+    /// <summary>What the order would do this instant: how many can leave now, and how many not yet.</summary>
+    /// <remarks>It counts the same men the key counts (<see cref="DescribeRetreat"/>), so the two agree.</remarks>
+    public static string DescribePull(IReadOnlyList<CombatantSnapshot> snapshots)
+    {
+        ArgumentNullException.ThrowIfNull(snapshots);
+
+        int ready = 0;
+        int held = 0;
+
+        foreach (CombatantSnapshot man in snapshots)
+        {
+            if (man.Team == Battle.PlayerTeam && man.IsActive
+                && !man.RetreatRequested && man.State != CombatState.Retreating)
+            {
+                ready += man.CanCancel ? 1 : 0;
+                held += man.CanCancel ? 0 : 1;
+            }
+        }
+
+        string after = held == 1 ? "after his strike" : "after their strike";
+
+        return held == 0
+            ? $"{ready} can leave now"
+            : ready == 0
+                ? $"{held} can leave, {after}"
+                : $"{ready} can leave now, {held} {after}";
+    }
+
+    /// <summary>The short form of a man's name, for the mark over his head.</summary>
+    /// <remarks>The first word, cut at a length a plate can carry; the full name is on his card.</remarks>
+    public static string CallName(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        string first = name.Split(' ', 2)[0];
+        return first.Length <= 11 ? first : first[..10] + "…";
+    }
+
+    /// <summary>Counts a side: how many of it are still on the field, out of how many came.</summary>
+    public static string DescribeSide(IReadOnlyList<CombatantSnapshot> snapshots, bool ours)
+    {
+        ArgumentNullException.ThrowIfNull(snapshots);
+
+        int all = 0;
+        int standing = 0;
+        int away = 0;
+
+        foreach (CombatantSnapshot snapshot in snapshots)
+        {
+            if (snapshot.Team == Battle.PlayerTeam == ours)
+            {
+                all++;
+                standing += snapshot.IsActive ? 1 : 0;
+                away += snapshot.State == CombatState.Escaped ? 1 : 0;
+            }
+        }
+
+        // A man off the field is counted apart from a man down: "1 of 3" would bury the two who got out.
+        return away == 0
+            ? $"{standing} of {all} standing"
+            : $"{standing} of {all} standing, {away} got out";
+    }
+
+    /// <summary>
     /// The status shown on the warrior's panel.
     /// </summary>
     /// <remarks>
@@ -165,13 +265,37 @@ public static class HudModel
     /// The seed must stay permanently visible — it is the only way to reopen a fight and find its
     /// counterpart in batch simulation (see <c>Domina.Sim</c>).
     /// </remarks>
-    public static string DescribeStatus(long seed, double elapsedSeconds, BattleOutcome? outcome)
+    public static string DescribeStatus(long seed, double elapsedSeconds, BattleOutcome? outcome) =>
+        Status(seed, elapsedSeconds, outcome is null ? null : DescribeOutcome(outcome.Value));
+
+    /// <summary>The same line for a fight in hand, which can tell a yield from a withdrawal.</summary>
+    /// <param name="result">The finished fight; <c>null</c> while it runs.</param>
+    /// <param name="field">The ground it is fought on; the open field goes unsaid.</param>
+    public static string DescribeStatus(
+        long seed, double elapsedSeconds, BattleResult? result, FieldFeature field = FieldFeature.Open)
+    {
+        string status = Status(seed, elapsedSeconds, result is null ? null : DescribeOutcome(result));
+        return Words.Ground(field) is string ground ? $"{ground}  ·  {status}" : status;
+    }
+
+    private static string Status(long seed, double elapsedSeconds, string? ending)
     {
         string head = string.Create(
             CultureInfo.InvariantCulture,
             $"seed {seed}  ·  {elapsedSeconds:F1} s");
 
-        return outcome is null ? head : $"{head}  ·  {DescribeOutcome(outcome.Value)}";
+        return ending is null ? head : $"{head}  ·  {ending}";
+    }
+
+    /// <summary>The fight's ending in a word.</summary>
+    /// <remarks>
+    /// A match our men yielded is filed as a withdrawal, and nobody withdrew them: the word is theirs
+    /// (<see cref="BattleResult.PlayerYielded"/>).
+    /// </remarks>
+    public static string DescribeOutcome(BattleResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        return result.PlayerYielded ? "YIELDED" : DescribeOutcome(result.Outcome);
     }
 
     public static string DescribeOutcome(BattleOutcome outcome) => outcome switch

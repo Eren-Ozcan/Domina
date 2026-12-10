@@ -19,7 +19,15 @@ public enum FightVoice
 /// <summary>One line of the stream the fight emits.</summary>
 /// <param name="Text">The sentence, as it is printed.</param>
 /// <param name="Voice">How it is printed.</param>
-public readonly record struct FightLine(string Text, FightVoice Voice);
+/// <param name="Fold">
+/// How it reads when it happens again and again; <c>null</c> for a line that is always told on its own.
+/// </param>
+public readonly record struct FightLine(string Text, FightVoice Voice, FightFold? Fold = null);
+
+/// <summary>A sentence with a hole for a count: two lines with the same one are the same news.</summary>
+/// <param name="Before">What stands before the count.</param>
+/// <param name="After">What stands after it.</param>
+public readonly record struct FightFold(string Before, string After);
 
 /// <summary>
 /// Turns the fight's event stream into the sentences the screen prints under "what is happening".
@@ -46,10 +54,15 @@ public static class FightLog
     /// <param name="happening">The event.</param>
     /// <param name="names">What each man is called.</param>
     /// <param name="ours">Which men are the dojo's.</param>
+    /// <param name="sideYielded">
+    /// Did our side end the fight by yielding (<see cref="BattleResult.PlayerYielded"/>)? The closing event
+    /// carries the outcome alone, and that files a yield as a withdrawal.
+    /// </param>
     public static FightLine? Tell(
         BattleEvent happening,
         IReadOnlyDictionary<WarriorId, string> names,
-        IReadOnlySet<WarriorId> ours)
+        IReadOnlySet<WarriorId> ours,
+        bool sideYielded = false)
     {
         ArgumentNullException.ThrowIfNull(happening);
         ArgumentNullException.ThrowIfNull(names);
@@ -104,21 +117,24 @@ public static class FightLog
 
             AttackLanded landed when ours.Contains(landed.Defender) => new FightLine(
                 $"{Name(landed.Defender)} takes a blow and does not step back.",
-                FightVoice.Ours),
+                FightVoice.Ours,
+                new FightFold($"{Name(landed.Defender)} takes ", " blows and does not step back.")),
 
             ProjectileHit hit when ours.Contains(hit.Defender) => new FightLine(
                 $"{Name(hit.Defender)} is hit at distance.",
-                FightVoice.Ours),
+                FightVoice.Ours,
+                new FightFold($"{Name(hit.Defender)} is hit at distance, ", " times.")),
 
-            BattleEnded ended => new FightLine(Ending(ended.Outcome), FightVoice.Plain),
+            BattleEnded ended => new FightLine(Ending(ended.Outcome, sideYielded), FightVoice.Plain),
 
             _ => null,
         };
     }
 
     /// <summary>The end of it, in the words the aftermath will use again.</summary>
-    private static string Ending(BattleOutcome outcome) => outcome switch
+    private static string Ending(BattleOutcome outcome, bool yielded) => outcome switch
     {
+        BattleOutcome.PlayerWithdrawal when yielded => "Your side has yielded. The bout is theirs.",
         BattleOutcome.PlayerVictory => "The field is clear. It is yours.",
         BattleOutcome.PlayerWipe => "Nobody of yours is left standing.",
         BattleOutcome.PlayerWithdrawal => "Your men are off the field.",

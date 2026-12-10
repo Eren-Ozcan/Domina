@@ -42,7 +42,7 @@ public static class DayLog
 
         if (report.Upkeep.Hungry.Count > 0)
         {
-            lines.Add($"{report.Upkeep.Hungry.Count} warriors went hungry — they did not advance that day.");
+            lines.Add($"{Words.Men(report.Upkeep.Hungry.Count)} went hungry — they did not advance that day.");
         }
 
         if (report.Upkeep.Walked is { Count: > 0 } walked)
@@ -54,7 +54,7 @@ public static class DayLog
 
         if (report.Recovered.Count > 0)
         {
-            lines.Add($"{report.Recovered.Count} warriors left the infirmary.");
+            lines.Add($"{Words.Men(report.Recovered.Count)} left the infirmary.");
         }
 
         if (report.Opened is { Count: > 0 } opened)

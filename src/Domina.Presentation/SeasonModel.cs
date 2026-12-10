@@ -159,8 +159,8 @@ public static class SeasonModel
         string week = banner.FiledThisWeek
             ? "this week's fight is filed"
             : banner.AtRisk
-                ? $"no fight filed — {banner.DaysToTick} days"
-                : $"nobody fit to send — {banner.DaysToTick} days";
+                ? $"no fight filed — {Words.Days(banner.DaysToTick)}"
+                : $"nobody fit to send — {Words.Days(banner.DaysToTick)}";
 
         // What the player reads is the province — how much of it is his, how much is Kurogane's, and
         // when the man moves next. His own bound is never printed: a visible bar would turn the season's
@@ -168,20 +168,20 @@ public static class SeasonModel
         string map = banner.UnderRaid
             ? "Kurogane is at the gate"
             : banner.Pressed is string pressed
-                ? $"Province {banner.Yours}/{banner.Yours + banner.His} · he moves on {pressed} in {banner.DaysToMove} days"
-                : $"Province {banner.Yours}/{banner.Yours + banner.His} · he moves in {banner.DaysToMove} days";
+                ? $"Province {banner.Yours}/{banner.Yours + banner.His} · he moves on {pressed} in {Words.Days(banner.DaysToMove)}"
+                : $"Province {banner.Yours}/{banner.Yours + banner.His} · he moves in {Words.Days(banner.DaysToMove)}";
 
         // The counter alone was unreadable: a season was played through to day 131 with the gate open
         // since day 19, and the player never learned what the heads were for or that a last night was
         // coming. A number the player cannot act on is decoration, so the line says what it buys.
         string gate = banner.GateOpen
-            ? $"The last night is open — day {banner.Days}, {banner.DaysLeft} days off"
+            ? $"The last night is open — day {banner.Days}, {Words.Days(banner.DaysLeft)} off"
             : $"Heads {banner.Heads}/{banner.Gate} — {banner.Gate} open the last night";
 
         return string.Join(
             "  ·  ",
             $"Day {banner.Day} of {banner.Days}",
-            $"Week closes in {banner.DaysToTick} days",
+            $"Week closes in {Words.Days(banner.DaysToTick)}",
             week,
             gate,
             map);
@@ -205,7 +205,7 @@ public static class SeasonModel
         return new FinalNightCard(
             Round: round,
             Rounds: tuning.FinalRounds,
-            Sighting: Sighting(enemies),
+            Sighting: Words.Sighting(enemies),
             MaxPartySize: Core.Campaign.EncounterOffer.MaxPartySize,
             Last: last);
     }
@@ -293,17 +293,15 @@ public static class SeasonModel
             "The season is over and the last night is waiting.",
         _ when !dojo.Roster.Living.Any() =>
             "There is nobody left to open the gate. The school closes.",
+
+        // Closed before its last day with men still in it: the balance trial's No. 27 (DojoState.Stranded).
+        SeasonPhase.Closed when dojo.Day <= dojo.Season.Tuning.Days =>
+            "Nobody can take the road, the store is empty and there is nothing left to sell. The school closes.",
         _ when !dojo.Season.GateOpen =>
             $"The season ran out with {dojo.Season.HeadsTaken} of "
-            + $"{dojo.Season.Tuning.BountyGate} heads. The contest is held without you.",
+            + $"{Words.Count(dojo.Season.Tuning.BountyGate, "head")}. The contest is held without you.",
         _ => "The season is over.",
     };
-
-    /// <summary>Kind and count, no stats — the same rule the day's offer follows.</summary>
-    private static string Sighting(IReadOnlyList<Warrior> enemies) =>
-        string.Join(
-            " and ",
-            enemies.GroupBy(e => e.Name).Select(g => g.Count() == 1 ? g.Key : $"{g.Count()} {g.Key}"));
 
     private static double Share(RosterEntry entry, SeasonTuning tuning) =>
         entry.RecoveryDaysRemaining <= 0

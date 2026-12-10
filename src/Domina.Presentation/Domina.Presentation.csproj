@@ -14,6 +14,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Domina.Core\Domina.Core.csproj" />
+    <!-- Engine-free as well: what the chat did is put into words here. -->
+    <ProjectReference Include="..\Domina.Chat\Domina.Chat.csproj" />
   </ItemGroup>
 
 </Project>

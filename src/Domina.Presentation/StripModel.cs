@@ -51,7 +51,7 @@ public static class StripModel
             Term: $"of {dojo.Season.Tuning.Days.ToString(CultureInfo.InvariantCulture)}",
             Stores:
             [
-                Store(purse.Gold, "koku", draw.Gold),
+                Store(purse.Gold, "gold", draw.Gold),
                 Store(purse.Food, "rice", draw.Food),
                 Store(purse.Water, "water", draw.Water),
                 Store(purse.Medicine, "medicine", draw.Medicine),
@@ -76,7 +76,7 @@ public static class StripModel
 
         return new StripStore(
             stock.ToString(CultureInfo.InvariantCulture),
-            $"{name} · {days.ToString(CultureInfo.InvariantCulture)} days",
+            $"{name} · {Words.Days(days)}",
             days,
             days <= Pressing);
     }

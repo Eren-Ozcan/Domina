@@ -202,11 +202,68 @@ public static class MarketModel
         + stats.Speed
         + stats.Aggression;
 
-    private static TalentBand BandOf(double talent) => talent switch
+    /// <summary>A candidate's stats against the best living man's, one line a stat.</summary>
+    public static IReadOnlyList<StatAgainst> Against(WarriorStats his, WarriorStats? best)
+    {
+        return
+        [
+            Line("health", stats => stats.MaxHealth),
+            Line("aggression", stats => stats.Aggression),
+            Line("defence", stats => stats.Defense),
+            Line("evasion", stats => stats.Evasion),
+            Line("strength", stats => stats.Strength),
+            Line("accuracy", stats => stats.Accuracy),
+            Line("stamina", stats => stats.MaxStamina),
+            Line("speed", stats => stats.Speed),
+        ];
+
+        StatAgainst Line(string name, Func<WarriorStats, double> read) =>
+            new(name, Whole(read(his)), best is WarriorStats other ? Whole(read(other)) : null);
+
+        static int Whole(double value) => (int)Math.Round(value, MidpointRounding.AwayFromZero);
+    }
+
+    /// <summary>The living man the candidates are held against; <c>null</c> on an empty roster.</summary>
+    public static RosterEntry? BestLiving(DojoState dojo)
+    {
+        ArgumentNullException.ThrowIfNull(dojo);
+        return dojo.Roster.Living.OrderByDescending(e => Score(e.Warrior.BaseStats)).FirstOrDefault();
+    }
+
+    /// <summary>A band's word on the sheets.</summary>
+    public static string NameOf(TalentBand band) => band switch
+    {
+        TalentBand.Dull => "dull",
+        TalentBand.Fair => "ordinary",
+        TalentBand.Promising => "promising",
+        _ => "rare",
+    };
+
+    /// <summary>The band a talent falls in.</summary>
+    public static TalentBand BandOf(double talent) => talent switch
     {
         < 0.85 => TalentBand.Dull,
         < 1.05 => TalentBand.Fair,
         < 1.25 => TalentBand.Promising,
         _ => TalentBand.Rare,
     };
+}
+
+/// <summary>One stat of the man on the cart, held against the same stat of the dojo's best man.</summary>
+/// <param name="Name">The stat.</param>
+/// <param name="His">What the candidate has.</param>
+/// <param name="Best">What the best man has; <c>null</c> when there is nobody to hold him against.</param>
+/// <remarks>
+/// The figures are the ones that are printed, already whole, and the difference is taken between those: a
+/// table whose third column is not the first less the second is a table nobody trusts.
+/// </remarks>
+public readonly record struct StatAgainst(string Name, int His, int? Best)
+{
+    /// <summary>How much better he is; below zero is worse.</summary>
+    public int? Difference => His - Best;
+
+    /// <summary>The difference as it is printed: "+4", "-12", "0".</summary>
+    public string Told => Difference is not int by
+        ? string.Empty
+        : by.ToString("+0;-0;0", System.Globalization.CultureInfo.InvariantCulture);
 }

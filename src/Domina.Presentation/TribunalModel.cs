@@ -48,7 +48,9 @@ public readonly record struct HutSheet(
 public static class TribunalModel
 {
     /// <summary>Reads the hut off the dojo as it now stands.</summary>
-    public static HutSheet Describe(DojoState dojo)
+    /// <param name="dojo">The dojo.</param>
+    /// <param name="chatIsOn">Is there a chat that can still speak for him?</param>
+    public static HutSheet Describe(DojoState dojo, bool chatIsOn = false)
     {
         ArgumentNullException.ThrowIfNull(dojo);
 
@@ -63,7 +65,7 @@ public static class TribunalModel
             {
                 abed.Add(new AbedLine(
                     entry.Name,
-                    $"up in {entry.RecoveryDaysRemaining.ToString(CultureInfo.InvariantCulture)} days"
+                    $"up in {Words.Days(entry.RecoveryDaysRemaining)}"
                     + (entry.Warrior.Disabilities.Count > 0 ? " · he will not come back whole" : string.Empty)));
             }
         }
@@ -76,7 +78,7 @@ public static class TribunalModel
         return new HutSheet(
             called.Name,
             Record(called, dojo.Day),
-            Tally(called.Tally),
+            Tally(called.Tally, chatIsOn),
             Ends(tuning),
             abed);
     }
@@ -94,19 +96,26 @@ public static class TribunalModel
     }
 
     /// <summary>What the crowd has said, said back in words rather than as a ratio.</summary>
-    private static string Tally(CrowdVerdict verdict)
+    private static string Tally(CrowdVerdict verdict, bool chatIsOn)
     {
         if (!verdict.HasVotes)
         {
-            return "The crowd has not spoken. If it stays silent the yard decides for itself.";
+            return chatIsOn
+                ? "Nobody in the chat has spoken. One voice decides it; if none comes, the yard does."
+                : "No chat is being read, so nobody outside speaks for him. The yard decides.";
         }
 
         return verdict.FavorsMercy
-            ? $"The crowd is calling him bushi — {verdict.Bushi.ToString(CultureInfo.InvariantCulture)} "
+            ? $"The chat is calling him bushi — {verdict.Bushi.ToString(CultureInfo.InvariantCulture)} "
                 + $"to {verdict.Ronin.ToString(CultureInfo.InvariantCulture)}."
-            : $"The crowd is calling him ronin — {verdict.Ronin.ToString(CultureInfo.InvariantCulture)} "
+            : $"The chat is calling him ronin — {verdict.Ronin.ToString(CultureInfo.InvariantCulture)} "
                 + $"to {verdict.Bushi.ToString(CultureInfo.InvariantCulture)}.";
     }
+
+    /// <summary>Who gives the verdict, and what the yard goes by when it falls to the yard.</summary>
+    public const string WhoDecides =
+        "The verdict is not yours to give. Viewers give it if one of them speaks. If nobody does, the game draws it "
+        + "for the yard at dawn: the lower his honour, the likelier the blade, and a strong will helps him.";
 
     /// <summary>The two ends, each with what it costs.</summary>
     private static IReadOnlyList<TribunalEnd> Ends(HonorTuning tuning) =>
@@ -116,7 +125,7 @@ public static class TribunalModel
             "He keeps his name and stays in the yard. The store feeds him tomorrow as it did today.",
             $"His honour is set back to {tuning.PardonedHonor.ToString("0", CultureInfo.InvariantCulture)}, "
                 + $"and he cannot be called again for "
-                + $"{tuning.PardonImmunityDays.ToString(CultureInfo.InvariantCulture)} days.",
+                + $"{Words.Days(tuning.PardonImmunityDays)}.",
             Irreversible: false),
 
         new TribunalEnd(
