@@ -1,4 +1,5 @@
 using Domina.Core.Dojo;
+using Domina.Core.Dojo.Journal;
 using Domina.Core.Dojo.Save;
 using Godot;
 using FileAccess = Godot.FileAccess;
@@ -72,6 +73,13 @@ public static class SaveSlot
     /// </remarks>
     private static int _writtenMoves;
 
+    /// <summary>The journal <see cref="_writtenMoves"/> counts in.</summary>
+    /// <remarks>
+    /// A loaded term brings a journal of its own that starts empty. Counted on from the last one's, its first
+    /// moves were taken for written ones and never reached the file.
+    /// </remarks>
+    private static MoveJournal? _written;
+
     /// <summary>Is there a term kept in the slot being played?</summary>
     public static bool Exists() => FileAccess.FileExists(Path);
 
@@ -143,8 +151,12 @@ public static class SaveSlot
     public static void Delete(int slot)
     {
         int was = Current;
+        MoveJournal? written = _written;
         Current = Clamp(slot);
         Delete();
+
+        // Another slot's end leaves the count of the term being played where it was.
+        _written = Current == was ? null : written;
         Current = was;
     }
 
@@ -218,7 +230,7 @@ public static class SaveSlot
             dir.Remove(JournalPath);
         }
 
-        _writtenMoves = 0;
+        _written = null;
     }
 
     /// <summary>
@@ -230,6 +242,12 @@ public static class SaveSlot
     /// </remarks>
     private static void AppendMoves(DojoState dojo)
     {
+        if (!ReferenceEquals(_written, dojo.Journal))
+        {
+            _written = dojo.Journal;
+            _writtenMoves = 0;
+        }
+
         if (dojo.Journal.Count <= _writtenMoves)
         {
             return;
