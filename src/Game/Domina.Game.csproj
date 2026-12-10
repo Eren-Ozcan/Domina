@@ -19,6 +19,11 @@
     <ProjectReference Include="..\Domina.Presentation\Domina.Presentation.csproj" />
   </ItemGroup>
 
+  <!-- The engine's fight is plain C# and is tested without the engine: tests/Domina.Game.Tests. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Domina.Game.Tests" />
+  </ItemGroup>
+
   <!--
     The engine bed (Bed/) runs the sim's measurement over the engine's fighter. It is a measuring
     instrument, not part of the game: an export (ExportDebug / ExportRelease) leaves both the bed's

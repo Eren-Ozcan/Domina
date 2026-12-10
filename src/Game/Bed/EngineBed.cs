@@ -252,7 +252,7 @@ public sealed partial class EngineBed : Node
 
         // The roster the arena opens on, without the event stream: batch simulation's real condition,
         // as in ThroughputTests.
-        BattleSetup setup = DemoRoster.Setup() with { CollectEvents = false };
+        BattleSetup setup = DemoRoster.Setup() with { CollectEvents = false, Match = _options.Match, Field = _options.Field, Trial = _options.Trial };
         if (_options.Fighter == BedFighter.Core)
         {
             return new BattleBedFight(setup, null);
@@ -260,13 +260,13 @@ public sealed partial class EngineBed : Node
 
         if (_options.Fighter == BedFighter.Engine && _options.Ground == EngineGround.Slide)
         {
-            return new EngineBedFight(setup, new SlideArenaSpace(setup.Tuning));
+            return new EngineBedFight(setup, GodotFightRunner.GroundFor(setup.Tuning), _options.Fixes);
         }
 
         var space = new GodotArenaSpace(setup.Tuning, _options.Motion) { Costs = _costs };
         _spaces.Add(space);
         return _options.Fighter == BedFighter.Engine
-            ? new EngineBedFight(setup, space)
+            ? new EngineBedFight(setup, space, _options.Fixes)
             : new BattleBedFight(setup, space);
     }
 
@@ -318,7 +318,7 @@ public sealed partial class EngineBed : Node
     private void RunSim(IReadOnlyList<string> arguments)
     {
         using GodotFightRunner? engine = _options.EngineRunner
-            ? new GodotFightRunner(_options.Motion, engineFight: _options.Fighter == BedFighter.Engine, _options.Ground)
+            ? new GodotFightRunner(_options.Motion, engineFight: _options.Fighter == BedFighter.Engine, _options.Ground, _options.Fixes)
             : null;
         IFightRunner fighter = engine is null ? CoreFightRunner.Instance : engine;
         if (_costs is not null)

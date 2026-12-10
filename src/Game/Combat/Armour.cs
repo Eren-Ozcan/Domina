@@ -52,6 +52,17 @@ internal sealed class Armour
     public ArmorPiece At(HitLocation location) =>
         Destroyed.Has(location) ? ArmorPiece.Bare : _warrior.Armor.At(location);
 
+    /// <summary>How much of a pair of shoulder plates he still wears: 1, a half, or nothing.</summary>
+    /// <remarks>
+    /// The kit has no shoulder slot. The ō-sode is the ō-yoroi's plate, and the ō-yoroi's arm piece is the
+    /// heavy kote, so that is what stands for it here. A broken one holds nothing. Read by name: a piece that
+    /// comes back from a save is another record. Only the balance trial asks
+    /// (<see cref="TrialRules.ShoulderBlock"/>).
+    /// </remarks>
+    public double Shoulders => (Shoulder(HitLocation.SwordArm) + Shoulder(HitLocation.OffArm)) / 2;
+
+    private double Shoulder(HitLocation arm) => At(arm).Name == ArmorPiece.HeavyKote.Name ? 1 : 0;
+
     /// <summary>
     /// Takes the damage a piece absorbed off its pool.
     /// </summary>

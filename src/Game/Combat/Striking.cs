@@ -31,7 +31,7 @@ namespace Domina.Game.Combat;
 /// that leaves him standing rolls the stun die.
 /// </para>
 /// </remarks>
-internal sealed class Striking(Warrior warrior, CombatTuning tuning)
+internal sealed class Striking(Warrior warrior, CombatTuning tuning, FieldRules field)
 {
     /// <summary>The limbs he lost in this fight.</summary>
     private BodyPartSet _lostParts;
@@ -92,7 +92,8 @@ internal sealed class Striking(Warrior warrior, CombatTuning tuning)
         double staminaFactor,
         bool defenderCanDefend,
         bool flanking,
-        IRandomSource random)
+        IRandomSource random,
+        double hitShare = 1)
     {
         double hitChance = (tuning.BaseHitChance + (accuracy * tuning.AccuracyHitBonus)) * staminaFactor;
 
@@ -106,7 +107,7 @@ internal sealed class Striking(Warrior warrior, CombatTuning tuning)
             hitChance += tuning.FlankHitBonus;
         }
 
-        return random.Chance(Math.Clamp(hitChance, 0.05, 0.98));
+        return random.Chance(Math.Max(0.05, Math.Clamp(hitChance, 0.05, 0.98) * hitShare));
     }
 
     /// <summary>The damage his melee strike carries before the stance, Defence and armour.</summary>
@@ -126,6 +127,12 @@ internal sealed class Striking(Warrior warrior, CombatTuning tuning)
         * staminaFactor
         * (flanking ? tuning.FlankDamageMultiplier : 1.0)
         * chargeMultiplier;
+
+    /// <summary>
+    /// What a melee blow landing on him now is multiplied by for being unseen: at night the first blow to land on
+    /// a man finds him unready (docs/GDD.md §4). Once anything has hit him he knows he is in a fight.
+    /// </summary>
+    public double Surprise => TimesHit == 0 ? field.FirstBlow : 1;
 
     /// <summary>Where a blow lands on him — a weighted die, a single draw.</summary>
     /// <param name="random">The fight's one seeded source.</param>

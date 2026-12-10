@@ -15,8 +15,9 @@ namespace Domina.Game.Combat;
 /// <see cref="Battle"/> over the same space does. Each later slice moves one decision out of this copy
 /// into the engine's structure, and is read on the bed against the slide baseline
 /// (docs/baselines/2026-10-slide/) and against the speed gate; the slices and their readings are under
-/// docs/engine-bed/. <see cref="Battle"/> stays the reference resolver until a later release deletes it,
-/// so a rule changed there is changed here too, until the two part for good.
+/// docs/engine-bed/. <see cref="Battle"/> stays the reference resolver until a later release deletes it.
+/// The two part on the five rules of <see cref="ResolverFixes"/> and nowhere else: with those switched off
+/// this is still <see cref="Battle"/> line for line.
 /// </para>
 /// <para>
 /// The contract is the core's: <see cref="BattleSetup"/> in, <see cref="BattleResult"/> and the
@@ -33,7 +34,7 @@ namespace Domina.Game.Combat;
 /// layer's job. Otherwise tens of thousands of fights could not be simulated with the same warrior object.
 /// </para>
 /// </remarks>
-internal sealed class EngineFight
+internal sealed class EngineFight : ILiveFight
 {
     private readonly List<Combatant> _combatants = [];
 
@@ -43,6 +44,15 @@ internal sealed class EngineFight
     private readonly BattleSetup _setup;
     private readonly CombatTuning _tuning;
     private readonly IRandomSource _rng;
+
+    /// <summary>What the ground the fight takes place on does to its rules; on the open field, nothing.</summary>
+    private readonly FieldRules _field;
+
+    /// <summary>Which of the reference resolver's bugs are fixed: all of them, unless the bed measures.</summary>
+    private readonly ResolverFixes _fixes;
+
+    /// <summary>The balance trial's rules this fight is under (<see cref="BattleSetup.Trial"/>); none as a rule.</summary>
+    private readonly TrialRules _trial;
 
     /// <summary>
     /// Where the men stand and what stops them: the core's slide in C#, or Godot's physics server when the
@@ -107,12 +117,20 @@ internal sealed class EngineFight
     /// </remarks>
     private List<double>? _retreatPresses;
 
+    /// <summary>The recorded presses still to be handed over, when this fight is a replay.</summary>
+    private readonly ScriptedRetreat? _script;
+
+    /// <summary>How many of <see cref="_script"/>'s presses have been handed over.</summary>
+    private int _scriptedPresses;
+
     /// <summary>Builds a fight carried out in <paramref name="space"/>.</summary>
     /// <param name="space">
     /// Where the men stand and what stops them. A space is the fight's for as long as it runs: it is
     /// begun afresh here, so one instance can serve fight after fight, but never two at once.
     /// </param>
-    public EngineFight(BattleSetup setup, IRandomSource rng, IArenaSpace space)
+    /// <param name="fixes">The bed's measuring switch; a fight that is not being measured leaves it alone.</param>
+    public EngineFight(
+        BattleSetup setup, IRandomSource rng, IArenaSpace space, ResolverFixes fixes = ResolverFixes.All)
     {
         ArgumentNullException.ThrowIfNull(setup);
         ArgumentNullException.ThrowIfNull(rng);
@@ -126,7 +144,11 @@ internal sealed class EngineFight
         _setup = setup;
         _tuning = setup.Tuning;
         _rng = rng;
+        _field = FieldRules.Of(setup);
+        _script = setup.RetreatPolicy as ScriptedRetreat;
         _space = space;
+        _fixes = fixes;
+        _trial = setup.Trial;
 
         foreach (Warrior w in setup.PlayerSide)
         {
@@ -151,7 +173,7 @@ internal sealed class EngineFight
         _cores = [.. _combatants];
         for (int body = 0; body < _fighters.Length; body++)
         {
-            _fighters[body] = new Fighter(_combatants[body], body, _tuning);
+            _fighters[body] = new Fighter(_combatants[body], body, _tuning, _field, _trial);
         }
 
         PlaceCombatants();
@@ -227,7 +249,7 @@ internal sealed class EngineFight
         c.Facing,
         c.SpeedThisTick,
         poison.IsPoisoned,
-        grip.Disarmed,
+        grip.Disarmed || grip.HandFailed,
         armour.Destroyed);
 
     /// <summary>
@@ -248,6 +270,12 @@ internal sealed class EngineFight
     /// <returns>True if at least one warrior accepted the command.</returns>
     public bool CommandRetreat()
     {
+        if (IsFinished)
+        {
+            // Nobody is left to pull out of anything: not an order, so not in the books either.
+            return false;
+        }
+
         // The list is made on the first press: a measured batch never presses at all, and ten thousand
         // empty lists a run is exactly the allocation the throughput test exists to catch.
         (_retreatPresses ??= []).Add(ElapsedSeconds);
@@ -305,6 +333,8 @@ internal sealed class EngineFight
             return false;
         }
 
+        PressScriptedKeys();
+
         ElapsedSeconds += _tuning.TickSeconds;
 
         Move();
@@ -361,6 +391,28 @@ internal sealed class EngineFight
         return true;
     }
 
+    /// <summary>
+    /// Hands a replay's presses over where the player's own landed: between two steps, before this one begins.
+    /// </summary>
+    /// <remarks>
+    /// The key is pressed while the fight stands still, so the press belongs to the tick that has just ended
+    /// and carries its second. Asked inside the step, as a policy is, the same press would act one tick late
+    /// and after some of the men had moved.
+    /// </remarks>
+    private void PressScriptedKeys()
+    {
+        if (_script is null)
+        {
+            return;
+        }
+
+        while (_script.IsDue(_scriptedPresses, ElapsedSeconds))
+        {
+            _scriptedPresses++;
+            CommandRetreat();
+        }
+    }
+
     /// <summary>Runs the fight to the end.</summary>
     public BattleResult Run()
     {
@@ -375,8 +427,13 @@ internal sealed class EngineFight
     // -------------------------------------------------------------- movement
 
     /// <summary>
-    /// Starting formation: the two sides facing each other, each spread out in depth.
+    /// Starting formation: the two sides facing each other, each spread out in depth — or, on a bridge, in file
+    /// behind its first man, no further to the side than the bridge is wide.
     /// </summary>
+    /// <remarks>
+    /// The bridge has no depth to spread out in, so the formation's spacing runs along the line as well: the first
+    /// man of each roster stands as far forward as anyone would, and the file is the roster's order.
+    /// </remarks>
     private void PlaceCombatants()
     {
         double centerX = _tuning.ArenaWidth / 2;
@@ -386,6 +443,10 @@ internal sealed class EngineFight
         int enemy = 0;
 
         _space.Begin(_combatants.Count);
+        if (_field.Bridge)
+        {
+            _space.Narrow(NearEdge, FarEdge);
+        }
 
         for (int body = 0; body < _combatants.Count; body++)
         {
@@ -396,12 +457,16 @@ internal sealed class EngineFight
 
             // Centres the roster in depth: 3 people spread over the range -1, 0, +1.
             double lane = index - ((count - 1) / 2.0);
+            double depth = centerY + (lane * _tuning.StartSpacingY);
+            double offset = _tuning.StartOffsetX;
 
-            c.Position = _space.Enter(
-                body,
-                new ArenaPoint(
-                    centerX + (isPlayer ? -_tuning.StartOffsetX : _tuning.StartOffsetX),
-                    centerY + (lane * _tuning.StartSpacingY)));
+            if (_field.Bridge)
+            {
+                depth = Math.Clamp(depth, NearEdge, FarEdge);
+                offset += index * _tuning.StartSpacingY;
+            }
+
+            c.Position = _space.Enter(body, new ArenaPoint(centerX + (isPlayer ? -offset : offset), depth));
 
             c.Facing = isPlayer ? 1 : -1;
         }
@@ -579,6 +644,7 @@ internal sealed class EngineFight
     /// <b>A warrior with a weapon in hand does not search.</b> The caller already checks for being
     /// unarmed; the only filter here is that a warrior who has lost an arm cannot pick up a two-handed
     /// weapon — if he could, the weapon he picked up would turn into a fist in his hand and the walk would be wasted.
+    /// On a bridge a weapon he cannot get to is not looked for either (<see cref="IsBarred"/>).
     /// </remarks>
     private GroundWeapon? NearestDropped(Combatant c)
     {
@@ -588,7 +654,7 @@ internal sealed class EngineFight
 
         foreach (GroundWeapon g in _dropped)
         {
-            if (!grip.CanWield(g.Weapon))
+            if (!grip.CanWield(g.Weapon) || (_field.Bridge && IsBarred(c, g.Position)))
             {
                 continue;
             }
@@ -602,6 +668,47 @@ internal sealed class EngineFight
         }
 
         return best;
+    }
+
+    /// <summary>On a bridge: does somebody stand in the way of the weapon on the ground?</summary>
+    /// <remarks>
+    /// Nobody gets past anybody there, so a weapon beyond another man — or so close to his feet that he keeps
+    /// the seeker out of the pick-up radius — is out of the fight until he falls. Without this two empty-handed
+    /// men at the head of their files each walk back into their own comrades for the weapon behind them, and
+    /// the fight stands still until the stall guard (seed 8227 of the demo roster did).
+    /// </remarks>
+    private bool IsBarred(Combatant c, ArenaPoint weapon)
+    {
+        int side = Math.Sign(weapon.X - c.Position.X);
+        double beyond = weapon.X + (side * (_tuning.PersonalSpace - _tuning.WeaponPickupRadius));
+
+        foreach (Combatant other in _combatants)
+        {
+            if (other != c
+                && other.IsActive
+                && (other.Position.X - c.Position.X) * side > 0
+                && (beyond - other.Position.X) * side > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>On a bridge: does a comrade stand between him and the enemy's end?</summary>
+    private bool IsBehindAComrade(Combatant c)
+    {
+        int forward = c.Team == PlayerTeam ? 1 : -1;
+        foreach (Combatant mate in _combatants)
+        {
+            if (mate.Team == c.Team && mate.IsActive && (mate.Position.X - c.Position.X) * forward > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -629,7 +736,13 @@ internal sealed class EngineFight
     /// <summary>Pulls a point inside the arena bounds — a weapon does not fall off the field.</summary>
     private ArenaPoint Clamped(ArenaPoint point) => new(
         Math.Clamp(point.X, 0, _tuning.ArenaWidth),
-        Math.Clamp(point.Y, 0, _tuning.ArenaDepth));
+        Math.Clamp(point.Y, NearEdge, FarEdge));
+
+    /// <summary>The field's edge at the smaller depth: the arena's, or the bridge's.</summary>
+    private double NearEdge => _field.Bridge ? (_tuning.ArenaDepth - _tuning.BridgeWidth) / 2 : 0;
+
+    /// <summary>The field's edge at the greater depth.</summary>
+    private double FarEdge => _tuning.ArenaDepth - NearEdge;
 
     /// <summary>Picks up the weapon at his feet.</summary>
     /// <remarks>
@@ -1076,7 +1189,11 @@ internal sealed class EngineFight
             }
         }
 
-        if (attacker.State != CombatState.Dead)
+        // A man whose strike was caught is bound for the lock's whole length (docs/GDD.md §7): the bind takes
+        // the recovery's place, and he goes back to the decision loop when it lets him go.
+        bool bound = attacker.State is CombatState.WeaponBound && Fixes(ResolverFixes.Bind);
+
+        if (attacker.State != CombatState.Dead && !bound)
         {
             attacker.BeginState(
                 CombatState.AttackRecovery,
@@ -1147,6 +1264,12 @@ internal sealed class EngineFight
     /// </remarks>
     private bool HasRoomToGather(Combatant c)
     {
+        // In a file there is only a comrade's back to run at; his turn comes when the man in front is gone.
+        if (_field.Bridge && IsBehindAComrade(c))
+        {
+            return false;
+        }
+
         foreach (Combatant enemy in _combatants)
         {
             // Someone fleeing is not a threat: he is going to the exit, not to you.
@@ -1166,16 +1289,24 @@ internal sealed class EngineFight
         return true;
     }
 
-    /// <summary>This warrior's travel per second without state multipliers.</summary>
-    private double BaseMoveSpeed(Combatant c) => Lerp(
+    /// <summary>This warrior's travel per second without state multipliers, on the ground he is on.</summary>
+    private double BaseMoveSpeed(Combatant c) => Footing(c) * Lerp(
         _tuning.MoveSpeedAtZeroSpeed,
         _tuning.MoveSpeedAtMaxSpeed,
-        Math.Clamp(c.Stats.Speed / 100.0, 0, 1))
+        Math.Clamp(FighterOf(c).Losses.Stats.Speed / 100.0, 0, 1))
         * (1 - (PoisonGrip(c) * _tuning.PoisonSlowAtMaxDose));
 
-    /// <summary>The attack cycle stretched by the weight of the armour and by the sickness.</summary>
+    /// <summary>What the ground leaves of his walk: mud slows everyone, and heavy kit again on top.</summary>
+    /// <remarks>The weight is only read where it matters: this is asked for every man on every tick.</remarks>
+    private double Footing(Combatant c) => _field.ArmorPenalty > 0
+        ? _field.Speed * Math.Max(0, 1 - (ArmorLoad(c) * _field.ArmorPenalty))
+        : _field.Speed;
+
+    /// <summary>
+    /// The attack cycle stretched by the weight of the armour — which mud makes heavier — and by the sickness.
+    /// </summary>
     private double AttackCycleSeconds(Combatant c) => WeaponOf(c).AttackSeconds
-        * (1 + (ArmorLoad(c) * _tuning.ArmorAttackSlowdownAtFullWeight))
+        * (1 + (ArmorLoad(c) * (_tuning.ArmorAttackSlowdownAtFullWeight + _field.ArmorPenalty)))
         * (1 + (PoisonGrip(c) * _tuning.PoisonSlowAtMaxDose));
 
     /// <summary>How far the dose in this warrior's blood has gone, as a share of the cap (0-1).</summary>
@@ -1184,16 +1315,21 @@ internal sealed class EngineFight
     /// </remarks>
     private double PoisonGrip(Combatant c) => FighterOf(c).Poison.Grip;
 
-    /// <summary>His Accuracy as the dose leaves it.</summary>
+    /// <summary>His Accuracy as the dose and the dark leave it.</summary>
     private double SickenedAccuracy(Combatant c) => SickenedAccuracy(FighterOf(c));
 
     /// <inheritdoc cref="SickenedAccuracy(Combatant)"/>
-    private double SickenedAccuracy(Fighter f) =>
-        f.Core.Stats.Accuracy * (1 - (f.Poison.Grip * _tuning.PoisonAccuracyPenaltyAtMaxDose));
+    private double SickenedAccuracy(Fighter f) => Sickened(f, f.Losses.Stats.Accuracy);
+
+    /// <summary>The same, for the hit die of his own blows and throws (<see cref="Losses.HitAccuracy"/>).</summary>
+    private double HitAccuracy(Fighter f) => Sickened(f, f.Losses.HitAccuracy);
+
+    private double Sickened(Fighter f, double accuracy) =>
+        accuracy * (1 - (f.Poison.Grip * _tuning.PoisonAccuracyPenaltyAtMaxDose)) * _field.Accuracy;
 
     /// <summary>His Evasion as the dose leaves it.</summary>
     private double SickenedEvasion(Fighter f) =>
-        f.Core.Stats.Evasion * (1 - (f.Poison.Grip * _tuning.PoisonEvasionPenaltyAtMaxDose));
+        f.Losses.Stats.Evasion * (1 - (f.Poison.Grip * _tuning.PoisonEvasionPenaltyAtMaxDose));
 
     /// <summary>The armour's ratio to full weight (0-1). All penalties are read from this.</summary>
     private double ArmorLoad(Combatant c) => _tuning.ArmorWeightAtFullPenalty <= 0
@@ -1330,6 +1466,10 @@ internal sealed class EngineFight
     /// moment is hard (docs/GDD.md §4). The die is rolled once per charge: a target who misses it
     /// finds no second chance in the same run.
     /// </para>
+    /// <para>
+    /// A man who cannot strike (<see cref="CanTakeFreeHit"/>) does not spend his hit by it: if he recovers
+    /// while the runner is still in his reach, it is still owed.
+    /// </para>
     /// </remarks>
     private void RollChargeOpportunities(Combatant c, Charging charge)
     {
@@ -1337,6 +1477,7 @@ internal sealed class EngineFight
         {
             if (hunter.Team == c.Team
                 || !hunter.IsActive
+                || !CanTakeFreeHit(hunter)
                 || !InReach(hunter, c)
                 || !charge.PassesBy(hunter.Id))
             {
@@ -1360,6 +1501,15 @@ internal sealed class EngineFight
             }
         }
     }
+
+    /// <summary>Is he in a state to take a free hit at a man who flees or charges past?</summary>
+    /// <remarks>
+    /// "Every enemy in range" (docs/GDD.md §4, §5) is every enemy who can strike at all: a stunned man and a
+    /// man whose weapon is caught do not (§7), and a man running for the exit has his back turned (§5). They
+    /// are the three states in which he cannot defend himself either (<see cref="Combatant.CanDefend"/>).
+    /// Whatever else he is doing, his blade is his own and the hit stands.
+    /// </remarks>
+    private bool CanTakeFreeHit(Combatant hunter) => hunter.CanDefend || !Fixes(ResolverFixes.FreeHits);
 
     /// <summary>The target the charge committed to — returned even if dead, so the caller can report the miss.</summary>
     private Combatant? ChargeTargetOf(Charging charge)
@@ -1423,14 +1573,20 @@ internal sealed class EngineFight
 
         foreach (Combatant hunter in _combatants)
         {
-            if (hunter.Team == c.Team || !hunter.IsActive || !InReach(hunter, c))
+            if (hunter.Team == c.Team || !hunter.IsActive || !CanTakeFreeHit(hunter) || !InReach(hunter, c))
             {
                 continue;
             }
 
             Emit(new OpportunityAttack(ElapsedSeconds, hunter.Id, c.Id));
             FighterOf(hunter).Striking.Attack();
-            charge.OweHit();
+
+            // The count is the charge's price (docs/GDD.md §4); what a retreat costs is not part of it.
+            if (!Fixes(ResolverFixes.ChargeCount))
+            {
+                charge.OweHit();
+            }
+
             ResolveStrike(hunter, c);
 
             if (!c.IsActive)
@@ -1537,21 +1693,29 @@ internal sealed class EngineFight
         Combatant attacker = p.Attacker;
         Combatant target = p.Target;
 
+        Fighter thrower = FighterOf(attacker);
         if (!target.IsActive
-            || attacker.Position.DistanceTo(target.Position) > p.Weapon.Range)
+            || attacker.Position.DistanceTo(target.Position) > thrower.Throwing.RangeOf(p.Weapon))
+        {
+            Emit(new ProjectileMissed(ElapsedSeconds, attacker.Id, target.Id));
+            return;
+        }
+
+        // The planted shield stops the throw before it is asked whether it was a good one (docs/GDD.md §4).
+        if (_field.Covers(p.Origin, target.Position) && _rng.Chance(_tuning.TateProtection))
         {
             Emit(new ProjectileMissed(ElapsedSeconds, attacker.Id, target.Id));
             return;
         }
 
         // The hit die is the thrower's (Throwing, Phase C slice 7); the distances are the fight's read.
-        Fighter thrower = FighterOf(attacker);
         if (!thrower.Throwing.Lands(
                 p.Weapon,
-                SickenedAccuracy(thrower),
+                HitAccuracy(thrower),
                 attacker.Position.DistanceTo(target.Position),
                 target.CanDefend,
-                _rng))
+                _rng,
+                thrower.Losses.HitShare))
         {
             Emit(new ProjectileMissed(ElapsedSeconds, attacker.Id, target.Id));
             return;
@@ -1593,7 +1757,8 @@ internal sealed class EngineFight
 
         // 1) Hit
         bool flanking = IsFlanking(attacker, defender);
-        if (!strikes.Lands(SickenedAccuracy(striker), staminaFactor, defender.CanDefend, flanking, _rng))
+        if (!strikes.Lands(
+                HitAccuracy(striker), staminaFactor, defender.CanDefend, flanking, _rng, striker.Losses.HitShare))
         {
             Emit(new AttackMissed(ElapsedSeconds, attacker.Id, defender.Id));
             return;
@@ -1628,7 +1793,8 @@ internal sealed class EngineFight
 
         // 5) Damage — the blow first lands on a region (armour and dismemberment are read from it)
         Weapon weapon = striker.Disarming.Weapon;
-        double raw = strikes.Damage(weapon, attacker.Stats.Strength, staminaFactor, flanking, chargeMultiplier);
+        double raw = strikes.Damage(weapon, striker.Losses.Stats.Strength, staminaFactor, flanking, chargeMultiplier)
+                     * struck.Striking.Surprise;
 
         // How much the stance holds is read from the weapon in the warrior's hand: a long haft meets
         // the blow with its shaft, a fist meets almost nothing.
@@ -1638,7 +1804,8 @@ internal sealed class EngineFight
         if (blocking)
         {
             Guard guard = struck.Guard;
-            guard.Meet(struck.Disarming.Weapon, ref raw, ref dismemberment, ref stun);
+            double shoulders = _trial.Has(TrialRules.ShoulderBlock) ? struck.Armour.Shoulders : 0;
+            guard.Meet(struck.Disarming.Weapon, ref raw, ref dismemberment, ref stun, shoulders);
 
             defender.Stamina = Math.Max(0, defender.Stamina - guard.StaminaCost);
         }
@@ -2120,6 +2287,12 @@ internal sealed class EngineFight
 
         struck.Striking.Sever(part);
         Emit(new WarriorDismembered(ElapsedSeconds, struck.Core.Id, part));
+
+        if (struck.Losses.Suffer(part) && part.IsArm())
+        {
+            struck.Disarming.LoseArm();
+        }
+
         return true;
     }
 
@@ -2132,6 +2305,9 @@ internal sealed class EngineFight
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /// <summary>Is this one of the reference resolver's bugs fixed in this fight?</summary>
+    private bool Fixes(ResolverFixes fix) => (_fixes & fix) != 0;
 
     private void RegenerateStamina(Combatant c)
     {
@@ -2310,18 +2486,22 @@ internal sealed class EngineFight
         return best;
     }
 
-    /// <summary>How many of his teammates have settled on this enemy.</summary>
+    /// <summary>How many of his teammates still on the field have settled on this enemy.</summary>
     /// <remarks>
-    /// It counts teammates who are dead, fled or yielded as well, because <c>Battle</c> does: that is one of the
-    /// reference resolver's bugs held back until after Phase C (docs/PLAN-ENGINE-RESOLUTION.md, section 4).
+    /// A man who has died, fled or yielded keeps the enemy he last chose (<see cref="Targeting.Chosen"/>), but
+    /// he is on nobody any more (docs/GDD.md §4: the penalty is there so the team does not chase one enemy).
     /// </remarks>
     private int MatesOn(Combatant attacker, Combatant enemy)
     {
         int engaged = 0;
+        bool standingOnly = Fixes(ResolverFixes.Crowd);
 
         foreach (Fighter mate in _fighters)
         {
-            if (mate.Core.Team == attacker.Team && mate.Core.Id != attacker.Id && mate.Targeting.Chosen == enemy)
+            if (mate.Core.Team == attacker.Team
+                && mate.Core.Id != attacker.Id
+                && mate.Targeting.Chosen == enemy
+                && (mate.Core.IsActive || !standingOnly))
             {
                 engaged++;
             }
@@ -2397,10 +2577,13 @@ internal sealed class EngineFight
         if (CountActive(PlayerTeam) == 0)
         {
             // Withdrawing and being wiped out are not the same: one spends the expedition, the other the roster.
-            bool anyoneEscaped = _combatants.Exists(
-                c => c.Team == PlayerTeam && c.State == CombatState.Escaped);
+            // A man who yielded in a match is out of it alive (docs/GDD.md §5), as one who got away is.
+            bool yieldIsAlive = Fixes(ResolverFixes.Yield);
+            bool anyoneAlive = _combatants.Exists(
+                c => c.Team == PlayerTeam
+                    && (c.State == CombatState.Escaped || (yieldIsAlive && c.State == CombatState.Yielded)));
 
-            Complete(anyoneEscaped ? BattleOutcome.PlayerWithdrawal : BattleOutcome.PlayerWipe);
+            Complete(anyoneAlive ? BattleOutcome.PlayerWithdrawal : BattleOutcome.PlayerWipe);
             return true;
         }
 
@@ -2476,11 +2659,12 @@ internal sealed class EngineFight
         // The stream is handed over as the list itself, not a copy: a batch that collects no events hands
         // over an empty list and allocates nothing for it.
         Result = _retreatPresses is null
-            ? new BattleResult(outcome, ElapsedSeconds, summaries) { Events = _events }
+            ? new BattleResult(outcome, ElapsedSeconds, summaries) { Events = _events, Resolver = FightResolver.Engine }
             : new BattleResult(outcome, ElapsedSeconds, summaries)
             {
                 RetreatPresses = [.. _retreatPresses],
                 Events = _events,
+                Resolver = FightResolver.Engine,
             };
     }
 }

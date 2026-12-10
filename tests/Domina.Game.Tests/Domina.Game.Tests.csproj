@@ -1,0 +1,78 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The engine's fight (src/Game/Combat) without the engine: EngineFight and the men's classes beside it are
+    plain C#, so they run in xunit as long as nothing here touches a Godot object.
+
+    Deliberately NOT in Domina.slnx: the "core" CI job builds that solution to prove the core needs no Godot,
+    and this project references Domina.Game. Run it by its own path:
+      dotnet test tests/Domina.Game.Tests
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Compile Include="..\Domina.Core.Tests\TestBuilders.cs" Link="TestBuilders.cs" />
+  </ItemGroup>
+
+  <!--
+    The tests written against the reference resolver, run on the engine's fight from the same source: in this
+    project the name Battle means EngineBattle. A new test file that builds a Battle is linked here too, or
+    its reason is written in docs/engine-bed/2026-12-phase-d-tests/README.md.
+  -->
+  <ItemGroup>
+    <Using Include="Domina.Game.Tests.EngineBattle" Alias="Battle" />
+    <Compile Include="..\Domina.Core.Tests\RunnerUnderTest.cs" Link="Shared\RunnerUnderTest.cs" />
+    <Compile Include="..\Domina.Core.Tests\RuleFixtures.cs" Link="Shared\RuleFixtures.cs" />
+    <Compile Include="..\Domina.Core.Tests\ArenaSpaceTests.cs" Link="Shared\ArenaSpaceTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\ArmorDurabilityTests.cs" Link="Shared\ArmorDurabilityTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\ArmorWeightTests.cs" Link="Shared\ArmorWeightTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\AudienceTests.cs" Link="Shared\AudienceTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\BackstepTests.cs" Link="Shared\BackstepTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\BattleFlowTests.cs" Link="Shared\BattleFlowTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\BlockTests.cs" Link="Shared\BlockTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\ChargeRuleTests.cs" Link="Shared\ChargeRuleTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\ChargeTests.cs" Link="Shared\ChargeTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\ClassLayerTests.cs" Link="Shared\ClassLayerTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\ClassProfileTests.cs" Link="Shared\ClassProfileTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\DefenceRuleTests.cs" Link="Shared\DefenceRuleTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\DeterminismTests.cs" Link="Shared\DeterminismTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\DisarmTests.cs" Link="Shared\DisarmTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\DismembermentTests.cs" Link="Shared\DismembermentTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\DojoAftermathTests.cs" Link="Shared\DojoAftermathTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\ExpeditionSettleTests.cs" Link="Shared\ExpeditionSettleTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\FinalNightTests.cs" Link="Shared\FinalNightTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\MoraleTests.cs" Link="Shared\MoraleTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\MovementTests.cs" Link="Shared\MovementTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\PoisonRuleTests.cs" Link="Shared\PoisonRuleTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\PoisonTests.cs" Link="Shared\PoisonTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\RangedAndFlightTests.cs" Link="Shared\RangedAndFlightTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\RetreatTests.cs" Link="Shared\RetreatTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\ScriptedRetreatTests.cs" Link="Shared\ScriptedRetreatTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\StallGuardDojoTests.cs" Link="Shared\StallGuardDojoTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\StaminaTests.cs" Link="Shared\StaminaTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\StrikeRuleTests.cs" Link="Shared\StrikeRuleTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\StunTests.cs" Link="Shared\StunTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\TargetProfileTests.cs" Link="Shared\TargetProfileTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\TargetSelectionTests.cs" Link="Shared\TargetSelectionTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\ThrowAndPickupRuleTests.cs" Link="Shared\ThrowAndPickupRuleTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\ThroughputTests.cs" Link="Shared\ThroughputTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\WeaponCatchTests.cs" Link="Shared\WeaponCatchTests.cs" />
+    <Compile Include="..\Domina.Core.Tests\YieldTests.cs" Link="Shared\YieldTests.cs" />
+    <Compile Include="..\Domina.Presentation.Tests\ArenaPlaybackTests.cs" Link="Shared\ArenaPlaybackTests.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Domina.Core\Domina.Core.csproj" />
+    <ProjectReference Include="..\..\src\Game\Domina.Game.csproj" />
+  </ItemGroup>
+
+</Project>

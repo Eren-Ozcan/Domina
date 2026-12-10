@@ -26,7 +26,7 @@ namespace Domina.Game.Combat;
 /// with the bonus against a man pulling out, clamped to 0.05-0.95. There is no evasion of a projectile.
 /// </para>
 /// </remarks>
-internal sealed class Throwing(Warrior warrior, CombatTuning tuning)
+internal sealed class Throwing(Warrior warrior, CombatTuning tuning, FieldRules field)
 {
     /// <summary>How many throws he has left in this fight.</summary>
     public int Left { get; private set; } = warrior.UsableThrown?.Ammo ?? 0;
@@ -43,7 +43,11 @@ internal sealed class Throwing(Warrior warrior, CombatTuning tuning)
     public bool InRange(ArenaPoint from, ArenaPoint to) =>
         CanThrow
         && warrior.UsableThrown is ThrownWeapon t
-        && from.DistanceTo(to) <= t.Range;
+        && from.DistanceTo(to) <= RangeOf(t);
+
+    /// <summary>How far the implement carries on this field: he does not throw at what he cannot see (fog).</summary>
+    /// <param name="thrown">The implement.</param>
+    public double RangeOf(ThrownWeapon thrown) => thrown.Range * field.Sight;
 
     /// <summary>How long he gathers the throw.</summary>
     /// <param name="thrown">The implement.</param>
@@ -74,9 +78,10 @@ internal sealed class Throwing(Warrior warrior, CombatTuning tuning)
         double accuracy,
         double distance,
         bool targetCanDefend,
-        IRandomSource random)
+        IRandomSource random,
+        double hitShare = 1)
     {
-        double reachedFraction = Math.Clamp(distance / thrown.Range, 0, 1);
+        double reachedFraction = Math.Clamp(distance / RangeOf(thrown), 0, 1);
 
         // The class half of the product (docs/GDD.md §4): the range class throws with a full hand,
         // everyone else keeps a share of it. Shuriken and the tantō stay open to all; the implement
@@ -92,6 +97,6 @@ internal sealed class Throwing(Warrior warrior, CombatTuning tuning)
             hitChance += tuning.RetreatingHitBonus;
         }
 
-        return random.Chance(Math.Clamp(hitChance, 0.05, 0.95));
+        return random.Chance(Math.Max(0.05, Math.Clamp(hitChance, 0.05, 0.95) * hitShare));
     }
 }

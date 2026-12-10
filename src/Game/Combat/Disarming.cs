@@ -44,7 +44,7 @@ internal sealed class Disarming(Warrior warrior, CombatTuning tuning)
     /// The weapon in his hand right now: fists if it was knocked out, the one he picked up, or his own (fists too
     /// if a lost arm keeps him from his two-handed weapon).
     /// </summary>
-    public Weapon Weapon => Disarmed ? Fists : Held ?? warrior.UsableWeapon;
+    public Weapon Weapon => Disarmed || HandFailed ? Fists : Held ?? warrior.UsableWeapon;
 
     /// <summary>
     /// Is he empty-handed — will he walk to a weapon on the ground? The measure is the weapon being fists, not
@@ -67,7 +67,18 @@ internal sealed class Disarming(Warrior warrior, CombatTuning tuning)
     /// </summary>
     /// <param name="weapon">A weapon on the ground.</param>
     public bool CanWield(Weapon weapon) =>
-        !weapon.TwoHanded || !warrior.Disabilities.Any(d => d.BlocksTwoHandedWeapons);
+        !weapon.TwoHanded || !(OneArmed || warrior.Disabilities.Any(d => d.BlocksTwoHandedWeapons));
+
+    /// <summary>Did he lose an arm in this fight, and miss it already?</summary>
+    /// <remarks>Only the balance trial takes it at once (<see cref="TrialRules.LimbAtOnce"/>).</remarks>
+    public bool OneArmed { get; private set; }
+
+    /// <summary>Is what he holds more than the arm he has left can lift? He fights with his fists then.</summary>
+    /// <remarks>The rule the next fight reads off the man himself (<see cref="Warrior.UsableWeapon"/>).</remarks>
+    public bool HandFailed => OneArmed && (Held ?? warrior.UsableWeapon).TwoHanded;
+
+    /// <summary>An arm is gone, and he misses it from now on.</summary>
+    public void LoseArm() => OneArmed = true;
 
     /// <summary>
     /// Rolls whether his blow, landing on armour, bounces his weapon out of his hand. A man already disarmed or

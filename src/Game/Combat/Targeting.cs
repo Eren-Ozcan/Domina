@@ -27,17 +27,22 @@ internal sealed class Targeting
     /// <summary>His appetites: multipliers over the tuning's weights.</summary>
     private readonly TargetProfile _profile;
 
+    /// <summary>How far off a wound or a bare region is still noticed: the tuning's window, less the fog.</summary>
+    private readonly double _opportunityRange;
+
     /// <param name="profile">How this man weighs the field — his kind's word, or his class's.</param>
     /// <param name="tuning">The fight's numbers.</param>
-    public Targeting(TargetProfile profile, CombatTuning tuning)
+    /// <param name="field">What the ground does to them.</param>
+    public Targeting(TargetProfile profile, CombatTuning tuning, FieldRules field)
     {
+        _opportunityRange = tuning.TargetOpportunityRange * field.Sight;
         _tuning = tuning;
         _profile = tuning.TargetProfiles ? profile : TargetProfile.Default;
     }
 
     /// <summary>
     /// The enemy he last settled on, kept even when that enemy has died or fled; <c>null</c> when he found
-    /// nobody. The crowd count reads this one, as the resolver's does.
+    /// nobody. The crowd count reads this one, for the teammates still on the field.
     /// </summary>
     public Combatant? Chosen { get; private set; }
 
@@ -61,9 +66,9 @@ internal sealed class Targeting
         // count while they are in front of him, not at the far end of the arena. Without the bound,
         // measurement turned the rule into an outright difficulty increase — he left the healthy enemy beside
         // him and walked to the distant wounded one, taking free hits along the way.
-        double opportunity = _tuning.TargetOpportunityRange <= 0
+        double opportunity = _opportunityRange <= 0
             ? 0
-            : 1 - Math.Clamp(gap / _tuning.TargetOpportunityRange, 0, 1);
+            : 1 - Math.Clamp(gap / _opportunityRange, 0, 1);
 
         // 2) Wound — an enemy close to being finished is finished first: felling one enemy is better than
         // wounding three.

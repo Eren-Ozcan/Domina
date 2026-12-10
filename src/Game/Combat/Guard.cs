@@ -72,9 +72,13 @@ internal sealed class Guard(CombatTuning tuning)
     /// <param name="raw">The blow's damage before armour.</param>
     /// <param name="dismemberment">The blow's dismemberment factor.</param>
     /// <param name="stun">The blow's stun factor.</param>
-    public void Meet(Weapon weapon, ref double raw, ref double dismemberment, ref double stun)
+    /// <param name="shoulders">
+    /// The shoulder plates he meets it behind, 1 for a whole pair (<see cref="Armour.Shoulders"/>); they carry
+    /// damage only (<see cref="CombatTuning.ShoulderBlockBonus"/>). 0 outside the balance trial.
+    /// </param>
+    public void Meet(Weapon weapon, ref double raw, ref double dismemberment, ref double stun, double shoulders = 0)
     {
-        double quality = tuning.BlockDamageReduction * weapon.BlockFactor;
+        double quality = tuning.BlockDamageReduction * weapon.BlockFactor * (1 + (shoulders * tuning.ShoulderBlockBonus));
 
         raw *= 1 - Math.Clamp(quality, 0, 1);
         dismemberment *= tuning.BlockDismembermentShare;

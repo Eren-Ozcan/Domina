@@ -22,7 +22,7 @@ namespace Domina.Game.Combat;
 /// dice are rolled in.
 /// </para>
 /// <para>
-/// The rule is <see cref="Battle"/>'s, unchanged (docs/GDD.md §4 and §5): the die is rolled once per opening,
+/// The rule is <see cref="Battle"/>'s (docs/GDD.md §4 and §5), but for the count of free hits (<see cref="ResolverFixes"/>): the die is rolled once per opening,
 /// not per decision step, on a chance drawn from Aggression between
 /// <see cref="CombatTuning.ChargeChanceAtZeroAggression"/> and <see cref="CombatTuning.ChargeChanceAtMaxAggression"/>,
 /// times the class's appetite and the side's; never under a flee order and never at a man pulling out. The
@@ -41,6 +41,9 @@ internal sealed class Charging
 
     /// <summary>His side's word on the chance.</summary>
     private readonly double _sideAppetite;
+
+    /// <summary>The field's word on the chance: mud keeps men from running.</summary>
+    private readonly double _fieldAppetite;
 
     /// <summary>Which enemies used their free hit during this charge — once each a charge.</summary>
     private readonly HashSet<WarriorId> _opportunists = [];
@@ -63,8 +66,10 @@ internal sealed class Charging
     /// <param name="warrior">The man; his class has a word on the chance.</param>
     /// <param name="player">Is he on the player's side? Each side has its own appetite.</param>
     /// <param name="tuning">The fight's numbers.</param>
-    public Charging(Warrior warrior, bool player, CombatTuning tuning)
+    /// <param name="field">What the ground does to them.</param>
+    public Charging(Warrior warrior, bool player, CombatTuning tuning, FieldRules field)
     {
+        _fieldAppetite = field.Charge;
         _tuning = tuning;
         _classAppetite = ClassAptitude.ChargeAppetite(warrior.Class, tuning.PoisonChargeAppetite);
         _sideAppetite = player ? tuning.PlayerChargeAppetite : tuning.EnemyChargeAppetite;
@@ -80,7 +85,8 @@ internal sealed class Charging
     public int Connected { get; private set; }
 
     /// <summary>
-    /// The free hits he owed: on his runs, and — the resolver's count, kept as it is — on his way out.
+    /// The free hits his runs cost him — the charge's price. The ones a retreat draws are not in it, except
+    /// when the bed asks for the reference resolver's count (<see cref="ResolverFixes.ChargeCount"/>).
     /// </summary>
     public int OpportunitiesTaken { get; private set; }
 
@@ -133,7 +139,8 @@ internal sealed class Charging
             _tuning.ChargeChanceAtMaxAggression,
             Math.Clamp(stats.Aggression / 100.0, 0, 1))
         * _classAppetite
-        * _sideAppetite,
+        * _sideAppetite
+        * _fieldAppetite,
         0,
         1);
 
@@ -177,7 +184,7 @@ internal sealed class Charging
     /// <param name="random">The fight's one seeded source.</param>
     public bool Countered(IRandomSource random) => random.Chance(_tuning.ChargeTargetCounterChance);
 
-    /// <summary>He paid a free hit — on the run, or on the way out.</summary>
+    /// <summary>He paid a free hit on the run.</summary>
     public void OweHit() => OpportunitiesTaken++;
 
     /// <summary>The target's counter-hit landed: the run arrives without its momentum.</summary>

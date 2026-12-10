@@ -49,7 +49,10 @@ jobs:
     #
     # The engine binary is not downloaded: Godot.NET.Sdk is a NuGet package, no editor is
     # needed to build. That is why this job takes about a minute.
-    name: Godot layer build
+    #
+    # The engine's fight (src/Game/Combat) is plain C#, so its tests run here without an editor either.
+    # They are named by path and not added to Domina.slnx, which must go on building without Godot.
+    name: Godot layer build + fight tests
     runs-on: ubuntu-latest
 
     steps:
@@ -66,3 +69,12 @@ jobs:
 
       - name: Build
         run: dotnet build src/Game/Domina.Game.csproj --no-restore --configuration Release
+
+      - name: Restore the fight tests
+        run: dotnet restore tests/Domina.Game.Tests/Domina.Game.Tests.csproj
+
+      - name: Build the fight tests
+        run: dotnet build tests/Domina.Game.Tests/Domina.Game.Tests.csproj --no-restore --configuration Release
+
+      - name: Test the engine's fight
+        run: dotnet test tests/Domina.Game.Tests/Domina.Game.Tests.csproj --no-build --configuration Release --verbosity normal

@@ -1,4 +1,6 @@
 using System.Globalization;
+using Domina.Core.Combat;
+using Domina.Core.Model;
 using Domina.Game.Combat;
 
 namespace Domina.Game.Bed;
@@ -66,6 +68,11 @@ internal enum BedBlade
 }
 
 /// <summary>The engine bed's command line (the arguments after Godot's <c>--</c>).</summary>
+/// <param name="Fixes">
+/// Which of the reference resolver's bugs the engine's fight fixes; <c>none</c> is the resolver line for line.
+/// </param>
+/// <param name="Match">The bed's own sweep fought as a match (<c>BattleSetup.Match</c>), where a broken man yields.</param>
+/// <param name="Field">The ground the bed's own sweep is fought on; the sim has its own <c>--field</c>.</param>
 /// <param name="Sim">
 /// The sim's own arguments, everything after <c>--sim</c>: the bed runs that measurement over its
 /// fighter instead of a sweep of its own. Null for the bed's own sweep.
@@ -79,6 +86,9 @@ internal sealed record BedOptions(
     BedBlade Blade,
     ArenaMotion Motion,
     EngineGround Ground,
+    ResolverFixes Fixes,
+    bool Match,
+    FieldFeature Field,
     int Fights,
     ulong FirstSeed,
     int Slots,
@@ -88,14 +98,17 @@ internal sealed record BedOptions(
     IReadOnlyList<string>? Sim,
     string? ReportPath)
 {
+    /// <summary>The balance trial's rules the bed's own sweep is fought under; the sim has its own <c>--trial</c>.</summary>
+    public TrialRules Trial { get; init; }
+
     public const string Usage =
         "engine bed: -- [--fighter trivial|core|engine|space] [--lane manual|frame] [--body static|character] "
-        + "[--clip mixer|keys] [--blade query|shape] [--motion every|contact] [--ground slide|server] [--fights N] [--seed S] [--slots K] [--rebuild] [--profile] [--digest <file>]\n"
+        + "[--clip mixer|keys] [--blade query|shape] [--motion every|contact] [--ground slide|server] [--fixes all|none|bind,freehits,crowd,yield,chargecount] [--match] [--field open|fog|mud|bridge|night|tate] [--trial all|none|2,3,4] [--fights N] [--seed S] [--slots K] [--rebuild] [--profile] [--digest <file>]\n"
         + "  the frame lane needs Godot's own --fixed-fps 20 before the --, or it runs in real time\n"
-        + "engine bed, the sim's measurement: -- --fighter core|engine|space [--motion every|contact] [--ground slide|server] [--report <file>] [--profile] --sim <the sim's arguments>";
+        + "engine bed, the sim's measurement: -- --fighter core|engine|space [--motion every|contact] [--ground slide|server] [--fixes ...] [--report <file>] [--profile] --sim <the sim's arguments>";
 
     public static BedOptions Default { get; } = new(
-        BedFighter.Trivial, BedLane.Manual, BedBody.Static, BedClip.Keys, BedBlade.Shape, ArenaMotion.Contact, EngineGround.Slide, 10_000, 1, 256, false, false, null,
+        BedFighter.Trivial, BedLane.Manual, BedBody.Static, BedClip.Keys, BedBlade.Shape, ArenaMotion.Contact, EngineGround.Slide, ResolverFixes.All, false, FieldFeature.Open, 10_000, 1, 256, false, false, null,
         null, null);
 
     /// <summary>Reads the arguments; an unknown or malformed one is an error, never a silent default.</summary>
@@ -132,6 +145,20 @@ internal sealed record BedOptions(
                     break;
                 case "--ground" when Enum.TryParse(value, true, out EngineGround ground):
                     options = options with { Ground = ground };
+                    break;
+                case "--fixes" when Enum.TryParse(value, true, out ResolverFixes fixes) && (fixes & ~ResolverFixes.All) == 0:
+                    options = options with { Fixes = fixes };
+                    break;
+                case "--match":
+                    options = options with { Match = true };
+                    takesValue = false;
+                    break;
+                case "--field" when Enum.TryParse(value, true, out FieldFeature field) && Enum.IsDefined(field):
+                    options = options with { Field = field };
+                    break;
+                case "--trial" when TrialRulesText.TryParse(value, out TrialRules trial)
+                    && (trial is TrialRules.None || trial.Has(TrialRulesText.InTheFight)):
+                    options = options with { Trial = trial & TrialRulesText.InTheFight };
                     break;
                 case "--fights" when int.TryParse(value, CultureInfo.InvariantCulture, out int fights) && fights > 0:
                     options = options with { Fights = fights };
@@ -178,11 +205,42 @@ internal sealed record BedOptions(
     {
         error = null;
 
+        if (options.Fixes != ResolverFixes.All && options.Fighter != BedFighter.Engine)
+        {
+            error = "--fixes is the engine fight's: the resolver keeps its bugs";
+            return options;
+        }
+
+        if (options.Trial != TrialRules.None && options.Fighter != BedFighter.Engine)
+        {
+            error = "--trial is the engine fight's: the resolver has none of its rules";
+            return options;
+        }
+
+        if (options.Field != FieldFeature.Open || AsksFor(options.Sim, "--field", except: "open"))
+        {
+            if (options.Fighter != BedFighter.Engine)
+            {
+                error = "--field is the engine fight's: the resolver has no rules for it";
+                return options;
+            }
+
+            if (options.OnTheServer && (options.Field == FieldFeature.Bridge || AsksFor(options.Sim, "--field", "bridge")))
+            {
+                error = "the narrow bridge is fought on the slide: the physics server's ground has no edges to narrow";
+                return options;
+            }
+        }
+
         if (options.Sim is null)
         {
             if (options.Rebuild && options.Fighter != BedFighter.Trivial)
             {
                 error = "--rebuild is the stand-in fight's: the resolver's space is pooled";
+            }
+            else if (options.Match && options.Fighter == BedFighter.Trivial)
+            {
+                error = "--match needs a resolver's fight: --fighter core, engine or space";
             }
             else if (options.ReportPath is not null)
             {
@@ -196,15 +254,27 @@ internal sealed record BedOptions(
         {
             error = "--sim needs a resolver to fight its fights: --fighter core, engine or space";
         }
-        else if (options with { Fighter = Default.Fighter, Motion = Default.Motion, Ground = Default.Ground, Sim = null, ReportPath = null, Profile = false } != Default)
+        else if (options with { Fighter = Default.Fighter, Motion = Default.Motion, Ground = Default.Ground, Fixes = Default.Fixes, Sim = null, ReportPath = null, Profile = false } != Default)
         {
             // The sim's run has its own fight count, seeds and lane; a sweep switch of the bed's would be
             // silently ignored.
-            error = "with --sim the bed reads only --fighter, --motion, --ground, --report and --profile; the rest is the sim's";
+            error = "with --sim the bed reads only --fighter, --motion, --ground, --fixes, --report and --profile; the rest is the sim's";
+        }
+        else if (options.OnTheServer && AsksFor(options.Sim, "--ground", "kinematic"))
+        {
+            error = "the physics server has no push-out ground: --ground kinematic needs --fighter core, or engine off the server";
         }
 
         return options;
     }
+
+    /// <summary>Do the sim's arguments set a switch to this value — or, with neither named, to any but one?</summary>
+    private static bool AsksFor(IReadOnlyList<string>? sim, string name, string? value = null, string? except = null) =>
+        sim is not null && sim
+            .Zip(sim.Skip(1))
+            .Any(pair => pair.First == name
+                && (value is null || pair.Second.Equals(value, StringComparison.OrdinalIgnoreCase))
+                && !pair.Second.Equals(except, StringComparison.OrdinalIgnoreCase));
 
     public string Describe() => Sim is not null
         ? $"fighter={Fighter}{(OnTheServer ? $" motion={Motion}" : string.Empty)}{GroundNote} sim".ToLowerInvariant()
@@ -221,5 +291,9 @@ internal sealed record BedOptions(
     /// <summary>Does the bed build the engine's runner (the engine's fight on either ground, or the space fighter)?</summary>
     public bool EngineRunner => Fighter is BedFighter.Engine or BedFighter.Space;
 
-    private string GroundNote => Fighter == BedFighter.Engine ? $" ground={Ground}" : string.Empty;
+    private string GroundNote =>
+        (Fighter == BedFighter.Engine ? $" ground={Ground} fixes={Fixes.ToString().Replace(", ", "+")}" : string.Empty)
+        + (Match ? " match" : string.Empty)
+        + (Field == FieldFeature.Open ? string.Empty : $" field={Field}")
+        + (Trial == TrialRules.None ? string.Empty : $" trial={TrialRulesText.Format(Trial)}");
 }

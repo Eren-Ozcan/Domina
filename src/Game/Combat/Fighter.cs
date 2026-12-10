@@ -1,4 +1,5 @@
 using Domina.Core.Combat;
+using Domina.Core.Model;
 
 namespace Domina.Game.Combat;
 
@@ -19,10 +20,12 @@ namespace Domina.Game.Combat;
 /// </remarks>
 internal sealed class Fighter
 {
-    public Fighter(Combatant core, int body, CombatTuning tuning)
+    public Fighter(
+        Combatant core, int body, CombatTuning tuning, FieldRules field, TrialRules trial = TrialRules.None)
     {
         Core = core;
         Body = body;
+        Losses = new Losses(core.Stats, core.Warrior.Disabilities, trial);
         Nerve = new Nerve(tuning);
         Armour = new Armour(core.Warrior, tuning);
         Poison = new Poison(tuning);
@@ -30,14 +33,17 @@ internal sealed class Fighter
         Dodge = new Dodge(tuning);
         Catching = new Catching(tuning);
         Disarming = new Disarming(core.Warrior, tuning);
-        Striking = new Striking(core.Warrior, tuning);
-        Throwing = new Throwing(core.Warrior, tuning);
-        Charging = new Charging(core.Warrior, core.Team == EngineFight.PlayerTeam, tuning);
-        Targeting = new Targeting(core.Targeting, tuning);
+        Striking = new Striking(core.Warrior, tuning, field);
+        Throwing = new Throwing(core.Warrior, tuning, field);
+        Charging = new Charging(core.Warrior, core.Team == EngineFight.PlayerTeam, tuning, field);
+        Targeting = new Targeting(core.Targeting, tuning, field);
     }
 
     /// <summary>The fighter state the slices have not taken yet.</summary>
     public Combatant Core { get; }
+
+    /// <summary>What his missing parts leave him with.</summary>
+    public Losses Losses { get; }
 
     /// <summary>His body on the server, in the battle's order (<see cref="GodotArenaSpace"/>).</summary>
     public int Body { get; }
