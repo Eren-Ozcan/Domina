@@ -1,0 +1,52 @@
+Scenario        : 3v3 — dojo team vs enemy team (3v3)
+Expedition run  : 1600 dojos × 180 days, party of 3, roster of 4
+Starting purse  : 600 gold
+Wall clock      : 41.52 s
+
+Prices
+  Victory reward         0.45 gold / enemy health
+  Armour piece           1.50 gold / durability
+  Repair                 0.90 gold / wear
+  Daily stock            food 2 / water 1 / medicine 12
+  Warrior purchase       150
+
+Treasury (per fight)
+  Income                 146.3
+  Kit spending           37.4
+  Replacements           10.6
+  Net                    39.5
+  Daily consumption      4.8 gold/day
+  Ending purse           1314 gold
+  Kept their capital     36.1%
+
+Calendar
+  Fights (per dojo)      97.5  victory 98.7%
+  Idle days              39.7% (the roster was not enough for an expedition)
+  Declined offers        36.7%
+  Mishaps                14.9% of days, 1.2 gold/day
+  Hungry days            13.4%
+  Infirmary days / fight 1.30
+  Enemy health / fight   173
+  Deaths / warrior-fight 3.6%
+  Weeks with no fight    4.1 per dojo  paid for 2.2  longest run 2.5  ending honour 53.7
+  Seppuku threshold      15.3% of dojos  first crossed on day 84
+  Heads / last night     26.80 heads  gate open 75.4%
+  The province           6.49 settlements held  raids 1.59  met 1.39 (won 88.3%)  sacked 0.17
+
+The last night
+  Played it              75.4% of dojos  won all five 28.2%
+  Bouts won              2.44 of 5  men sent 10.9  dead 1.17
+  Survived the bout      1: 60%  2: 93%  3: 94%  4: 72%  5: 98%
+
+Roster
+  Deaths (per dojo)      9.72
+  Warriors hired         9.36
+  Bounty hunts           31.68  heads taken 99.2%
+  Armour pieces broken   0.03
+  Weapon mastery         34.9% on the best man  ·  retired 1.26  ·  classed 3.38
+  Training days          293.7  best warrior 422 score (+35)
+  School facilities      16.7  4268 gold, chose a path 7.05, charms 738 gold, throwing stall 638 gold, the rack 0 gold
+  Posts filled           5.9  788 post-days
+  Beds at the end        8.8
+  Dojos closed           23.4%
+  Days survived          average 162, median 180

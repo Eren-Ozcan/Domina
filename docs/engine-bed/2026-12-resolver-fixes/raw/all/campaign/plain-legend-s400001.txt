@@ -1,0 +1,52 @@
+Scenario        : 3v3 — dojo team vs enemy team (3v3)
+Expedition run  : 1600 dojos × 180 days, party of 3, roster of 4
+Starting purse  : 600 gold
+Wall clock      : 34.03 s
+
+Prices
+  Victory reward         0.42 gold / enemy health
+  Armour piece           1.50 gold / durability
+  Repair                 0.90 gold / wear
+  Daily stock            food 2 / water 1 / medicine 12
+  Warrior purchase       150
+
+Treasury (per fight)
+  Income                 137.6
+  Kit spending           42.2
+  Replacements           11.5
+  Net                    35.7
+  Daily consumption      4.7 gold/day
+  Ending purse           757 gold
+  Kept their capital     21.1%
+
+Calendar
+  Fights (per dojo)      76.6  victory 97.9%
+  Idle days              50.5% (the roster was not enough for an expedition)
+  Declined offers        46.6%
+  Mishaps                15.1% of days, 0.9 gold/day
+  Hungry days            23.0%
+  Infirmary days / fight 1.60
+  Enemy health / fight   178
+  Deaths / warrior-fight 4.8%
+  Weeks with no fight    6.4 per dojo  paid for 3.1  longest run 3.5  ending honour 42.5
+  Seppuku threshold      22.7% of dojos  first crossed on day 116
+  Heads / last night     20.03 heads  gate open 66.7%
+  The province           5.41 settlements held  raids 1.47  met 1.09 (won 82.1%)  sacked 0.35
+
+The last night
+  Played it              66.7% of dojos  won all five 15.0%
+  Bouts won              1.65 of 5  men sent 7.9  dead 1.30
+  Survived the bout      1: 46%  2: 88%  3: 84%  4: 68%  5: 98%
+
+Roster
+  Deaths (per dojo)      10.02
+  Warriors hired         7.93
+  Bounty hunts           25.74  heads taken 98.6%
+  Armour pieces broken   0.06
+  Weapon mastery         23.9% on the best man  ·  retired 0.00  ·  classed 0.00
+  Training days          186.1  best warrior 345 score (+-42)
+  School facilities      14.9  3542 gold, chose a path 6.02, charms 0 gold, throwing stall 0 gold, the rack 0 gold
+  Posts filled           3.8  630 post-days
+  Beds at the end        8.3
+  Dojos closed           31.6%
+  Days survived          average 155, median 180

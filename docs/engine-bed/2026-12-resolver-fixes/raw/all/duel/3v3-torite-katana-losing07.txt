@@ -1,0 +1,39 @@
+Scenario        : 3v3-torite-katana — 3v3, the recruit is a catching warrior holding a katana — the honest control
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : pull out when outnumbered and health falls below 70%
+Kit             : from the scenario
+Wall clock      : 6.93 s (2885 fights/s)
+Fight duration  : 18.9 s on average (in game)
+Longest fight   : 59.7 s (seed 19827)
+
+Outcome
+  Victory                    12545  62.72%
+  Withdrawal                  5222  26.11%
+  Rout                        2233  11.16%
+  Stalled (anomaly)              0  0.00%
+
+Player side (60000 warrior-fights)
+  Deaths                     26336  43.89%
+  Escapes                     7512  12.52%
+  Limb losses                 2788  4.65%
+    · arm                      976  1.63%
+    · leg                     1194  1.99%
+    · eye                      730  1.22%
+  Hit rate                  62.4%
+  Damage dealt/taken        6118362 / 4796015
+  Stuns (per warrior)       taken 0.37 / inflicted 0.10
+  Catches (per warrior)     made 0.01 / suffered 0.00
+  Blocks (per warrior)      0.19 blows met
+  Armour wear               11.0 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 4.99% (picked up 12.7%) / inflicted (per warrior) 0.01
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       1.24  arrival 84.4%  free hits/charge 0.20
+    · scattered in windup  10.9%
+    · launch moment        average 1.02 s, latest 43.60 s
+
+Enemy side (60000 warrior-fights)
+  Deaths                     43481  72.47%
+  Weapon dropped              1761  2.94%

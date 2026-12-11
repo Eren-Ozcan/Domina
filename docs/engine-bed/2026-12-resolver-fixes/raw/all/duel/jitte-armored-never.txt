@@ -1,0 +1,39 @@
+Scenario        : jitte-armored — jitte vs armoured oni — the catching implement's wall
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : never pull out
+Kit             : from the scenario
+Wall clock      : 5.59 s (3578 fights/s)
+Fight duration  : 50.5 s on average (in game)
+Longest fight   : 135.9 s (seed 13065)
+
+Outcome
+  Victory                     8626  43.13%
+  Withdrawal                  7116  35.58%
+  Rout                        4258  21.29%
+  Stalled (anomaly)              0  0.00%
+
+Player side (20000 warrior-fights)
+  Deaths                      4258  21.29%
+  Escapes                     7116  35.58%
+  Limb losses                   58  0.29%
+    · arm                       18  0.09%
+    · leg                       30  0.15%
+    · eye                       10  0.05%
+  Hit rate                  57.6%
+  Damage dealt/taken        2591471 / 2069676
+  Stuns (per warrior)       taken 0.01 / inflicted 0.04
+  Catches (per warrior)     made 1.09 / suffered 0.00
+  Blocks (per warrior)      0.67 blows met
+  Armour wear               49.9 damage (per warrior-fight)
+  Armour loss               warrior 0.01% / pieces (per warrior) 0.00
+  Weapon drops              own 6.69% (picked up 18.1%) / inflicted (per warrior) 0.06
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       0.44  arrival 100.0%  free hits/charge 0.61
+    · scattered in windup  0.0%
+    · launch moment        average 1.03 s, latest 75.00 s
+
+Enemy side (20000 warrior-fights)
+  Deaths                      8626  43.13%
+  Weapon dropped              3632  18.16%

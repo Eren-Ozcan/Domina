@@ -1,0 +1,39 @@
+Scenario        : 3v3-armored — 3v3, every enemy in full armour — disarming's team price
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : never pull out
+Kit             : from the scenario
+Wall clock      : 9.49 s (2107 fights/s)
+Fight duration  : 32.4 s on average (in game)
+Longest fight   : 91.6 s (seed 13338)
+
+Outcome
+  Victory                     8143  40.72%
+  Withdrawal                  3873  19.36%
+  Rout                        7984  39.92%
+  Stalled (anomaly)              0  0.00%
+
+Player side (60000 warrior-fights)
+  Deaths                     40956  68.26%
+  Escapes                     4669  7.78%
+  Limb losses                 2891  4.82%
+    · arm                     1008  1.68%
+    · leg                     1231  2.05%
+    · eye                      740  1.23%
+  Hit rate                  58.4%
+  Damage dealt/taken        5821245 / 5677240
+  Stuns (per warrior)       taken 0.45 / inflicted 0.07
+  Catches (per warrior)     made 0.00 / suffered 0.00
+  Blocks (per warrior)      0.20 blows met
+  Armour wear               13.6 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 15.82% (picked up 36.1%) / inflicted (per warrior) 0.01
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       1.25  arrival 84.3%  free hits/charge 0.20
+    · scattered in windup  10.9%
+    · launch moment        average 1.05 s, latest 52.00 s
+
+Enemy side (60000 warrior-fights)
+  Deaths                     39100  65.17%
+  Weapon dropped              1887  3.15%

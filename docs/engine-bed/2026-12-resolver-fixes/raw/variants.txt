@@ -1,0 +1,27 @@
+Two readings of the rules' edges, 20,000 fights, seed 1, victory / deaths per warrior-fight. Neither variant is in the code:
+each was a one-line patch on a copy of the sources.
+
+1. After the bind: back to the decision loop (as built), or the rest of the attack's recovery served first. --fixes bind, never.
+
+jitte: unfixed 82.92% / 6.18%; as built 85.14% / 5.49%; recovery kept 85.14% / 5.49%
+sai: unfixed 84.13% / 6.04%; as built 85.55% / 5.23%; recovery kept 85.55% / 5.23%
+jitte-heavy: unfixed 40.37% / 51.17%; as built 40.98% / 50.73%; recovery kept 41.41% / 50.47%
+torite-katana: unfixed 73.61% / 11.09%; as built 73.90% / 10.80%; recovery kept 73.90% / 10.80%
+torite-katana-heavy: unfixed 25.49% / 66.73%; as built 25.55% / 66.70%; recovery kept 25.61% / 66.67%
+jitte-armored: unfixed 43.25% / 20.98%; as built 43.13% / 21.29%; recovery kept 40.93% / 22.38%
+3v3-jitte: unfixed 70.33% / 46.31%; as built 70.33% / 46.33%; recovery kept 70.23% / 46.37%
+
+2. A man running for the exit: takes no free hit (as built), or takes it. --fixes freehits.
+
+3v3-never: unfixed 66.67% / 50.19%; as built 66.68% / 50.12%; fleers strike 66.68% / 50.12%
+3v3-losing07: unfixed 61.92% / 44.20%; as built 61.93% / 44.07%; fleers strike 61.93% / 44.07%
+3v3-armored-never: unfixed 41.02% / 68.09%; as built 41.03% / 68.06%; fleers strike 41.03% / 68.06%
+3v3-armored-losing07: unfixed 39.34% / 56.77%; as built 39.35% / 56.74%; fleers strike 39.35% / 56.74%
+ambush-never: unfixed 8.49% / 27.82%; as built 8.49% / 27.81%; fleers strike 8.49% / 27.81%
+ambush-losing07: unfixed 0.81% / 4.66%; as built 0.84% / 4.66%; fleers strike 0.84% / 4.66%
+duel-never: unfixed 61.19% / 36.96%; as built 61.15% / 36.77%; fleers strike 61.15% / 36.77%
+duel-losing07: unfixed 61.19% / 36.96%; as built 61.15% / 36.77%; fleers strike 61.15% / 36.77%
+patrol-never: unfixed 98.39% / 6.29%; as built 98.38% / 6.30%; fleers strike 98.38% / 6.30%
+patrol-losing07: unfixed 96.12% / 5.96%; as built 96.11% / 5.95%; fleers strike 96.11% / 5.95%
+3v3-jitte-never: unfixed 70.33% / 46.31%; as built 70.33% / 46.25%; fleers strike 70.33% / 46.25%
+3v3-jitte-losing07: unfixed 66.44% / 41.26%; as built 66.44% / 41.16%; fleers strike 66.44% / 41.16%

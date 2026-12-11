@@ -19,6 +19,11 @@
 #   engine-again/  the duel bed and one campaign a second time: must be engine/ line for line
 #   */bed.txt      each run's closing lines from the bed: wall clock, engine calls a fight
 #
+# Since 2026-12-23 the engine's fight fixes five bugs the resolver keeps (../2026-12-resolver-fixes/), so
+# here it runs with them left in (FIXES=none): that is the reading that must stay the core's line for line,
+# and it proves nothing but those five rules parted the two. FIXES=all reads the fight as it is fought;
+# the speed part times both.
+#
 # Then: python docs/engine-bed/phase-c/compare.py docs/baselines/2026-10-slide <output-folder>
 GODOT=$1
 # Absolute: Godot's --path moves its working directory into the project, so a relative path would land there.
@@ -27,7 +32,8 @@ WHAT=${3:-all}
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 P=${PARALLEL:-12}
 SPACE=${SPACE:-yes}
-export GODOT OUT ROOT
+FIXES=${FIXES:-none}
+export GODOT OUT ROOT FIXES
 
 # The editor binary loads the project's Debug assemblies; -p:Optimize=true makes them optimised ones.
 dotnet build "$ROOT/src/Game/Domina.Game.csproj" -c Debug -p:Optimize=true --no-incremental > "$OUT/build.txt" 2>&1 \
@@ -46,13 +52,14 @@ if [ "$WHAT" = speed ] || [ "$WHAT" = all ]; then
   }
   same() { paste -d' ' "$1" "$2" | awk '{ if ($1" "$2" "$3" "$4 == $5" "$6" "$7" "$8) s++ } END { print s+0 "/" NR }'; }
   {
-    bed engine-1 "${SCENE[@]}" --fighter engine --digest "$DIG/engine-1.txt"
-    bed engine-2 "${SCENE[@]}" --fighter engine --digest "$DIG/engine-2.txt"
-    bed engine-3 "${SCENE[@]}" --fighter engine
+    bed engine-1 "${SCENE[@]}" --fighter engine --fixes "$FIXES" --digest "$DIG/engine-1.txt"
+    bed engine-2 "${SCENE[@]}" --fighter engine --fixes "$FIXES" --digest "$DIG/engine-2.txt"
+    bed engine-3 "${SCENE[@]}" --fighter engine --fixes "$FIXES"
+    bed engine-fixed "${SCENE[@]}" --fighter engine --fixes all
     bed space "${SCENE[@]}" --fighter space --digest "$DIG/space.txt"
     bed core "${SCENE[@]}" --fighter core --digest "$DIG/core.txt"
-    bed engine-server "${SCENE[@]}" --fighter engine --ground server --digest "$DIG/engine-server.txt"
-    bed engine-frame-256 --fixed-fps 20 "${SCENE[@]}" --fighter engine --lane frame --slots 256 --digest "$DIG/engine-frame.txt"
+    bed engine-server "${SCENE[@]}" --fighter engine --fixes "$FIXES" --ground server --digest "$DIG/engine-server.txt"
+    bed engine-frame-256 --fixed-fps 20 "${SCENE[@]}" --fighter engine --fixes "$FIXES" --lane frame --slots 256 --digest "$DIG/engine-frame.txt"
     echo
     echo "identical fights, engine run 1 vs run 2:          $(same "$DIG/engine-1.txt" "$DIG/engine-2.txt")"
     echo "identical fights, engine vs core (the slide):     $(same "$DIG/core.txt" "$DIG/engine-1.txt")"
@@ -69,8 +76,10 @@ fi
 job() {
   run=$1; name=$2; fighter=$3; shift 3
   [ -s "$OUT/$run/$name" ] && return 0
+  fixes=()
+  [ "$fighter" = engine ] && fixes=(--fixes "$FIXES")
   "$GODOT" --headless --path "$ROOT/src/Game" res://Bed/engine_bed.tscn -- \
-    --fighter "$fighter" --report "$OUT/$run/$name" --sim "$@" > "$OUT/$run/log/${name//\//-}" 2>&1
+    --fighter "$fighter" "${fixes[@]}" --report "$OUT/$run/$name" --sim "$@" > "$OUT/$run/log/${name//\//-}" 2>&1
 }
 export -f job
 

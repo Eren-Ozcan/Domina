@@ -1,0 +1,3 @@
+RESULT fighter=engine lane=manual ground=slide fixes=all slots=1 fights=10000 seconds=2.298 fights_per_s=4352 ticks=3957695 digest=b94cacd48b3cc1fd
+RESULT fighter=engine lane=manual ground=slide fixes=all slots=1 fights=10000 seconds=2.423 fights_per_s=4126 ticks=3957695 digest=b94cacd48b3cc1fd
+RESULT fighter=engine lane=manual ground=slide fixes=all slots=1 fights=10000 seconds=2.467 fights_per_s=4053 ticks=3957695 digest=b94cacd48b3cc1fd

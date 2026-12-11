@@ -1,0 +1,39 @@
+Scenario        : jitte-heavy — jitte vs an oni carrying a two-handed nodachi — catching's answer
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : never pull out
+Kit             : from the scenario
+Wall clock      : 3.47 s (5771 fights/s)
+Fight duration  : 22.1 s on average (in game)
+Longest fight   : 84.1 s (seed 924)
+
+Outcome
+  Victory                     8197  40.98%
+  Withdrawal                  1697  8.48%
+  Rout                       10106  50.53%
+  Stalled (anomaly)              0  0.00%
+
+Player side (20000 warrior-fights)
+  Deaths                     10106  50.53%
+  Escapes                     1697  8.48%
+  Limb losses                 1659  8.29%
+    · arm                      521  2.60%
+    · leg                      710  3.55%
+    · eye                      497  2.48%
+  Hit rate                  63.3%
+  Damage dealt/taken        2550258 / 2295114
+  Stuns (per warrior)       taken 0.18 / inflicted 0.09
+  Catches (per warrior)     made 0.86 / suffered 0.00
+  Blocks (per warrior)      0.27 blows met
+  Armour wear               25.7 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 0.50% (picked up 3.0%) / inflicted (per warrior) 0.06
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       0.44  arrival 97.6%  free hits/charge 0.61
+    · scattered in windup  0.0%
+    · launch moment        average 0.75 s, latest 6.75 s
+
+Enemy side (20000 warrior-fights)
+  Deaths                      8197  40.98%
+  Weapon dropped              2408  12.04%
