@@ -1,0 +1,35 @@
+Checks of 2026-12-23, on the frozen code (Battle.cs byte for byte the file it was).
+
+dotnet test, each project with its own --artifacts-path (before -> after, all passing)
+  Domina.Core.Tests          662 -> 695
+  Domina.Chat.Tests          238 -> 238
+  Domina.Presentation.Tests  398 -> 404
+  Domina.Sim.Tests            97 -> 110
+  Domina.Game.Tests          378 -> 401
+dotnet build src/Game/Domina.Game.csproj -c Release --no-incremental: 0 warnings, 0 errors
+
+The bed, 10,000 demo fights, built -c Debug -p:Optimize=true --no-incremental
+  --fighter engine --fixes all    1.66 s  digest b94cacd48b3cc1fd  (as before)
+  --fighter engine --fixes none   1.56 s  digest f51f3eda0b8a05bc  (as before)
+  --fighter core                  1.50 s  digest f51f3eda0b8a05bc  (as before)
+  --fighter engine --trial all    1.67 s  digest 2712de17db1c325e  (gate 10 s; an unoptimised Debug build takes 11 s, trial or not)
+
+Phase E's own reports against the same arms with the trial off, lines but the clock: see README.md, "Checks".
+
+The logic broken one place at a time in a copy, 35 breaks over the six rules, the journal, the save and the texts:
+34 caught at once; the 35th (a replay that ignores the trial its line names) got the test AReplayedFightIsHandedItsLinesRules and is caught.
+
+Played in the real game (dojo.tscn, a temporary user folder, driven by a script): five terms, one job on each field taken off
+the board, fought in the arena and walked again from its journal by the bed:
+  mud 84 moves, fog 6, bridge 16, night 32, tate 8: all matched, 0 skipped, "The run came out the same, move for move."
+
+The user's three old journals (copied) replay to the same text on the build before the trial and on this one.
+
+Probe (a copy of the sim with counters, trial off), 1600 dojos a run:
+  plain s1       unpaid paydays 1  doses drawn for the hungry 31  stranded 33  of them ever fit or fighting again 0
+  plain s100001  unpaid paydays 0  doses drawn for the hungry 22  stranded 44  0
+  plain s200001  unpaid paydays 0  doses drawn for the hungry 18  stranded 37  0
+  rich s1        unpaid paydays 0  doses drawn for the hungry 17  stranded 21  0
+  rich s100001   unpaid paydays 0  doses drawn for the hungry 19  stranded 29  0
+  rich s200001   unpaid paydays 0  doses drawn for the hungry 27  stranded 27  0
+  ("doses drawn for the hungry" counts days on which fewer men ate than were wounded and medicine was drawn: an upper bound)
