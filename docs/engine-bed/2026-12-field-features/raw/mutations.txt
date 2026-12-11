@@ -1,0 +1,20 @@
+Each rule switched off alone in a copy of the sources, and the field tests run.
+
+none: Passed!  - Failed:     0, Passed:    26, Skipped:     0, Total:    26 | 
+fog: range: Failed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26 | FogShortensAThrow
+fog: falloff: Failed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26 | FogMakesAThrowLessSure
+fog: targets: Failed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26 | FogHidesAWoundInTheDistance
+mud: walk: Failed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26 | MudSlowsTheWalkAndHeavyKitTwice
+mud: kit, walk: Failed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26 | MudSlowsTheWalkAndHeavyKitTwice
+mud: kit, blows: Failed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26 | MudSlowsTheBlowsOfHeavyKitOnly
+mud: charge: Failed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26 | MudKeepsMenFromCharging
+bridge: edges: Failed!  - Failed:     3, Passed:    23, Skipped:     0, Total:    26 | NobodyIsSurroundedOnTheBridge, TheBridgeHelpsTheOutnumbered, ThePushOutGroundRefusesABridge
+bridge: file: Failed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26 | TheBridgeIsFoughtInFile
+bridge: barred weapon: Failed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26 | ABarredWeaponIsNotWaitedFor
+bridge: charge from behind: Failed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26 | OnlyTheHeadOfTheFileCharges
+night: accuracy: Failed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26 | NightMakesMenMiss
+night: first blow: Failed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26 | NightMakesTheFirstBlowHeavier
+night: first blow only: Failed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26 | NightMakesTheFirstBlowHeavier
+tate: shield: Failed!  - Failed:     3, Passed:    23, Skipped:     0, Total:    26 | AFieldWithNeutralNumbersIsTheOpenOne, TheShieldCoversOnlyTheManBehindIt, TheShieldStopsAThrow
+tate: cover: Failed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26 | TheShieldCoversOnlyTheManBehindIt
+tate: width: Failed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26 | TheShieldCoversOnlyTheManBehindIt

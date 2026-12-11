@@ -1,0 +1,192 @@
+## The arena's demo 3v3, seeds 1-20000
+
+demo@fog                     win  68.38 >  68.39 ( +0.02 ±0.06)
+demo@mud                     win  68.38 >  59.28 ( -9.09 ±0.48)
+demo@bridge                  win  68.38 >  57.69 (-10.69 ±0.48)
+demo@night                   win  68.38 >  66.08 ( -2.30 ±0.43)
+demo@tate                    win  68.38 >  68.38 ( +0.00 ±0.00)
+
+## The duel bed, 20,000 fights, seed 1, policy never
+
+3v3-nopanic@bridge           win  76.89 >  91.45 (+14.57 ±0.36) deaths 1.38>1.46 esc 0.00>0.00 sec 21.30>35.25 chg 1.24>0.41 atk 17.58>18.21 hits 10.84>11.33 edeaths 2.63>2.90 stalls 0
+3v3@bridge                   win  66.31 >  68.45 ( +2.15 ±0.47) deaths 1.51>1.37 esc 0.14>0.46 sec 20.68>30.80 chg 1.25>0.41 atk 16.47>15.29 hits 10.21>9.74 edeaths 2.43>2.34 stalls 0
+3v3@bridge-nonumbers         win  66.31 >  86.72 (+20.42 ±0.41) deaths 1.51>1.48 esc 0.14>0.08 sec 20.68>34.98 chg 1.25>0.41 atk 16.47>17.81 hits 10.21>11.14 edeaths 2.43>2.83 stalls 0
+3v3@bridge-w0                win  66.31 >  35.08 (-31.23 ±0.47) deaths 1.51>1.62 esc 0.14>0.92 sec 20.68>35.04 chg 1.25>0.41 atk 16.47>13.15 hits 10.21>8.29 edeaths 2.43>1.60 stalls 0
+3v3@bridge-w20               win  66.31 >  66.08 ( -0.23 ±0.47) deaths 1.51>1.41 esc 0.14>0.49 sec 20.68>31.63 chg 1.25>0.41 atk 16.47>14.91 hits 10.21>9.50 edeaths 2.43>2.28 stalls 0
+3v3@bridge-w40               win  66.31 >  67.20 ( +0.90 ±0.47) deaths 1.51>1.32 esc 0.14>0.45 sec 20.68>28.76 chg 1.25>0.41 atk 16.47>15.19 hits 10.21>9.65 edeaths 2.43>2.31 stalls 0
+3v3@bridge-w50               win  66.31 >  62.26 ( -4.05 ±0.48) deaths 1.51>1.47 esc 0.14>0.41 sec 20.68>26.35 chg 1.25>0.41 atk 16.47>16.01 hits 10.21>9.97 edeaths 2.43>2.18 stalls 0
+3v3@bridge-w60               win  66.31 >  42.35 (-23.95 ±0.48) deaths 1.51>1.75 esc 0.14>0.50 sec 20.68>23.32 chg 1.25>0.41 atk 16.47>13.67 hits 10.21>8.59 edeaths 2.43>1.70 stalls 0
+3v3@bridge-w73               win  66.31 >  46.63 (-19.67 ±0.48) deaths 1.51>1.67 esc 0.14>0.48 sec 20.68>23.22 chg 1.25>0.41 atk 16.47>14.07 hits 10.21>8.83 edeaths 2.43>1.81 stalls 0
+3v3@fog                      win  66.31 >  70.13 ( +3.83 ±0.46) deaths 1.51>1.42 esc 0.14>0.13 sec 20.68>20.15 chg 1.25>1.25 atk 16.47>16.73 hits 10.21>10.41 edeaths 2.43>2.51 stalls 0
+3v3@fog-s0.25                win  66.31 >  69.83 ( +3.53 ±0.46) deaths 1.51>1.43 esc 0.14>0.13 sec 20.68>20.13 chg 1.25>1.26 atk 16.47>16.67 hits 10.21>10.39 edeaths 2.43>2.51 stalls 0
+3v3@fog-s0.35                win  66.31 >  70.19 ( +3.88 ±0.46) deaths 1.51>1.41 esc 0.14>0.13 sec 20.68>20.18 chg 1.25>1.25 atk 16.47>16.78 hits 10.21>10.42 edeaths 2.43>2.52 stalls 0
+3v3@fog-s0.75                win  66.31 >  69.28 ( +2.98 ±0.46) deaths 1.51>1.45 esc 0.14>0.12 sec 20.68>20.08 chg 1.25>1.25 atk 16.47>16.56 hits 10.21>10.31 edeaths 2.43>2.49 stalls 0
+3v3@mud                      win  66.31 >  56.17 (-10.13 ±0.48) deaths 1.51>1.77 esc 0.14>0.12 sec 20.68>22.88 chg 1.25>0.63 atk 16.47>15.34 hits 10.21>9.70 edeaths 2.43>2.21 stalls 0
+3v3@night                    win  66.31 >  62.52 ( -3.78 ±0.45) deaths 1.51>1.53 esc 0.14>0.15 sec 20.68>20.13 chg 1.25>1.24 atk 16.47>15.86 hits 10.21>8.72 edeaths 2.43>2.33 stalls 0
+3v3@night-a0.4               win  66.31 >  61.34 ( -4.96 ±0.45) deaths 1.51>1.51 esc 0.14>0.18 sec 20.68>21.79 chg 1.25>1.25 atk 16.47>17.24 hits 10.21>8.77 edeaths 2.43>2.30 stalls 0
+3v3@night-a0.8               win  66.31 >  63.67 ( -2.63 ±0.44) deaths 1.51>1.53 esc 0.14>0.13 sec 20.68>18.71 chg 1.25>1.24 atk 16.47>14.71 hits 10.21>8.70 edeaths 2.43>2.36 stalls 0
+3v3@night-a1                 win  66.31 >  65.00 ( -1.30 ±0.43) deaths 1.51>1.54 esc 0.14>0.11 sec 20.68>17.57 chg 1.25>1.24 atk 16.47>13.80 hits 10.21>8.71 edeaths 2.43>2.39 stalls 0
+3v3@night-b1                 win  66.31 >  64.38 ( -1.93 ±0.40) deaths 1.51>1.47 esc 0.14>0.18 sec 20.68>23.72 chg 1.25>1.25 atk 16.47>19.08 hits 10.21>10.27 edeaths 2.43>2.37 stalls 0
+3v3@night-b1.25              win  66.31 >  65.92 ( -0.39 ±0.44) deaths 1.51>1.46 esc 0.14>0.16 sec 20.68>21.85 chg 1.25>1.25 atk 16.47>17.51 hits 10.21>9.54 edeaths 2.43>2.40 stalls 0
+3v3@night-b2                 win  66.31 >  68.14 ( +1.83 ±0.45) deaths 1.51>1.51 esc 0.14>0.09 sec 20.68>15.99 chg 1.25>1.24 atk 16.47>11.83 hits 10.21>6.74 edeaths 2.43>2.47 stalls 0
+3v3@tate                     win  66.31 >  67.71 ( +1.41 ±0.44) deaths 1.51>1.47 esc 0.14>0.13 sec 20.68>20.72 chg 1.25>1.25 atk 16.47>16.59 hits 10.21>10.28 edeaths 2.43>2.45 stalls 0
+3v3@tate-c160                win  66.31 >  67.71 ( +1.41 ±0.44) deaths 1.51>1.47 esc 0.14>0.13 sec 20.68>20.72 chg 1.25>1.25 atk 16.47>16.59 hits 10.21>10.28 edeaths 2.43>2.45 stalls 0
+3v3@tate-c400                win  66.31 >  68.92 ( +2.62 ±0.45) deaths 1.51>1.45 esc 0.14>0.12 sec 20.68>20.73 chg 1.25>1.25 atk 16.47>16.71 hits 10.21>10.33 edeaths 2.43>2.47 stalls 0
+3v3@tate-c80                 win  66.31 >  66.89 ( +0.58 ±0.28) deaths 1.51>1.49 esc 0.14>0.13 sec 20.68>20.68 chg 1.25>1.25 atk 16.47>16.51 hits 10.21>10.25 edeaths 2.43>2.44 stalls 0
+3v3@tate-p0.5                win  66.31 >  66.27 ( -0.04 ±0.42) deaths 1.51>1.51 esc 0.14>0.13 sec 20.68>20.60 chg 1.25>1.25 atk 16.47>16.45 hits 10.21>10.18 edeaths 2.43>2.42 stalls 0
+3v3@tate-p0.75               win  66.31 >  66.48 ( +0.17 ±0.36) deaths 1.51>1.50 esc 0.14>0.13 sec 20.68>20.65 chg 1.25>1.25 atk 16.47>16.50 hits 10.21>10.21 edeaths 2.43>2.43 stalls 0
+3v3@tate-w160                win  66.31 >  66.34 ( +0.04 ±0.02) deaths 1.51>1.51 esc 0.14>0.14 sec 20.68>20.68 chg 1.25>1.25 atk 16.47>16.47 hits 10.21>10.21 edeaths 2.43>2.43 stalls 0
+3v3@tate-w240                win  66.31 >  67.71 ( +1.41 ±0.44) deaths 1.51>1.47 esc 0.14>0.13 sec 20.68>20.72 chg 1.25>1.25 atk 16.47>16.59 hits 10.21>10.28 edeaths 2.43>2.45 stalls 0
+3v3@tate-w420                win  66.31 >  67.71 ( +1.41 ±0.44) deaths 1.51>1.47 esc 0.14>0.13 sec 20.68>20.72 chg 1.25>1.25 atk 16.47>16.59 hits 10.21>10.28 edeaths 2.43>2.45 stalls 0
+ambush-nopanic@bridge        win  35.73 >  64.91 (+29.18 ±0.47) deaths 0.64>0.35 esc 0.00>0.00 sec 30.05>42.31 chg 0.44>0.44 atk 8.29>11.75 hits 5.06>6.82 edeaths 1.78>2.64 stalls 0
+ambush@bridge                win   8.49 >  14.47 ( +5.99 ±0.31) deaths 0.28>0.07 esc 0.64>0.79 sec 17.13>20.25 chg 0.42>0.41 atk 3.94>4.49 hits 2.54>2.85 edeaths 0.82>1.05 stalls 0
+ambush@bridge-nonumbers      win   8.49 >  46.23 (+37.74 ±0.40) deaths 0.28>0.31 esc 0.64>0.23 sec 17.13>40.39 chg 0.42>0.44 atk 3.94>10.83 hits 2.54>6.34 edeaths 0.82>2.41 stalls 0
+ambush@bridge-w0             win   8.49 >  14.45 ( +5.96 ±0.31) deaths 0.28>0.06 esc 0.64>0.79 sec 17.13>20.24 chg 0.42>0.41 atk 3.94>4.48 hits 2.54>2.85 edeaths 0.82>1.05 stalls 0
+ambush@bridge-w20            win   8.49 >  14.54 ( +6.04 ±0.31) deaths 0.28>0.06 esc 0.64>0.79 sec 17.13>20.23 chg 0.42>0.41 atk 3.94>4.48 hits 2.54>2.85 edeaths 0.82>1.05 stalls 0
+ambush@bridge-w40            win   8.49 >  14.52 ( +6.03 ±0.31) deaths 0.28>0.07 esc 0.64>0.79 sec 17.13>20.27 chg 0.42>0.41 atk 3.94>4.50 hits 2.54>2.85 edeaths 0.82>1.05 stalls 0
+ambush@bridge-w50            win   8.49 >  11.58 ( +3.09 ±0.29) deaths 0.28>0.12 esc 0.64>0.77 sec 17.13>19.37 chg 0.42>0.41 atk 3.94>4.24 hits 2.54>2.72 edeaths 0.82>0.98 stalls 0
+ambush@bridge-w60            win   8.49 >   9.72 ( +1.23 ±0.28) deaths 0.28>0.16 esc 0.64>0.74 sec 17.13>18.66 chg 0.42>0.41 atk 3.94>4.07 hits 2.54>2.63 edeaths 0.82>0.93 stalls 0
+ambush@bridge-w73            win   8.49 >   8.88 ( +0.39 ±0.28) deaths 0.28>0.19 esc 0.64>0.72 sec 17.13>18.22 chg 0.42>0.41 atk 3.94>4.03 hits 2.54>2.61 edeaths 0.82>0.90 stalls 0
+ambush@fog                   win   8.49 >  10.15 ( +1.66 ±0.28) deaths 0.28>0.23 esc 0.64>0.66 sec 17.13>17.34 chg 0.42>0.40 atk 3.94>4.24 hits 2.54>2.73 edeaths 0.82>0.86 stalls 0
+ambush@fog-s0.25             win   8.49 >   9.87 ( +1.38 ±0.28) deaths 0.28>0.22 esc 0.64>0.68 sec 17.13>17.40 chg 0.42>0.40 atk 3.94>4.23 hits 2.54>2.71 edeaths 0.82>0.86 stalls 0
+ambush@fog-s0.35             win   8.49 >  10.20 ( +1.71 ±0.28) deaths 0.28>0.23 esc 0.64>0.67 sec 17.13>17.33 chg 0.42>0.40 atk 3.94>4.24 hits 2.54>2.73 edeaths 0.82>0.86 stalls 0
+ambush@fog-s0.75             win   8.49 >   9.04 ( +0.55 ±0.27) deaths 0.28>0.30 esc 0.64>0.61 sec 17.13>16.61 chg 0.42>0.40 atk 3.94>4.09 hits 2.54>2.64 edeaths 0.82>0.83 stalls 0
+ambush@mud                   win   8.49 >   2.56 ( -5.93 ±0.22) deaths 0.28>0.68 esc 0.64>0.29 sec 17.13>20.37 chg 0.42>0.20 atk 3.94>2.86 hits 2.54>1.89 edeaths 0.82>0.57 stalls 0
+ambush@night                 win   8.49 >  14.27 ( +5.78 ±0.28) deaths 0.28>0.20 esc 0.64>0.66 sec 17.13>18.23 chg 0.42>0.42 atk 3.94>4.23 hits 2.54>2.35 edeaths 0.82>0.99 stalls 0
+ambush@night-a0.4            win   8.49 >  13.00 ( +4.51 ±0.28) deaths 0.28>0.18 esc 0.64>0.69 sec 17.13>18.78 chg 0.42>0.42 atk 3.94>4.34 hits 2.54>2.22 edeaths 0.82>0.92 stalls 0
+ambush@night-a0.8            win   8.49 >  15.78 ( +7.29 ±0.28) deaths 0.28>0.21 esc 0.64>0.63 sec 17.13>17.63 chg 0.42>0.42 atk 3.94>4.11 hits 2.54>2.47 edeaths 0.82>1.06 stalls 0
+ambush@night-a1              win   8.49 >  17.21 ( +8.72 ±0.25) deaths 0.28>0.23 esc 0.64>0.60 sec 17.13>17.04 chg 0.42>0.42 atk 3.94>3.99 hits 2.54>2.58 edeaths 0.82>1.12 stalls 0
+ambush@night-b1              win   8.49 >   7.34 ( -1.15 ±0.23) deaths 0.28>0.22 esc 0.64>0.71 sec 17.13>18.33 chg 0.42>0.42 atk 3.94>4.17 hits 2.54>2.32 edeaths 0.82>0.73 stalls 0
+ambush@night-b1.25           win   8.49 >  14.47 ( +5.98 ±0.28) deaths 0.28>0.18 esc 0.64>0.67 sec 17.13>18.44 chg 0.42>0.42 atk 3.94>4.27 hits 2.54>2.38 edeaths 0.82>0.99 stalls 0
+ambush@night-b2              win   8.49 >  45.09 (+36.59 ±0.38) deaths 0.28>0.09 esc 0.64>0.46 sec 17.13>14.15 chg 0.42>0.42 atk 3.94>3.51 hits 2.54>2.01 edeaths 0.82>1.77 stalls 0
+ambush@tate                  win   8.49 >   8.54 ( +0.04 ±0.26) deaths 0.28>0.26 esc 0.64>0.65 sec 17.13>17.27 chg 0.42>0.42 atk 3.94>3.95 hits 2.54>2.55 edeaths 0.82>0.83 stalls 0
+ambush@tate-c160             win   8.49 >   8.54 ( +0.04 ±0.26) deaths 0.28>0.26 esc 0.64>0.65 sec 17.13>17.27 chg 0.42>0.42 atk 3.94>3.95 hits 2.54>2.55 edeaths 0.82>0.83 stalls 0
+ambush@tate-c400             win   8.49 >   8.45 ( -0.04 ±0.26) deaths 0.28>0.27 esc 0.64>0.65 sec 17.13>17.23 chg 0.42>0.42 atk 3.94>3.94 hits 2.54>2.54 edeaths 0.82>0.82 stalls 0
+ambush@tate-c80              win   8.49 >   8.78 ( +0.28 ±0.22) deaths 0.28>0.27 esc 0.64>0.65 sec 17.13>17.22 chg 0.42>0.42 atk 3.94>3.95 hits 2.54>2.55 edeaths 0.82>0.83 stalls 0
+ambush@tate-p0.5             win   8.49 >   8.77 ( +0.28 ±0.24) deaths 0.28>0.27 esc 0.64>0.64 sec 17.13>17.14 chg 0.42>0.42 atk 3.94>3.93 hits 2.54>2.56 edeaths 0.82>0.83 stalls 0
+ambush@tate-p0.75            win   8.49 >   8.88 ( +0.39 ±0.22) deaths 0.28>0.26 esc 0.64>0.65 sec 17.13>17.27 chg 0.42>0.42 atk 3.94>3.96 hits 2.54>2.56 edeaths 0.82>0.83 stalls 0
+ambush@tate-w160             win   8.49 >   8.54 ( +0.04 ±0.26) deaths 0.28>0.26 esc 0.64>0.65 sec 17.13>17.27 chg 0.42>0.42 atk 3.94>3.95 hits 2.54>2.55 edeaths 0.82>0.83 stalls 0
+ambush@tate-w240             win   8.49 >   8.54 ( +0.04 ±0.26) deaths 0.28>0.26 esc 0.64>0.65 sec 17.13>17.27 chg 0.42>0.42 atk 3.94>3.95 hits 2.54>2.55 edeaths 0.82>0.83 stalls 0
+ambush@tate-w420             win   8.49 >   8.54 ( +0.04 ±0.26) deaths 0.28>0.26 esc 0.64>0.65 sec 17.13>17.27 chg 0.42>0.42 atk 3.94>3.95 hits 2.54>2.55 edeaths 0.82>0.83 stalls 0
+blade@bridge                 win  93.00 >  93.00 ( +0.00 ±0.00) deaths 0.02>0.02 esc 0.05>0.05 sec 16.13>16.13 chg 0.44>0.44 atk 5.46>5.46 hits 3.91>3.91 edeaths 0.93>0.93 stalls 0
+blade@fog                    win  93.00 >  93.00 ( +0.00 ±0.00) deaths 0.02>0.02 esc 0.05>0.05 sec 16.13>16.13 chg 0.44>0.44 atk 5.46>5.46 hits 3.91>3.91 edeaths 0.93>0.93 stalls 0
+blade@mud                    win  93.00 >  90.17 ( -2.82 ±0.26) deaths 0.02>0.08 esc 0.05>0.02 sec 16.13>20.64 chg 0.44>0.22 atk 5.46>5.70 hits 3.91>4.14 edeaths 0.93>0.90 stalls 0
+blade@night                  win  93.00 >  89.89 ( -3.10 ±0.26) deaths 0.02>0.04 esc 0.05>0.06 sec 16.13>15.61 chg 0.44>0.44 atk 5.46>5.23 hits 3.91>3.24 edeaths 0.93>0.90 stalls 0
+blade@tate                   win  93.00 >  93.00 ( +0.00 ±0.00) deaths 0.02>0.02 esc 0.05>0.05 sec 16.13>16.13 chg 0.44>0.44 atk 5.46>5.46 hits 3.91>3.91 edeaths 0.93>0.93 stalls 0
+duel@bridge                  win  61.15 >  61.15 ( +0.00 ±0.00) deaths 0.37>0.37 esc 0.02>0.02 sec 12.49>12.49 chg 0.41>0.41 atk 5.23>5.23 hits 3.27>3.27 edeaths 0.61>0.61 stalls 0
+duel@fog                     win  61.15 >  61.15 ( +0.00 ±0.00) deaths 0.37>0.37 esc 0.02>0.02 sec 12.49>12.49 chg 0.41>0.41 atk 5.23>5.23 hits 3.27>3.27 edeaths 0.61>0.61 stalls 0
+duel@mud                     win  61.15 >  60.45 ( -0.70 ±0.36) deaths 0.37>0.38 esc 0.02>0.01 sec 12.49>13.81 chg 0.41>0.20 atk 5.23>5.48 hits 3.27>3.39 edeaths 0.61>0.60 stalls 0
+duel@night                   win  61.15 >  67.70 ( +6.55 ±0.37) deaths 0.37>0.31 esc 0.02>0.01 sec 12.49>10.55 chg 0.41>0.41 atk 5.23>4.44 hits 3.27>2.51 edeaths 0.61>0.68 stalls 0
+duel@tate                    win  61.15 >  61.15 ( +0.00 ±0.00) deaths 0.37>0.37 esc 0.02>0.02 sec 12.49>12.49 chg 0.41>0.41 atk 5.23>5.23 hits 3.27>3.27 edeaths 0.61>0.61 stalls 0
+katana-heavy@fog             win  85.44 >  85.44 ( +0.00 ±0.00) deaths 0.03>0.03 esc 0.12>0.12 sec 30.15>30.15 chg 0.44>0.44 atk 10.51>10.51 hits 6.66>6.66 edeaths 0.85>0.85 stalls 0
+katana-heavy@mud             win  85.44 >  80.05 ( -5.39 ±0.36) deaths 0.03>0.17 esc 0.12>0.03 sec 30.15>37.58 chg 0.44>0.22 atk 10.51>9.93 hits 6.66>6.51 edeaths 0.85>0.80 stalls 0
+katana-heavy@mud-a0          win  85.44 >  85.97 ( +0.53 ±0.22) deaths 0.03>0.02 esc 0.12>0.12 sec 30.15>32.46 chg 0.44>0.22 atk 10.51>10.94 hits 6.66>6.86 edeaths 0.85>0.86 stalls 0
+katana-heavy@mud-a0.2        win  85.44 >  84.02 ( -1.42 ±0.33) deaths 0.03>0.04 esc 0.12>0.12 sec 30.15>34.07 chg 0.44>0.22 atk 10.51>10.62 hits 6.66>6.77 edeaths 0.85>0.84 stalls 0
+katana-heavy@mud-a0.4        win  85.44 >  83.36 ( -2.08 ±0.34) deaths 0.03>0.11 esc 0.12>0.06 sec 30.15>35.25 chg 0.44>0.22 atk 10.51>10.20 hits 6.66>6.63 edeaths 0.85>0.83 stalls 0
+katana-heavy@mud-a0.8        win  85.44 >  77.97 ( -7.47 ±0.36) deaths 0.03>0.22 esc 0.12>0.00 sec 30.15>39.74 chg 0.44>0.22 atk 10.51>9.75 hits 6.66>6.42 edeaths 0.85>0.78 stalls 0
+katana-heavy@mud-c0          win  85.44 >  80.89 ( -4.55 ±0.37) deaths 0.03>0.16 esc 0.12>0.03 sec 30.15>38.78 chg 0.44>0.00 atk 10.51>10.16 hits 6.66>6.60 edeaths 0.85>0.81 stalls 0
+katana-heavy@mud-c0.25       win  85.44 >  80.22 ( -5.22 ±0.36) deaths 0.03>0.17 esc 0.12>0.03 sec 30.15>38.21 chg 0.44>0.11 atk 10.51>10.05 hits 6.66>6.56 edeaths 0.85>0.80 stalls 0
+katana-heavy@mud-c1          win  85.44 >  79.98 ( -5.46 ±0.35) deaths 0.03>0.17 esc 0.12>0.03 sec 30.15>36.33 chg 0.44>0.44 atk 10.51>9.72 hits 6.66>6.42 edeaths 0.85>0.80 stalls 0
+katana-heavy@mud-noarmattack win  85.44 >  85.58 ( +0.14 ±0.25) deaths 0.03>0.12 esc 0.12>0.03 sec 30.15>33.91 chg 0.44>0.22 atk 10.51>10.96 hits 6.66>6.88 edeaths 0.85>0.86 stalls 0
+katana-heavy@mud-noarmwalk   win  85.44 >  80.32 ( -5.12 ±0.35) deaths 0.03>0.04 esc 0.12>0.16 sec 30.15>35.85 chg 0.44>0.22 atk 10.51>9.85 hits 6.66>6.48 edeaths 0.85>0.80 stalls 0
+katana-heavy@mud-s0.6        win  85.44 >  80.03 ( -5.41 ±0.35) deaths 0.03>0.18 esc 0.12>0.01 sec 30.15>38.49 chg 0.44>0.22 atk 10.51>9.92 hits 6.66>6.51 edeaths 0.85>0.80 stalls 0
+katana-heavy@mud-s0.9        win  85.44 >  80.35 ( -5.09 ±0.35) deaths 0.03>0.15 esc 0.12>0.05 sec 30.15>37.27 chg 0.44>0.22 atk 10.51>9.99 hits 6.66>6.54 edeaths 0.85>0.80 stalls 0
+katana-heavy@night           win  85.44 >  79.68 ( -5.76 ±0.35) deaths 0.03>0.04 esc 0.12>0.17 sec 30.15>30.39 chg 0.44>0.44 atk 10.51>10.48 hits 6.66>5.79 edeaths 0.85>0.80 stalls 0
+katana-heavy@tate            win  85.44 >  85.44 ( +0.00 ±0.00) deaths 0.03>0.03 esc 0.12>0.12 sec 30.15>30.15 chg 0.44>0.44 atk 10.51>10.51 hits 6.66>6.66 edeaths 0.85>0.85 stalls 0
+katana-light@fog             win  55.70 >  55.70 ( +0.00 ±0.00) deaths 0.28>0.28 esc 0.16>0.16 sec 19.49>19.49 chg 0.44>0.44 atk 9.08>9.08 hits 5.88>5.88 edeaths 0.56>0.56 stalls 0
+katana-light@mud             win  55.70 >  55.01 ( -0.69 ±0.47) deaths 0.28>0.31 esc 0.16>0.14 sec 19.49>21.93 chg 0.44>0.22 atk 9.08>9.37 hits 5.88>5.99 edeaths 0.56>0.55 stalls 0
+katana-light@mud-a0          win  55.70 >  54.85 ( -0.84 ±0.30) deaths 0.28>0.29 esc 0.16>0.16 sec 19.49>21.26 chg 0.44>0.22 atk 9.08>9.44 hits 5.88>6.04 edeaths 0.56>0.55 stalls 0
+katana-light@mud-a0.2        win  55.70 >  54.85 ( -0.84 ±0.30) deaths 0.28>0.30 esc 0.16>0.15 sec 19.49>21.20 chg 0.44>0.22 atk 9.08>9.44 hits 5.88>6.04 edeaths 0.56>0.55 stalls 0
+katana-light@mud-a0.4        win  55.70 >  54.84 ( -0.86 ±0.47) deaths 0.28>0.31 esc 0.16>0.14 sec 19.49>21.94 chg 0.44>0.22 atk 9.08>9.38 hits 5.88>6.00 edeaths 0.56>0.55 stalls 0
+katana-light@mud-a0.8        win  55.70 >  55.01 ( -0.69 ±0.47) deaths 0.28>0.32 esc 0.16>0.13 sec 19.49>21.87 chg 0.44>0.22 atk 9.08>9.37 hits 5.88>5.99 edeaths 0.56>0.55 stalls 0
+katana-light@mud-c0          win  55.70 >  54.23 ( -1.47 ±0.48) deaths 0.28>0.31 esc 0.16>0.15 sec 19.49>22.93 chg 0.44>0.00 atk 9.08>9.70 hits 5.88>6.15 edeaths 0.56>0.54 stalls 0
+katana-light@mud-c0.25       win  55.70 >  54.93 ( -0.77 ±0.48) deaths 0.28>0.31 esc 0.16>0.14 sec 19.49>22.37 chg 0.44>0.11 atk 9.08>9.52 hits 5.88>6.07 edeaths 0.56>0.55 stalls 0
+katana-light@mud-c1          win  55.70 >  55.60 ( -0.10 ±0.45) deaths 0.28>0.31 esc 0.16>0.13 sec 19.49>21.06 chg 0.44>0.44 atk 9.08>9.06 hits 5.88>5.85 edeaths 0.56>0.56 stalls 0
+katana-light@mud-noarmattack win  55.70 >  54.55 ( -1.15 ±0.34) deaths 0.28>0.31 esc 0.16>0.14 sec 19.49>21.16 chg 0.44>0.22 atk 9.08>9.48 hits 5.88>6.07 edeaths 0.56>0.55 stalls 0
+katana-light@mud-noarmwalk   win  55.70 >  55.03 ( -0.67 ±0.46) deaths 0.28>0.29 esc 0.16>0.16 sec 19.49>22.04 chg 0.44>0.22 atk 9.08>9.38 hits 5.88>6.00 edeaths 0.56>0.55 stalls 0
+katana-light@mud-s0.6        win  55.70 >  54.73 ( -0.96 ±0.47) deaths 0.28>0.32 esc 0.16>0.13 sec 19.49>22.81 chg 0.44>0.22 atk 9.08>9.39 hits 5.88>6.01 edeaths 0.56>0.55 stalls 0
+katana-light@mud-s0.9        win  55.70 >  55.20 ( -0.50 ±0.45) deaths 0.28>0.31 esc 0.16>0.14 sec 19.49>21.29 chg 0.44>0.22 atk 9.08>9.36 hits 5.88>5.99 edeaths 0.56>0.55 stalls 0
+katana-light@night           win  55.70 >  53.95 ( -1.75 ±0.45) deaths 0.28>0.31 esc 0.16>0.15 sec 19.49>19.54 chg 0.44>0.44 atk 9.08>9.09 hits 5.88>5.12 edeaths 0.56>0.54 stalls 0
+katana-light@tate            win  55.70 >  55.70 ( +0.00 ±0.00) deaths 0.28>0.28 esc 0.16>0.16 sec 19.49>19.49 chg 0.44>0.44 atk 9.08>9.08 hits 5.88>5.88 edeaths 0.56>0.56 stalls 0
+katana-medium@mud            win  72.48 >  64.91 ( -7.58 ±0.43) deaths 0.11>0.29 esc 0.16>0.07 sec 24.41>28.54 chg 0.44>0.22 atk 9.99>10.05 hits 6.35>6.37 edeaths 0.72>0.65 stalls 0
+katana-none@mud              win  49.23 >  47.68 ( -1.55 ±0.30) deaths 0.35>0.36 esc 0.15>0.17 sec 18.62>20.45 chg 0.44>0.22 atk 8.80>9.13 hits 5.73>5.90 edeaths 0.49>0.48 stalls 0
+katana@bridge                win  72.48 >  72.48 ( +0.00 ±0.00) deaths 0.11>0.11 esc 0.16>0.16 sec 24.41>24.41 chg 0.44>0.44 atk 9.99>9.99 hits 6.35>6.35 edeaths 0.72>0.72 stalls 0
+katana@fog                   win  72.48 >  72.48 ( +0.00 ±0.00) deaths 0.11>0.11 esc 0.16>0.16 sec 24.41>24.41 chg 0.44>0.44 atk 9.99>9.99 hits 6.35>6.35 edeaths 0.72>0.72 stalls 0
+katana@fog-s0.25             win  72.48 >  72.48 ( +0.00 ±0.00) deaths 0.11>0.11 esc 0.16>0.16 sec 24.41>24.41 chg 0.44>0.44 atk 9.99>9.99 hits 6.35>6.35 edeaths 0.72>0.72 stalls 0
+katana@fog-s0.35             win  72.48 >  72.48 ( +0.00 ±0.00) deaths 0.11>0.11 esc 0.16>0.16 sec 24.41>24.41 chg 0.44>0.44 atk 9.99>9.99 hits 6.35>6.35 edeaths 0.72>0.72 stalls 0
+katana@fog-s0.75             win  72.48 >  72.48 ( +0.00 ±0.00) deaths 0.11>0.11 esc 0.16>0.16 sec 24.41>24.41 chg 0.44>0.44 atk 9.99>9.99 hits 6.35>6.35 edeaths 0.72>0.72 stalls 0
+katana@mud                   win  72.48 >  64.91 ( -7.58 ±0.43) deaths 0.11>0.29 esc 0.16>0.07 sec 24.41>28.54 chg 0.44>0.22 atk 9.99>10.05 hits 6.35>6.37 edeaths 0.72>0.65 stalls 0
+katana@night                 win  72.48 >  66.19 ( -6.29 ±0.43) deaths 0.11>0.15 esc 0.16>0.19 sec 24.41>24.52 chg 0.44>0.44 atk 9.99>9.92 hits 6.35>5.48 edeaths 0.72>0.66 stalls 0
+katana@night-a0.4            win  72.48 >  64.54 ( -7.94 ±0.43) deaths 0.11>0.15 esc 0.16>0.21 sec 24.41>27.04 chg 0.44>0.44 atk 9.99>10.97 hits 6.35>5.52 edeaths 0.72>0.65 stalls 0
+katana@night-a0.8            win  72.48 >  68.19 ( -4.29 ±0.42) deaths 0.11>0.14 esc 0.16>0.18 sec 24.41>22.35 chg 0.44>0.44 atk 9.99>9.01 hits 6.35>5.45 edeaths 0.72>0.68 stalls 0
+katana@night-a1              win  72.48 >  70.53 ( -1.96 ±0.41) deaths 0.11>0.14 esc 0.16>0.16 sec 24.41>20.51 chg 0.44>0.44 atk 9.99>8.26 hits 6.35>5.43 edeaths 0.72>0.71 stalls 0
+katana@night-b1              win  72.48 >  68.61 ( -3.88 ±0.36) deaths 0.11>0.12 esc 0.16>0.19 sec 24.41>28.98 chg 0.44>0.44 atk 9.99>11.90 hits 6.35>6.41 edeaths 0.72>0.69 stalls 0
+katana@night-b1.25           win  72.48 >  67.17 ( -5.32 ±0.42) deaths 0.11>0.13 esc 0.16>0.20 sec 24.41>26.73 chg 0.44>0.44 atk 9.99>10.87 hits 6.35>5.94 edeaths 0.72>0.67 stalls 0
+katana@night-b2              win  72.48 >  62.51 ( -9.97 ±0.43) deaths 0.11>0.19 esc 0.16>0.19 sec 24.41>20.75 chg 0.44>0.44 atk 9.99>8.26 hits 6.35>4.71 edeaths 0.72>0.63 stalls 0
+katana@tate                  win  72.48 >  72.48 ( +0.00 ±0.00) deaths 0.11>0.11 esc 0.16>0.16 sec 24.41>24.41 chg 0.44>0.44 atk 9.99>9.99 hits 6.35>6.35 edeaths 0.72>0.72 stalls 0
+katana@tate-c160             win  72.48 >  72.48 ( +0.00 ±0.00) deaths 0.11>0.11 esc 0.16>0.16 sec 24.41>24.41 chg 0.44>0.44 atk 9.99>9.99 hits 6.35>6.35 edeaths 0.72>0.72 stalls 0
+katana@tate-c400             win  72.48 >  72.48 ( +0.00 ±0.00) deaths 0.11>0.11 esc 0.16>0.16 sec 24.41>24.41 chg 0.44>0.44 atk 9.99>9.99 hits 6.35>6.35 edeaths 0.72>0.72 stalls 0
+katana@tate-c80              win  72.48 >  72.48 ( +0.00 ±0.00) deaths 0.11>0.11 esc 0.16>0.16 sec 24.41>24.41 chg 0.44>0.44 atk 9.99>9.99 hits 6.35>6.35 edeaths 0.72>0.72 stalls 0
+katana@tate-p0.5             win  72.48 >  72.48 ( +0.00 ±0.00) deaths 0.11>0.11 esc 0.16>0.16 sec 24.41>24.41 chg 0.44>0.44 atk 9.99>9.99 hits 6.35>6.35 edeaths 0.72>0.72 stalls 0
+katana@tate-p0.75            win  72.48 >  72.48 ( +0.00 ±0.00) deaths 0.11>0.11 esc 0.16>0.16 sec 24.41>24.41 chg 0.44>0.44 atk 9.99>9.99 hits 6.35>6.35 edeaths 0.72>0.72 stalls 0
+katana@tate-w160             win  72.48 >  72.48 ( +0.00 ±0.00) deaths 0.11>0.11 esc 0.16>0.16 sec 24.41>24.41 chg 0.44>0.44 atk 9.99>9.99 hits 6.35>6.35 edeaths 0.72>0.72 stalls 0
+katana@tate-w240             win  72.48 >  72.48 ( +0.00 ±0.00) deaths 0.11>0.11 esc 0.16>0.16 sec 24.41>24.41 chg 0.44>0.44 atk 9.99>9.99 hits 6.35>6.35 edeaths 0.72>0.72 stalls 0
+katana@tate-w420             win  72.48 >  72.48 ( +0.00 ±0.00) deaths 0.11>0.11 esc 0.16>0.16 sec 24.41>24.41 chg 0.44>0.44 atk 9.99>9.99 hits 6.35>6.35 edeaths 0.72>0.72 stalls 0
+patrol-nopanic@bridge        win  99.61 >  99.98 ( +0.38 ±0.04) deaths 0.15>0.99 esc 0.00>0.00 sec 13.25>30.27 chg 1.24>0.41 atk 14.72>15.78 hits 9.45>9.79 edeaths 2.99>3.00 stalls 0
+patrol@bridge                win  98.46 >  96.75 ( -1.71 ±0.15) deaths 0.19>0.94 esc 0.04>0.12 sec 13.50>29.45 chg 1.26>0.41 atk 14.68>15.33 hits 9.41>9.57 edeaths 2.97>2.94 stalls 0
+patrol@bridge-nonumbers      win  98.46 >  99.95 ( +1.50 ±0.09) deaths 0.19>0.94 esc 0.04>0.07 sec 13.50>29.69 chg 1.26>0.41 atk 14.68>15.54 hits 9.41>9.70 edeaths 2.97>3.00 stalls 0
+patrol@fog                   win  98.46 >  98.44 ( -0.03 ±0.01) deaths 0.19>0.19 esc 0.04>0.04 sec 13.50>13.50 chg 1.26>1.26 atk 14.68>14.68 hits 9.41>9.40 edeaths 2.97>2.97 stalls 0
+patrol@fog-s0.25             win  98.46 >  98.42 ( -0.04 ±0.02) deaths 0.19>0.19 esc 0.04>0.04 sec 13.50>13.47 chg 1.26>1.26 atk 14.68>14.66 hits 9.41>9.40 edeaths 2.97>2.97 stalls 0
+patrol@fog-s0.35             win  98.46 >  98.42 ( -0.04 ±0.02) deaths 0.19>0.19 esc 0.04>0.04 sec 13.50>13.48 chg 1.26>1.26 atk 14.68>14.66 hits 9.41>9.40 edeaths 2.97>2.97 stalls 0
+patrol@fog-s0.75             win  98.46 >  98.44 ( -0.01 ±0.01) deaths 0.19>0.19 esc 0.04>0.04 sec 13.50>13.50 chg 1.26>1.26 atk 14.68>14.68 hits 9.41>9.41 edeaths 2.97>2.97 stalls 0
+patrol@mud                   win  98.46 >  95.67 ( -2.79 ±0.17) deaths 0.19>0.38 esc 0.04>0.07 sec 13.50>17.14 chg 1.26>0.64 atk 14.68>16.02 hits 9.41>10.01 edeaths 2.97>2.91 stalls 0
+patrol@night                 win  98.46 >  97.78 ( -0.69 ±0.13) deaths 0.19>0.21 esc 0.04>0.05 sec 13.50>12.48 chg 1.26>1.26 atk 14.68>13.24 hits 9.41>7.57 edeaths 2.97>2.96 stalls 0
+patrol@tate                  win  98.46 >  98.46 ( +0.00 ±0.00) deaths 0.19>0.19 esc 0.04>0.04 sec 13.50>13.50 chg 1.26>1.26 atk 14.68>14.68 hits 9.41>9.41 edeaths 2.97>2.97 stalls 0
+spear-armored@bridge         win  45.05 >  45.06 ( +0.01 ±0.02) deaths 0.21>0.21 esc 0.34>0.34 sec 41.14>41.14 chg 0.44>0.44 atk 15.03>15.03 hits 9.04>9.04 edeaths 0.45>0.45 stalls 0
+spear-armored@fog            win  45.05 >  45.05 ( +0.00 ±0.00) deaths 0.21>0.21 esc 0.34>0.34 sec 41.14>41.14 chg 0.44>0.44 atk 15.03>15.03 hits 9.04>9.04 edeaths 0.45>0.45 stalls 0
+spear-armored@mud            win  45.05 >  47.26 ( +2.21 ±0.47) deaths 0.21>0.17 esc 0.34>0.36 sec 41.14>50.66 chg 0.44>0.22 atk 15.03>15.06 hits 9.04>9.12 edeaths 0.45>0.47 stalls 0
+spear-armored@night          win  45.05 >  43.28 ( -1.77 ±0.46) deaths 0.21>0.21 esc 0.34>0.36 sec 41.14>39.50 chg 0.44>0.44 atk 15.03>14.31 hits 9.04>7.53 edeaths 0.45>0.43 stalls 0
+spear-armored@tate           win  45.05 >  45.05 ( +0.00 ±0.00) deaths 0.21>0.21 esc 0.34>0.34 sec 41.14>41.14 chg 0.44>0.44 atk 15.03>15.03 hits 9.04>9.04 edeaths 0.45>0.45 stalls 0
+thrown-kyudo@bridge          win  75.78 >  75.78 ( +0.00 ±0.00) deaths 0.09>0.09 esc 0.15>0.15 sec 24.15>24.15 chg 0.00>0.00 atk 11.38>11.38 hits 7.08>7.08 edeaths 0.76>0.76 stalls 0
+thrown-kyudo@fog             win  75.78 >  72.72 ( -3.06 ±0.43) deaths 0.09>0.12 esc 0.15>0.16 sec 24.15>24.03 chg 0.00>0.44 atk 11.38>10.22 hits 7.08>6.47 edeaths 0.76>0.73 stalls 0
+thrown-kyudo@mud             win  75.78 >  70.36 ( -5.42 ±0.43) deaths 0.09>0.23 esc 0.15>0.06 sec 24.15>27.45 chg 0.00>0.22 atk 11.38>11.02 hits 7.08>6.78 edeaths 0.76>0.70 stalls 0
+thrown-kyudo@night           win  75.78 >  62.43 (-13.36 ±0.43) deaths 0.09>0.15 esc 0.15>0.22 sec 24.15>26.68 chg 0.00>0.00 atk 11.38>12.25 hits 7.08>6.52 edeaths 0.76>0.62 stalls 0
+thrown-kyudo@tate            win  75.78 >  74.19 ( -1.59 ±0.30) deaths 0.09>0.10 esc 0.15>0.16 sec 24.15>24.71 chg 0.00>0.00 atk 11.38>11.59 hits 7.08>6.95 edeaths 0.76>0.74 stalls 0
+thrown@bridge                win  74.72 >  74.72 ( +0.00 ±0.00) deaths 0.10>0.10 esc 0.15>0.15 sec 24.55>24.55 chg 0.00>0.00 atk 11.53>11.53 hits 7.00>7.00 edeaths 0.75>0.75 stalls 0
+thrown@fog                   win  74.72 >  72.30 ( -2.42 ±0.43) deaths 0.10>0.12 esc 0.15>0.16 sec 24.55>24.12 chg 0.00>0.44 atk 11.53>10.25 hits 7.00>6.44 edeaths 0.75>0.72 stalls 0
+thrown@fog-s0.25             win  74.72 >  72.48 ( -2.24 ±0.43) deaths 0.10>0.11 esc 0.15>0.16 sec 24.55>24.41 chg 0.00>0.44 atk 11.53>9.99 hits 7.00>6.35 edeaths 0.75>0.72 stalls 0
+thrown@fog-s0.35             win  74.72 >  70.45 ( -4.27 ±0.36) deaths 0.10>0.12 esc 0.15>0.17 sec 24.55>24.30 chg 0.00>0.44 atk 11.53>10.24 hits 7.00>6.46 edeaths 0.75>0.70 stalls 0
+thrown@fog-s0.75             win  74.72 >  73.56 ( -1.17 ±0.43) deaths 0.10>0.11 esc 0.15>0.15 sec 24.55>24.09 chg 0.00>0.44 atk 11.53>10.34 hits 7.00>6.45 edeaths 0.75>0.74 stalls 0
+thrown@mud                   win  74.72 >  69.45 ( -5.28 ±0.44) deaths 0.10>0.24 esc 0.15>0.06 sec 24.55>27.73 chg 0.00>0.22 atk 11.53>11.11 hits 7.00>6.72 edeaths 0.75>0.69 stalls 0
+thrown@night                 win  74.72 >  62.06 (-12.66 ±0.43) deaths 0.10>0.16 esc 0.15>0.22 sec 24.55>26.73 chg 0.00>0.00 atk 11.53>12.27 hits 7.00>6.40 edeaths 0.75>0.62 stalls 0
+thrown@tate                  win  74.72 >  73.36 ( -1.36 ±0.31) deaths 0.10>0.10 esc 0.15>0.16 sec 24.55>24.98 chg 0.00>0.00 atk 11.53>11.70 hits 7.00>6.89 edeaths 0.75>0.73 stalls 0
+thrown@tate-c160             win  74.72 >  74.72 ( -0.01 ±0.00) deaths 0.10>0.10 esc 0.15>0.15 sec 24.55>24.55 chg 0.00>0.00 atk 11.53>11.53 hits 7.00>7.00 edeaths 0.75>0.75 stalls 0
+thrown@tate-c400             win  74.72 >  71.90 ( -2.83 ±0.39) deaths 0.10>0.11 esc 0.15>0.17 sec 24.55>25.23 chg 0.00>0.00 atk 11.53>11.78 hits 7.00>6.80 edeaths 0.75>0.72 stalls 0
+thrown@tate-c80              win  74.72 >  74.72 ( +0.00 ±0.00) deaths 0.10>0.10 esc 0.15>0.15 sec 24.55>24.55 chg 0.00>0.00 atk 11.53>11.53 hits 7.00>7.00 edeaths 0.75>0.75 stalls 0
+thrown@tate-p0.5             win  74.72 >  74.34 ( -0.39 ±0.28) deaths 0.10>0.10 esc 0.15>0.15 sec 24.55>24.80 chg 0.00>0.00 atk 11.53>11.64 hits 7.00>6.95 edeaths 0.75>0.74 stalls 0
+thrown@tate-p0.75            win  74.72 >  73.93 ( -0.80 ±0.23) deaths 0.10>0.10 esc 0.15>0.16 sec 24.55>24.90 chg 0.00>0.00 atk 11.53>11.68 hits 7.00>6.92 edeaths 0.75>0.74 stalls 0
+thrown@tate-w160             win  74.72 >  73.36 ( -1.36 ±0.31) deaths 0.10>0.10 esc 0.15>0.16 sec 24.55>24.98 chg 0.00>0.00 atk 11.53>11.70 hits 7.00>6.89 edeaths 0.75>0.73 stalls 0
+thrown@tate-w240             win  74.72 >  73.36 ( -1.36 ±0.31) deaths 0.10>0.10 esc 0.15>0.16 sec 24.55>24.98 chg 0.00>0.00 atk 11.53>11.70 hits 7.00>6.89 edeaths 0.75>0.73 stalls 0
+thrown@tate-w420             win  74.72 >  73.36 ( -1.36 ±0.31) deaths 0.10>0.10 esc 0.15>0.16 sec 24.55>24.98 chg 0.00>0.00 atk 11.53>11.70 hits 7.00>6.89 edeaths 0.75>0.73 stalls 0
+yumi@bridge                  win  82.03 >  82.03 ( +0.00 ±0.00) deaths 0.07>0.07 esc 0.11>0.11 sec 23.16>23.16 chg 0.00>0.00 atk 10.26>10.26 hits 6.54>6.54 edeaths 0.82>0.82 stalls 0
+yumi@fog                     win  82.03 >  75.23 ( -6.79 ±0.40) deaths 0.07>0.10 esc 0.11>0.14 sec 23.16>23.45 chg 0.00>0.44 atk 10.26>9.94 hits 6.54>6.32 edeaths 0.82>0.75 stalls 0
+yumi@fog-s0.25               win  82.03 >  74.09 ( -7.93 ±0.40) deaths 0.07>0.11 esc 0.11>0.15 sec 23.16>23.80 chg 0.00>0.44 atk 10.26>9.83 hits 6.54>6.30 edeaths 0.82>0.74 stalls 0
+yumi@fog-s0.35               win  82.03 >  74.51 ( -7.51 ±0.40) deaths 0.07>0.11 esc 0.11>0.15 sec 23.16>23.57 chg 0.00>0.44 atk 10.26>9.87 hits 6.54>6.32 edeaths 0.82>0.75 stalls 0
+yumi@fog-s0.75               win  82.03 >  81.34 ( -0.68 ±0.08) deaths 0.07>0.07 esc 0.11>0.12 sec 23.16>23.36 chg 0.00>0.00 atk 10.26>10.33 hits 6.54>6.54 edeaths 0.82>0.81 stalls 0
+yumi@mud                     win  82.03 >  80.14 ( -1.89 ±0.37) deaths 0.07>0.14 esc 0.11>0.06 sec 23.16>25.06 chg 0.00>0.00 atk 10.26>10.13 hits 6.54>6.47 edeaths 0.82>0.80 stalls 0
+yumi@night                   win  82.03 >  71.23 (-10.79 ±0.39) deaths 0.07>0.11 esc 0.11>0.18 sec 23.16>25.44 chg 0.00>0.00 atk 10.26>11.05 hits 6.54>6.03 edeaths 0.82>0.71 stalls 0
+yumi@night-a0.4              win  82.03 >  68.83 (-13.19 ±0.40) deaths 0.07>0.12 esc 0.11>0.19 sec 23.16>28.01 chg 0.00>0.00 atk 10.26>12.13 hits 6.54>6.03 edeaths 0.82>0.69 stalls 0
+yumi@night-a0.8              win  82.03 >  73.70 ( -8.32 ±0.38) deaths 0.07>0.11 esc 0.11>0.16 sec 23.16>23.11 chg 0.00>0.00 atk 10.26>10.08 hits 6.54>6.03 edeaths 0.82>0.74 stalls 0
+yumi@night-a1                win  82.03 >  76.59 ( -5.43 ±0.36) deaths 0.07>0.10 esc 0.11>0.14 sec 23.16>21.14 chg 0.00>0.00 atk 10.26>9.28 hits 6.54>6.04 edeaths 0.82>0.77 stalls 0
+yumi@night-b1                win  82.03 >  76.81 ( -5.21 ±0.33) deaths 0.07>0.08 esc 0.11>0.15 sec 23.16>28.16 chg 0.00>0.00 atk 10.26>12.34 hits 6.54>6.64 edeaths 0.82>0.77 stalls 0
+yumi@night-b1.25             win  82.03 >  73.97 ( -8.05 ±0.38) deaths 0.07>0.10 esc 0.11>0.16 sec 23.16>26.81 chg 0.00>0.00 atk 10.26>11.70 hits 6.54>6.34 edeaths 0.82>0.74 stalls 0
+yumi@night-b2                win  82.03 >  63.88 (-18.14 ±0.41) deaths 0.07>0.16 esc 0.11>0.20 sec 23.16>22.99 chg 0.00>0.00 atk 10.26>9.91 hits 6.54>5.51 edeaths 0.82>0.64 stalls 0
+yumi@tate                    win  82.03 >  74.40 ( -7.62 ±0.38) deaths 0.07>0.10 esc 0.11>0.16 sec 23.16>25.94 chg 0.00>0.00 atk 10.26>11.35 hits 6.54>6.58 edeaths 0.82>0.74 stalls 0
+yumi@tate-c160               win  82.03 >  74.40 ( -7.62 ±0.38) deaths 0.07>0.10 esc 0.11>0.16 sec 23.16>25.94 chg 0.00>0.00 atk 10.26>11.35 hits 6.54>6.58 edeaths 0.82>0.74 stalls 0
+yumi@tate-c400               win  82.03 >  74.40 ( -7.62 ±0.38) deaths 0.07>0.10 esc 0.11>0.16 sec 23.16>25.94 chg 0.00>0.00 atk 10.26>11.35 hits 6.54>6.58 edeaths 0.82>0.74 stalls 0
+yumi@tate-c80                win  82.03 >  77.98 ( -4.04 ±0.30) deaths 0.07>0.08 esc 0.11>0.14 sec 23.16>24.81 chg 0.00>0.00 atk 10.26>10.91 hits 6.54>6.58 edeaths 0.82>0.78 stalls 0
+yumi@tate-p0.5               win  82.03 >  78.08 ( -3.94 ±0.38) deaths 0.07>0.08 esc 0.11>0.14 sec 23.16>24.48 chg 0.00>0.00 atk 10.26>10.78 hits 6.54>6.56 edeaths 0.82>0.78 stalls 0
+yumi@tate-p0.75              win  82.03 >  76.02 ( -6.01 ±0.34) deaths 0.07>0.09 esc 0.11>0.15 sec 23.16>25.22 chg 0.00>0.00 atk 10.26>11.07 hits 6.54>6.56 edeaths 0.82>0.76 stalls 0
+yumi@tate-w160               win  82.03 >  74.40 ( -7.62 ±0.38) deaths 0.07>0.10 esc 0.11>0.16 sec 23.16>25.94 chg 0.00>0.00 atk 10.26>11.35 hits 6.54>6.58 edeaths 0.82>0.74 stalls 0
+yumi@tate-w240               win  82.03 >  74.40 ( -7.62 ±0.38) deaths 0.07>0.10 esc 0.11>0.16 sec 23.16>25.94 chg 0.00>0.00 atk 10.26>11.35 hits 6.54>6.58 edeaths 0.82>0.74 stalls 0
+yumi@tate-w420               win  82.03 >  74.40 ( -7.62 ±0.38) deaths 0.07>0.10 esc 0.11>0.16 sec 23.16>25.94 chg 0.00>0.00 atk 10.26>11.35 hits 6.54>6.58 edeaths 0.82>0.74 stalls 0

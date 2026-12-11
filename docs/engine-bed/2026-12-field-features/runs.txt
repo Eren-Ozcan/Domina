@@ -1,0 +1,194 @@
+# <name> <scenario> <the sim's arguments>; read by run-fields.sh. After the field's name: s = fog-sight or mud-speed,
+# a = mud-armor or night-accuracy, c = mud-charge or tate-cover, b = night-first-blow, w = width, p = protection.
+3v3@open 3v3
+3v3@fog 3v3 --field fog
+3v3@mud 3v3 --field mud
+3v3@bridge 3v3 --field bridge
+3v3@night 3v3 --field night
+3v3@tate 3v3 --field tate
+ambush@open ambush
+ambush@fog ambush --field fog
+ambush@mud ambush --field mud
+ambush@bridge ambush --field bridge
+ambush@night ambush --field night
+ambush@tate ambush --field tate
+katana@open katana
+katana@fog katana --field fog
+katana@mud katana --field mud
+katana@bridge katana --field bridge
+katana@night katana --field night
+katana@tate katana --field tate
+blade@open blade
+blade@fog blade --field fog
+blade@mud blade --field mud
+blade@bridge blade --field bridge
+blade@night blade --field night
+blade@tate blade --field tate
+spear-armored@open spear-armored
+spear-armored@fog spear-armored --field fog
+spear-armored@mud spear-armored --field mud
+spear-armored@bridge spear-armored --field bridge
+spear-armored@night spear-armored --field night
+spear-armored@tate spear-armored --field tate
+yumi@open yumi
+yumi@fog yumi --field fog
+yumi@mud yumi --field mud
+yumi@bridge yumi --field bridge
+yumi@night yumi --field night
+yumi@tate yumi --field tate
+thrown@open thrown
+thrown@fog thrown --field fog
+thrown@mud thrown --field mud
+thrown@bridge thrown --field bridge
+thrown@night thrown --field night
+thrown@tate thrown --field tate
+thrown-kyudo@open thrown-kyudo
+thrown-kyudo@fog thrown-kyudo --field fog
+thrown-kyudo@mud thrown-kyudo --field mud
+thrown-kyudo@bridge thrown-kyudo --field bridge
+thrown-kyudo@night thrown-kyudo --field night
+thrown-kyudo@tate thrown-kyudo --field tate
+duel@open duel
+duel@fog duel --field fog
+duel@mud duel --field mud
+duel@bridge duel --field bridge
+duel@night duel --field night
+duel@tate duel --field tate
+patrol@open patrol
+patrol@fog patrol --field fog
+patrol@mud patrol --field mud
+patrol@bridge patrol --field bridge
+patrol@night patrol --field night
+patrol@tate patrol --field tate
+katana-light@open katana --armor light
+katana-light@fog katana --armor light --field fog
+katana-light@mud katana --armor light --field mud
+katana-light@night katana --armor light --field night
+katana-light@tate katana --armor light --field tate
+katana-heavy@open katana --armor heavy
+katana-heavy@fog katana --armor heavy --field fog
+katana-heavy@mud katana --armor heavy --field mud
+katana-heavy@night katana --armor heavy --field night
+katana-heavy@tate katana --armor heavy --field tate
+yumi@fog-s0.25 yumi --field fog --fog-sight 0.25
+yumi@fog-s0.35 yumi --field fog --fog-sight 0.35
+yumi@fog-s0.75 yumi --field fog --fog-sight 0.75
+thrown@fog-s0.25 thrown --field fog --fog-sight 0.25
+thrown@fog-s0.35 thrown --field fog --fog-sight 0.35
+thrown@fog-s0.75 thrown --field fog --fog-sight 0.75
+katana@fog-s0.25 katana --field fog --fog-sight 0.25
+katana@fog-s0.35 katana --field fog --fog-sight 0.35
+katana@fog-s0.75 katana --field fog --fog-sight 0.75
+3v3@fog-s0.25 3v3 --field fog --fog-sight 0.25
+3v3@fog-s0.35 3v3 --field fog --fog-sight 0.35
+3v3@fog-s0.75 3v3 --field fog --fog-sight 0.75
+patrol@fog-s0.25 patrol --field fog --fog-sight 0.25
+patrol@fog-s0.35 patrol --field fog --fog-sight 0.35
+patrol@fog-s0.75 patrol --field fog --fog-sight 0.75
+ambush@fog-s0.25 ambush --field fog --fog-sight 0.25
+ambush@fog-s0.35 ambush --field fog --fog-sight 0.35
+ambush@fog-s0.75 ambush --field fog --fog-sight 0.75
+katana-light@mud-a0 katana --armor light --field mud --mud-armor 0
+katana-light@mud-a0.2 katana --armor light --field mud --mud-armor 0.2
+katana-light@mud-a0.8 katana --armor light --field mud --mud-armor 0.8
+katana-light@mud-s0.6 katana --armor light --field mud --mud-speed 0.6
+katana-light@mud-s0.9 katana --armor light --field mud --mud-speed 0.9
+katana-light@mud-c0 katana --armor light --field mud --mud-charge 0
+katana-light@mud-c0.25 katana --armor light --field mud --mud-charge 0.25
+katana-light@mud-c1 katana --armor light --field mud --mud-charge 1
+katana-heavy@mud-a0 katana --armor heavy --field mud --mud-armor 0
+katana-heavy@mud-a0.2 katana --armor heavy --field mud --mud-armor 0.2
+katana-heavy@mud-a0.8 katana --armor heavy --field mud --mud-armor 0.8
+katana-heavy@mud-s0.6 katana --armor heavy --field mud --mud-speed 0.6
+katana-heavy@mud-s0.9 katana --armor heavy --field mud --mud-speed 0.9
+katana-heavy@mud-c0 katana --armor heavy --field mud --mud-charge 0
+katana-heavy@mud-c0.25 katana --armor heavy --field mud --mud-charge 0.25
+katana-heavy@mud-c1 katana --armor heavy --field mud --mud-charge 1
+ambush@bridge-w0 ambush --field bridge --bridge-width 0
+ambush@bridge-w20 ambush --field bridge --bridge-width 20
+ambush@bridge-w50 ambush --field bridge --bridge-width 50
+ambush@bridge-w60 ambush --field bridge --bridge-width 60
+ambush@bridge-w73 ambush --field bridge --bridge-width 73
+3v3@bridge-w0 3v3 --field bridge --bridge-width 0
+3v3@bridge-w20 3v3 --field bridge --bridge-width 20
+3v3@bridge-w50 3v3 --field bridge --bridge-width 50
+3v3@bridge-w60 3v3 --field bridge --bridge-width 60
+3v3@bridge-w73 3v3 --field bridge --bridge-width 73
+katana@night-a0.4 katana --field night --night-accuracy 0.4
+katana@night-a0.8 katana --field night --night-accuracy 0.8
+katana@night-a1 katana --field night --night-accuracy 1
+katana@night-b1 katana --field night --night-first-blow 1
+katana@night-b1.25 katana --field night --night-first-blow 1.25
+katana@night-b2 katana --field night --night-first-blow 2
+yumi@night-a0.4 yumi --field night --night-accuracy 0.4
+yumi@night-a0.8 yumi --field night --night-accuracy 0.8
+yumi@night-a1 yumi --field night --night-accuracy 1
+yumi@night-b1 yumi --field night --night-first-blow 1
+yumi@night-b1.25 yumi --field night --night-first-blow 1.25
+yumi@night-b2 yumi --field night --night-first-blow 2
+3v3@night-a0.4 3v3 --field night --night-accuracy 0.4
+3v3@night-a0.8 3v3 --field night --night-accuracy 0.8
+3v3@night-a1 3v3 --field night --night-accuracy 1
+3v3@night-b1 3v3 --field night --night-first-blow 1
+3v3@night-b1.25 3v3 --field night --night-first-blow 1.25
+3v3@night-b2 3v3 --field night --night-first-blow 2
+ambush@night-a0.4 ambush --field night --night-accuracy 0.4
+ambush@night-a0.8 ambush --field night --night-accuracy 0.8
+ambush@night-a1 ambush --field night --night-accuracy 1
+ambush@night-b1 ambush --field night --night-first-blow 1
+ambush@night-b1.25 ambush --field night --night-first-blow 1.25
+ambush@night-b2 ambush --field night --night-first-blow 2
+yumi@tate-w160 yumi --field tate --tate-width 160
+yumi@tate-w240 yumi --field tate --tate-width 240
+yumi@tate-w420 yumi --field tate --tate-width 420
+yumi@tate-c80 yumi --field tate --tate-cover 80
+yumi@tate-c160 yumi --field tate --tate-cover 160
+yumi@tate-c400 yumi --field tate --tate-cover 400
+yumi@tate-p0.5 yumi --field tate --tate-protection 0.5
+yumi@tate-p0.75 yumi --field tate --tate-protection 0.75
+thrown@tate-w160 thrown --field tate --tate-width 160
+thrown@tate-w240 thrown --field tate --tate-width 240
+thrown@tate-w420 thrown --field tate --tate-width 420
+thrown@tate-c80 thrown --field tate --tate-cover 80
+thrown@tate-c160 thrown --field tate --tate-cover 160
+thrown@tate-c400 thrown --field tate --tate-cover 400
+thrown@tate-p0.5 thrown --field tate --tate-protection 0.5
+thrown@tate-p0.75 thrown --field tate --tate-protection 0.75
+katana@tate-w160 katana --field tate --tate-width 160
+katana@tate-w240 katana --field tate --tate-width 240
+katana@tate-w420 katana --field tate --tate-width 420
+katana@tate-c80 katana --field tate --tate-cover 80
+katana@tate-c160 katana --field tate --tate-cover 160
+katana@tate-c400 katana --field tate --tate-cover 400
+katana@tate-p0.5 katana --field tate --tate-protection 0.5
+katana@tate-p0.75 katana --field tate --tate-protection 0.75
+3v3@tate-w160 3v3 --field tate --tate-width 160
+3v3@tate-w240 3v3 --field tate --tate-width 240
+3v3@tate-w420 3v3 --field tate --tate-width 420
+3v3@tate-c80 3v3 --field tate --tate-cover 80
+3v3@tate-c160 3v3 --field tate --tate-cover 160
+3v3@tate-c400 3v3 --field tate --tate-cover 400
+3v3@tate-p0.5 3v3 --field tate --tate-protection 0.5
+3v3@tate-p0.75 3v3 --field tate --tate-protection 0.75
+ambush@tate-w160 ambush --field tate --tate-width 160
+ambush@tate-w240 ambush --field tate --tate-width 240
+ambush@tate-w420 ambush --field tate --tate-width 420
+ambush@tate-c80 ambush --field tate --tate-cover 80
+ambush@tate-c160 ambush --field tate --tate-cover 160
+ambush@tate-c400 ambush --field tate --tate-cover 400
+ambush@tate-p0.5 ambush --field tate --tate-protection 0.5
+ambush@tate-p0.75 ambush --field tate --tate-protection 0.75
+katana-none@open katana --armor none
+katana-none@mud katana --armor none --field mud
+katana-medium@open katana --armor medium
+katana-medium@mud katana --armor medium --field mud
+katana-light@mud-a0.4 katana --armor light --field mud --mud-armor 0.4
+katana-heavy@mud-a0.4 katana --armor heavy --field mud --mud-armor 0.4
+ambush@bridge-w40 ambush --field bridge --bridge-width 40
+3v3@bridge-w40 3v3 --field bridge --bridge-width 40
+ambush-nopanic@open ambush --panic-chance 0
+ambush-nopanic@bridge ambush --panic-chance 0 --field bridge
+3v3-nopanic@open 3v3 --panic-chance 0
+3v3-nopanic@bridge 3v3 --panic-chance 0 --field bridge
+patrol-nopanic@open patrol --panic-chance 0
+patrol-nopanic@bridge patrol --panic-chance 0 --field bridge

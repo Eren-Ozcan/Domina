@@ -1,0 +1,16 @@
+outcomes: PlayerVictory 6793 (67.93%), PlayerWithdrawal 981 (9.81%), PlayerWipe 2226 (22.26%)
+RESULT fighter=engine lane=manual ground=slide fixes=all slots=1 fights=10000 seconds=1.598 fights_per_s=6258 ticks=3957695 digest=b94cacd48b3cc1fd
+outcomes: PlayerVictory 6824 (68.24%), PlayerWithdrawal 975 (9.75%), PlayerWipe 2201 (22.01%)
+RESULT fighter=engine lane=manual ground=slide fixes=none slots=1 fights=10000 seconds=1.597 fights_per_s=6260 ticks=3954550 digest=f51f3eda0b8a05bc
+outcomes: PlayerVictory 6824 (68.24%), PlayerWithdrawal 975 (9.75%), PlayerWipe 2201 (22.01%)
+RESULT fighter=core lane=manual slots=1 fights=10000 seconds=1.917 fights_per_s=5216 ticks=3954550 digest=f51f3eda0b8a05bc
+outcomes: PlayerVictory 6793 (67.93%), PlayerWithdrawal 978 (9.78%), PlayerWipe 2229 (22.29%)
+RESULT fighter=engine lane=manual ground=slide fixes=all field=fog slots=1 fights=10000 seconds=1.920 fights_per_s=5208 ticks=3948083 digest=5e63fd1ca3236523
+outcomes: PlayerVictory 5982 (59.82%), PlayerWithdrawal 852 (8.52%), PlayerWipe 3166 (31.66%)
+RESULT fighter=engine lane=manual ground=slide fixes=all field=mud slots=1 fights=10000 seconds=2.797 fights_per_s=3575 ticks=4572884 digest=6c07504051fe24d0
+outcomes: PlayerVictory 5806 (58.06%), PlayerWithdrawal 3938 (39.38%), PlayerWipe 256 (2.56%)
+RESULT fighter=engine lane=manual ground=slide fixes=all field=bridge slots=1 fights=10000 seconds=5.895 fights_per_s=1696 ticks=6427454 digest=8519a41d5a478c21
+outcomes: PlayerVictory 6537 (65.37%), PlayerWithdrawal 983 (9.83%), PlayerWipe 2480 (24.80%)
+RESULT fighter=engine lane=manual ground=slide fixes=all field=night slots=1 fights=10000 seconds=3.011 fights_per_s=3321 ticks=3728320 digest=f44165c874e9db97
+outcomes: PlayerVictory 6793 (67.93%), PlayerWithdrawal 981 (9.81%), PlayerWipe 2226 (22.26%)
+RESULT fighter=engine lane=manual ground=slide fixes=all field=tate slots=1 fights=10000 seconds=2.455 fights_per_s=4073 ticks=3957695 digest=b94cacd48b3cc1fd

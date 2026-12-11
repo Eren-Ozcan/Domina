@@ -1,0 +1,15 @@
+Acemi WarriorStats { MaxHealth = 100, Aggression = 40, Defense = 35, Evasion = 35, Strength = 40, Accuracy = 55, MaxStamina = 100, Speed = 50, Willpower = 50 } Katana Light keikogi
+Senior WarriorStats { MaxHealth = 100, Aggression = 40, Defense = 45, Evasion = 35, Strength = 55, Accuracy = 62, MaxStamina = 100, Speed = 50, Willpower = 50 } Nodachi Do-maru
+Spearman WarriorStats { MaxHealth = 100, Aggression = 50, Defense = 35, Evasion = 50, Strength = 40, Accuracy = 55, MaxStamina = 100, Speed = 50, Willpower = 50 } Yari Light keikogi
+Open order Acemi-Senior-Spearman: victory 68.52% withdrawal 9.76% stalls 0
+Open order Acemi-Spearman-Senior: victory 70.06% withdrawal 9.78% stalls 0
+Open order Senior-Acemi-Spearman: victory 58.00% withdrawal 10.00% stalls 0
+Open order Senior-Spearman-Acemi: victory 58.92% withdrawal 10.28% stalls 0
+Open order Spearman-Acemi-Senior: victory 65.06% withdrawal 11.20% stalls 0
+Open order Spearman-Senior-Acemi: victory 65.94% withdrawal 10.76% stalls 0
+Bridge order Acemi-Senior-Spearman: victory 58.64% withdrawal 38.82% stalls 0
+Bridge order Acemi-Spearman-Senior: victory 49.16% withdrawal 47.76% stalls 0
+Bridge order Senior-Acemi-Spearman: victory 49.58% withdrawal 43.96% stalls 0
+Bridge order Senior-Spearman-Acemi: victory 53.10% withdrawal 42.14% stalls 0
+Bridge order Spearman-Acemi-Senior: victory 33.90% withdrawal 62.38% stalls 0
+Bridge order Spearman-Senior-Acemi: victory 41.36% withdrawal 56.20% stalls 0
