@@ -1,0 +1,44 @@
+plain engine off 1 {'night': 28.2, 'closed': 22.4, 'net': 48.4, 'sepp': 17.1}
+plain engine off 100001 {'night': 27.1, 'closed': 22.6, 'net': 47.5, 'sepp': 17.9}
+plain engine off 200001 {'night': 26.2, 'closed': 20.6, 'net': 47.3, 'sepp': 17.6}
+plain engine off 300001 {'night': 26.8, 'closed': 22.4, 'net': 47.4, 'sepp': 17.4}
+plain engine off 400001 {'night': 27.5, 'closed': 20.9, 'net': 47.8, 'sepp': 16.1}
+plain engine off 500001 {'night': 27.0, 'closed': 20.1, 'net': 49.1, 'sepp': 19.7}
+plain engine on 1 {'night': 29.8, 'closed': 21.1, 'net': 50.2, 'sepp': 18.4}
+plain engine on 100001 {'night': 27.5, 'closed': 22.8, 'net': 49.3, 'sepp': 18.6}
+plain engine on 200001 {'night': 26.2, 'closed': 23.1, 'net': 48.5, 'sepp': 20.1}
+plain engine on 300001 {'night': 27.9, 'closed': 23.2, 'net': 48.7, 'sepp': 19.5}
+plain engine on 400001 {'night': 29.1, 'closed': 21.6, 'net': 50.3, 'sepp': 19.4}
+plain engine on 500001 {'night': 30.2, 'closed': 20.9, 'net': 51.3, 'sepp': 20.9}
+  MEAN plain engine 3 {'night': (27.17, 27.83, 0.67), 'closed': (21.87, 22.33, 0.47), 'net': (47.73, 49.33, 1.6), 'sepp': (17.53, 19.03, 1.5)}
+  MEAN plain engine 6 {'night': (27.13, 28.45, 1.32), 'closed': (21.5, 22.12, 0.62), 'net': (47.92, 49.72, 1.8), 'sepp': (17.63, 19.48, 1.85)}
+plain core off 1 {'night': 28.7, 'closed': 23.2, 'net': 48.7, 'sepp': 16.6}
+plain core off 100001 {'night': 27.7, 'closed': 21.3, 'net': 47.8, 'sepp': 17.2}
+plain core off 200001 {'night': 27.4, 'closed': 21.2, 'net': 48.0, 'sepp': 18.1}
+plain core on 1 {'night': 30.2, 'closed': 21.8, 'net': 50.9, 'sepp': 19.1}
+plain core on 100001 {'night': 27.6, 'closed': 23.8, 'net': 49.3, 'sepp': 18.1}
+plain core on 200001 {'night': 26.6, 'closed': 22.6, 'net': 49.1, 'sepp': 20.0}
+  MEAN plain core 3 {'night': (27.93, 28.13, 0.2), 'closed': (21.9, 22.73, 0.83), 'net': (48.17, 49.77, 1.6), 'sepp': (17.3, 19.07, 1.77)}
+  MEAN plain core 3 {'night': (27.93, 28.13, 0.2), 'closed': (21.9, 22.73, 0.83), 'net': (48.17, 49.77, 1.6), 'sepp': (17.3, 19.07, 1.77)}
+rich engine off 1 {'night': 28.2, 'closed': 21.8, 'net': 38.7, 'sepp': 13.8}
+rich engine off 100001 {'night': 29.2, 'closed': 22.4, 'net': 39.4, 'sepp': 16.2}
+rich engine off 200001 {'night': 27.1, 'closed': 20.8, 'net': 37.8, 'sepp': 15.6}
+rich engine off 300001 {'night': 28.2, 'closed': 21.8, 'net': 39.0, 'sepp': 14.6}
+rich engine off 400001 {'night': 26.7, 'closed': 21.7, 'net': 37.5, 'sepp': 16.3}
+rich engine off 500001 {'night': 28.2, 'closed': 23.4, 'net': 39.5, 'sepp': 15.3}
+rich engine on 1 {'night': 29.5, 'closed': 22.2, 'net': 39.8, 'sepp': 21.2}
+rich engine on 100001 {'night': 27.8, 'closed': 20.5, 'net': 39.7, 'sepp': 22.5}
+rich engine on 200001 {'night': 28.8, 'closed': 21.6, 'net': 39.2, 'sepp': 23.3}
+rich engine on 300001 {'night': 30.1, 'closed': 22.6, 'net': 40.4, 'sepp': 23.0}
+rich engine on 400001 {'night': 25.9, 'closed': 22.4, 'net': 39.0, 'sepp': 23.6}
+rich engine on 500001 {'night': 27.9, 'closed': 22.4, 'net': 39.2, 'sepp': 23.5}
+  MEAN rich engine 3 {'night': (28.17, 28.7, 0.53), 'closed': (21.67, 21.43, -0.23), 'net': (38.63, 39.57, 0.93), 'sepp': (15.2, 22.33, 7.13)}
+  MEAN rich engine 6 {'night': (27.93, 28.33, 0.4), 'closed': (21.98, 21.95, -0.03), 'net': (38.65, 39.55, 0.9), 'sepp': (15.3, 22.85, 7.55)}
+rich core off 1 {'night': 29.2, 'closed': 21.1, 'net': 38.9, 'sepp': 13.8}
+rich core off 100001 {'night': 28.5, 'closed': 22.4, 'net': 39.1, 'sepp': 15.9}
+rich core off 200001 {'night': 26.8, 'closed': 21.9, 'net': 37.5, 'sepp': 16.2}
+rich core on 1 {'night': 28.1, 'closed': 21.8, 'net': 39.4, 'sepp': 21.0}
+rich core on 100001 {'night': 26.9, 'closed': 21.5, 'net': 39.4, 'sepp': 23.2}
+rich core on 200001 {'night': 27.6, 'closed': 22.5, 'net': 38.7, 'sepp': 23.6}
+  MEAN rich core 3 {'night': (28.17, 27.53, -0.63), 'closed': (21.8, 21.93, 0.13), 'net': (38.5, 39.17, 0.67), 'sepp': (15.3, 22.6, 7.3)}
+  MEAN rich core 3 {'night': (28.17, 27.53, -0.63), 'closed': (21.8, 21.93, 0.13), 'net': (38.5, 39.17, 0.67), 'sepp': (15.3, 22.6, 7.3)}

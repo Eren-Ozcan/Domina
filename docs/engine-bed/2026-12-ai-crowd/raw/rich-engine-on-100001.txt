@@ -1,0 +1,68 @@
+Scenario        : 3v3 - dojo team vs enemy team (3v3)
+Expedition run  : 1600 dojos x 180 days, party of 3, roster of 4
+Starting purse  : 600 gold
+Wall clock      : 24.29 s
+
+Prices
+  Victory reward         0.45 gold / enemy health
+  Armour piece           1.50 gold / durability
+  Repair                 0.90 gold / wear
+  Daily stock            food 2 / water 1 / medicine 12
+  Warrior purchase       150
+
+Treasury (per fight)
+  Income                 149.3
+  Kit spending           39.5
+  Replacements           10.5
+  Net                    39.7
+  Daily consumption      4.9 gold/day
+  Ending purse           1340 gold
+  Kept their capital     38.3%
+
+Calendar
+  Fights (per dojo)      99.8  victory 98.7%
+  Idle days              39.3% (the roster was not enough for an expedition)
+  Declined offers        36.2%
+  Mishaps                15.0% of days, 1.2 gold/day
+  Hungry days            12.4%
+  Infirmary days / fight 1.32
+  Enemy health / fight   174
+  Deaths / warrior-fight 3.5%
+  Weeks with no fight    4.0 per dojo  paid for 2.1  longest run 2.3  ending honour 53.5
+  Seppuku threshold      22.5% of dojos  first crossed on day 62
+  Heads / last night     28.44 heads  gate open 78.6%
+  The province           6.62 settlements held  raids 1.59  met 1.43 (won 90.5%)  sacked 0.14
+
+The last night
+  Played it              78.6% of dojos  won all five 27.8%
+  Bouts won              2.47 of 5  men sent 11.1  dead 1.28
+  Survived the bout      1: 63%  2: 93%  3: 93%  4: 66%  5: 98%
+
+Roster
+  Deaths (per dojo)      9.64
+  Warriors hired         9.51
+  Bounty hunts           32.59  heads taken 99.3%
+  Armour pieces broken   0.05
+  Weapon mastery         37.3% on the best man  ú  retired 1.29  ú  classed 3.84
+  Training days          280.5  best warrior 421 score (+34)
+  School facilities      17.0  4373 gold, chose a path 7.37, charms 753 gold, throwing stall 666 gold, the rack 0 gold
+  Posts filled           6.1  793 post-days
+  Beds at the end        8.9
+  Dojos closed           20.5%
+  Days survived          average 164, median 180
+
+The artificial crowd (bushi ratio: mean, 5-50-95%, and the mean fee multiplier)
+  every fight            0.505  0.356 0.510 0.638  fee 1.002  (163521 fights)
+  won                    0.508  0.366 0.512 0.638  fee 1.004  (160682 fights)
+  not won                0.321  0.187 0.321 0.459  fee 0.911  (2839 fights)
+  kit under 4            0.496  0.348 0.499 0.637  fee 0.998  (103476 fights)
+  kit 4 to 10            0.496  0.345 0.501 0.634  fee 0.998  (19710 fights)
+  kit 10 and up          0.529  0.396 0.539 0.639  fee 1.015  (40335 fights)
+  days 1-60              0.497  0.359 0.498 0.633  fee 0.999  (77775 fights)
+  days 61-120            0.506  0.348 0.514 0.644  fee 1.003  (48588 fights)
+  days 121 on            0.517  0.359 0.529 0.636  fee 1.008  (37158 fights)
+  signal accuracy        0.669  0.429 0.667 1.000  won 0.670
+  signal aggression      0.591  0.400 0.571 1.000  won 0.595
+  signal damage          0.834  0.620 0.843 1.000  won 0.841
+  signal show            0.299  0.000 0.500 0.667  won 0.301
+  Moods                  scornful 6.7%  displeased 18.8%  indifferent 42.5%  pleased 25.8%  delighted 6.1%
