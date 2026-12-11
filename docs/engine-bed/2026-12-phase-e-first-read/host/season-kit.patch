@@ -1,0 +1,46 @@
+--- a/src/Domina.Sim/CampaignRunner.cs
++++ b/src/Domina.Sim/CampaignRunner.cs
+@@ -282,7 +282,7 @@
+ 
+         // The roster is cloned from the scenario's own roster: while measuring the economy, stepping
+         // outside the roster combat balance was measured on would make the two measurements incomparable.
+-        IReadOnlyList<Warrior> template = _options.Scenario.Build().PlayerSide;
++        IReadOnlyList<Warrior> template = SeasonKit(_options.Scenario.Build().PlayerSide);
+ 
+         // The starting roster cannot exceed the beds: the quarters are the ceiling, and a measurement
+         // that started over it would be measuring a dojo the game cannot produce.
+@@ -898,6 +898,34 @@
+         return before - state.Resources.Gold;
+     }
+ 
++    // Phase E's copy only: the whole dojo, hires included, in one kit or behind one weapon (SEASON_ARMOR, SEASON_WEAPON).
++    private static IReadOnlyList<Warrior> SeasonKit(IReadOnlyList<Warrior> men)
++    {
++        string? armor = Environment.GetEnvironmentVariable("SEASON_ARMOR");
++        string? weapon = Environment.GetEnvironmentVariable("SEASON_WEAPON");
++        foreach (Warrior man in men)
++        {
++            man.Armor = armor switch
++            {
++                null or "" => man.Armor,
++                "light" => Armor.Light(),
++                "medium" => Armor.Medium(),
++                "heavy" => Armor.Heavy(),
++                _ => throw new ArgumentException(armor),
++            };
++            man.Weapon = weapon switch
++            {
++                null or "" => man.Weapon,
++                "katana" => Weapon.Katana(),
++                "nodachi" => Weapon.Nodachi(),
++                "tetsubo" => Weapon.Tetsubo(),
++                _ => throw new ArgumentException(weapon),
++            };
++        }
++
++        return men;
++    }
++
+     private bool Hire(DojoState state, IReadOnlyList<Warrior> template, ref int hired)
+     {
+         if (state.Roster.Living.Count() >= _options.RosterTarget)

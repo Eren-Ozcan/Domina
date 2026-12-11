@@ -1,0 +1,11 @@
+The Godot bed, headless, rich Master, 1600 dojos x 180 days, one process at a time (GodotSharp is the Debug build)
+900001 core Wall clock      : 17.08 s won all five 28.4%
+900001 engine Wall clock      : 26.83 s won all five 28.7%
+1000001 core Wall clock      : 20.87 s won all five 27.6%
+1000001 engine Wall clock      : 23.34 s won all five 27.8%
+1100001 core Wall clock      : 24.46 s won all five 28.3%
+1100001 engine Wall clock      : 21.43 s won all five 28.1%
+An earlier pass of the same six runs (wall clock only, copied from the terminal):
+900001 core 21.01 s   engine 17.60 s
+1000001 core 23.48 s   engine 21.71 s
+1100001 core 16.56 s   engine 21.80 s

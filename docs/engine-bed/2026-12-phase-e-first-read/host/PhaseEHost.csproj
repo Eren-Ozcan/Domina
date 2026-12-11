@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The engine's fight and the sim in one console program, without Godot. Assembly name: the internals door. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Domina.Game</AssemblyName>
+    <RootNamespace>Domina.Game</RootNamespace>
+    <LangVersion>12</LangVersion>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Domina.Core\Domina.Core.csproj" />
+    <ProjectReference Include="..\Domina.Sim\Domina.Sim.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Game\Combat\*.cs" Exclude="..\Game\Combat\Godot*.cs" />
+  </ItemGroup>
+</Project>

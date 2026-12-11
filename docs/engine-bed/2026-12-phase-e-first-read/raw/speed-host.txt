@@ -1,0 +1,12 @@
+s900001 TIMING runner=core wall=26.17 cpu=26.02 fights=161415 infights=14.64 us_per_fight=90.7 gc0=764 alloc_mb=9589
+s900001 TIMING runner=engine wall=28.48 cpu=28.36 fights=161190 infights=16.36 us_per_fight=101.5 gc0=791 alloc_mb=9936
+s1000001 TIMING runner=engine wall=27.57 cpu=27.75 fights=161241 infights=15.94 us_per_fight=98.9 gc0=792 alloc_mb=9938
+s1000001 TIMING runner=core wall=28.36 cpu=27.38 fights=162467 infights=16.11 us_per_fight=99.2 gc0=771 alloc_mb=9676
+s1100001 TIMING runner=core wall=27.75 cpu=27.34 fights=160879 infights=15.42 us_per_fight=95.9 gc0=762 alloc_mb=9563
+s1100001 TIMING runner=engine wall=29.95 cpu=28.56 fights=160367 infights=16.44 us_per_fight=102.5 gc0=787 alloc_mb=9875
+s1200001 TIMING runner=engine wall=59.24 cpu=32.80 fights=157256 infights=26.04 us_per_fight=165.6 gc0=778 alloc_mb=9765
+s1200001 TIMING runner=core wall=32.01 cpu=29.58 fights=158344 infights=16.76 us_per_fight=105.9 gc0=755 alloc_mb=9474
+s1300001 TIMING runner=core wall=46.99 cpu=34.09 fights=163629 infights=22.90 us_per_fight=139.9 gc0=772 alloc_mb=9687
+s1300001 TIMING runner=engine wall=35.46 cpu=31.08 fights=163416 infights=18.35 us_per_fight=112.3 gc0=798 alloc_mb=10021
+s1400001 TIMING runner=engine wall=32.60 cpu=31.02 fights=160359 infights=17.99 us_per_fight=112.2 gc0=783 alloc_mb=9831
+s1400001 TIMING runner=core wall=98.36 cpu=40.67 fights=160930 infights=38.00 us_per_fight=236.1 gc0=759 alloc_mb=9532
