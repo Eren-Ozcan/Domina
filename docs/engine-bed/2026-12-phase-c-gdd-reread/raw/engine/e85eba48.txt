@@ -1,0 +1,40 @@
+Scenario        : poison — the same fight, the knife's blade poisoned — the poison end
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : pull out when outnumbered and health falls below 70%
+Kit             : from the scenario
+Wall clock      : 3.29 s (6073 fights/s)
+Fight duration  : 18.1 s on average (in game)
+Longest fight   : 36.1 s (seed 7250)
+
+Outcome
+  Victory                    10579  52.90%
+  Withdrawal                     0  0.00%
+  Rout                        9421  47.11%
+  Stalled (anomaly)              0  0.00%
+
+Player side (20000 warrior-fights)
+  Deaths                      9421  47.11%
+  Escapes                        0  0.00%
+  Limb losses                  159  0.80%
+    · arm                       55  0.27%
+    · leg                       68  0.34%
+    · eye                       36  0.18%
+  Hit rate                  76.6%
+  Damage dealt/taken        2671951 / 2345771
+  Stuns (per warrior)       taken 0.02 / inflicted 0.00
+  Catches (per warrior)     made 0.00 / suffered 0.00
+  Blocks (per warrior)      0.00 blows met
+  Armour wear               33.3 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 0.00% (picked up 0.0%) / inflicted (per warrior) 0.00
+  Poisonings (per warrior)  taken 0.00 / inflicted 6.66
+  Poison damage             dealt 1412032 (52.8%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       0.74  arrival 100.0%  free hits/charge 0.60
+    · scattered in windup  0.0%
+    · launch moment        average 0.75 s, latest 0.75 s
+
+Enemy side (20000 warrior-fights)
+  Deaths                     10579  52.90%
+  Weapon dropped                 0  0.00%
+

@@ -1,0 +1,40 @@
+Scenario        : katana-heavy — the control for jitte-heavy: the same enemy, with a katana
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : pull out when outnumbered and health falls below 70%
+Kit             : from the scenario
+Wall clock      : 2.25 s (8881 fights/s)
+Fight duration  : 14.6 s on average (in game)
+Longest fight   : 35.5 s (seed 13623)
+
+Outcome
+  Victory                     6992  34.96%
+  Withdrawal                     0  0.00%
+  Rout                       13008  65.04%
+  Stalled (anomaly)              0  0.00%
+
+Player side (20000 warrior-fights)
+  Deaths                     13008  65.04%
+  Escapes                        0  0.00%
+  Limb losses                 2185  10.93%
+    · arm                      774  3.87%
+    · leg                     1043  5.21%
+    · eye                      474  2.37%
+  Hit rate                  77.1%
+  Damage dealt/taken        2403426 / 2566028
+  Stuns (per warrior)       taken 0.22 / inflicted 0.03
+  Catches (per warrior)     made 0.00 / suffered 0.00
+  Blocks (per warrior)      0.16 blows met
+  Armour wear               22.1 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 0.00% (picked up 0.0%) / inflicted (per warrior) 0.00
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       0.74  arrival 97.0%  free hits/charge 0.60
+    · scattered in windup  0.0%
+    · launch moment        average 0.75 s, latest 0.75 s
+
+Enemy side (20000 warrior-fights)
+  Deaths                      6992  34.96%
+  Weapon dropped              1137  5.68%
+

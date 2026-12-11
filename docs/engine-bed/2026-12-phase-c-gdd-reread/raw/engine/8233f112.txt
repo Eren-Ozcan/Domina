@@ -1,0 +1,40 @@
+Scenario        : club — blunt master vs oni (1v1) — the same fight, only the weapon class differs
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : pull out when outnumbered and health falls below 70%
+Kit             : from the scenario
+Wall clock      : 2.18 s (9162 fights/s)
+Fight duration  : 14.1 s on average (in game)
+Longest fight   : 32.0 s (seed 19313)
+
+Outcome
+  Victory                    18766  93.83%
+  Withdrawal                     0  0.00%
+  Rout                        1234  6.17%
+  Stalled (anomaly)              0  0.00%
+
+Player side (20000 warrior-fights)
+  Deaths                      1234  6.17%
+  Escapes                        0  0.00%
+  Limb losses                  151  0.76%
+    · arm                       49  0.24%
+    · leg                       60  0.30%
+    · eye                       42  0.21%
+  Hit rate                  76.7%
+  Damage dealt/taken        3222631 / 1373112
+  Stuns (per warrior)       taken 0.03 / inflicted 1.91
+  Catches (per warrior)     made 0.00 / suffered 0.00
+  Blocks (per warrior)      0.00 blows met
+  Armour wear               19.1 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 0.00% (picked up 0.0%) / inflicted (per warrior) 0.00
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       0.74  arrival 100.0%  free hits/charge 0.00
+    · scattered in windup  0.0%
+    · launch moment        average 0.75 s, latest 0.75 s
+
+Enemy side (20000 warrior-fights)
+  Deaths                     18766  93.83%
+  Weapon dropped                 0  0.00%
+

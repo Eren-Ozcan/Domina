@@ -1,0 +1,40 @@
+Scenario        : veteran — equipped veteran vs oni (1v1)
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : pull out when outnumbered and health falls below 70%
+Kit             : from the scenario
+Wall clock      : 3.14 s (6372 fights/s)
+Fight duration  : 19.4 s on average (in game)
+Longest fight   : 67.4 s (seed 19171)
+
+Outcome
+  Victory                    16716  83.58%
+  Withdrawal                  1438  7.19%
+  Rout                        1846  9.23%
+  Stalled (anomaly)              0  0.00%
+
+Player side (20000 warrior-fights)
+  Deaths                      1846  9.23%
+  Escapes                     1438  7.19%
+  Limb losses                  111  0.56%
+    · arm                       43  0.21%
+    · leg                       67  0.34%
+    · eye                        1  0.01%
+  Hit rate                  74.1%
+  Damage dealt/taken        3230588 / 1612176
+  Stuns (per warrior)       taken 0.34 / inflicted 0.25
+  Catches (per warrior)     made 0.00 / suffered 0.00
+  Blocks (per warrior)      0.21 blows met
+  Armour wear               38.7 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 0.00% (picked up 0.0%) / inflicted (per warrior) 0.00
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       0.44  arrival 95.8%  free hits/charge 0.86
+    · scattered in windup  0.0%
+    · launch moment        average 0.75 s, latest 0.75 s
+
+Enemy side (20000 warrior-fights)
+  Deaths                     16716  83.58%
+  Weapon dropped               416  2.08%
+

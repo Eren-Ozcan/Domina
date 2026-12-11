@@ -1,0 +1,40 @@
+Scenario        : blade — blade master vs oni (1v1) — the cutting end of the blunt/cutting trade
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : pull out when outnumbered and health falls below 70%
+Kit             : from the scenario
+Wall clock      : 2.94 s (6795 fights/s)
+Fight duration  : 16.1 s on average (in game)
+Longest fight   : 63.0 s (seed 766)
+
+Outcome
+  Victory                    18690  93.45%
+  Withdrawal                   860  4.30%
+  Rout                         450  2.25%
+  Stalled (anomaly)              0  0.00%
+
+Player side (20000 warrior-fights)
+  Deaths                       450  2.25%
+  Escapes                      860  4.30%
+  Limb losses                   76  0.38%
+    · arm                       22  0.11%
+    · leg                       31  0.15%
+    · eye                       23  0.11%
+  Hit rate                  71.5%
+  Damage dealt/taken        3232218 / 1249991
+  Stuns (per warrior)       taken 0.03 / inflicted 0.67
+  Catches (per warrior)     made 0.00 / suffered 0.00
+  Blocks (per warrior)      0.14 blows met
+  Armour wear               21.9 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 0.55% (picked up 9.2%) / inflicted (per warrior) 0.10
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       0.44  arrival 100.0%  free hits/charge 0.11
+    · scattered in windup  0.0%
+    · launch moment        average 0.76 s, latest 43.55 s
+
+Enemy side (20000 warrior-fights)
+  Deaths                     18690  93.45%
+  Weapon dropped              3088  15.44%
+

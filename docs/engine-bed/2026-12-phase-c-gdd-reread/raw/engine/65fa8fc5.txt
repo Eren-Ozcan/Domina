@@ -1,0 +1,40 @@
+Scenario        : sai — the same fight with a sai — better grip, lower damage
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : pull out when outnumbered and health falls below 70%
+Kit             : from the scenario
+Wall clock      : 3.18 s (6290 fights/s)
+Fight duration  : 24.9 s on average (in game)
+Longest fight   : 55.5 s (seed 11492)
+
+Outcome
+  Victory                    14547  72.73%
+  Withdrawal                     0  0.00%
+  Rout                        5453  27.27%
+  Stalled (anomaly)              0  0.00%
+
+Player side (20000 warrior-fights)
+  Deaths                      5453  27.27%
+  Escapes                        0  0.00%
+  Limb losses                   90  0.45%
+    · arm                       23  0.11%
+    · leg                       47  0.24%
+    · eye                       20  0.10%
+  Hit rate                  73.7%
+  Damage dealt/taken        2941169 / 1991336
+  Stuns (per warrior)       taken 0.01 / inflicted 0.00
+  Catches (per warrior)     made 3.71 / suffered 0.00
+  Blocks (per warrior)      0.00 blows met
+  Armour wear               28.5 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 0.00% (picked up 0.0%) / inflicted (per warrior) 0.00
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       0.74  arrival 100.0%  free hits/charge 0.60
+    · scattered in windup  0.0%
+    · launch moment        average 0.75 s, latest 0.75 s
+
+Enemy side (20000 warrior-fights)
+  Deaths                     14547  72.73%
+  Weapon dropped                 0  0.00%
+

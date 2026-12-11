@@ -1,0 +1,40 @@
+Scenario        : 3v3 — dojo team vs enemy team (3v3)
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : never pull out
+Kit             : Light keikogi
+Wall clock      : 12.52 s (1597 fights/s)
+Fight duration  : 19.6 s on average (in game)
+Longest fight   : 54.4 s (seed 3216)
+
+Outcome
+  Victory                    12570  62.85%
+  Withdrawal                  1558  7.79%
+  Rout                        5872  29.36%
+  Stalled (anomaly)              0  0.00%
+
+Player side (60000 warrior-fights)
+  Deaths                     31661  52.77%
+  Escapes                     2018  3.36%
+  Limb losses                 3395  5.66%
+    · arm                     1272  2.12%
+    · leg                     1572  2.62%
+    · eye                      656  1.09%
+  Hit rate                  61.7%
+  Damage dealt/taken        6450517 / 5007975
+  Stuns (per warrior)       taken 0.44 / inflicted 0.10
+  Catches (per warrior)     made 0.00 / suffered 0.00
+  Blocks (per warrior)      0.23 blows met
+  Armour wear               6.2 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 5.82% (picked up 14.6%) / inflicted (per warrior) 0.01
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       1.24  arrival 84.3%  free hits/charge 0.61
+    · scattered in windup  10.9%
+    · launch moment        average 1.01 s, latest 32.80 s
+
+Enemy side (60000 warrior-fights)
+  Deaths                     47429  79.05%
+  Weapon dropped              1178  1.96%
+

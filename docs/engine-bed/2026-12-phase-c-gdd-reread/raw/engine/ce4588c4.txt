@@ -1,0 +1,40 @@
+Scenario        : blade-armored — blade master vs armoured oni — disarming's cutting end
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : pull out when outnumbered and health falls below 70%
+Kit             : from the scenario
+Wall clock      : 3.66 s (5468 fights/s)
+Fight duration  : 25.6 s on average (in game)
+Longest fight   : 112.0 s (seed 16014)
+
+Outcome
+  Victory                    16155  80.77%
+  Withdrawal                  2341  11.71%
+  Rout                        1504  7.52%
+  Stalled (anomaly)              0  0.00%
+
+Player side (20000 warrior-fights)
+  Deaths                      1504  7.52%
+  Escapes                     2341  11.71%
+  Limb losses                  101  0.51%
+    · arm                       32  0.16%
+    · leg                       40  0.20%
+    · eye                       30  0.15%
+  Hit rate                  65.3%
+  Damage dealt/taken        3040685 / 1542094
+  Stuns (per warrior)       taken 0.01 / inflicted 0.14
+  Catches (per warrior)     made 0.00 / suffered 0.00
+  Blocks (per warrior)      0.22 blows met
+  Armour wear               27.4 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 13.35% (picked up 10.1%) / inflicted (per warrior) 0.02
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       0.44  arrival 98.8%  free hits/charge 0.33
+    · scattered in windup  0.0%
+    · launch moment        average 1.11 s, latest 62.50 s
+
+Enemy side (20000 warrior-fights)
+  Deaths                     16155  80.77%
+  Weapon dropped              1947  9.74%
+

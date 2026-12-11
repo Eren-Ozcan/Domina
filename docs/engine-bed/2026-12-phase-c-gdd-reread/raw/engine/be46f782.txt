@@ -1,0 +1,40 @@
+Scenario        : katana-armored — katana vs armoured oni — the real alternative to poison
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : pull out when outnumbered and health falls below 70%
+Kit             : from the scenario
+Wall clock      : 3.03 s (6606 fights/s)
+Fight duration  : 23.0 s on average (in game)
+Longest fight   : 45.5 s (seed 18372)
+
+Outcome
+  Victory                    13724  68.62%
+  Withdrawal                     0  0.00%
+  Rout                        6276  31.38%
+  Stalled (anomaly)              0  0.00%
+
+Player side (20000 warrior-fights)
+  Deaths                      6276  31.38%
+  Escapes                        0  0.00%
+  Limb losses                  164  0.82%
+    · arm                       52  0.26%
+    · leg                       81  0.40%
+    · eye                       31  0.15%
+  Hit rate                  76.5%
+  Damage dealt/taken        2926120 / 2138729
+  Stuns (per warrior)       taken 0.02 / inflicted 0.01
+  Catches (per warrior)     made 0.00 / suffered 0.00
+  Blocks (per warrior)      0.00 blows met
+  Armour wear               30.3 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 0.00% (picked up 0.0%) / inflicted (per warrior) 0.00
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       0.74  arrival 100.0%  free hits/charge 0.60
+    · scattered in windup  0.0%
+    · launch moment        average 0.75 s, latest 0.75 s
+
+Enemy side (20000 warrior-fights)
+  Deaths                     13724  68.62%
+  Weapon dropped                 0  0.00%
+

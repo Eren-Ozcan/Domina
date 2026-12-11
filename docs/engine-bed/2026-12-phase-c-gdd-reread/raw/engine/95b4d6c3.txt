@@ -1,0 +1,40 @@
+Scenario        : club-armored — the same fight with a blunt weapon — steel striking plate
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : pull out when outnumbered and health falls below 70%
+Kit             : from the scenario
+Wall clock      : 4.37 s (4576 fights/s)
+Fight duration  : 29.3 s on average (in game)
+Longest fight   : 100.5 s (seed 1316)
+
+Outcome
+  Victory                    15656  78.28%
+  Withdrawal                  2774  13.87%
+  Rout                        1570  7.85%
+  Stalled (anomaly)              0  0.00%
+
+Player side (20000 warrior-fights)
+  Deaths                      1570  7.85%
+  Escapes                     2774  13.87%
+  Limb losses                   94  0.47%
+    · arm                       31  0.15%
+    · leg                       38  0.19%
+    · eye                       25  0.12%
+  Hit rate                  65.0%
+  Damage dealt/taken        3022172 / 1639279
+  Stuns (per warrior)       taken 0.01 / inflicted 0.61
+  Catches (per warrior)     made 0.00 / suffered 0.00
+  Blocks (per warrior)      0.18 blows met
+  Armour wear               30.4 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 1.44% (picked up 12.5%) / inflicted (per warrior) 0.09
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       0.44  arrival 100.0%  free hits/charge 0.38
+    · scattered in windup  0.0%
+    · launch moment        average 0.78 s, latest 51.45 s
+
+Enemy side (20000 warrior-fights)
+  Deaths                     15656  78.28%
+  Weapon dropped              2422  12.11%
+

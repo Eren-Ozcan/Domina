@@ -1,0 +1,40 @@
+Scenario        : jitte — the same fight, only the weapon is a jitte — the catching end
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : pull out when outnumbered and health falls below 70%
+Kit             : from the scenario
+Wall clock      : 4.14 s (4827 fights/s)
+Fight duration  : 24.1 s on average (in game)
+Longest fight   : 47.8 s (seed 8490)
+
+Outcome
+  Victory                     8214  41.07%
+  Withdrawal                     0  0.00%
+  Rout                       11786  58.93%
+  Stalled (anomaly)              0  0.00%
+
+Player side (20000 warrior-fights)
+  Deaths                     11786  58.93%
+  Escapes                        0  0.00%
+  Limb losses                  103  0.52%
+    · arm                       28  0.14%
+    · leg                       53  0.27%
+    · eye                       22  0.11%
+  Hit rate                  68.8%
+  Damage dealt/taken        2625964 / 2417300
+  Stuns (per warrior)       taken 0.01 / inflicted 0.00
+  Catches (per warrior)     made 2.22 / suffered 0.00
+  Blocks (per warrior)      0.00 blows met
+  Armour wear               34.6 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 0.00% (picked up 0.0%) / inflicted (per warrior) 0.00
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       0.74  arrival 100.0%  free hits/charge 0.60
+    · scattered in windup  0.0%
+    · launch moment        average 0.75 s, latest 0.75 s
+
+Enemy side (20000 warrior-fights)
+  Deaths                      8214  41.07%
+  Weapon dropped                 0  0.00%
+

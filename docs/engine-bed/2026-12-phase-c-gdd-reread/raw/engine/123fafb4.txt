@@ -1,0 +1,40 @@
+Scenario        : katana — one-handed master vs oni (1v1) — the control for sword catching
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : pull out when outnumbered and health falls below 70%
+Kit             : from the scenario
+Wall clock      : 3.26 s (6139 fights/s)
+Fight duration  : 15.6 s on average (in game)
+Longest fight   : 36.9 s (seed 9811)
+
+Outcome
+  Victory                    15005  75.02%
+  Withdrawal                     0  0.00%
+  Rout                        4995  24.98%
+  Stalled (anomaly)              0  0.00%
+
+Player side (20000 warrior-fights)
+  Deaths                      4995  24.98%
+  Escapes                        0  0.00%
+  Limb losses                  181  0.91%
+    · arm                       63  0.32%
+    · leg                       71  0.36%
+    · eye                       47  0.24%
+  Hit rate                  76.8%
+  Damage dealt/taken        3040644 / 1925639
+  Stuns (per warrior)       taken 0.02 / inflicted 0.03
+  Catches (per warrior)     made 0.00 / suffered 0.00
+  Blocks (per warrior)      0.00 blows met
+  Armour wear               28.3 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 0.00% (picked up 0.0%) / inflicted (per warrior) 0.00
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       0.74  arrival 100.0%  free hits/charge 0.60
+    · scattered in windup  0.0%
+    · launch moment        average 0.75 s, latest 0.75 s
+
+Enemy side (20000 warrior-fights)
+  Deaths                     15005  75.02%
+  Weapon dropped              1520  7.60%
+
