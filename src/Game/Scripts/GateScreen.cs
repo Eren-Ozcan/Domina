@@ -10,7 +10,7 @@ namespace Domina.Game;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A viewer who asks is given a man rather than a badge: the game draws a warrior off the term's seed
+/// A viewer is given a man rather than a badge: the game draws a warrior off the term's seed
 /// and the viewer's own name, and stands him in the gate. The sheet leads with the store, because a
 /// fourth body is a fourth mouth and that is the part of the decision the player will regret first
 /// (design canvas → 9b).
@@ -34,22 +34,26 @@ public sealed partial class GateScreen : CanvasLayer
     /// <summary>He was sent away.</summary>
     public Action? SentAway { get; set; }
 
+    /// <summary>Neither yet: the sheet is put down and he stands where he stands.</summary>
+    public Action? LeftWaiting { get; set; }
+
     public override void _Ready()
     {
         Control page = new() { AnchorRight = 1, AnchorBottom = 1, Theme = UiKit.Theme };
         AddChild(page);
         page.AddChild(UiKit.Dim(0.72f));
+        SheetHold.On(page, cancel: () => LeftWaiting?.Invoke());
 
-        GateSheet sheet = GateModel.Describe(
-            Dojo,
-            Arrival.Man.Name,
-            Grade(),
-            Arrival.Man.Class == Domina.Core.Model.WarriorClass.None
-                ? "a robe and whatever he walked in with"
-                : Arrival.Man.Class.ToString().ToLowerInvariant());
+        GateSheet sheet = GateModel.Describe(Dojo, Arrival.Man);
 
         Button away = new();
-        away.Pressed += () => SentAway?.Invoke();
+        away.Pressed += () => CutConfirm.Ask(
+            page,
+            $"Sending {sheet.Name} away",
+            "He walks back down the road, and he does not ask again.",
+            "Send him away",
+            "Let him stand",
+            () => SentAway?.Invoke());
         away.Text = "send him away ×";
 
         VBoxContainer paper = UiKit.Sheet(
@@ -66,15 +70,25 @@ public sealed partial class GateScreen : CanvasLayer
         Costs(columns, sheet);
 
         HBoxContainer foot = new() { Alignment = BoxContainer.AlignmentMode.End };
-        foot.AddThemeConstantOverride("separation", 10);
+        foot.AddThemeConstantOverride("separation", 18);
         paper.AddChild(foot);
+        Label chalk = UiKit.ChalkLine(paper);
 
         Button take = new() { Text = "Let him in" };
         take.Pressed += () => LetIn?.Invoke();
 
-        foot.AddChild(sheet.CanFeed
-            ? UiKit.Act(take)
-            : UiKit.Refused(take, "The store cannot feed the men already in the yard."));
+        if (sheet.Refusal is string because)
+        {
+            // Written out and not only left to the chalk line: the sheet exists for this one act.
+            Label why = UiKit.Body(because, UiKit.Brick, UiKit.BodySize, wrap: false);
+            why.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+            foot.AddChild(why);
+            foot.AddChild(UiKit.Refused(take, chalk, "He can be left standing until there is room, or sent away."));
+        }
+        else
+        {
+            foot.AddChild(UiKit.Act(take));
+        }
     }
 
     /// <summary>The man himself, on ink: he is standing in the dark of the gateway.</summary>
@@ -110,8 +124,8 @@ public sealed partial class GateScreen : CanvasLayer
         told.AddThemeConstantOverride("separation", 4);
         told.AddChild(UiKit.Body("FROM THE CHAT", UiKit.NightMuted, UiKit.NoteSize));
         told.AddChild(UiKit.Body(
-            $"A viewer named {Arrival.Viewer} asked to be let in. The game gave the name to a man and "
-            + "put him in the gateway; it did not put a badge on him.",
+            $"{Arrival.Viewer} is watching. The game gave the name to a man and put him in the gateway; "
+            + "it did not put a badge on him.",
             UiKit.PaperInk,
             UiKit.NoteSize + 1));
     }
@@ -141,7 +155,4 @@ public sealed partial class GateScreen : CanvasLayer
             said.AddChild(UiKit.Body(card.Line, card.Grave ? UiKit.Brick : UiKit.Muted, UiKit.NoteSize));
         }
     }
-
-    /// <summary>His grade, as the market rates the man it drew.</summary>
-    private int Grade() => Math.Max(1, (int)Math.Round(Arrival.Man.Talent * 20));
 }

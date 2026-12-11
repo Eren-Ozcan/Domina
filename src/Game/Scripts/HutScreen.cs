@@ -22,34 +22,65 @@ namespace Domina.Game;
 public sealed partial class HutScreen : DojoScreen
 {
     /// <inheritdoc/>
-    protected override bool TakesTheStage => true;
+    /// <remarks>
+    /// With nobody called the hut is only the infirmary, and that is a slip of paper over the yard like any
+    /// other thing that is read and put away.
+    /// </remarks>
+    protected override bool TakesTheStage => _called;
+
+    /// <inheritdoc/>
+    protected override bool Snug => true;
 
     private DojoState _dojo = null!;
     private VBoxContainer _page = null!;
+    private bool _called;
+
+    /// <summary>What the crowd has said, reprinted as it speaks.</summary>
+    private Label? _tally;
+
+    /// <summary>Is a chat being read? Its viewers are then told how to speak.</summary>
+    public bool ChatIsOn { get; init; }
+
+    /// <summary>What the page was built with; everything after it is reprinted.</summary>
+    private int _kept;
 
     public override void Build(DojoState dojo)
     {
         ArgumentNullException.ThrowIfNull(dojo);
         _dojo = dojo;
+        Lay(TribunalModel.Describe(dojo));
+        Refresh();
+    }
 
+    private void Lay(HutSheet sheet)
+    {
+        _called = sheet.Called is not null;
         _page = BuildPage(
             "the hut",
             "The lit window and the man on the mat. Nothing is named out here — the hut is what it is.");
-
-        Refresh();
+        _kept = _page.GetChildCount();
     }
 
     public override void Refresh()
     {
-        // The head and the rule the page was built with stay; everything under them is reprinted.
-        while (_page.GetChildCount() > 2)
+        HutSheet sheet = TribunalModel.Describe(_dojo, ChatIsOn);
+
+        // A day can turn while the hut is open. A man called on that dawn takes the whole stage, and once
+        // he has been answered the hut is a slip of paper again.
+        if (_called != sheet.Called is not null)
+        {
+            Control old = Page;
+            RemoveChild(old);
+            old.QueueFree();
+            Lay(sheet);
+        }
+
+        while (_page.GetChildCount() > _kept)
         {
             Node last = _page.GetChild(_page.GetChildCount() - 1);
             _page.RemoveChild(last);
             last.QueueFree();
         }
-
-        HutSheet sheet = TribunalModel.Describe(_dojo);
 
         if (sheet.Called is string called)
         {
@@ -66,6 +97,15 @@ public sealed partial class HutScreen : DojoScreen
         Abed(sheet);
     }
 
+    /// <summary>Prints what the crowd has said again, and leaves the rest of the page and the hand alone.</summary>
+    public void Recount()
+    {
+        if (_tally is Label tally && IsInstanceValid(tally))
+        {
+            tally.Text = TribunalModel.Describe(_dojo, ChatIsOn).Tally;
+        }
+    }
+
     /// <summary>The man standing, his record, what the crowd has said, and the two ends.</summary>
     private void Called(string name, HutSheet sheet)
     {
@@ -80,7 +120,24 @@ public sealed partial class HutScreen : DojoScreen
         PanelContainer said = new();
         said.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(new Color(UiKit.Night, 0.86f)));
         _page.AddChild(said);
-        UiKit.Padded(said, 18, 16).AddChild(UiKit.Body(sheet.Tally, UiKit.PaperInk, UiKit.NoteSize + 2));
+        VBoxContainer heard = UiKit.Padded(said, 18, 16);
+        _tally = UiKit.Body(sheet.Tally, UiKit.PaperInk, ChatIsOn ? UiKit.HeadSize : UiKit.NoteSize + 2);
+        heard.AddChild(_tally);
+
+        if (ChatIsOn)
+        {
+            heard.AddChild(UiKit.Body(
+                "Viewers say it with !bushi or !ronin, once each, until the day closes.",
+                UiKit.NightMuted,
+                UiKit.NoteSize + 2));
+        }
+
+        // Said before the two ends and not after them: read last, it came to a player who had already tried
+        // to press one.
+        _page.AddChild(UiKit.Body(
+            TribunalModel.WhoDecides,
+            UiKit.NightMuted,
+            UiKit.NoteSize));
 
         HBoxContainer ends = new();
         ends.AddThemeConstantOverride("separation", 12);
@@ -90,12 +147,6 @@ public sealed partial class HutScreen : DojoScreen
         {
             ends.AddChild(End(end));
         }
-
-        _page.AddChild(UiKit.Body(
-            "The verdict is not yours to give. The crowd speaks, and where it is silent the yard "
-            + "decides for itself at dawn.",
-            UiKit.NightMuted,
-            UiKit.NoteSize));
     }
 
     /// <summary>One end: paper when the man lives, cut out of the night when he does not.</summary>
@@ -106,7 +157,7 @@ public sealed partial class HutScreen : DojoScreen
             "panel",
             end.Irreversible
                 ? UiKit.FlatStyle(UiKit.Night, UiKit.Brick, 3)
-                : UiKit.PaperStyle(UiKit.Surface, shadow: 12));
+                : UiKit.FlatStyle(UiKit.Surface, UiKit.Edge));
 
         VBoxContainer said = UiKit.Padded(card, 20, 18);
         said.AddThemeConstantOverride("separation", 6);
@@ -146,7 +197,7 @@ public sealed partial class HutScreen : DojoScreen
     /// <summary>Who is lying in the hut, and when each of them is up.</summary>
     private void Abed(HutSheet sheet)
     {
-        VBoxContainer inside = UiKit.Section(_page, "On the mats inside", fill: true);
+        VBoxContainer inside = UiKit.Section(_page, "On the mats inside");
 
         if (sheet.Abed.Count == 0)
         {
@@ -154,9 +205,15 @@ public sealed partial class HutScreen : DojoScreen
             return;
         }
 
+        // Two to a line, so that a bad month still stands on one page.
+        GridContainer mats = new() { Columns = 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        mats.AddThemeConstantOverride("h_separation", 48);
+        mats.AddThemeConstantOverride("v_separation", 9);
+        inside.AddChild(mats);
+
         foreach (AbedLine line in sheet.Abed)
         {
-            HBoxContainer row = new();
+            HBoxContainer row = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             row.AddThemeConstantOverride("separation", 12);
 
             // The head beside the name: who is on the mat is a face the player knows from the yard,
@@ -170,7 +227,7 @@ public sealed partial class HutScreen : DojoScreen
             named.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             row.AddChild(named);
             row.AddChild(UiKit.Note(line.Line, wrap: false));
-            inside.AddChild(row);
+            mats.AddChild(row);
         }
     }
 }

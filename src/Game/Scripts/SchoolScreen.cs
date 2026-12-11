@@ -28,7 +28,7 @@ public sealed partial class SchoolScreen : DojoScreen
         "A day given to the post is a day not earning. It is also how a man stops dying — and what the dojo builds for him to train against.";
 
     private DojoState _dojo = null!;
-    private HBoxContainer _columns = null!;
+    private GridContainer _columns = null!;
     private Label _summary = null!;
     private Label _detail = null!;
     private Button _buyButton = null!;
@@ -54,8 +54,16 @@ public sealed partial class SchoolScreen : DojoScreen
         body.AddThemeConstantOverride("separation", 24);
         page.AddChild(body);
 
-        _columns = new HBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
-        _columns.AddThemeConstantOverride("separation", 24);
+        // Seven branches in one row are 2100 wide on a sheet of 1744, and the sheet itself was pushed off
+        // the screen with its way out on it. Four and three fit, and a branch keeps its own column.
+        _columns = new GridContainer
+        {
+            Columns = 4,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+        };
+        _columns.AddThemeConstantOverride("h_separation", 18);
+        _columns.AddThemeConstantOverride("v_separation", 14);
         body.AddChild(_columns);
 
         body.AddChild(BuildStaffColumn());
@@ -67,10 +75,10 @@ public sealed partial class SchoolScreen : DojoScreen
 
     private Control BuildStaffColumn()
     {
-        VBoxContainer column = new() { CustomMinimumSize = new Vector2(300, 0) };
+        VBoxContainer column = new() { CustomMinimumSize = new Vector2(400, 0) };
         column.AddThemeConstantOverride("separation", 8);
 
-        column.AddChild(new Label { Text = "The payroll" });
+        column.AddChild(UiKit.SectionLabel("the payroll"));
 
         ScrollContainer scroll = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         column.AddChild(scroll);
@@ -116,7 +124,7 @@ public sealed partial class SchoolScreen : DojoScreen
 
             StaffRole role = post.Role;
             bool filled = post.Filled;
-            Button button = new() { Text = filled ? "Let him go" : "Hire" };
+            Button button = new() { Text = filled ? "Let him go" : $"Hire ({post.Wage} a day)" };
             button.Pressed += Guarded(_dojo, () =>
             {
                 if (filled)
@@ -138,19 +146,31 @@ public sealed partial class SchoolScreen : DojoScreen
 
     private Control BuildDetailPanel()
     {
-        VBoxContainer panel = new() { CustomMinimumSize = new Vector2(0, 160) };
-        panel.AddThemeConstantOverride("separation", 10);
+        PanelContainer panel = new();
+        panel.AddThemeStyleboxOverride("panel", UiKit.PaperStyle(UiKit.Raised, shadow: 5));
+
+        HBoxContainer row = new();
+        row.AddThemeConstantOverride("separation", 24);
+        UiKit.Padded(panel, 18, 12).AddChild(row);
+
+        VBoxContainer said = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        row.AddChild(said);
 
         _detail = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        panel.AddChild(_detail);
-
-        _buyButton = new Button { Text = "Buy" };
-        _buyButton.Pressed += Guarded(_dojo, Buy);
-        panel.AddChild(_buyButton);
+        said.AddChild(_detail);
 
         _notice = new Label();
         _notice.AddThemeColorOverride("font_color", WarningColor);
-        panel.AddChild(_notice);
+        said.AddChild(_notice);
+
+        _buyButton = new Button
+        {
+            Text = "Buy",
+            CustomMinimumSize = new Vector2(300, 64),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
+        _buyButton.Pressed += Guarded(_dojo, Buy);
+        row.AddChild(UiKit.Act(_buyButton));
 
         return panel;
     }
@@ -165,8 +185,8 @@ public sealed partial class SchoolScreen : DojoScreen
 
         foreach (SchoolBranchColumn column in columns)
         {
-            VBoxContainer box = new() { CustomMinimumSize = new Vector2(280, 0) };
-            box.AddThemeConstantOverride("separation", 8);
+            VBoxContainer box = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            box.AddThemeConstantOverride("separation", 4);
 
             box.AddChild(new Label
             {
@@ -181,7 +201,12 @@ public sealed partial class SchoolScreen : DojoScreen
                     Alignment = HorizontalAlignment.Left,
                     ToggleMode = true,
                     ButtonPressed = node.Id == _selected,
+                    ClipText = true,
                 };
+                button.AddThemeFontSizeOverride("font_size", UiKit.NoteSize);
+                button.AddThemeStyleboxOverride("normal", Tile(node.State, node.Id == _selected));
+                button.AddThemeStyleboxOverride("hover", Tile(node.State, node.Id == _selected));
+                button.AddThemeStyleboxOverride("pressed", Tile(node.State, node.Id == _selected));
                 button.AddThemeColorOverride("font_color", StateColor(node.State));
 
                 SchoolNodeId id = node.Id;
@@ -219,7 +244,14 @@ public sealed partial class SchoolScreen : DojoScreen
             Effect(node.Id),
             StateText(node));
 
-        _buyButton.Disabled = node.State != SchoolNodeState.Affordable;
+        Shut(_buyButton, node.State switch
+        {
+            SchoolNodeState.Affordable => null,
+            SchoolNodeState.Owned => "It is already bought.",
+            SchoolNodeState.Building => $"It is going up: {Words.Count(node.DaysLeft, "more day")}.",
+            SchoolNodeState.Locked => $"{Required(node)} must be bought first.",
+            _ => $"The purse is short: {node.GoldShort} gold missing.",
+        });
         _buyButton.Text = node.State == SchoolNodeState.Owned
             ? "Bought"
             : $"Buy ({node.Cost} gold)";
@@ -238,6 +270,30 @@ public sealed partial class SchoolScreen : DojoScreen
 
         Persist();
         Refresh();
+    }
+
+    /// <summary>
+    /// A building's tile. What is standing is filled, what can be bought lies raised on the paper with an
+    /// edge, and what is locked is flat: the three are told apart without reading the word after the dash.
+    /// </summary>
+    private static StyleBoxFlat Tile(SchoolNodeState state, bool selected)
+    {
+        StyleBoxFlat tile = state switch
+        {
+            SchoolNodeState.Owned => UiKit.FlatStyle(new Color(UiKit.Good, 0.22f)),
+            SchoolNodeState.Affordable => UiKit.PaperStyle(UiKit.Raised, shadow: 4, border: UiKit.Muted),
+            _ => UiKit.FlatStyle(UiKit.Pressed),
+        };
+
+        if (selected)
+        {
+            tile.BorderColor = UiKit.Ink;
+            tile.SetBorderWidthAll(3);
+        }
+
+        tile.ContentMarginLeft = tile.ContentMarginRight = 12;
+        tile.ContentMarginTop = tile.ContentMarginBottom = 7;
+        return tile;
     }
 
     private static string NodeText(SchoolNodeRow node) => node.State switch
@@ -301,7 +357,7 @@ public sealed partial class SchoolScreen : DojoScreen
 
     private static Color StateColor(SchoolNodeState state) => state switch
     {
-        SchoolNodeState.Owned => GoodColor,
+        SchoolNodeState.Owned => UiKit.Ink,
         SchoolNodeState.Affordable => InkColor,
         SchoolNodeState.TooExpensive => PendingColor,
         _ => MutedColor,

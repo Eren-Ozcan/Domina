@@ -198,7 +198,7 @@ public sealed partial class SeasonEndScreen : DojoScreen
             "Heads",
             $"{Figure(card.Heads)} of {Figure(dojo.Season.Tuning.BountyGate)} to the gate"));
         panel.AddChild(Reading("Weeks with nothing filed", Figure(card.MissedWeeks)));
-        panel.AddChild(Reading("In the chest", $"{Figure(dojo.Resources.Gold)} koku"));
+        panel.AddChild(Reading("In the chest", $"{Figure(dojo.Resources.Gold)} gold"));
         panel.AddChild(Reading(
             "Villages",
             $"{Figure(card.SettlementsHeld)} yours · {Figure(card.SettlementsHis)} his"));
@@ -219,7 +219,7 @@ public sealed partial class SeasonEndScreen : DojoScreen
         VBoxContainer said = UiKit.Padded(panel, 18, 16);
         said.AddThemeConstantOverride("separation", 10);
         said.AddChild(UiKit.OnNight(
-            string.Join(" ", "WHO IS NOT HERE FOR THE NEXT ON”".ToCharArray()),
+            string.Join(" ", "WHO IS NOT HERE".ToCharArray()),
             UiKit.NightMuted,
             UiKit.SectionSize,
             display: true));
@@ -276,7 +276,7 @@ public sealed partial class SeasonEndScreen : DojoScreen
         VBoxContainer panel = UiKit.Section(parent, "What the school ends holding", fill: true);
 
         panel.AddChild(Reading("Men still standing", Figure(card.Freed.Count)));
-        panel.AddChild(Reading("The chest", $"{Figure(dojo.Resources.Gold)} koku"));
+        panel.AddChild(Reading("The chest", $"{Figure(dojo.Resources.Gold)} gold"));
         panel.AddChild(Reading("The rack and the buildings", "kept until the book is closed"));
         panel.AddChild(UiKit.Rule());
         panel.AddChild(UiKit.Body(

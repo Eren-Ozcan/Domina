@@ -24,6 +24,7 @@ namespace Domina.Presentation;
 /// <param name="FullReward">
 /// What the same job paid on the day it was posted — so the screen can show what the waiting cost.
 /// </param>
+/// <param name="Field">The ground it is fought on (docs/GDD.md §4: the contract says it before the men go).</param>
 public readonly record struct OfferCard(
     int Day,
     ThreatBand Threat,
@@ -34,7 +35,8 @@ public readonly record struct OfferCard(
     int DaysLeft = 1,
     bool IsRaid = false,
     int AgeDays = 0,
-    int FullReward = 0)
+    int FullReward = 0,
+    FieldFeature Field = FieldFeature.Open)
 {
     /// <summary>Is this the last day it can be taken?</summary>
     public bool LastDay => DaysLeft <= 1;
@@ -45,6 +47,74 @@ public readonly record struct OfferCard(
     /// the player reads a smaller number with no reason attached to it.
     /// </remarks>
     public bool IsStanding => AgeDays > 0;
+
+    /// <summary>How long the job stands and, when it has stood since an earlier day, that its fee has fallen.</summary>
+    public string Stands => IsStanding
+        ? $"{StandingWords} · {(LastDay ? "the last day" : Days)}"
+        : LastDay ? "the last day it can be taken" : Days;
+
+    /// <summary>The days it can still be taken; today is one of them.</summary>
+    private string Days => DaysLeft == 2 ? "today and tomorrow" : $"{Words.Count(DaysLeft, "day")}, counting today";
+
+    /// <summary>The rule in the board's own words (docs/GDD.md §10).</summary>
+    private string StandingWords => PromisedReward < FullReward ? "standing, reduced fee" : "standing";
+
+    /// <summary>What it pays and how it stands, in the one line a row on the board has for it.</summary>
+    public string Row => $"{PromisedReward} gold · {(IsStanding || IsRaid ? Stands : "posted today")}"
+        + (Words.Ground(Field) is string ground ? $" · {ground}" : string.Empty);
+
+    /// <summary>The clause about its fee, for the sheet's chalk line.</summary>
+    public string Clause => IsRaid
+        ? string.Empty
+        : IsStanding
+            ? $"Posted on day {Day} at {FullReward} gold. A job pays less for every day it stands."
+            : "Posted today, at its full fee. It pays less for every day it stands.";
+}
+
+/// <summary>One posting the player can pick on the board.</summary>
+/// <param name="Card">The posting as the screen reads it; its <see cref="OfferCard.Day"/> is what picking it returns.</param>
+/// <param name="Chosen">Is it the one the terms below are printed for?</param>
+public readonly record struct PostingRow(OfferCard Card, bool Chosen);
+
+/// <summary>
+/// Which of the standing postings the player is looking at.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Everything the board says and does about a job goes through the posting this gives back: the terms, the
+/// hut's reading, the verdict, the men, the fight and its books. A screen that asked the dojo for "the offer"
+/// in one of those places would print one job and send the party on another.
+/// </para>
+/// <para>
+/// A choice lasts for the day it was made on. Each morning leads with its own fresh posting, because a job is
+/// at its best price on the day it is posted (docs/GDD.md §10).
+/// </para>
+/// </remarks>
+public sealed class BoardChoice
+{
+    private int _posted;
+    private int _madeOn;
+
+    /// <summary>Picks the job posted on this day.</summary>
+    public void Pick(DojoState dojo, int posted)
+    {
+        ArgumentNullException.ThrowIfNull(dojo);
+
+        _posted = posted;
+        _madeOn = dojo.Day;
+    }
+
+    /// <summary>The posting picked, or the newest; <c>null</c> when nothing stands on the board.</summary>
+    public EncounterOffer? Of(DojoState dojo)
+    {
+        ArgumentNullException.ThrowIfNull(dojo);
+
+        EncounterOffer? picked = _madeOn == dojo.Day
+            ? dojo.Board.FirstOrDefault(offer => offer.Day == _posted)
+            : null;
+
+        return picked ?? (dojo.Board.Count > 0 ? dojo.Board[0] : null);
+    }
 }
 
 /// <summary>One line of the diviner's reading of the day's offer.</summary>
@@ -112,6 +182,21 @@ public readonly record struct PartyVerdict(ExpeditionRefusal? Refusal, int Size)
     public bool CanSend => Refusal is null;
 }
 
+/// <summary>The places on a road.</summary>
+/// <param name="Most">The most men it takes.</param>
+/// <param name="Exact">Does it take that many and no fewer?</param>
+public readonly record struct Seats(int Most, bool Exact)
+{
+    /// <summary>Is there a place left for one more?</summary>
+    public bool Full(int taken) => taken >= Most;
+
+    /// <summary>The rule in words, for the line that refuses a party of the wrong size.</summary>
+    public string Rule => Exact ? $"This job takes exactly {Most}." : $"At most {Most} may walk this road.";
+
+    /// <summary>How the seats stand, for the line beside the act.</summary>
+    public string Taken(int taken) => Full(taken) ? "The seats are full." : $"{taken} of {Most} seats taken.";
+}
+
 /// <summary>
 /// The model the day's offer screen reads. It decides what is shown and <b>knowing in advance that the
 /// expedition will be refused</b>; it does not draw.
@@ -124,14 +209,6 @@ public readonly record struct PartyVerdict(ExpeditionRefusal? Refusal, int Size)
 /// </remarks>
 public static class OfferModel
 {
-    /// <summary>Today's newest posting — the one the day screen leads with.</summary>
-    public static OfferCard Describe(DojoState dojo)
-    {
-        ArgumentNullException.ThrowIfNull(dojo);
-
-        return Describe(dojo, dojo.Board.Count > 0 ? dojo.Board[0] : dojo.Offer);
-    }
-
     /// <summary>
     /// The whole board, newest first.
     /// </summary>
@@ -148,6 +225,20 @@ public static class OfferModel
         return [.. dojo.Board.Select(offer => Describe(dojo, offer))];
     }
 
+    /// <summary>
+    /// The rows the player picks a job from — none when there is nothing to pick between.
+    /// </summary>
+    /// <remarks>
+    /// A single posting is the board: a list of one above its own terms would say the same thing twice, and
+    /// under a raid it would look like a choice.
+    /// </remarks>
+    public static IReadOnlyList<PostingRow> Rows(DojoState dojo, EncounterOffer? chosen)
+    {
+        IReadOnlyList<OfferCard> board = DescribeBoard(dojo);
+
+        return board.Count < 2 ? [] : [.. board.Select(card => new PostingRow(card, card.Day == chosen?.Day))];
+    }
+
     /// <summary>One posting as the screen reads it.</summary>
     public static OfferCard Describe(DojoState dojo, EncounterOffer offer)
     {
@@ -157,18 +248,19 @@ public static class OfferModel
         return new OfferCard(
             Day: offer.Day,
             Threat: offer.Threat,
-            Sighting: offer.Sighting,
+            Sighting: Words.Sighting(offer),
             RequiredPartySize: offer.RequiredPartySize,
             MaxPartySize: EncounterOffer.MaxPartySize,
             PromisedReward: dojo.PromisedRewardFor(offer),
             DaysLeft: Math.Max(0, dojo.ExpiryOf(offer) - dojo.Day + 1),
             IsRaid: dojo.UnderRaid,
             AgeDays: Math.Max(0, dojo.Day - offer.Day),
-            FullReward: dojo.Quartermaster.PromisedReward(new BattleSetup([], offer.Enemies)));
+            FullReward: dojo.Quartermaster.PromisedReward(new BattleSetup([], offer.Enemies)),
+            Field: offer.Field);
     }
 
     /// <summary>
-    /// What the diviner's hut says about today's offer — empty when there is no hut.
+    /// What the diviner's hut says about one posting on the board — empty when there is no hut.
     /// </summary>
     /// <remarks>
     /// This is the one exception to the rule in <see cref="OfferCard"/>'s remarks, and it is the whole
@@ -176,14 +268,12 @@ public static class OfferModel
     /// to see it (docs/GDD.md §10). The stats are rendered here rather than on the screen so that what
     /// each depth reveals is decided in one tested place.
     /// </remarks>
-    public static IReadOnlyList<EnemyLine> ReadOffer(DojoState dojo) => ReadOffer(dojo, null);
-
-    /// <summary>The same reading, of one posting on the board.</summary>
-    public static IReadOnlyList<EnemyLine> ReadOffer(DojoState dojo, EncounterOffer? offer)
+    public static IReadOnlyList<EnemyLine> ReadOffer(DojoState dojo, EncounterOffer offer)
     {
         ArgumentNullException.ThrowIfNull(dojo);
+        ArgumentNullException.ThrowIfNull(offer);
 
-        OfferReading reading = offer is null ? dojo.Reading : dojo.ReadingOf(offer);
+        OfferReading reading = dojo.ReadingOf(offer);
         if (!reading.Any)
         {
             return [];
@@ -299,12 +389,29 @@ public static class OfferModel
             .ToList();
     }
 
-    /// <summary>Can the selected party be sent against the day's offer?</summary>
-    public static PartyVerdict Judge(DojoState dojo, IReadOnlyList<WarriorId> party)
+    /// <summary>How many this road takes.</summary>
+    /// <remarks>
+    /// Each road is asked for its own number, a contract's included (<see cref="BountyContract.AsOffer"/>).
+    /// Read off the wrong posting, the sheet would shut men out of a road that has room for them.
+    /// </remarks>
+    public static Seats SeatsFor(EncounterOffer road)
+    {
+        ArgumentNullException.ThrowIfNull(road);
+
+        return new Seats(road.RequiredPartySize ?? EncounterOffer.MaxPartySize, road.RequiredPartySize is not null);
+    }
+
+    /// <summary>
+    /// The men of a remembered choice who can still be sent, and no more of them than there are seats.
+    /// </summary>
+    /// <remarks>The choice is remembered between two roads, and the second one may take fewer.</remarks>
+    public static IReadOnlyList<WarriorId> Seated(DojoState dojo, IReadOnlyList<WarriorId> chosen, Seats seats)
     {
         ArgumentNullException.ThrowIfNull(dojo);
+        ArgumentNullException.ThrowIfNull(chosen);
 
-        return Judge(dojo, dojo.Board.Count > 0 ? dojo.Board[0] : dojo.Offer, party);
+        HashSet<WarriorId> fit = [.. Candidates(dojo).Where(man => man.Fit).Select(man => man.Id)];
+        return [.. chosen.Where(fit.Contains).Take(seats.Most)];
     }
 
     /// <summary>Can the selected party be sent against the contract?</summary>

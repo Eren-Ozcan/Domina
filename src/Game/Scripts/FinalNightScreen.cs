@@ -3,6 +3,7 @@ using Domina.Core.Combat;
 using Domina.Core.Dojo;
 using Domina.Core.Model;
 using Domina.Core.Rng;
+using Domina.Game.Combat;
 using Domina.Presentation;
 using Godot;
 
@@ -30,15 +31,16 @@ public sealed partial class FinalNightScreen : DojoScreen
     protected override bool TakesTheStage => true;
 
     private readonly HashSet<WarriorId> _party = [];
-    private readonly FinalNight _night = new();
+    private readonly FinalNight _night = new(fighter: EngineFightRunner.Instance);
 
     private DojoState _dojo = null!;
     private Label _boutLabel = null!;
-    private VBoxContainer _partyList = null!;
+    private GridContainer _partyList = null!;
     private Label _verdictLabel = null!;
     private Button _sendButton = null!;
     private Label _log = null!;
     private Label _headline = null!;
+    private Label _stake = null!;
 
     /// <summary>The side that lets the bout be watched; <c>null</c> resolves it in the background.</summary>
     public Func<PendingBattle, bool>? Watcher { get; set; }
@@ -66,11 +68,8 @@ public sealed partial class FinalNightScreen : DojoScreen
         _headline = UiKit.OnNight(string.Empty, UiKit.PaperInk, UiKit.DisplaySize, display: true);
         page.AddChild(_headline);
 
-        page.AddChild(UiKit.Body(
-            "The winner's school keeps the province's first seat for the next term. Nothing comes "
-            + "after this fight.",
-            UiKit.NightMuted,
-            UiKit.NoteSize + 1));
+        _stake = UiKit.Body(string.Empty, UiKit.NightMuted, UiKit.NoteSize + 1);
+        page.AddChild(_stake);
 
         VBoxContainer bout = UiKit.Section(page, "The bout in front of you");
         _boutLabel = UiKit.Body();
@@ -82,12 +81,18 @@ public sealed partial class FinalNightScreen : DojoScreen
         {
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             CustomMinimumSize = new Vector2(0, 150),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
         bell.AddChild(scroll);
 
-        _partyList = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        _partyList.AddThemeConstantOverride("separation", 4);
-        scroll.AddChild(_partyList);
+        MarginContainer room = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        room.AddThemeConstantOverride("margin_right", 10);
+        scroll.AddChild(room);
+
+        _partyList = new GridContainer { Columns = 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _partyList.AddThemeConstantOverride("h_separation", 16);
+        _partyList.AddThemeConstantOverride("v_separation", 12);
+        room.AddChild(_partyList);
 
         VBoxContainer orders = UiKit.Section(page, "Orders");
 
@@ -130,6 +135,9 @@ public sealed partial class FinalNightScreen : DojoScreen
             ? $"{_dojo.Name} against the man himself"
             : $"{_dojo.Name} against {card.Sighting}";
 
+        _stake.Text = "The winner's school keeps the province's first seat for the next term."
+            + (card.Last ? " Nothing comes after this fight." : string.Empty);
+
         BuildPartyList();
         UpdateButton();
     }
@@ -138,6 +146,7 @@ public sealed partial class FinalNightScreen : DojoScreen
     {
         Clear(_partyList);
         IReadOnlyList<NightCandidate> candidates = SeasonModel.Candidates(_dojo);
+        int seats = SeasonModel.DescribeNight(_dojo)?.MaxPartySize ?? 0;
 
         // A man who can no longer stand must not stay selected: the button would be dimmed and the
         // screen would not say why.
@@ -151,20 +160,24 @@ public sealed partial class FinalNightScreen : DojoScreen
 
         foreach (NightCandidate candidate in candidates)
         {
-            CheckBox box = new()
-            {
-                Text = candidate.CanStand
-                    ? $"{candidate.Name}  —  power {candidate.Score:0}"
-                      + (candidate.WoundDays > 0
-                          ? $"  ·  hurt, {candidate.HealthShare * 100:0}% of him left"
-                          : "  ·  whole")
-                    : $"{candidate.Name}  —  cannot be carried to the field",
-                Disabled = !candidate.CanStand,
-                ButtonPressed = _party.Contains(candidate.Id),
-            };
-            box.AddThemeColorOverride(
-                "font_color",
-                !candidate.CanStand ? MutedColor : candidate.WoundDays > 0 ? PendingColor : InkColor);
+            // The card the terms sheet prints a man on, and the same rule about it: ticked, he is raised
+            // and inked; with the seats full, the rest are shut and say so.
+            bool ticked = _party.Contains(candidate.Id);
+            bool full = !ticked && _party.Count >= seats;
+            Button box = UiKit.UnitButton(
+                candidate.Name,
+                candidate.CanStand ? $"power {candidate.Score:0}" : string.Empty,
+                candidate.CanStand ? candidate.HealthShare : 0,
+                !candidate.CanStand
+                    ? "cannot be carried to the field"
+                    : (ticked ? "going" : full ? "the seats are full" : "can stand")
+                      + (candidate.WoundDays > 0 ? $"  ·  hurt, {candidate.HealthShare * 100:0}% of him left" : "  ·  whole"),
+                bar: candidate.WoundDays > 0 ? UiKit.Warning : UiKit.Good,
+                ours: ticked,
+                selected: ticked,
+                nameColor: candidate.CanStand && !full ? null : UiKit.Muted,
+                alive: candidate.CanStand);
+            box.Disabled = !candidate.CanStand || full;
 
             WarriorId id = candidate.Id;
             box.Toggled += pressed =>
@@ -178,23 +191,11 @@ public sealed partial class FinalNightScreen : DojoScreen
                     _party.Remove(id);
                 }
 
+                BuildPartyList();
                 UpdateButton();
             };
 
-            // The head beside the tick: on the last night the player is choosing between men he has
-            // trained for a season, and a column of ticked names does not say which of them he is sending.
-            HBoxContainer line = new();
-            line.AddThemeConstantOverride("separation", 8);
-
-            WarriorPortrait head = new(PortraitCrop.Head, new Vector2(28, 28), framed: false);
-            head.Print(default, candidate.Name, alive: candidate.CanStand);
-            head.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-            line.AddChild(head);
-
-            box.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            line.AddChild(box);
-
-            _partyList.AddChild(line);
+            _partyList.AddChild(box);
         }
     }
 
@@ -240,40 +241,36 @@ public sealed partial class FinalNightScreen : DojoScreen
             return;
         }
 
-        _log.Text = bout.Settle(CoreFightRunner.Instance.Fight(bout.Setup, new SeededRandom(bout.Seed)));
+        _log.Text = bout.Settle(EngineFightRunner.Instance.Fight(bout.Setup, new SeededRandom(bout.Seed))).Text;
         _party.Clear();
         Persist();
         Refresh();
     }
 
-    private static string Describe(FinalRoundResult result, DojoState dojo)
+    /// <summary>The bout that has been fought. No day closes on it, so what a man is hurt he stays hurt.</summary>
+    private static Homecoming Describe(FinalRoundResult result, DojoState dojo)
     {
-        List<string> lines =
-        [
-            result.Won
-                ? $"Bout {result.Round} is won."
-                : $"Bout {result.Round} is lost. The night is over.",
-        ];
+        IReadOnlyList<HomecomingMan> men = Homecoming.MenOf(dojo, result.Aftermath, ofTheNight: true);
 
-        foreach (WarriorAftermath warrior in result.Aftermath.Warriors)
-        {
-            string name = dojo.Roster.Find(warrior.Id)?.Name ?? "Warrior";
-            if (warrior.Died)
-            {
-                lines.Add($"{name} fell.");
-            }
-            else if (warrior.RecoveryDays > 0)
-            {
-                lines.Add($"{name} is hurt and goes into the next bout with it.");
-            }
-        }
+        List<string> told = [];
 
         if (result.Phase == SeasonPhase.Triumph)
         {
-            lines.Add("Five bouts, one night. The licensing of the province is yours.");
+            told.Add("Five bouts, one night. The licensing of the province is yours.");
+        }
+        else if (result.Phase == SeasonPhase.FinalNight && men.Any(man => man.DaysLeft > 0))
+        {
+            told.Add("Nothing heals before the next bout. Whoever is hurt goes into it hurt.");
         }
 
-        return string.Join('\n', lines);
+        return new Homecoming(
+            result.Won
+                ? $"Bout {result.Round} is won"
+                : result.Battle.PlayerYielded
+                    ? $"Bout {result.Round} is yielded, and the night is over"
+                    : $"Bout {result.Round} is lost, and the night is over",
+            men,
+            told);
     }
 
     /// <summary>

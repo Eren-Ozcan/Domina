@@ -2,6 +2,7 @@ using Domina.Chat;
 using Domina.Core.Campaign;
 using Domina.Core.Dojo;
 using Domina.Core.Dojo.Save;
+using Domina.Core.Honor;
 using Domina.Core.Model;
 using Domina.Presentation;
 using Godot;
@@ -76,6 +77,9 @@ public sealed partial class DojoHub : Node
     /// <summary>The clock's hold while the yard is introducing itself on the first day of a term.</summary>
     private const string IntroductionHold = "introduction";
 
+    /// <summary>The clock's hold while somebody stands in the gateway and his sheet is open.</summary>
+    private const string GateHold = "gate";
+
     /// <summary>The speed control, in the order it is printed.</summary>
     private static readonly (string Text, ClockSpeed Speed)[] Speeds =
     [
@@ -96,12 +100,45 @@ public sealed partial class DojoHub : Node
     /// The viewers asking to be let into the yard.
     /// </summary>
     /// <remarks>
-    /// It lives for the term, like the clock: one man per viewer per term is the rule, and a gate
-    /// rebuilt on a screen change would hand the same viewer a second man. Nothing calls
-    /// <see cref="ViewerGate.Ask"/> yet — the chat transport is the part that is not written — so the
-    /// queue stands empty until it is (design canvas → 9b).
+    /// It lives for the term: one man per viewer per term is the rule, and a gate rebuilt on a screen
+    /// change, or on leaving for the title and coming back, would hand the same viewer a second man
+    /// (design canvas → 9b).
     /// </remarks>
-    private readonly ViewerGate _viewers = new();
+    private ViewerGate _viewers = new();
+
+    /// <summary>The term <see cref="_viewers"/> and <see cref="_calls"/> belong to.</summary>
+    private (int Slot, ulong Seed)? _viewersOf;
+
+    /// <summary>When the next viewer may come to the gate.</summary>
+    private readonly GateCalendar _calls = new();
+
+    /// <summary>The day the player left the man at the gate standing; he is not asked about him again on it.</summary>
+    private int? _leftWaitingOn;
+
+    /// <summary>The viewer whose man the open gate sheet is about.</summary>
+    private string? _atTheGate;
+
+    /// <summary>
+    /// Makes the source of a channel's chat; <c>null</c> is Twitch. A bench sets it before the hub enters the
+    /// tree, and nothing else does.
+    /// </summary>
+    public Func<string, IChatSource>? ChatSource { get; init; }
+
+    /// <summary>
+    /// The chat, for as long as the game is open: a viewer's <c>!no</c> has to outlive the term.
+    /// </summary>
+    private ChatSession _chat = null!;
+
+    /// <summary>What the chat was last connected with, so that turning the letters up does not reconnect it.</summary>
+    private ChatSettings _chatSet = ChatSettings.Off;
+
+    private readonly ChatStanding _standing = new();
+    private readonly ChatTidings _tidings = new();
+    private double _slipUntil;
+    private Label? _chatLabel;
+
+    /// <summary>What the crowd put into the books of the fight just over; <c>null</c> if it put nothing.</summary>
+    private CrowdSaid? _crowd;
     private PauseScreen? _stopped;
     private AftermathScreen? _aftermath;
     private SettingsScreen? _settings;
@@ -111,6 +148,12 @@ public sealed partial class DojoHub : Node
     private CanvasLayer? _arenaChrome;
     private DojoTab _tab = DojoTab.Day;
     private string? _report;
+
+    /// <summary>What the fight that has just ended came to, until the sheet it is printed on opens.</summary>
+    private Homecoming? _home;
+
+    /// <summary>Is the fight on the field, or the one just over, a bout of the last night?</summary>
+    private bool _boutOfTheNight;
 
     /// <summary>
     /// The men the last fight went out with; the sheet they walk back into prints them.
@@ -182,6 +225,7 @@ public sealed partial class DojoHub : Node
     /// </remarks>
     private PaperOverlay? _paper;
 
+    private Control? _stripPage;
     private HBoxContainer? _stripRow;
     private Control? _hourRun;
     private Label? _hourLabel;
@@ -190,9 +234,83 @@ public sealed partial class DojoHub : Node
     {
         GameSettings.Load();
         GameSettings.Apply(GetTree().Root);
+        _chat = new ChatSession(ChatSource, printable: ChatLetters.Print);
+        ApplyChat();
         ApplyPaper();
         ShowTitle(null);
     }
+
+    /// <summary>The game is closing; the connection closes behind it.</summary>
+    public override void _ExitTree() => _chat.Dispose();
+
+    /// <summary>Connects the chat, or lets it go, when the settings say something else than they did.</summary>
+    private void ApplyChat()
+    {
+        if (_chatSet != GameSettings.Chat)
+        {
+            _chatSet = GameSettings.Chat;
+            _chat.Connect(_chatSet);
+        }
+    }
+
+    /// <summary>
+    /// Carries what the chat said into the dojo and onto the screen. Every frame, whatever is open and whether
+    /// or not the clock runs.
+    /// </summary>
+    private void HearChat()
+    {
+        IReadOnlyList<ChatOutcome> said = _chat.Process(DateTimeOffset.UtcNow);
+        double now = Time.GetTicksMsec() / 1000.0;
+
+        if (said.Count > 0 && _dojo is DojoState dojo)
+        {
+            _tidings.Hear(said, id => dojo.Roster.Find(id)?.Name, now);
+
+            if (said.Any(outcome => outcome is SeppukuVoteCounted))
+            {
+                (_screen as HutScreen)?.Recount();
+            }
+        }
+
+        if (_chatLabel is Label label && IsInstanceValid(label))
+        {
+            ChatMark? mark = MarkChat();
+            label.Text = mark?.Text ?? string.Empty;
+            label.AddThemeColorOverride("font_color", UiKit.ChatColour(mark?.Mood));
+        }
+
+        if (_yard is YardScreen yard && IsInstanceValid(yard))
+        {
+            if (_tidings.Next(now, seen: InTheYard && !_introducing) is ChatSlip slip)
+            {
+                yard.PostChat(slip);
+                _slipUntil = now + ChatTidings.Stands;
+            }
+            else if (_slipUntil > 0 && now >= _slipUntil)
+            {
+                yard.PostChat(null);
+                _slipUntil = 0;
+            }
+        }
+
+        // He said !no while his man stood in the gateway.
+        if (_gate is not null && _viewers.Next()?.Viewer != _atTheGate)
+        {
+            CloseGate();
+            _yard?.Post("The gateway is empty", "The viewer took his name back, and the man went with it.", "now");
+        }
+
+        ShowGateIfAnyoneIsAsking();
+    }
+
+    private ChatMark? MarkChat() => _standing.Read(_chatSet, _chat.State, _chat.Problem);
+
+    /// <summary>Is the yard what the player is looking at, with no sheet over it?</summary>
+    private bool InTheYard => _dojo is not null && _yard is not null && _screen is null && _arena is null
+        && _aftermath is null && _gate is null && _settings is null;
+
+    /// <summary>Is the yard still introducing itself?</summary>
+    private bool _introducing;
 
     /// <summary>
     /// Turns real time into the dojo's days.
@@ -212,6 +330,7 @@ public sealed partial class DojoHub : Node
     /// </remarks>
     public override void _Process(double delta)
     {
+        HearChat();
         UpdateHour();
 
         if (_paper is PaperOverlay paper && IsInstanceValid(paper))
@@ -292,7 +411,6 @@ public sealed partial class DojoHub : Node
         _screen?.Refresh();
         RefreshStrip();
         RefreshYardMen();
-        ShowGateIfAnyoneIsAsking();
         (_screen as DayScreen)?.Note(string.Join(System.Environment.NewLine, log));
 
         // The same lines are set down at the edge of the yard, because the player is usually standing
@@ -342,6 +460,8 @@ public sealed partial class DojoHub : Node
         // Leaving a term (or switching slot) closes its open day in the ledger, so a day of another
         // slot is never booked onto it.
         WritePlayDay(_playTime.Flush());
+        _chat.EndTerm();
+        CloseGate();
         CloseArena();
         CloseScreen();
         CloseStrip();
@@ -481,6 +601,9 @@ public sealed partial class DojoHub : Node
             dojo.RecordFault("save", "the save loaded incompletely", result.Warnings);
         }
 
+        // A term saved under another set of the trial's rules goes on under this build's, and its journal says from where.
+        dojo.SetTrial(BalanceTrial.Played);
+
         Play(dojo);
     }
 
@@ -494,7 +617,8 @@ public sealed partial class DojoHub : Node
     {
         SaveSlot.Delete();
         _report = null;
-        Play(NewGame.Create(seed, tier: tier, dojoName: name, instructor: instructor));
+        Play(NewGame.Create(
+            seed, tier: tier, dojoName: name, instructor: instructor, trial: BalanceTrial.Played));
         Save();
     }
 
@@ -508,6 +632,18 @@ public sealed partial class DojoHub : Node
         dojo.DiagnosticsFolder = ProjectSettings.GlobalizePath("user://diagnostics");
         _tab = DojoTab.Day;
 
+        if (_viewersOf != (SaveSlot.Current, dojo.Seed))
+        {
+            _viewersOf = (SaveSlot.Current, dojo.Seed);
+            _viewers = new ViewerGate();
+            _calls.Open(dojo.Day);
+        }
+
+        _leftWaitingOn = null;
+        _crowd = null;
+        _tidings.Forget();
+        _chat.BeginTerm(dojo, _viewers);
+
         if (_title is not null)
         {
             RemoveChild(_title);
@@ -516,8 +652,10 @@ public sealed partial class DojoHub : Node
         }
 
         _opening = null;
-        BuildYard();
+
+        // The strip first: the yard is walked together with it, and asks for it as it opens.
         BuildStrip();
+        BuildYard();
         ShowYard();
 
         // A term opened on its first day introduces the three things it turns on, once. A term loaded
@@ -526,8 +664,10 @@ public sealed partial class DojoHub : Node
         if (dojo.Day == 1 && _yard is YardScreen yard)
         {
             _clock.Hold(IntroductionHold);
+            _introducing = true;
             yard.Introduce(() =>
             {
+                _introducing = false;
                 yard.AlwaysNamed = GameSettings.NameDestinations;
                 _clock.Release(IntroductionHold);
             });
@@ -548,7 +688,14 @@ public sealed partial class DojoHub : Node
         // The yard is the ground and everything stands on it — including the hour's wash, which is
         // laid on layer 0 so the world takes the colour of the time of day and the sheets over it
         // never do (see PaperOverlay).
-        YardScreen yard = new() { Layer = -1, Walked = Walk, AlwaysNamed = GameSettings.NameDestinations };
+        YardScreen yard = new()
+        {
+            Layer = -1,
+            Walked = Walk,
+            Left = Stop,
+            Beside = () => _stripPage,
+            AlwaysNamed = GameSettings.NameDestinations,
+        };
         _yard = yard;
         AddChild(yard);
         yard.Build();
@@ -613,7 +760,6 @@ public sealed partial class DojoHub : Node
 
         RefreshStrip();
         RefreshYardMen();
-        ShowGateIfAnyoneIsAsking();
     }
 
     /// <summary>Writes the dojo as it now stands into the slot.</summary>
@@ -622,6 +768,9 @@ public sealed partial class DojoHub : Node
         if (_dojo is DojoState dojo)
         {
             SaveSlot.Write(dojo);
+
+            // A sheet can turn the day and spend from the stores with the strip in sight above it.
+            RefreshStrip();
 
             // A day spent from the day sheet can be the one that ends the season. The clock's rollover
             // is not what turned it, so the hub has to look: the last night and the closing screen take
@@ -670,7 +819,7 @@ public sealed partial class DojoHub : Node
             DojoTab.School => new SchoolScreen(),
             DojoTab.Armoury => new ArmouryScreen(),
             DojoTab.Province => new ProvinceScreen(),
-            DojoTab.Hut => new HutScreen(),
+            DojoTab.Hut => new HutScreen { ChatIsOn = _chat.IsOn },
             _ => new DayScreen(),
         };
 
@@ -681,6 +830,11 @@ public sealed partial class DojoHub : Node
             day.Watcher = Fight;
             day.Report = _report;
             _report = null;
+        }
+
+        if (screen is MarketScreen market)
+        {
+            market.Named = _chat.NameRecruit;
         }
 
         screen.Back = ShowYard;
@@ -712,6 +866,9 @@ public sealed partial class DojoHub : Node
     /// <summary>The closing screen. The only way on from here is a new season.</summary>
     private void ShowEnd(DojoState dojo)
     {
+        // The term is decided; nothing said from here on may change it.
+        _chat.EndTerm();
+
         SeasonEndScreen end = new()
         {
             Closed = () =>
@@ -729,75 +886,45 @@ public sealed partial class DojoHub : Node
         end.Build(dojo);
     }
 
-    /// <summary>The pause key. Speed is chosen with the bar's own buttons; this is the one shortcut.</summary>
+    /// <summary>
+    /// Stops the clock and lets it run, from anywhere the clock is running at all.
+    /// </summary>
     /// <remarks>
-    /// It is bound to the space bar because that is what a pausable-real-time game is expected to be
-    /// paused with, and because the clock has to be stoppable from any of the screens without going
-    /// back to the bar (docs/REFERENCE-DOMINA.md: every guide for the reference game begins with
-    /// "pause as soon as you can").
+    /// The way out of a sheet is not answered here: every sheet holds the hand itself and closes itself
+    /// (<see cref="SheetHold"/>), so Esc and the pad's back button never reach past the topmost one.
     /// </remarks>
-    public override void _UnhandledKeyInput(InputEvent @event)
+    public override void _UnhandledInput(InputEvent @event)
     {
-        // Esc closes the topmost sheet first, whatever lies under it: settings over the pause sheet must
-        // not take the pause sheet away and start the clock beneath it, and the title's own sheets (no
-        // term is open there) close back onto the title the way their corners do.
-        if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
-        {
-            Action? close = _settings?.Closed ?? _saves?.Closed ?? _opening?.Closed;
-            if (close is not null)
-            {
-                close();
-                GetViewport().SetInputAsHandled();
-                return;
-            }
-        }
-
-        if (_dojo is null || _arena is not null)
+        if (_dojo is null || _arena is not null || _settings is not null || _gate is not null
+            || !@event.IsActionPressed(SheetHold.StopTheClock))
         {
             return;
         }
 
-        if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Space })
+        _clock.Toggle();
+
+        // Stopping the world puts the four acts in the corner of the yard; letting it run on takes
+        // them away again. There is no third state and no word for either (design canvas → 6e).
+        if (_clock.Speed == ClockSpeed.Paused && _screen is null)
         {
-            _clock.Toggle();
-
-            // Stopping the world puts the four acts in the corner of the yard; letting it run on takes
-            // them away again. There is no third state and no word for either (design canvas → 6e).
-            if (_clock.Speed == ClockSpeed.Paused && _screen is null)
-            {
-                ShowStopped();
-            }
-            else
-            {
-                CloseStopped();
-            }
-
-            GetViewport().SetInputAsHandled();
+            ShowStopped();
+        }
+        else
+        {
+            CloseStopped();
         }
 
-        // The way out of a sheet is always the same and it is always back to the ground it opened
-        // over — the corner of the paper says so, and the key agrees with the corner. Standing in the
-        // yard with nothing over it, the same key stops the world instead: it is the key a player
-        // presses looking for the settings, and the four acts are where the settings are.
-        if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
-        {
-            if (_screen is not null)
-            {
-                ShowYard();
-            }
-            else if (_stopped is null)
-            {
-                _clock.Set(ClockSpeed.Paused);
-                ShowStopped();
-            }
-            else
-            {
-                CloseStopped();
-                _clock.Set(ClockSpeed.Normal);
-            }
+        GetViewport().SetInputAsHandled();
+    }
 
-            GetViewport().SetInputAsHandled();
-        }
+    /// <summary>
+    /// Esc in the yard with nothing over it stops the world: it is the key a player presses looking for
+    /// the settings, and the four acts are where the settings are.
+    /// </summary>
+    private void Stop()
+    {
+        _clock.Set(ClockSpeed.Paused);
+        ShowStopped();
     }
 
     /// <summary>
@@ -813,7 +940,7 @@ public sealed partial class DojoHub : Node
     {
         _clock.Set(speed);
 
-        if (speed == ClockSpeed.Paused && _screen is null)
+        if (speed == ClockSpeed.Paused && _screen is null && _gate is null)
         {
             ShowStopped();
         }
@@ -849,26 +976,39 @@ public sealed partial class DojoHub : Node
 
         _party = bout.Party ?? [];
 
+        // Asked now and not when it is over: the last ordinary fight of the term can close the day the
+        // night opens on.
+        _boutOfTheNight = _dojo?.Season.Phase == SeasonPhase.FinalNight;
+
+        // Every fight that is watched has a crowd: the chat's, or the game's own where nobody types.
+        WatchedFight? watched = _dojo is DojoState home ? new WatchedFight(_chat, home, bout.Setup) : null;
+        _crowd = null;
+
         BattleArena arena = new()
         {
             Bout = bout.Setup,
             Seed = unchecked((long)bout.Seed),
+            LastNight = _boutOfTheNight,
+            Crowd = watched is null ? null : new FightCrowd(watched.Now, MarkChat, bout.CrowdMovesFee),
         };
 
         // When the result arrives the books close at once but the screen does not change: the player
         // must not be thrown back into the dojo before seeing the fight's last frame, he returns with his own key.
         arena.Finished += result =>
         {
+            // Before the books: they are closed with what the crowd said, and the day closes with them.
+            _crowd = watched?.End(result);
+
             try
             {
-                _report = bout.Settle(result);
+                _home = bout.Settle(result);
             }
             catch (Exception broken) when (_dojo is DojoState hurt)
             {
                 // The fight is over and its result is in hand; what failed is the accounting. The run
                 // is left standing and the failure is filed with the fight's own seed beside it.
                 hurt.RecordFault("expedition", broken);
-                _report = "The expedition's books could not be closed. It is in the journal.";
+                _home = Homecoming.Only("The expedition's books could not be closed. It is in the journal.");
             }
 
             Save();
@@ -881,6 +1021,14 @@ public sealed partial class DojoHub : Node
 
         _arena = arena;
         AddChild(arena);
+
+        // The day's strip belongs to the yard. Over the field it covered the fight's own strip, and its
+        // clock looked like four live buttons that did nothing.
+        if (_strip is not null)
+        {
+            _strip.Visible = false;
+        }
+
         return true;
     }
 
@@ -894,8 +1042,11 @@ public sealed partial class DojoHub : Node
     private void ShowReturnButton()
     {
         CanvasLayer chrome = new() { Layer = 2 };
-        MarginContainer margin = new() { AnchorRight = 1, AnchorBottom = 1 };
-        margin.AddThemeConstantOverride("margin_bottom", 54);
+
+        // It stands where the order stood: the hand is already there, and the last lines of the fight stay
+        // readable beside it.
+        MarginContainer margin = new() { AnchorLeft = 0.5f, AnchorRight = 0.5f, AnchorBottom = 1, OffsetRight = 912 };
+        margin.AddThemeConstantOverride("margin_bottom", 70);
         chrome.AddChild(margin);
 
         Button back = new()
@@ -903,12 +1054,15 @@ public sealed partial class DojoHub : Node
             Text = "Back through the gate",
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
             SizeFlagsVertical = Control.SizeFlags.ShrinkEnd,
+            CustomMinimumSize = new Vector2(420, 76),
         };
         back.Pressed += ShowAftermath;
         margin.AddChild(UiKit.Act(back));
+        SheetHold.On(margin);
 
         _arenaChrome = chrome;
         AddChild(chrome);
+        back.GrabFocus();
     }
 
     /// <summary>
@@ -924,14 +1078,14 @@ public sealed partial class DojoHub : Node
         CloseArena();
         CloseScreen();
 
-        if (_report is not string told || told.Length == 0)
+        if (_home is not Homecoming told)
         {
             _party = [];
             ShowYard();
             return;
         }
 
-        _report = null;
+        _home = null;
         IReadOnlyList<RosterRow> returned = Returned();
         _party = [];
 
@@ -942,17 +1096,18 @@ public sealed partial class DojoHub : Node
 
         RefreshStrip();
 
-        string[] lines = told.Split(
-            System.Environment.NewLine,
-            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
         AftermathScreen aftermath = new()
         {
             Layer = 1,
-            Headline = lines.Length > 0 ? lines[0] : "They came back.",
-            Lines = lines.Length > 1 ? lines[1..] : [],
+            Told = told,
             Returned = returned,
+            OfTheNight = _boutOfTheNight,
+            Crowd = _crowd?.Audience is AudienceReading judged
+                ? CrowdModel.Aftermath(judged, told, _chat.IsOn)
+                : CrowdModel.Aftermath(_crowd?.Voices, told),
+            CrowdHeading = CrowdModel.Heading(_crowd),
         };
+        _crowd = null;
 
         aftermath.Closed = () =>
         {
@@ -1022,9 +1177,16 @@ public sealed partial class DojoHub : Node
 
         if (_arena is not null)
         {
+            // A fight that was settled has none left to abandon.
+            _chat.AbandonFight();
             RemoveChild(_arena);
             _arena.QueueFree();
             _arena = null;
+
+            if (_strip is not null)
+            {
+                _strip.Visible = true;
+            }
         }
     }
 
@@ -1096,29 +1258,61 @@ public sealed partial class DojoHub : Node
     /// </summary>
     /// <remarks>
     /// It waits for the yard: a man asking to be let in while the player is halfway through choosing a
-    /// party would take the decision out from under him, and the gateway is patient.
+    /// party would take the decision out from under him, and the gateway is patient. A man left standing is
+    /// asked about again the next day.
     /// </remarks>
     private void ShowGateIfAnyoneIsAsking()
     {
-        if (_gate is not null || _screen is not null || _arena is not null
+        if (!InTheYard || _stopped is not null || _introducing
             || _dojo is not DojoState dojo
-            || _viewers.Next() is not GateArrival arrival)
+            || dojo.Season.Phase != SeasonPhase.Running
+            || _leftWaitingOn == dojo.Day)
         {
             return;
         }
 
+        if (_chat.IsOn
+            && _calls.Asks(dojo.Day, dojo.HasRoomForAnother, standing: _viewers.Waiting > 0)
+            && _chat.CallToGate() is not null)
+        {
+            _calls.Came(dojo.Day);
+        }
+
+        if (_viewers.Next() is not GateArrival arrival)
+        {
+            return;
+        }
+
+        _clock.Hold(GateHold);
+        _atTheGate = arrival.Viewer;
         GateScreen gate = new() { Arrival = arrival, Dojo = dojo, Layer = 1 };
 
         gate.LetIn = () =>
         {
-            _viewers.Take();
-            dojo.Roster.Recruit(arrival.Man.Name, arrival.Man.Stats);
+            RosterEntry? man = _chat.LetIn();
             Save();
             CloseGate();
+
+            if (man is null)
+            {
+                // The sheet refuses the act when there is no bed, so this is a bed lost while it was open.
+                _leftWaitingOn = dojo.Day;
+                _yard?.Post("Nobody was let in", "There is no mat for him. He goes on standing at the gate.", "dusk");
+                return;
+            }
+
+            RefreshStrip();
+            RefreshYardMen();
             _yard?.Post(
                 "Someone was let in",
-                $"{arrival.Man.Name} sleeps in the hut tonight, and eats from the store tomorrow.",
+                $"{man.Name} sleeps in the hut tonight, and eats from the store tomorrow.",
                 "dusk");
+        };
+
+        gate.LeftWaiting = () =>
+        {
+            _leftWaitingOn = dojo.Day;
+            CloseGate();
         };
 
         gate.SentAway = () =>
@@ -1137,6 +1331,9 @@ public sealed partial class DojoHub : Node
 
     private void CloseGate()
     {
+        _clock.Release(GateHold);
+        _atTheGate = null;
+
         if (_gate is not null)
         {
             RemoveChild(_gate);
@@ -1153,7 +1350,13 @@ public sealed partial class DojoHub : Node
             return;
         }
 
-        SettingsScreen settings = new() { Layer = 3 };
+        SettingsScreen settings = new()
+        {
+            Layer = 3,
+            ChatSaid = () => ChatStanding.Explain(GameSettings.Chat, _chat.State, _chat.Problem),
+            ChatTrouble = () => ChatStanding.Trouble(
+                GameSettings.Chat, _chat.Problem, _chat.LastProblem, _chat.Dropped),
+        };
         settings.Closed = () =>
         {
             RemoveChild(settings);
@@ -1168,7 +1371,13 @@ public sealed partial class DojoHub : Node
                 yard.AlwaysNamed = GameSettings.NameDestinations;
             }
 
+            if (_stopped is PauseScreen stopped && IsInstanceValid(stopped))
+            {
+                stopped.Reword();
+            }
+
             ApplyPaper();
+            ApplyChat();
         };
 
         _settings = settings;
@@ -1196,6 +1405,7 @@ public sealed partial class DojoHub : Node
         CanvasLayer layer = new() { Layer = 2 };
         Control page = new() { AnchorRight = 1, Theme = UiKit.Theme };
         layer.AddChild(page);
+        _stripPage = page;
 
         PanelContainer band = new() { AnchorRight = 1 };
         band.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(new Color(UiKit.Ground, 0.82f)));
@@ -1258,7 +1468,13 @@ public sealed partial class DojoHub : Node
                 store.Pressing ? UiKit.BrickLit : null));
         }
 
-        row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        // How the chat stands is said in the room between the stores and the hour. With chat off it is empty.
+        _chatLabel = UiKit.OnNight(string.Empty, UiKit.NightMuted, UiKit.NoteSize + 2);
+        _chatLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _chatLabel.HorizontalAlignment = HorizontalAlignment.Right;
+        _chatLabel.ClipText = true;
+        _chatLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        row.AddChild(_chatLabel);
         row.AddChild(Divider());
         row.AddChild(BuildHour());
     }
@@ -1371,8 +1587,10 @@ public sealed partial class DojoHub : Node
     private void CloseStrip()
     {
         _stripRow = null;
+        _stripPage = null;
         _hourLabel = null;
         _hourRun = null;
+        _chatLabel = null;
 
         if (_strip is not null)
         {
@@ -1388,6 +1606,8 @@ public sealed partial class DojoHub : Node
         // The introduction lets the clock go only when it finishes; a yard taken down before then
         // (the term left mid-introduction) must let it go itself, or the next term's clock never runs.
         _clock.Release(IntroductionHold);
+        _introducing = false;
+        _slipUntil = 0;
 
         if (_yard is not null)
         {

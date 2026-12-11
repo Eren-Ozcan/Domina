@@ -22,7 +22,7 @@ namespace Domina.Game;
 /// </remarks>
 public sealed partial class SlotMap : Control
 {
-    private const int CellWidth = 58;
+    private const int CellWidth = 76;
     private const int CellHeight = 34;
     private const int Gap = 6;
 
@@ -43,7 +43,7 @@ public sealed partial class SlotMap : Control
     public override void _Ready() =>
         CustomMinimumSize = new Vector2(
             (CellWidth * 3) + (Gap * 2),
-            (CellHeight * 4) + (Gap * 3));
+            (CellHeight * 3) + (Gap * 2));
 
     /// <inheritdoc/>
     public override void _Draw()
@@ -111,7 +111,7 @@ public sealed partial class SlotMap : Control
             PartName(slot.Slot),
             HorizontalAlignment.Left,
             box.Size.X - 12,
-            UiKit.NoteSize - 3,
+            UiKit.NoteSize,
             bare ? UiKit.Warning : UiKit.Ink);
     }
 

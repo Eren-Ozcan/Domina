@@ -4,6 +4,7 @@ using Domina.Core.Dojo;
 using Domina.Core.Honor;
 using Domina.Core.Model;
 using Domina.Core.Rng;
+using Domina.Game.Combat;
 using Domina.Presentation;
 using Godot;
 
@@ -40,25 +41,28 @@ public sealed partial class DayScreen : DojoScreen
 
     /// <inheritdoc/>
     protected override string SheetLine =>
-        "Work is posted here each morning. Take what the day offers, choose who walks it, and nothing else in this yard earns you anything.";
+        "Work is posted here each morning. Take what the board offers, choose who walks it, and nothing else in this yard earns you anything.";
+
+    /// <summary>What the board says when nothing stands on it.</summary>
+    private const string NoWork = "No work is posted today.";
 
     /// <summary>The clock's hold while a party is being picked.</summary>
     private const string PartyHold = "party";
 
     private readonly HashSet<WarriorId> _party = [];
     private readonly Expedition _expedition = new();
+    private readonly BoardChoice _choice = new();
 
     private DojoState _dojo = null!;
     private Label _seasonLabel = null!;
-    private HFlowContainer _storeRow = null!;
+    private VBoxContainer _postings = null!;
     private Label _offerLabel = null!;
     private VBoxContainer _offerTerms = null!;
     private VBoxContainer _bountyTerms = null!;
     private Label _readingLabel = null!;
     private VBoxContainer _patronRows = null!;
     private Label _bountyLabel = null!;
-    private Label _partyLine = null!;
-    private int _partyLimit;
+    private Label _standingLabel = null!;
     private Label _verdictLabel = null!;
     private Button _sendButton = null!;
     private SortieScreen? _terms;
@@ -94,12 +98,6 @@ public sealed partial class DayScreen : DojoScreen
         _seasonLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         page.AddChild(_seasonLabel);
 
-        // The store gets chips rather than a line of text, and each chip carries what the day takes off
-        // it. A stock with no trend is the thing the reference game's interface does worst: it writes
-        // "800 food" and never how much melts a day, which is the pressure the whole season is built on.
-        _storeRow = UiKit.ChipRow();
-        page.AddChild(_storeRow);
-
         // The board is read the way the reference game's contract sheet is read: the terms of the work
         // stand in one column and our own side stands in the other, so what a job pays and who would
         // walk it are compared without scrolling between them (docs/REFERENCE-DOMINA-UI.md §7).
@@ -107,86 +105,66 @@ public sealed partial class DayScreen : DojoScreen
         columns.AddThemeConstantOverride("separation", 14);
         page.AddChild(columns);
 
-        VBoxContainer termsColumn = UiKit.Section(columns, "the work posted today", fill: true, ratio: 1.25f);
+        // Three things are on the board and each has its own act at its own foot: the day's work, the
+        // contract, and the houses. What a button does is said by the column it stands in.
+        VBoxContainer work = UiKit.Section(columns, "the work on the board", fill: true, ratio: 1.15f);
 
-        // The terms are longer than the sheet on a short window — the parties were falling off the
-        // bottom of it — so the column scrolls inside its own panel rather than pushing the sheet.
-        ScrollContainer termsScroll = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
-        termsColumn.AddChild(termsScroll);
+        // Every job still standing, the newest first; it is empty while there is only one.
+        _postings = new VBoxContainer();
+        _postings.AddThemeConstantOverride("separation", 8);
+        work.AddChild(_postings);
 
-        VBoxContainer terms = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        terms.AddThemeConstantOverride("separation", 9);
-        termsScroll.AddChild(terms);
+        _offerLabel = UiKit.OnPaper(string.Empty, UiKit.Ink, UiKit.TitleSize, display: true);
+        _offerLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        work.AddChild(_offerLabel);
 
-        _offerLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        terms.AddChild(_offerLabel);
-
-        // What a job pays was on the board from the start; what taking it costs was not. The reference
-        // prints the reward and the participation cost as one aligned pair, and a reward with no cost
-        // beside it is a number the player cannot weigh.
         _offerTerms = new VBoxContainer();
-        terms.AddChild(_offerTerms);
+        work.AddChild(_offerTerms);
 
         // The diviner's reading sits directly under the offer it reads, and hides itself when the dojo
         // has no hut: an empty panel would advertise the information it is withholding.
         _readingLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
-        terms.AddChild(_readingLabel);
-
-        terms.AddChild(UiKit.Rule());
-        terms.AddChild(UiKit.SectionLabel("the contract"));
-
-        _bountyLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        terms.AddChild(_bountyLabel);
-
-        _bountyTerms = new VBoxContainer();
-        terms.AddChild(_bountyTerms);
-
-        _acceptButton = new Button { Text = "Accept the contract" };
-        _acceptButton.Pressed += Guarded(_dojo, AcceptBounty);
-        terms.AddChild(UiKit.WayOut(_acceptButton));
-
-        terms.AddChild(UiKit.Rule());
-        terms.AddChild(UiKit.SectionLabel("the parties"));
-
-        // The three parties sit on the day screen because that is where their work arrives: a contract
-        // is taken here, and what the tiers are worth is read against the offer standing beside them.
-        _patronRows = new VBoxContainer();
-        _patronRows.AddThemeConstantOverride("separation", 4);
-        terms.AddChild(_patronRows);
-
-        VBoxContainer ours = UiKit.Section(columns, null, fill: true);
-
-        // The men are no longer ticked here. Picking a party and reading what the road pays were two
-        // screens apart, which asked the player to choose his men before anything had told him what the
-        // job was worth; both now happen on the terms sheet (SortieScreen), which this button opens.
-        _partyLine = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        ours.AddChild(_partyLine);
+        work.AddChild(_readingLabel);
+        work.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
 
         _verdictLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        ours.AddChild(_verdictLabel);
+        work.AddChild(_verdictLabel);
 
-        // The acts stand in a column under the party they act on rather than in a row across the foot
-        // of the sheet: in a row the third of them was pushed off the paper's edge.
-        VBoxContainer buttons = new();
-        buttons.AddThemeConstantOverride("separation", 8);
-        ours.AddChild(buttons);
-
-        // The one act the sheet exists for takes the indigo, and it is the only indigo on it: sending
-        // men out is what the board is for, and a second filled act would make the player choose twice
-        // (design canvas → 7a).
-        _sendButton = new Button { Text = "Send them out" };
+        _sendButton = new Button { Text = "Choose who walks it", CustomMinimumSize = new Vector2(0, 60) };
         _sendButton.Pressed += Guarded(_dojo, SendToOffer);
-        buttons.AddChild(UiKit.Act(_sendButton));
+        work.AddChild(UiKit.Act(_sendButton));
 
-        _bountyButton = new Button { Text = "Take the bounty" };
+        VBoxContainer contract = UiKit.Section(columns, "the contract", fill: true, ratio: 1.15f);
+
+        _bountyLabel = UiKit.OnPaper(string.Empty, UiKit.Ink, UiKit.TitleSize, display: true);
+        _bountyLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        contract.AddChild(_bountyLabel);
+
+        _bountyTerms = new VBoxContainer();
+        contract.AddChild(_bountyTerms);
+        contract.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
+
+        _acceptButton = new Button { Text = "Give the promise, go later" };
+        _acceptButton.Pressed += Guarded(_dojo, AcceptBounty);
+        contract.AddChild(UiKit.WayOut(_acceptButton));
+
+        _bountyButton = new Button { Text = "Choose who goes for the head", CustomMinimumSize = new Vector2(0, 60) };
         _bountyButton.Pressed += Guarded(_dojo, SendToBounty);
-        buttons.AddChild(UiKit.WayOut(_bountyButton));
+        contract.AddChild(UiKit.WayOut(_bountyButton));
 
-        // With the clock running this is no longer how a day is spent — it is how a day is skipped.
-        // The dojo works through the day either way; this only refuses to wait for it.
-        _restButton = new Button { Text = "Skip to tomorrow" };
+        VBoxContainer houses = UiKit.Section(columns, "the parties", fill: true);
+
+        _patronRows = new VBoxContainer();
+        _patronRows.AddThemeConstantOverride("separation", 12);
+        houses.AddChild(_patronRows);
+        houses.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
+
+        _standingLabel = UiKit.Note();
+        houses.AddChild(_standingLabel);
+
+        _restButton = new Button { Text = "Send nobody, skip to tomorrow", CustomMinimumSize = new Vector2(0, 60) };
         _restButton.Pressed += Guarded(_dojo, Rest);
-        buttons.AddChild(UiKit.WayOut(_restButton));
+        houses.AddChild(UiKit.WayOut(_restButton));
 
         _log = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _log.Text = Report ?? string.Empty;
@@ -198,29 +176,87 @@ public sealed partial class DayScreen : DojoScreen
     /// <summary>Reprints the day, the party and the buttons.</summary>
     public override void Refresh()
     {
-        OfferCard offer = OfferModel.Describe(_dojo);
-        Resources purse = _dojo.Resources;
-
         SeasonBanner banner = SeasonModel.Describe(_dojo);
         _seasonLabel.Text = SeasonModel.Line(banner);
         _seasonLabel.AddThemeColorOverride(
             "font_color",
             banner.AtRisk ? PendingColor : banner.GateOpen ? GoodColor : InkColor);
 
-        BuildStoreRow(purse);
+        // The strip above the sheet already carries the purse and the three stores with their days; the
+        // board prints only what the strip does not have.
+        RosterSummary men = RosterModel.Summarize(_dojo);
+        _standingLabel.Text =
+            $"{men.Living} of {men.Beds} beds taken  ·  "
+            + $"spirits {RosterModel.Band(men.Morale).ToString().ToLowerInvariant()}  ·  "
+            + $"{_dojo.Resources.Sake} sake for a feast";
 
-        _offerLabel.Text = offer.Sighting;
-
-        // A job that wants exactly three is counted against three; otherwise the limit is the ceiling.
-        _partyLimit = offer.RequiredPartySize ?? offer.MaxPartySize;
-
-        ShowOfferTerms(offer);
-
-        ShowReading(OfferModel.ReadOffer(_dojo));
+        ShowWork();
         BuildPatronRows();
 
         ShowBounty(OfferModel.DescribeBounty(_dojo));
         UpdateButtons();
+    }
+
+    /// <summary>Where the hand starts: on the act, with the postings to pick from just above it.</summary>
+    protected override Control? StartsOn => _sendButton.Disabled ? null : _sendButton;
+
+    /// <summary>Prints the postings and, under them, everything about the one that is chosen.</summary>
+    private void ShowWork()
+    {
+        EncounterOffer? chosen = _choice.Of(_dojo);
+
+        FillPostings(chosen);
+
+        // An empty board is said, not drawn over: the job printed here is the job the act below sends men on.
+        _offerLabel.AddThemeColorOverride("font_color", chosen is null ? MutedColor : InkColor);
+
+        if (chosen is null)
+        {
+            _offerLabel.Text = NoWork;
+            Clear(_offerTerms);
+            ShowReading([]);
+            return;
+        }
+
+        OfferCard offer = OfferModel.Describe(_dojo, chosen);
+        _offerLabel.Text = offer.Sighting;
+        ShowOfferTerms(offer);
+        ShowReading(OfferModel.ReadOffer(_dojo, chosen));
+    }
+
+    /// <summary>The jobs to pick between: who is on the road, what it pays today, and how it stands.</summary>
+    private void FillPostings(EncounterOffer? chosen)
+    {
+        Clear(_postings);
+
+        IReadOnlyList<PostingRow> rows = OfferModel.Rows(_dojo, chosen);
+        _postings.Visible = rows.Count > 0;
+
+        foreach (PostingRow row in rows)
+        {
+            Button box = UiKit.ListRow($"{row.Card.Sighting}\n{row.Card.Row}", row.Chosen);
+            UiKit.Explains(box, Chalk, row.Card.Clause);
+
+            int posted = row.Card.Day;
+            box.Pressed += Guarded(_dojo, () =>
+            {
+                _choice.Pick(_dojo, posted);
+                ShowWork();
+                UpdateButtons();
+            });
+
+            _postings.AddChild(box);
+        }
+
+        // Up and down stay in this column. Left to the engine, the hand went from the last job to the
+        // contract beside it, and from the act to the contract again, never between the two.
+        _sendButton.FocusNeighborTop = new NodePath();
+
+        if (_postings.GetChildOrNull<Button>(-1) is Button last)
+        {
+            last.FocusNeighborBottom = last.GetPathTo(_sendButton);
+            _sendButton.FocusNeighborTop = _sendButton.GetPathTo(last);
+        }
     }
 
     /// <summary>The offer's terms: the threat, what it pays, what walking it costs, and how long it stands.</summary>
@@ -244,6 +280,11 @@ public sealed partial class DayScreen : DojoScreen
             Mark.Coin,
             offer.IsStanding ? PendingColor : GoodColor);
 
+        if (Words.Ground(offer.Field) is string ground)
+        {
+            UiKit.Term(grid, "ground", $"{ground}: {Words.GroundClause(offer.Field)}", Mark.None, PendingColor);
+        }
+
         Resources draw = _dojo.DailyDraw();
         UiKit.Term(grid, "setting out", $"one day · {DrawText(draw)}", Mark.Grain);
 
@@ -256,7 +297,7 @@ public sealed partial class DayScreen : DojoScreen
         UiKit.Term(
             grid,
             "stands",
-            offer.LastDay ? "the last day it can be taken" : $"{offer.DaysLeft} more days",
+            offer.Stands,
             Mark.None,
             offer.LastDay ? WarningColor : MutedColor);
     }
@@ -291,7 +332,7 @@ public sealed partial class DayScreen : DojoScreen
         _ => WarningColor,
     };
 
-    /// <summary>Prints what the diviner's hut could read off today's offer.</summary>
+    /// <summary>Prints what the diviner's hut could read off the chosen posting.</summary>
     /// <remarks>
     /// The label is emptied and hidden when there is no hut: a dojo that has not bought the reading
     /// must not see an empty panel where the numbers would be, or the screen would be advertising what
@@ -329,19 +370,20 @@ public sealed partial class DayScreen : DojoScreen
 
         foreach (PatronCard card in OfferModel.Patrons(_dojo))
         {
-            HBoxContainer line = new();
+            VBoxContainer line = new();
             line.AddThemeConstantOverride("separation", 6);
 
             Label name = new()
             {
-                Text = $"{card.Name} — {OfferModel.TierName(card.Tier)} · {card.Effect}",
+                Text = $"{card.Name}\n{OfferModel.TierName(card.Tier)} · {card.Effect}",
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             };
             name.AddThemeColorOverride("font_color", TierColor(card.Tier));
             line.AddChild(name);
 
             Patron patron = card.Patron;
-            Button gift = new() { Text = $"Send a gift ({card.GiftPrice})", Disabled = !card.CanGift };
+            Button gift = new() { Text = $"Send a gift ({card.GiftPrice})" };
+            Shut(gift, card.CanGift ? null : "The purse will not cover it.");
             gift.Pressed += Guarded(_dojo, () =>
             {
                 if (_dojo.SendGift(patron))
@@ -364,61 +406,6 @@ public sealed partial class DayScreen : DojoScreen
         StandingTier.Pleased or StandingTier.Loyal => GoodColor,
         _ => InkColor,
     };
-
-    /// <summary>The store, as one chip an item, with what a day takes off it under the figure.</summary>
-    /// <remarks>
-    /// The draw comes from <see cref="DojoState.DailyDraw"/> — the same arithmetic the morning charges —
-    /// so the trend under a figure cannot drift from what the day actually takes. The state bar is lit
-    /// off the days the stock has left rather than off the figure: "3 medicine" says nothing until it is
-    /// set against two men in the infirmary.
-    /// </remarks>
-    private void BuildStoreRow(Resources purse)
-    {
-        Clear(_storeRow);
-        Resources draw = _dojo.DailyDraw();
-
-        _storeRow.AddChild(UiKit.Chip(
-            $"{purse.Gold}",
-            "gold",
-            draw.Gold > 0 && purse.Gold < draw.Gold * 3 ? UiKit.Warning : null,
-            Mark.Coin,
-            draw.Gold > 0 ? $"–{draw.Gold} / day" : "no wages owed"));
-
-        _storeRow.AddChild(StoreChip($"{purse.Food}", "food", purse.Food, draw.Food, Mark.Grain));
-        _storeRow.AddChild(StoreChip($"{purse.Water}", "water", purse.Water, draw.Water, Mark.Drop));
-        _storeRow.AddChild(StoreChip($"{purse.Medicine}", "medicine", purse.Medicine, draw.Medicine, Mark.Cross));
-
-        // Sake has no daily drain by design (GDD §11): it sits until a feast is called, so its line says
-        // what it is for rather than inventing a rate for it.
-        _storeRow.AddChild(UiKit.Chip($"{purse.Sake}", "sake", null, Mark.Cup, "kept for a feast"));
-
-        RosterSummary summary = RosterModel.Summarize(_dojo);
-        _storeRow.AddChild(UiKit.Chip(
-            $"{summary.Living}/{summary.Beds}",
-            "on the mat",
-            null,
-            Mark.Shield,
-            $"spirits {RosterModel.Band(summary.Morale).ToString().ToLowerInvariant()}"));
-    }
-
-    /// <summary>A stock chip whose state and trend are read off the days it has left.</summary>
-    private static Control StoreChip(string figure, string name, int stock, int draw, Mark mark)
-    {
-        if (draw <= 0)
-        {
-            return UiKit.Chip(figure, name, null, mark, "nothing drawn");
-        }
-
-        int days = stock / draw;
-        Color? state = days switch
-        {
-            <= 2 => UiKit.Warning,
-            <= 6 => UiKit.Pending,
-            _ => null,
-        };
-
-        return UiKit.Chip(figure, name, state, mark, $"–{draw} / day · {days}d");
-    }
 
     private void ShowBounty(BountyCard? card)
     {
@@ -449,7 +436,7 @@ public sealed partial class DayScreen : DojoScreen
         UiKit.Term(
             grid,
             "time",
-            bounty.DaysLeft <= 1 ? "the last day" : $"{bounty.DaysLeft} days",
+            bounty.DaysLeft <= 1 ? "the last day" : Words.Days(bounty.DaysLeft),
             Mark.None,
             bounty.DaysLeft <= 1 ? WarningColor : MutedColor);
         UiKit.Term(
@@ -478,13 +465,7 @@ public sealed partial class DayScreen : DojoScreen
 
         _bountyButton.Visible = contract is not null;
         _acceptButton.Visible = contract is not null;
-        _acceptButton.Disabled = contract is null || _dojo.AcceptedBountyDay is not null;
-        _restButton.Disabled = false;
-
-        _partyLine.Text = _party.Count > 0
-            ? $"{_party.Count} of {_partyLimit} ticked — the men are chosen on the terms sheet."
-            : $"Up to {_partyLimit} may walk this one. The men are chosen on the terms sheet.";
-        _partyLine.AddThemeColorOverride("font_color", MutedColor);
+        Shut(_acceptButton, _dojo.AcceptedBountyDay is not null ? "The promise is already given." : null);
 
         // A blocked act is never hidden and never brick: it stays where the act will be, pressed into
         // the paper, with the line beside it saying what refuses it (design canvas → 7a).
@@ -492,37 +473,54 @@ public sealed partial class DayScreen : DojoScreen
         {
             _verdictLabel.Text = "Nobody in the yard can walk out today.";
             _verdictLabel.AddThemeColorOverride("font_color", WarningColor);
-            UiKit.Refused(_sendButton, "Nobody is fit for the road.");
-            _bountyButton.Disabled = true;
+            UiKit.Refused(_sendButton, Chalk, "Nobody is fit for the road.");
+            Shut(_bountyButton, "Nobody is fit for the road.");
             return;
         }
 
-        _verdictLabel.Text = "The terms are read before the gate opens.";
+        Shut(_bountyButton, null);
         _verdictLabel.AddThemeColorOverride("font_color", MutedColor);
-        UiKit.Act(_sendButton);
-        _sendButton.Disabled = false;
-        _bountyButton.Disabled = contract is null;
+
+        if (_choice.Of(_dojo) is null)
+        {
+            _verdictLabel.Text = "The board is bare until the morning.";
+            UiKit.Refused(_sendButton, Chalk, NoWork);
+            return;
+        }
+
+        _verdictLabel.Text = "Nobody leaves yet: the terms sheet opens first.";
+        Shut(UiKit.Act(_sendButton), null);
     }
 
     /// <summary>Opens the terms; the men are ticked there and the sending is what accepting does.</summary>
-    private void SendToOffer() => ReadTerms(null, chosen =>
+    private void SendToOffer()
     {
-        if (!OfferModel.Judge(_dojo, chosen).CanSend)
+        // Taken once, here: the sheet's terms, the fight and its books are all this one posting's.
+        if (_choice.Of(_dojo) is not EncounterOffer offer)
         {
             return;
         }
 
-        DojoState dojo = _dojo;
-        EncounterOffer offer = dojo.Offer;
-        List<RosterEntry> party = [.. OfferModel.Party(dojo, chosen)];
-        BattleSetup setup = Expedition.Prepare(dojo, offer, party, collectEvents: true);
+        ReadTerms(offer, null, chosen =>
+        {
+            if (!OfferModel.Judge(_dojo, offer, chosen).CanSend)
+            {
+                return;
+            }
 
-        Fight(new PendingBattle(
-            setup,
-            BattleSeed(),
-            battle => Log(new Expedition().Settle(dojo, setup, battle, offer), dojo),
-            [.. party.Select(entry => entry.Id)]));
-    });
+            DojoState dojo = _dojo;
+            List<RosterEntry> party = [.. OfferModel.Party(dojo, chosen)];
+            BattleSetup setup = Expedition.Prepare(dojo, offer, party, collectEvents: true);
+            ulong seed = BattleSeed();
+
+            Fight(new PendingBattle(
+                setup,
+                seed,
+                battle => Homecoming.Of(dojo, Books().Settle(dojo, setup, battle, offer, seed)),
+                [.. party.Select(entry => entry.Id)],
+                CrowdMovesFee: true));
+        });
+    }
 
     private void SendToBounty()
     {
@@ -531,7 +529,7 @@ public sealed partial class DayScreen : DojoScreen
             return;
         }
 
-        ReadTerms(contract, chosen =>
+        ReadTerms(null, contract, chosen =>
         {
             if (!OfferModel.JudgeBounty(_dojo, contract, chosen).CanSend)
             {
@@ -541,14 +539,14 @@ public sealed partial class DayScreen : DojoScreen
             DojoState dojo = _dojo;
             List<RosterEntry> party = [.. OfferModel.Party(dojo, chosen)];
             BattleSetup setup = Expedition.PrepareBounty(dojo, contract, party, collectEvents: true);
+            ulong seed = BattleSeed();
 
             Fight(new PendingBattle(
                 setup,
-                BattleSeed(),
-                battle => Log(
-                    new Expedition().SettleBounty(dojo, contract, party, setup, battle),
-                    contract,
-                    dojo),
+                seed,
+                battle => Homecoming.Of(
+                    dojo,
+                    Books().SettleBounty(dojo, contract, party, setup, battle, seed)),
                 [.. party.Select(entry => entry.Id)]));
         });
     }
@@ -567,9 +565,13 @@ public sealed partial class DayScreen : DojoScreen
     /// and the morning must not arrive on top of it (build step 8).
     /// </para>
     /// </remarks>
-    /// <param name="contract">The promise being kept, or <c>null</c> for the day's own offer.</param>
+    /// <param name="posting">The job off the board, or <c>null</c> for a contract.</param>
+    /// <param name="contract">The promise being kept, or <c>null</c> for a job off the board.</param>
     /// <param name="send">What accepting the terms does, with the men ticked on the sheet.</param>
-    private void ReadTerms(BountyContract? contract, Action<IReadOnlyList<WarriorId>> send)
+    private void ReadTerms(
+        EncounterOffer? posting,
+        BountyContract? contract,
+        Action<IReadOnlyList<WarriorId>> send)
     {
         if (_terms is not null)
         {
@@ -579,6 +581,7 @@ public sealed partial class DayScreen : DojoScreen
         SortieScreen terms = new()
         {
             Dojo = _dojo,
+            Posting = posting,
             Contract = contract,
             Chosen = [.. _party],
             Layer = 4,
@@ -628,23 +631,12 @@ public sealed partial class DayScreen : DojoScreen
             return;
         }
 
-        _log.Text = bout.Settle(CoreFightRunner.Instance.Fight(bout.Setup, new SeededRandom(bout.Seed)));
+        _log.Text = bout.Settle(EngineFightRunner.Instance.Fight(bout.Setup, new SeededRandom(bout.Seed))).Text;
         AfterDay();
     }
 
-    private static string Log(ExpeditionResult result, DojoState dojo) => string.Join(
-        '\n',
-        $"{OutcomeText(result.Aftermath.Outcome)}  ·  {result.Reward} gold went into the purse.",
-        AftermathText(result.Aftermath, dojo),
-        DayText(result.Day));
-
-    private static string Log(BountyResult result, BountyContract contract, DojoState dojo) =>
-        string.Join(
-            '\n',
-            $"{OutcomeText(result.Aftermath.Outcome)}  ·  {result.Reward} gold went into the purse." +
-            (result.Claimed ? $"  The head was taken: {contract.Target.Name}." : "  The head was not taken."),
-            AftermathText(result.Aftermath, dojo),
-            DayText(result.Day));
+    /// <summary>What closes the books, holding the resolver the fight was fought on for a stalled one's re-run.</summary>
+    private static Expedition Books() => new(fighter: EngineFightRunner.Instance);
 
     private void AcceptBounty()
     {
@@ -718,41 +710,6 @@ public sealed partial class DayScreen : DojoScreen
     /// </remarks>
     private static string DayText(DayReport report) => DayLog.Line(report);
 
-    private static string AftermathText(AftermathReport aftermath, DojoState dojo)
-    {
-        List<string> lines = [];
-
-        foreach (WarriorAftermath warrior in aftermath.Warriors)
-        {
-            string name = dojo.Roster.Find(warrior.Id)?.Name ?? "Warrior";
-            if (warrior.Died)
-            {
-                lines.Add($"{name} died.");
-                continue;
-            }
-
-            if (warrior.LostParts.Count > 0)
-            {
-                lines.Add($"{name} came back permanently maimed.");
-            }
-
-            if (warrior.RecoveryDays > 0)
-            {
-                lines.Add($"{name} will spend {warrior.RecoveryDays} {(warrior.RecoveryDays == 1 ? "day" : "days")} in the infirmary.");
-            }
-        }
-
-        return lines.Count == 0 ? "The party came back without a scratch." : string.Join('\n', lines);
-    }
-
-    private static string OutcomeText(BattleOutcome outcome) => outcome switch
-    {
-        BattleOutcome.PlayerVictory => "Victory.",
-        BattleOutcome.PlayerWithdrawal => "The party left the field.",
-        BattleOutcome.PlayerWipe => "The party was wiped out.",
-        _ => "The fight stalled and was broken off.",
-    };
-
     private static string ThreatName(ThreatBand threat) => threat switch
     {
         ThreatBand.Faint => "patrol work",
@@ -770,10 +727,14 @@ public sealed partial class DayScreen : DojoScreen
 /// <param name="Setup">The fight's inputs — <c>Expedition.Prepare</c> built them.</param>
 /// <param name="Seed">The fight's seed; the same day gives the same fight.</param>
 /// <param name="Settle">
-/// Closes the books of the finished fight and returns the report to print on screen.
+/// Closes the books of the finished fight and returns the report of it.
 /// </param>
 /// <param name="Party">
 /// The men who walked out of the gate, in the order they were ticked.
+/// </param>
+/// <param name="CrowdMovesFee">
+/// Does the fee follow the crowd? Only the board's own work does: a bounty pays the sum it promised, and a bout
+/// of the last night pays nothing.
 /// </param>
 /// <remarks>
 /// The party travels with the fight so the sheet the men walk back into can print <b>them</b> rather
@@ -783,5 +744,6 @@ public sealed partial class DayScreen : DojoScreen
 public sealed record PendingBattle(
     BattleSetup Setup,
     ulong Seed,
-    Func<BattleResult, string> Settle,
-    IReadOnlyList<WarriorId>? Party = null);
+    Func<BattleResult, Homecoming> Settle,
+    IReadOnlyList<WarriorId>? Party = null,
+    bool CrowdMovesFee = false);

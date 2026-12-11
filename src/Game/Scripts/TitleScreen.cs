@@ -43,15 +43,16 @@ public sealed partial class TitleScreen : CanvasLayer
     {
         Control page = new() { AnchorRight = 1, AnchorBottom = 1, Theme = UiKit.Theme };
         AddChild(page);
+        SheetHold.On(page);
 
-        BuildYardAtNight(page);
+        Control stage = BuildYardAtNight(page);
 
         MarginContainer margin = new() { AnchorRight = 1, AnchorBottom = 1 };
         margin.AddThemeConstantOverride("margin_left", 150);
         margin.AddThemeConstantOverride("margin_top", 250);
         margin.AddThemeConstantOverride("margin_right", 150);
         margin.AddThemeConstantOverride("margin_bottom", 150);
-        page.AddChild(margin);
+        stage.AddChild(margin);
 
         VBoxContainer column = new()
         {
@@ -64,25 +65,30 @@ public sealed partial class TitleScreen : CanvasLayer
 
         column.AddChild(BuildName());
         column.AddChild(BuildActs());
-        BuildFooter(page);
+        BuildFooter(stage);
     }
 
     /// <summary>The yard with nobody in it: the same bands and the same things, unlit and unnamed.</summary>
-    private static void BuildYardAtNight(Control page)
+    /// <returns>The stage the set stands on, for what is written over it.</returns>
+    private static Control BuildYardAtNight(Control page)
     {
-        Band(page, 0, 540, new Color(0.118f, 0.125f, 0.188f));
-        Band(page, 470, 110, new Color(0.075f, 0.063f, 0.051f));
-        Band(page, 580, 500, new Color(0.114f, 0.098f, 0.075f));
-        Band(page, 860, 220, new Color(0.133f, 0.110f, 0.082f));
+        NightStage.Band(page, 0, 540, new Color(0.118f, 0.125f, 0.188f));
+        NightStage.Band(page, 470, 110, new Color(0.075f, 0.063f, 0.051f));
+        NightStage.Band(page, 580, null, new Color(0.114f, 0.098f, 0.075f));
+        NightStage.Band(page, 860, null, new Color(0.133f, 0.110f, 0.082f));
 
-        Cut(page, YardArt.Roofs(), new Vector2(0, 300), new Vector2(1920, 240));
-        Cut(page, YardArt.Hall(), new Vector2(812, 340), new Vector2(300, 242));
-        Cut(page, YardArt.Rack(), new Vector2(1128, 560), new Vector2(258, 290));
-        Cut(page, YardArt.Board(), new Vector2(706, 636), new Vector2(216, 268));
+        Control stage = NightStage.On(page);
+        NightStage.Roofs(stage, 300);
+        Cut(stage, YardArt.Hall(), new Vector2(812, 340), new Vector2(300, 242));
+        Cut(stage, YardArt.Rack(), new Vector2(1128, 560), new Vector2(258, 290));
+        Cut(stage, YardArt.Board(), new Vector2(776, 636), new Vector2(216, 268));
 
-        Moon(page, new Vector2(1546, 162), 66);
-        Fire(page, new Vector2(372, 420));
-        Fire(page, new Vector2(1094, 436));
+        // Both lamps hang to the right of everything that is written: a light behind a line of small
+        // letters is a line nobody reads.
+        Moon(stage, new Vector2(1546, 162), 66);
+        Fire(stage, new Vector2(1094, 436));
+        Fire(stage, new Vector2(1470, 436));
+        return stage;
     }
 
     /// <summary>The game's own name, with the crest beside it and the term under it.</summary>
@@ -116,10 +122,14 @@ public sealed partial class TitleScreen : CanvasLayer
         VBoxContainer column = new() { CustomMinimumSize = new Vector2(470, 0) };
         column.AddThemeConstantOverride("separation", 3);
 
+        // One act is indigo. With a term to go back to that is the term; a new one is then the other way on.
+        bool goesOn = false;
+
         // The one that is continued is the term last written to, which is the one the player was in.
         if (SaveSlot.LastWritten() is int kept && SaveSlot.Peek(kept).State is DojoState dojo)
         {
             SaveSlot.Current = kept;
+            goesOn = true;
 
             Button resume = new() { Text = "Continue" };
             resume.Pressed += () => Continued?.Invoke();
@@ -137,11 +147,11 @@ public sealed partial class TitleScreen : CanvasLayer
         Button fresh = new() { Text = "A new term" };
         fresh.Pressed += () => Opening?.Invoke();
         column.AddChild(Stacked(
-            UiKit.Act(fresh),
+            goesOn ? UiKit.WayOut(fresh) : UiKit.Act(fresh),
             SaveSlot.FirstEmpty() is int free
                 ? $"a dojo, a name, a seed — it writes itself into slot {free}"
                 : "every slot is kept; one of them has to be written over",
-            UiKit.IndigoInk));
+            goesOn ? UiKit.NightMuted : UiKit.IndigoInk));
 
         Button settings = new() { Text = "Settings" };
         settings.Pressed += () => Settings?.Invoke();
@@ -182,7 +192,7 @@ public sealed partial class TitleScreen : CanvasLayer
 
         return string.Format(
             CultureInfo.InvariantCulture,
-            "{0} · day {1} of {2} · {3} on the roster · {4} koku",
+            "{0} · day {1} of {2} · {3} on the roster · {4} gold",
             dojo.Name,
             dojo.Day,
             dojo.Season.Tuning.Days,
@@ -205,7 +215,14 @@ public sealed partial class TitleScreen : CanvasLayer
     /// <summary>The build and the seed, small, at the foot of the night.</summary>
     private void BuildFooter(Control page)
     {
-        HBoxContainer row = new() { Position = new Vector2(150, 990) };
+        HBoxContainer row = new()
+        {
+            AnchorTop = 1,
+            AnchorBottom = 1,
+            OffsetLeft = 150,
+            OffsetTop = -90,
+            OffsetBottom = -63,
+        };
         row.AddThemeConstantOverride("separation", 30);
         row.AddChild(UiKit.Body("a sample build", UiKit.NightMuted, UiKit.NoteSize, wrap: false));
         row.AddChild(UiKit.Body(
@@ -215,15 +232,6 @@ public sealed partial class TitleScreen : CanvasLayer
             wrap: false));
         page.AddChild(row);
     }
-
-    private static void Band(Control page, float top, float height, Color colour) =>
-        page.AddChild(new ColorRect
-        {
-            Color = colour,
-            Position = new Vector2(0, top),
-            Size = new Vector2(1920, height),
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        });
 
     private static void Cut(
         Control page,

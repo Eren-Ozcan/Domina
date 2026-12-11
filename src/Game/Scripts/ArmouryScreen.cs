@@ -32,7 +32,6 @@ public sealed partial class ArmouryScreen : DojoScreen
     private HFlowContainer _summaryRow = null!;
     private VBoxContainer _list = null!;
     private VBoxContainer _counter = null!;
-    private SlotMap _map = null!;
     private Label _notice = null!;
     private WarriorId? _selected;
 
@@ -50,7 +49,6 @@ public sealed partial class ArmouryScreen : DojoScreen
         VBoxContainer purse = UiKit.Section(page, "The counter");
         _summaryRow = UiKit.ChipRow();
         purse.AddChild(_summaryRow);
-        purse.AddChild(UiKit.Note("A greyed button is a piece the counter will not sell — hover it to be told why."));
 
         HBoxContainer split = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         split.AddThemeConstantOverride("separation", 12);
@@ -69,14 +67,7 @@ public sealed partial class ArmouryScreen : DojoScreen
         _list.AddThemeConstantOverride("separation", 4);
         names.AddChild(_list);
 
-        // The rows say what is on each part; the figure says where he is bare, which is the question
-        // that is actually asked before a man is sent out.
-        men.AddChild(UiKit.Rule());
-        men.AddChild(UiKit.SectionLabel("Where he is covered"));
-        _map = new SlotMap();
-        men.AddChild(_map);
-
-        VBoxContainer kit = UiKit.Section(split, "His kit", fill: true);
+        VBoxContainer kit = UiKit.Section(split, "His kit", fill: true, ratio: 1.25f);
 
         ScrollContainer counter = new()
         {
@@ -146,7 +137,6 @@ public sealed partial class ArmouryScreen : DojoScreen
 
         if (QuartermasterModel.Describe(_dojo, _selected!.Value) is CounterCard card)
         {
-            _map.Slots = card.Slots;
             BuildCounter(card, rows.First(r => r.Id == _selected));
         }
     }
@@ -169,6 +159,15 @@ public sealed partial class ArmouryScreen : DojoScreen
         standing.AddChild(beside);
         beside.AddChild(UiKit.OnPaper(man.Name, UiKit.Ink, UiKit.HeadSize, display: true));
         beside.AddChild(UiKit.Note($"{man.ArmorName}  ·  {man.WeaponName}", wrap: false));
+
+        // The rows below say what is on each part; the figure says where he is bare, which is the question
+        // that is actually asked before a man is sent out, so it stands beside the man it is about.
+        standing.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        VBoxContainer covered = new() { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        covered.AddThemeConstantOverride("separation", 6);
+        covered.AddChild(UiKit.SectionLabel("Where he is covered"));
+        covered.AddChild(new SlotMap { Slots = card.Slots });
+        standing.AddChild(covered);
 
         _counter.AddChild(UiKit.Rule());
         _counter.AddChild(UiKit.SectionLabel("Armour — six parts, each hit on its own"));
@@ -223,8 +222,8 @@ public sealed partial class ArmouryScreen : DojoScreen
         Button repair = new()
         {
             Text = slot.RepairPrice > 0 ? $"Mend ({slot.RepairPrice})" : "Mend",
-            Disabled = !slot.CanRepair,
         };
+        Shut(repair, slot.CanRepair ? null : slot.RepairPrice > 0 ? "The purse will not cover it." : "There is nothing to mend.");
         HitLocation region = slot.Slot;
         repair.Pressed += Guarded(_dojo, () => Repair(region));
         buttons.AddChild(repair);
@@ -234,9 +233,8 @@ public sealed partial class ArmouryScreen : DojoScreen
             Button buy = new()
             {
                 Text = $"{offer.Piece.Name} ({offer.Price})",
-                Disabled = !offer.CanBuy,
-                TooltipText = Reason(offer.Refusal),
             };
+            Shut(buy, offer.CanBuy ? null : Reason(offer.Refusal));
 
             ArmorOffer chosen = offer;
             buy.Pressed += Guarded(_dojo, () => Fit(chosen));
@@ -258,9 +256,8 @@ public sealed partial class ArmouryScreen : DojoScreen
         Button forge = new()
         {
             Text = $"Reforge ({card.ForgePrice})",
-            Disabled = !card.CanForge,
-            TooltipText = Reason(card.ForgeRefusal),
         };
+        Shut(forge, card.CanForge ? null : Reason(card.ForgeRefusal));
         forge.Pressed += Guarded(_dojo, Forge);
         row.AddChild(forge);
 
@@ -283,9 +280,8 @@ public sealed partial class ArmouryScreen : DojoScreen
         Button buy = new()
         {
             Text = $"Buy ({offer.Price})",
-            Disabled = !offer.CanBuy,
-            TooltipText = Reason(offer.Refusal),
         };
+        Shut(buy, offer.CanBuy ? null : Reason(offer.Refusal));
 
         buy.Pressed += Guarded(_dojo, () => Carry(card.Id, thrown));
         row.AddChild(buy);
@@ -327,7 +323,7 @@ public sealed partial class ArmouryScreen : DojoScreen
         if (!mended)
         {
             Undone(
-                $"{warrior.Name} · {SlotName(slot)} mended · {price} koku",
+                $"{warrior.Name} · {SlotName(slot)} mended · {price} gold",
                 "The counter would not mend it: there is nothing worn enough to mend there, or the "
                 + "purse will not cover the work.",
                 $"He marches with the {SlotName(slot).ToLowerInvariant()} as it is.");
@@ -357,7 +353,7 @@ public sealed partial class ArmouryScreen : DojoScreen
         if (!forged)
         {
             Undone(
-                $"{warrior.Name} · the blade reforged · {price} koku",
+                $"{warrior.Name} · the blade reforged · {price} gold",
                 "The forge would not take it: there is no sword forge with a smith in it, or the blade "
                 + "has been through the fire once already.",
                 "He marches with the blade he has.");

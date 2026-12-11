@@ -1,6 +1,7 @@
 using System.Globalization;
 using Domina.Core.Dojo;
 using Domina.Core.Dojo.Save;
+using Domina.Presentation;
 using Godot;
 
 namespace Domina.Game;
@@ -42,6 +43,7 @@ public sealed partial class SavesScreen : CanvasLayer
         _page = new Control { AnchorRight = 1, AnchorBottom = 1, Theme = UiKit.Theme };
         AddChild(_page);
         _page.AddChild(new ColorRect { Color = UiKit.Night, AnchorRight = 1, AnchorBottom = 1 });
+        SheetHold.On(_page, cancel: Closed);
 
         Button back = new();
 
@@ -130,7 +132,7 @@ public sealed partial class SavesScreen : CanvasLayer
             UiKit.Ink,
             UiKit.BodySize,
             wrap: false));
-        figures.AddChild(UiKit.Body($"{Figure(kept.Resources.Gold)} koku", UiKit.Ink, UiKit.BodySize, wrap: false));
+        figures.AddChild(UiKit.Body($"{Figure(kept.Resources.Gold)} gold", UiKit.Ink, UiKit.BodySize, wrap: false));
         figures.AddChild(UiKit.Body(
             $"{Figure(kept.Season.HeadsTaken)} of {Figure(kept.Season.Tuning.BountyGate)} heads",
             UiKit.Ink,
@@ -183,57 +185,23 @@ public sealed partial class SavesScreen : CanvasLayer
     {
         Button over = new() { Text = "Write over it" };
         int chosen = slot;
-        over.Pressed += () => Confirm(chosen, cost);
+        over.Pressed += () => CutConfirm.Ask(
+            _page,
+            $"Writing over slot {Figure(chosen)}",
+            cost,
+            "Write over it",
+            "Keep it",
+            () =>
+            {
+                SaveSlot.Delete(chosen);
+                Freed?.Invoke(chosen);
+            });
         return UiKit.Cut(over);
-    }
-
-    /// <summary>
-    /// The confirm: what is lost, in the terms of the thing lost, and never "are you sure".
-    /// </summary>
-    private void Confirm(int slot, string cost)
-    {
-        Control veil = new() { AnchorRight = 1, AnchorBottom = 1 };
-        veil.AddChild(UiKit.Dim(0.6f));
-        _page.AddChild(veil);
-
-        CenterContainer centre = new() { AnchorRight = 1, AnchorBottom = 1 };
-        veil.AddChild(centre);
-
-        PanelContainer sheet = new() { CustomMinimumSize = new Vector2(980, 0) };
-        sheet.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.Ink));
-        centre.AddChild(sheet);
-
-        HBoxContainer row = new();
-        row.AddThemeConstantOverride("separation", 18);
-        UiKit.Padded(sheet, 22, 20).AddChild(row);
-
-        VBoxContainer said = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        said.AddThemeConstantOverride("separation", 4);
-        said.AddChild(UiKit.OnNight(
-            $"Writing over slot {Figure(slot)}",
-            UiKit.PaperInk,
-            UiKit.HeadSize + 2,
-            display: true));
-        said.AddChild(UiKit.Body(cost, UiKit.NightMuted, UiKit.NoteSize + 1));
-        row.AddChild(said);
-
-        Button over = new() { Text = "Write over it" };
-        over.Pressed += () =>
-        {
-            SaveSlot.Delete(slot);
-            veil.QueueFree();
-            Freed?.Invoke(slot);
-        };
-        row.AddChild(UiKit.Cut(over));
-
-        Button keep = new() { Text = "Keep it" };
-        keep.Pressed += () => veil.QueueFree();
-        row.AddChild(UiKit.WayOut(keep));
     }
 
     /// <summary>What a kept term is worth, said in what it is made of.</summary>
     private static string Cost(DojoState kept) =>
-        $"{Figure(kept.Day)} days, {Figure(kept.Roster.Living.Count())} men and the seed are gone for "
+        $"{Words.Days(kept.Day)}, {Words.Men(kept.Roster.Living.Count())} and the seed are gone for "
         + "good. It cannot be got back.";
 
     private static string Figure(int value) => value.ToString(CultureInfo.InvariantCulture);

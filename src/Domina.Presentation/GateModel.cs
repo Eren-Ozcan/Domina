@@ -1,5 +1,6 @@
 using System.Globalization;
 using Domina.Core.Dojo;
+using Domina.Core.Model;
 
 namespace Domina.Presentation;
 
@@ -12,10 +13,10 @@ public readonly record struct GateCard(string Label, string Figure, string Line,
 
 /// <summary>The man in the gateway, as the sheet reads him.</summary>
 /// <param name="Name">What he is called — the viewer's own name, put on a man.</param>
-/// <param name="Line">His grade and what he is carrying.</param>
+/// <param name="Line">His talent and what he brings with him.</param>
 /// <param name="Cards">What taking him in costs, and buys.</param>
-/// <param name="CanFeed">Whether the store can carry another mouth at all.</param>
-public readonly record struct GateSheet(string Name, string Line, IReadOnlyList<GateCard> Cards, bool CanFeed);
+/// <param name="Refusal">Why he cannot be let in today; <c>null</c> when he can.</param>
+public readonly record struct GateSheet(string Name, string Line, IReadOnlyList<GateCard> Cards, string? Refusal);
 
 /// <summary>
 /// A man standing in the gateway: what taking him in costs, and what it buys.
@@ -23,7 +24,7 @@ public readonly record struct GateSheet(string Name, string Line, IReadOnlyList<
 /// <remarks>
 /// <para>
 /// The decision is a store decision before it is a fighting one — a fourth body is a fourth mouth, and
-/// the design's sheet leads with the days the rice loses rather than with his grade (design canvas →
+/// the design's sheet leads with the days the rice loses rather than with his worth (design canvas →
 /// 9b). So the first card is the store, counted before and after him.
 /// </para>
 /// <para>
@@ -35,12 +36,11 @@ public static class GateModel
 {
     /// <summary>Reads the gateway against the dojo as it stands today.</summary>
     /// <param name="dojo">The dojo he would be joining.</param>
-    /// <param name="name">His name.</param>
-    /// <param name="grade">His grade, as the market rates him.</param>
-    /// <param name="carrying">What he has on him.</param>
-    public static GateSheet Describe(DojoState dojo, string name, int grade, string carrying)
+    /// <param name="man">The man, as the market drew him.</param>
+    public static GateSheet Describe(DojoState dojo, RecruitOffer man)
     {
         ArgumentNullException.ThrowIfNull(dojo);
+        ArgumentNullException.ThrowIfNull(man);
 
         Resources purse = dojo.Resources;
         Resources draw = dojo.DailyDraw();
@@ -57,21 +57,20 @@ public static class GateModel
         [
             new GateCard(
                 "he eats from tonight",
-                $"rice {Figure(riceNow)} → {Figure(riceThen)} days",
+                $"rice {Figure(riceNow)} → {Words.Days(riceThen)}",
                 $"He draws about {Figure(ricePer)} rice and {Figure(waterPer)} water a day, and the "
-                + $"water then holds {Figure(waterThen)} days.",
+                + $"water then holds {Words.Days(waterThen)}.",
                 Grave: riceThen <= StripModel.Pressing),
 
             new GateCard(
                 "he is worth, today",
-                Worth(grade),
-                $"{Ordinal(grade)} grade, carrying {carrying}. What he is worth in a fight is what he "
-                + "is worth today, not what he might become.",
+                Worth(dojo, man),
+                "Counted the way the cart counts a man: what he can do now, not what he might become.",
                 Grave: false),
 
             new GateCard(
                 "in six weeks, if he lives",
-                dojo.Staff.Has(StaffRole.DrillMaster) ? "a full step or two" : "half of that",
+                dojo.Staff.Has(StaffRole.DrillMaster) ? "a full step or two" : "half a step, or one",
                 dojo.Staff.Has(StaffRole.DrillMaster)
                     ? "The drill master is on the post, so what he learns at it counts for more."
                     : "There is no drill master on the post, so the yard trains at the bare rate.",
@@ -85,28 +84,36 @@ public static class GateModel
         ];
 
         return new GateSheet(
-            name,
-            $"{Ordinal(grade)} grade · {carrying}",
+            man.Name,
+            $"{MarketModel.NameOf(MarketModel.BandOf(man.Talent))} talent · {Brings(man)}",
             cards,
-            purse.Food > draw.Food);
+            !dojo.HasRoomForAnother
+                ? "The quarters are full: there is no mat for him."
+                : purse.Food <= draw.Food
+                    ? "The store cannot feed the men already in the yard."
+                    : null);
     }
 
-    /// <summary>What a grade is worth in a fight, said as a body rather than as a number.</summary>
-    private static string Worth(int grade) => grade switch
+    /// <summary>
+    /// Where he would stand among the men the dojo has, by the score the cart ranks its candidates with.
+    /// </summary>
+    /// <remarks>Not his talent: that is what training makes of him later, and a dull man can be the best today.</remarks>
+    private static string Worth(DojoState dojo, RecruitOffer man)
     {
-        <= 3 => "a body in the line",
-        <= 7 => "a flank, for a few exchanges",
-        <= 12 => "a man who can be sent out alone",
-        _ => "a blade the province has heard of",
-    };
+        double his = MarketModel.Score(man.Stats);
+        List<double> living = [.. dojo.Roster.Living.Select(e => MarketModel.Score(e.Warrior.BaseStats))];
+        int better = living.Count(score => score > his);
 
-    private static string Ordinal(int grade) => grade switch
-    {
-        1 => "1st",
-        2 => "2nd",
-        3 => "3rd",
-        _ => $"{Figure(grade)}th",
-    };
+        return living.Count == 0 ? "the only man you would have"
+            : better == 0 ? "as good as your best"
+            : better == living.Count ? "less than any man you have"
+            : $"{Figure(better)} of your {Figure(living.Count)} are better";
+    }
+
+    /// <summary>What he walks in with: a trade he has learned, or nothing.</summary>
+    private static string Brings(RecruitOffer man) => man.Class == WarriorClass.None
+        ? "a robe and nothing else"
+        : $"trained as a {man.Class.ToString().ToLowerInvariant()}";
 
     private static string Figure(int value) => value.ToString(CultureInfo.InvariantCulture);
 }

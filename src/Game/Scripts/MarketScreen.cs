@@ -29,14 +29,24 @@ public sealed partial class MarketScreen : DojoScreen
     protected override string SheetLine =>
         "Who the cart brought, what he is asking, and what he would be worth on a road. It is gone when the season moves on.";
 
+    /// <summary>
+    /// Asks the chat for a name for a man who has just been bought; it gives back the name he now has, or
+    /// <c>null</c> when he keeps his own.
+    /// </summary>
+    public Func<WarriorId, string?>? Named { get; set; }
+
     private DojoState _dojo = null!;
     private VBoxContainer _list = null!;
     private Label _summary = null!;
-    private Label _detail = null!;
+    private Label _name = null!;
+    private Label _talent = null!;
+    private Label _standing = null!;
+    private GridContainer _against = null!;
     private WarriorPortrait _face = null!;
     private Button _buyButton = null!;
     private Label _notice = null!;
     private Label _sakeLabel = null!;
+    private readonly List<(int Measures, Button Button)> _sakeButtons = [];
     private int? _selected;
 
     /// <summary>Builds the screen and prints the stall.</summary>
@@ -50,73 +60,94 @@ public sealed partial class MarketScreen : DojoScreen
         _summary = new Label();
         page.AddChild(_summary);
 
-        HSplitContainer split = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        // The cart, the man on it, and what else is sold there. The man has the middle and most of the width:
+        // he is what the sheet is open for.
+        HBoxContainer split = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        split.AddThemeConstantOverride("separation", 12);
         page.AddChild(split);
 
-        ScrollContainer scroll = new() { CustomMinimumSize = new Vector2(320, 0) };
+        ScrollContainer scroll = new()
+        {
+            CustomMinimumSize = new Vector2(430, 0),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
         split.AddChild(scroll);
 
         _list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         scroll.AddChild(_list);
 
-        split.AddChild(BuildDetailPanel());
+        BuildMan(split);
+        BuildSake(split);
 
         Refresh();
     }
 
-    private Control BuildDetailPanel()
+    /// <summary>The man under the hand: his face, his price, his figures against the best the dojo has.</summary>
+    private void BuildMan(Control split)
     {
-        VBoxContainer panel = new()
-        {
-            SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
-            CustomMinimumSize = new Vector2(560, 0),
-        };
-        panel.AddThemeConstantOverride("separation", 10);
+        VBoxContainer panel = UiKit.Section(split, "The man on the cart", ratio: 2f);
 
         // The candidate stands beside his own numbers. His look is keyed on his name, so the man weighed
         // at the stall is the man who walks into the yard when he is bought — the face does not change
         // at the moment of the purchase, which is the moment the player is looking at him.
         HBoxContainer weighed = new();
-        weighed.AddThemeConstantOverride("separation", 14);
+        weighed.AddThemeConstantOverride("separation", 16);
         panel.AddChild(weighed);
 
         _face = new WarriorPortrait(PortraitCrop.Bust, new Vector2(132, 150));
         weighed.AddChild(_face);
 
-        _detail = new Label
+        VBoxContainer named = new()
         {
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
         };
-        weighed.AddChild(_detail);
+        named.AddThemeConstantOverride("separation", 4);
+        weighed.AddChild(named);
 
-        _buyButton = new Button { Text = "Buy" };
+        _name = UiKit.OnPaper(string.Empty, UiKit.Ink, UiKit.TitleSize, display: true);
+        _name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        named.AddChild(_name);
+        _talent = UiKit.Body();
+        named.AddChild(_talent);
+        _standing = UiKit.Body();
+        named.AddChild(_standing);
+
+        // The act stands by the name and over the table: under it, the large letters pushed it off the paper.
+        _notice = UiKit.Body(string.Empty, WarningColor);
+        named.AddChild(_notice);
+
+        _buyButton = UiKit.Act(new Button { Text = "Buy", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter });
+        _buyButton.CustomMinimumSize = new Vector2(210, 0);
         _buyButton.Pressed += Guarded(_dojo, Buy);
-        panel.AddChild(_buyButton);
+        weighed.AddChild(_buyButton);
 
-        _notice = new Label();
-        _notice.AddThemeColorOverride("font_color", WarningColor);
-        panel.AddChild(_notice);
+        _against = new GridContainer { Columns = 4, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _against.AddThemeConstantOverride("h_separation", 28);
+        _against.AddThemeConstantOverride("v_separation", 5);
+        panel.AddChild(_against);
 
-        // Sake is the one stock the day's bill never buys for the dojo (docs/GDD.md §3, #14), so it is
-        // the one stock that needs a button: it sits in the store until the player calls a feast.
-        panel.AddChild(BuildSakeRow());
-
-        return panel;
     }
 
-    private Control BuildSakeRow()
+    /// <summary>
+    /// Sake is the one stock the day's bill never buys for the dojo (docs/GDD.md §3, #14), so it is the one
+    /// stock that needs a button: it sits in the store until the player calls a feast.
+    /// </summary>
+    private void BuildSake(Control split)
     {
-        HBoxContainer row = new();
-        row.AddThemeConstantOverride("separation", 6);
+        VBoxContainer panel = UiKit.Section(split, "Sake");
+        _sakeLabel = UiKit.Body();
+        panel.AddChild(_sakeLabel);
 
-        _sakeLabel = new Label { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        row.AddChild(_sakeLabel);
+        HBoxContainer row = new();
+        row.AddThemeConstantOverride("separation", 8);
+        panel.AddChild(row);
 
         foreach (int measures in (int[])[1, 5])
         {
             int wanted = measures;
-            Button button = new() { Text = $"Buy {wanted} sake" };
+            Button button = new() { Text = $"Buy {wanted}", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            _sakeButtons.Add((wanted, button));
             button.Pressed += Guarded(_dojo, () =>
             {
                 if (_dojo.BuySake(wanted) > 0)
@@ -129,8 +160,6 @@ public sealed partial class MarketScreen : DojoScreen
 
             row.AddChild(button);
         }
-
-        return row;
     }
 
     /// <summary>Reprints the stall and the selected candidate's detail.</summary>
@@ -171,59 +200,67 @@ public sealed partial class MarketScreen : DojoScreen
 
         MarketSummary summary = MarketModel.Summarize(_dojo);
         _summary.Text =
-            $"Day {_dojo.Day}  ·  Purse {summary.Gold} gold  ·  Candidates {summary.Candidates}" +
-            $"  ·  Affordable {summary.Affordable}  ·  Bought today {summary.Bought}" +
-            $"  ·  Beds {summary.Roster}/{summary.Capacity}" +
-            $"  ·  Stall refreshes in {summary.DaysToRefresh} days" +
-            (summary.HasRoom
-                ? string.Empty
-                : "\nThe quarters are full — build at the school before hiring.");
+            $"{Words.Count(summary.Candidates, "man", "men")} on the cart"
+            + (summary.Bought > 0 ? $"  ·  {summary.Bought} bought today" : string.Empty)
+            + $"  ·  {summary.Affordable} you could buy today"
+            + $"  ·  {summary.Roster} of {summary.Capacity} beds taken"
+            + $"  ·  the cart changes in {Words.Days(summary.DaysToRefresh)}";
 
         _sakeLabel.Text =
-            $"Sake in store {_dojo.Resources.Sake}  ·  {_dojo.Economy.SakePrice} gold a measure";
+            $"{_dojo.Resources.Sake} in the store. {_dojo.Economy.SakePrice} gold a measure. It is drunk at a feast.";
+
+        foreach ((int _, Button button) in _sakeButtons)
+        {
+            // Five are asked for and as many as the purse covers are bought, so one is enough to open both.
+            Shut(button, _dojo.Resources.Gold >= _dojo.Economy.SakePrice ? null : "The purse does not cover a single measure.");
+        }
 
         ShowDetail(rows.FirstOrDefault(r => r.Index == _selected));
     }
 
     private void ShowDetail(MarketRow row)
     {
+        Clear(_against);
+
         if (row.Name is null)
         {
-            _detail.Text = "Nobody at the stall today.";
+            _name.Text = "Nobody at the stall today.";
+            _talent.Text = string.Empty;
+            _standing.Text = string.Empty;
             _face.Clear();
-            _buyButton.Disabled = true;
+            Shut(_buyButton, "There is nobody on the cart.");
             _notice.Text = string.Empty;
             return;
         }
 
-        WarriorStats stats = row.Stats;
-        WarriorStats? best = BestLivingStats();
+        RosterEntry? best = MarketModel.BestLiving(_dojo);
 
         _face.Print(default, row.Name);
-
-        _detail.Text = string.Join(
-            '\n',
-            $"{row.Name}  —  {row.Price} gold",
-            $"Talent: {BandName(row.Band)}  ·  this multiplies what training gains",
-            row.BetterInRoster == 0
+        _name.Text = row.Name;
+        _talent.Text = $"{row.Price} gold  ·  {BandName(row.Band)} talent, which multiplies what training gains";
+        _standing.Text = best is null
+            ? "The roster is empty. There is nobody to hold him against."
+            : row.BetterInRoster == 0
                 ? "Nobody on the roster is better."
-                : $"{row.BetterInRoster} warriors on the roster are better.",
-            string.Empty,
-            best is null ? "The roster is empty — nothing to compare." : "Left column the candidate, right column the roster's best:",
-            $"Health      {Pair(stats.MaxHealth, best?.MaxHealth)}",
-            $"Aggression  {Pair(stats.Aggression, best?.Aggression)}",
-            $"Defence     {Pair(stats.Defense, best?.Defense)}",
-            $"Evasion     {Pair(stats.Evasion, best?.Evasion)}",
-            $"Strength    {Pair(stats.Strength, best?.Strength)}",
-            $"Accuracy    {Pair(stats.Accuracy, best?.Accuracy)}",
-            $"Stamina     {Pair(stats.MaxStamina, best?.MaxStamina)}",
-            $"Speed       {Pair(stats.Speed, best?.Speed)}");
+                : row.BetterInRoster == 1
+                    ? "One man on the roster is better."
+                    : $"{Words.Men(row.BetterInRoster)} on the roster are better.";
 
-        _buyButton.Disabled = row.Bought || !row.Affordable;
+        Compare(MarketModel.Against(row.Stats, best?.Warrior.BaseStats), best?.Name);
+
+        // Two things keep a man on the cart and the row knows only that one of them does, so each is
+        // asked for by name: a purse that covers him said "-1132 gold missing" when the beds were full.
+        int missing = row.Price - _dojo.Resources.Gold;
+        string? because = row.Bought
+            ? "He is already on the roster."
+            : !_dojo.HasRoomForAnother
+                ? "The quarters are full: there is no mat for him."
+                : missing > 0
+                    ? $"The purse is short: {missing} gold missing."
+                    : null;
+        Shut(_buyButton, because);
         _buyButton.Text = row.Bought ? "Bought" : $"Buy ({row.Price} gold)";
-        _notice.Text = row.Bought || row.Affordable
-            ? string.Empty
-            : $"The purse is short: {row.Price - _dojo.Resources.Gold} gold missing.";
+        _notice.Text = row.Bought ? string.Empty : because ?? string.Empty;
     }
 
     /// <summary>
@@ -241,29 +278,72 @@ public sealed partial class MarketScreen : DojoScreen
             return;
         }
 
-        if (_dojo.HireRecruit(index) is null)
+        if (_dojo.HireRecruit(index) is not RosterEntry hired)
         {
             _notice.Text = "This candidate cannot be bought now.";
             return;
         }
 
+        string? viewer = Named?.Invoke(hired.Id);
         Persist();
         Refresh();
+
+        if (viewer is not null)
+        {
+            _notice.Text = $"He goes by {viewer} now, after a viewer in the chat. The roster can call him something else.";
+        }
     }
 
-    private WarriorStats? BestLivingStats()
+    /// <summary>The table: each stat, his figure, the best man's, and the difference between the two.</summary>
+    /// <remarks>
+    /// The figures stand on their right edges, so tens are under tens. A run of "111 (130)" has to be read;
+    /// a column is only looked down.
+    /// </remarks>
+    private void Compare(IReadOnlyList<StatAgainst> lines, string? best)
     {
-        RosterEntry? best = _dojo.Roster.Living
-            .OrderByDescending(e => MarketModel.Score(e.Warrior.BaseStats))
-            .FirstOrDefault();
+        _against.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        _against.AddChild(Cell("he has", UiKit.Muted, UiKit.NoteSize));
+        _against.AddChild(Cell(best is null ? string.Empty : "your best has", UiKit.Muted, UiKit.NoteSize));
+        _against.AddChild(Cell(best is null ? string.Empty : "difference", UiKit.Muted, UiKit.NoteSize));
 
-        return best?.Warrior.BaseStats;
+        foreach (StatAgainst line in lines)
+        {
+            Label name = UiKit.Body(line.Name, UiKit.Ink, UiKit.BodySize, wrap: false);
+            name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            _against.AddChild(name);
+            _against.AddChild(Cell(Figure(line.His), UiKit.Ink, UiKit.BodySize + 1));
+            _against.AddChild(Cell(line.Best is int other ? Figure(other) : string.Empty, UiKit.Muted, UiKit.BodySize + 1));
+            _against.AddChild(Cell(
+                line.Told,
+                line.Difference switch
+                {
+                    > 0 => UiKit.Good,
+                    < 0 => UiKit.Brick,
+                    _ => UiKit.Muted,
+                },
+                UiKit.BodySize + 1));
+        }
+
+        if (best is not null)
+        {
+            _standing.Text += $" The best you have is {best}.";
+        }
     }
+
+    private static Label Cell(string text, Color colour, int size)
+    {
+        Label cell = UiKit.Body(text, colour, size, wrap: false);
+        cell.HorizontalAlignment = HorizontalAlignment.Right;
+        cell.CustomMinimumSize = new Vector2(130, 0);
+        return cell;
+    }
+
+    private static string Figure(int value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>The line under a candidate's bar. His name is the card's heading, so it is not repeated.</summary>
-    private static string RowText(MarketRow row) => row.Bought
+    private string RowText(MarketRow row) => row.Bought
         ? "Bought — he is on the roster"
-        : $"{row.Price} gold" + (row.Affordable ? string.Empty : "  ·  more than the purse holds");
+        : $"{row.Price} gold" + (row.Price > _dojo.Resources.Gold ? "  ·  more than the purse holds" : string.Empty);
 
     /// <summary>
     /// The bar on a candidate's card: his talent, which is the only thing about him that cannot be
@@ -292,15 +372,5 @@ public sealed partial class MarketScreen : DojoScreen
         return row.Affordable ? InkColor : MutedColor;
     }
 
-    /// <summary>The candidate's stat, next to the roster's best.</summary>
-    private static string Pair(double candidate, double? best) =>
-        best is null ? $"{candidate:0}" : $"{candidate:0}   ({best:0})";
-
-    private static string BandName(TalentBand band) => band switch
-    {
-        TalentBand.Dull => "dull",
-        TalentBand.Fair => "ordinary",
-        TalentBand.Promising => "promising",
-        _ => "rare",
-    };
+    private static string BandName(TalentBand band) => MarketModel.NameOf(band);
 }

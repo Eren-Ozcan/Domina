@@ -25,7 +25,7 @@ public class OfferModelTests
     {
         DojoState dojo = Stocked();
 
-        OfferCard card = OfferModel.Describe(dojo);
+        OfferCard card = OfferModel.Describe(dojo, dojo.Board[0]);
 
         Assert.Equal(dojo.Day, card.Day);
         Assert.Equal(dojo.Offer.Threat, card.Threat);
@@ -39,7 +39,7 @@ public class OfferModelTests
     {
         DojoState dojo = Stocked();
 
-        Assert.True(OfferModel.Describe(dojo).PromisedReward > 0);
+        Assert.True(OfferModel.Describe(dojo, dojo.Board[0]).PromisedReward > 0);
     }
 
     /// <summary>The patron raises the reward — the card must show the number the school applied.</summary>
@@ -47,13 +47,13 @@ public class OfferModelTests
     public void TheCardReadsTheSchoolAdjustedReward()
     {
         DojoState dojo = Stocked(instantBuild: true);
-        int before = OfferModel.Describe(dojo).PromisedReward;
+        int before = OfferModel.Describe(dojo, dojo.Board[0]).PromisedReward;
 
         dojo.SetPurse(dojo.Resources with { Gold = 5000 });
         Assert.True(dojo.BuySchoolNode(SchoolNodeId.Steward));
         Assert.True(dojo.BuySchoolNode(SchoolNodeId.Patron));
 
-        Assert.True(OfferModel.Describe(dojo).PromisedReward > before);
+        Assert.True(OfferModel.Describe(dojo, dojo.Board[0]).PromisedReward > before);
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public class OfferModelTests
         DojoState dojo = Stocked();
         dojo.Roster.Recruit("Zenji");
 
-        PartyVerdict verdict = OfferModel.Judge(dojo, []);
+        PartyVerdict verdict = OfferModel.Judge(dojo, dojo.Board[0], []);
 
         Assert.False(verdict.CanSend);
         Assert.Equal(ExpeditionRefusal.EmptyParty, verdict.Refusal);
@@ -93,7 +93,7 @@ public class OfferModelTests
         RosterEntry wounded = dojo.Roster.Recruit("Aiko");
         wounded.Injure(3);
 
-        Assert.Equal(ExpeditionRefusal.Unfit, OfferModel.Judge(dojo, [wounded.Id]).Refusal);
+        Assert.Equal(ExpeditionRefusal.Unfit, OfferModel.Judge(dojo, dojo.Board[0], [wounded.Id]).Refusal);
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class OfferModelTests
         List<WarriorId> party =
             [.. Enumerable.Range(1, 5).Select(i => dojo.Roster.Recruit($"Warrior {i}").Id)];
 
-        PartyVerdict verdict = OfferModel.Judge(dojo, party);
+        PartyVerdict verdict = OfferModel.Judge(dojo, dojo.Board[0], party);
 
         Assert.Equal(ExpeditionRefusal.WrongPartySize, verdict.Refusal);
         Assert.Equal(5, verdict.Size);
@@ -116,7 +116,7 @@ public class OfferModelTests
         DojoState dojo = Stocked();
         RosterEntry ready = dojo.Roster.Recruit("Zenji");
 
-        PartyVerdict verdict = OfferModel.Judge(dojo, [ready.Id, new WarriorId(9999)]);
+        PartyVerdict verdict = OfferModel.Judge(dojo, dojo.Board[0], [ready.Id, new WarriorId(9999)]);
 
         Assert.Equal(ExpeditionRefusal.NotInRoster, verdict.Refusal);
         Assert.Equal(2, verdict.Size);
@@ -128,7 +128,7 @@ public class OfferModelTests
         DojoState dojo = Stocked();
         RosterEntry ready = dojo.Roster.Recruit("Zenji");
 
-        Assert.True(OfferModel.Judge(dojo, [ready.Id]).CanSend);
+        Assert.True(OfferModel.Judge(dojo, dojo.Board[0], [ready.Id]).CanSend);
         Assert.Equal([ready], OfferModel.Party(dojo, [ready.Id]));
     }
 
@@ -197,7 +197,9 @@ public class OfferModelTests
     [Fact]
     public void WithoutTheHutTheScreenReadsNothingOfTheEnemy()
     {
-        Assert.Empty(OfferModel.ReadOffer(Stocked()));
+        DojoState dojo = Stocked();
+
+        Assert.Empty(OfferModel.ReadOffer(dojo, dojo.Board[0]));
     }
 
     /// <summary>The empty hut names them; the diviner in it prints the numbers as well.</summary>
@@ -207,13 +209,13 @@ public class OfferModelTests
         DojoState dojo = Stocked(instantBuild: true);
         dojo.BuySchoolNode(SchoolNodeId.DivinerHut);
 
-        IReadOnlyList<EnemyLine> named = OfferModel.ReadOffer(dojo);
+        IReadOnlyList<EnemyLine> named = OfferModel.ReadOffer(dojo, dojo.Board[0]);
         Assert.NotEmpty(named);
         Assert.All(named, line => Assert.Null(line.Stats));
 
         dojo.Hire(StaffRole.Diviner);
 
-        IReadOnlyList<EnemyLine> priced = OfferModel.ReadOffer(dojo);
+        IReadOnlyList<EnemyLine> priced = OfferModel.ReadOffer(dojo, dojo.Board[0]);
         Assert.Equal(named.Count, priced.Count);
         Assert.All(priced, line => Assert.False(string.IsNullOrWhiteSpace(line.Stats)));
     }
@@ -237,16 +239,6 @@ public class OfferModelTests
         Assert.True(board[0].DaysLeft > board[^1].DaysLeft);
         Assert.True(board[^1].LastDay);
         Assert.All(board, card => Assert.False(card.IsRaid));
-    }
-
-    /// <summary>The leading card is the newest posting — what the day screen opens on.</summary>
-    [Fact]
-    public void TheDaysCardIsTheNewestPosting()
-    {
-        DojoState dojo = Stocked();
-        dojo.Decline();
-
-        Assert.Equal(dojo.Day, OfferModel.Describe(dojo).Day);
     }
 
     /// <summary>

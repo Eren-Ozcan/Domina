@@ -94,6 +94,9 @@ public abstract partial class DojoScreen : CanvasLayer
     /// </remarks>
     protected virtual bool TakesTheStage => false;
 
+    /// <summary>Whether the sheet is only as deep as what is written on it (see <see cref="UiKit.Sheet"/>).</summary>
+    protected virtual bool Snug => false;
+
     /// <summary>
     /// What the whole stage is painted with when the screen takes it.
     /// </summary>
@@ -108,6 +111,15 @@ public abstract partial class DojoScreen : CanvasLayer
 
     /// <summary>The one line under the head: what is decided here, in the object's own terms.</summary>
     protected virtual string SheetLine => string.Empty;
+
+    /// <summary>The page everything on the screen stands on; a confirm is laid over the whole of it.</summary>
+    protected Control Page { get; private set; } = null!;
+
+    /// <summary>The line at the foot of the sheet that says why an act under the hand is refused.</summary>
+    protected Label Chalk { get; private set; } = null!;
+
+    /// <summary>Where the hand starts when the screen opens; the first thing on it when not said.</summary>
+    protected virtual Control? StartsOn => null;
 
     /// <summary>Opens the screen over the yard and returns the column its content goes in.</summary>
     protected VBoxContainer BuildPage() => BuildPage(SheetTitle, SheetLine);
@@ -124,6 +136,8 @@ public abstract partial class DojoScreen : CanvasLayer
     {
         Control page = new() { AnchorRight = 1, AnchorBottom = 1, Theme = UiKit.Theme };
         AddChild(page);
+        Page = page;
+        SheetHold.On(page, cancel: Back, first: () => StartsOn);
 
         if (TakesTheStage)
         {
@@ -165,6 +179,7 @@ public abstract partial class DojoScreen : CanvasLayer
             {
                 Button back = new() { Text = "back to the yard" };
                 back.Pressed += away;
+                SheetHold.MarkCorner(back);
                 head.AddChild(UiKit.WayOut(back));
             }
 
@@ -182,10 +197,20 @@ public abstract partial class DojoScreen : CanvasLayer
         }
         else
         {
-            close.Disabled = true;
+            // A sheet with no way back does not print one.
+            close.Visible = false;
         }
 
-        VBoxContainer sheet = UiKit.Sheet(page, title, close, purpose.Length > 0 ? purpose : null);
+        VBoxContainer sheet = UiKit.Sheet(page, title, close, purpose.Length > 0 ? purpose : null, Snug);
+
+        if (Snug)
+        {
+            VBoxContainer short_ = new();
+            short_.AddThemeConstantOverride("separation", 12);
+            sheet.AddChild(short_);
+            Chalk = UiKit.ChalkLine(sheet);
+            return short_;
+        }
 
         // The body scrolls inside the sheet: the sheet's own size is decided by the yard around it, and
         // a screen that grows past it must not push its own act off the foot of the paper.
@@ -195,6 +220,7 @@ public abstract partial class DojoScreen : CanvasLayer
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
         sheet.AddChild(scroll);
+        Chalk = UiKit.ChalkLine(sheet);
 
         VBoxContainer body = new()
         {
@@ -230,6 +256,7 @@ public abstract partial class DojoScreen : CanvasLayer
         Control page = new() { AnchorRight = 1, AnchorBottom = 1, Theme = UiKit.Theme };
         AddChild(page);
         page.AddChild(UiKit.Dim(0.5f));
+        SheetHold.On(page, cancel: page.QueueFree);
 
         CenterContainer centre = new() { AnchorRight = 1, AnchorBottom = 1 };
         page.AddChild(centre);
@@ -281,6 +308,23 @@ public abstract partial class DojoScreen : CanvasLayer
 
     /// <summary>The dojo changed; it tells the hub to write the save.</summary>
     protected void Persist() => Changed?.Invoke();
+
+    /// <summary>
+    /// Shuts an act, or opens it, and has the chalk line say why while the hand is on it.
+    /// </summary>
+    /// <remarks>
+    /// A button that only greys leaves the player to guess, and a tooltip answers a cursor and nobody
+    /// else. The hand can be put on a shut button for the same reason: to be told.
+    /// </remarks>
+    /// <param name="act">The button.</param>
+    /// <param name="because">What refuses it; <c>null</c> when nothing does.</param>
+    protected T Shut<T>(T act, string? because)
+        where T : BaseButton
+    {
+        ArgumentNullException.ThrowIfNull(act);
+        act.Disabled = because is not null;
+        return UiKit.Explains(act, Chalk, because ?? string.Empty);
+    }
 
     /// <summary>Deletes all the node's children — the first step of reprinting.</summary>
     protected static void Clear(Node node)

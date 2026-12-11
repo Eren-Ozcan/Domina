@@ -27,7 +27,7 @@ public sealed partial class SortieDemo : Node
             .. OfferModel.Candidates(dojo).Where(candidate => candidate.Fit).Take(2).Select(c => c.Id),
         ];
 
-        SortieScreen terms = new() { Dojo = dojo, Chosen = ticked };
+        SortieScreen terms = new() { Dojo = dojo, Posting = dojo.Board[0], Chosen = ticked };
         terms.Accepted = chosen => GD.Print($"The gate opens for {chosen.Count}.");
         terms.Refused = _ => GD.Print("Not today.");
         AddChild(terms);

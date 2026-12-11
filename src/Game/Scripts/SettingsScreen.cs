@@ -1,3 +1,5 @@
+using Domina.Chat;
+using Domina.Presentation;
 using Godot;
 
 namespace Domina.Game;
@@ -14,8 +16,8 @@ namespace Domina.Game;
 /// still on the control, because that is what the player came to read.
 /// </para>
 /// <para>
-/// The sheet is still honest about the two panels the build has nothing behind: sound and the crowd in
-/// the chat are named and said to be unwired, rather than given switches that move and do nothing.
+/// The sheet is still honest about what the build has nothing behind: sound, and the chat of Kick, are
+/// named and said to be unwired, rather than given switches that move and do nothing.
 /// </para>
 /// </remarks>
 public sealed partial class SettingsScreen : CanvasLayer
@@ -26,37 +28,193 @@ public sealed partial class SettingsScreen : CanvasLayer
     /// <summary>Called whenever a setting changes, so the yard can take up its new state at once.</summary>
     public Action? Changed { get; set; }
 
+    /// <summary>How the chat stands, in a sentence.</summary>
+    public Func<string>? ChatSaid { get; set; }
+
+    /// <summary>What went wrong with the chat and has passed; empty when nothing did.</summary>
+    public Func<string>? ChatTrouble { get; set; }
+
+    private LineEdit _channel = null!;
+    private Label _chatSaid = null!;
+    private Label _chatTrouble = null!;
+
     private Label _line = null!;
+    private Control _page = null!;
+    private KeyCatch _catch = null!;
+
+    /// <summary>Every control whose words follow a setting, so that putting one back reprints them all.</summary>
+    private readonly List<Action> _reprints = [];
 
     public override void _Ready()
     {
         Control page = new() { AnchorRight = 1, AnchorBottom = 1, Theme = UiKit.Theme };
         AddChild(page);
+        _page = page;
         page.AddChild(UiKit.Dim(0.72f));
+        SheetHold.On(page, cancel: Leave);
 
-        Button back = new();
+        // After the hold, so that it is asked first (see KeyCatch).
+        _catch = new KeyCatch();
+        page.AddChild(_catch);
 
-        if (Closed is Action closed)
-        {
-            back.Pressed += closed;
-        }
+        // It opens over the title as well as over the yard, so it does not say where it goes back to.
+        Button back = new() { Text = "close ×" };
+
+        back.Pressed += Leave;
 
         VBoxContainer sheet = UiKit.Sheet(
             page,
             "Settings",
             back,
-            "They are written down as they are changed; there is nothing to confirm.");
+            "They are written down as they are changed; there is nothing to confirm.",
+            snug: true);
 
         HBoxContainer columns = new();
         columns.AddThemeConstantOverride("separation", 12);
         sheet.AddChild(columns);
 
+        HBoxContainer foot = new();
+        sheet.AddChild(foot);
         _line = UiKit.ChalkLine(sheet);
 
-        BuildPicture(columns);
-        BuildReading(columns);
+        // The two short panels stand one over the other, or the keys had no width left for two buttons a row.
+        VBoxContainer first = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        first.AddThemeConstantOverride("separation", 12);
+        columns.AddChild(first);
+
+        BuildPicture(first);
+        BuildReading(first);
         BuildHands(columns);
-        BuildUnwired(columns);
+
+        VBoxContainer last = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        last.AddThemeConstantOverride("separation", 12);
+        columns.AddChild(last);
+        BuildChat(last);
+        BuildUnwired(last);
+        BuildPutBack(foot);
+        PrintChat();
+    }
+
+    /// <summary>The connection comes and goes by itself, so what is said of it is read every frame.</summary>
+    public override void _Process(double delta) => PrintChat();
+
+    /// <summary>Closes the sheet; a name still being written is taken as it stands.</summary>
+    private void Leave()
+    {
+        TakeChannel();
+        Closed?.Invoke();
+    }
+
+    /// <summary>The chat: whether it is read, whose it is, how it stands, and what viewers can type.</summary>
+    private void BuildChat(Control parent)
+    {
+        VBoxContainer panel = UiKit.Section(parent, "The chat");
+
+        panel.AddChild(Toggle(
+            "Twitch chat",
+            () => GameSettings.Chat.Enabled ? "on" : "off",
+            () => GameSettings.Chat = GameSettings.Chat with { Enabled = !GameSettings.Chat.Enabled },
+            "The game listens to the channel's chat. It needs no account, and it says nothing there. "
+            + "Where no viewer speaks, the game's own onlookers judge the fight."));
+
+        _channel = new LineEdit
+        {
+            Text = GameSettings.Chat.Channel,
+            PlaceholderText = "channel name",
+            MaxLength = GameSettings.LongestChannel,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
+        _channel.TextSubmitted += _ => TakeChannel();
+        _channel.FocusExited += TakeChannel;
+        _reprints.Add(() => _channel.Text = GameSettings.Chat.Channel);
+        UiKit.Explains(_channel, _line, "The last part of the channel's address on Twitch. Enter to write, and Enter again to take it.");
+
+        // A pad has no letters on it; what was copied elsewhere can still be put in.
+        Button paste = new() { Text = "paste" };
+        paste.Pressed += () =>
+        {
+            string held = DisplayServer.ClipboardGet().Trim();
+            _channel.Text = held.Length <= GameSettings.LongestChannel ? held : held[..GameSettings.LongestChannel];
+            TakeChannel();
+        };
+        UiKit.Explains(paste, _line, "Writes what was last copied into the channel's name.");
+
+        HBoxContainer row = new();
+        row.AddThemeConstantOverride("separation", 12);
+        row.AddChild(UiKit.Body("Channel", UiKit.Ink, UiKit.BodySize, wrap: false));
+        row.AddChild(_channel);
+        row.AddChild(UiKit.WayOut(paste));
+        panel.AddChild(row);
+
+        _chatSaid = UiKit.Body(string.Empty, UiKit.Ink, UiKit.BodySize);
+        panel.AddChild(_chatSaid);
+        _chatTrouble = UiKit.Note(string.Empty);
+        panel.AddChild(_chatTrouble);
+
+        Button words = new() { Text = "What viewers can type" };
+        words.Pressed += ShowWords;
+        UiKit.Explains(words, _line, "The words the game answers to, and what each of them does.");
+        panel.AddChild(UiKit.WayOut(words));
+    }
+
+    /// <summary>The commands, on a slip of their own: with the large letters the sheet has no room for them.</summary>
+    private void ShowWords()
+    {
+        Control veil = new() { AnchorRight = 1, AnchorBottom = 1 };
+        veil.AddChild(UiKit.Dim(0.6f));
+        _page.AddChild(veil);
+
+        void Close()
+        {
+            veil.GetParent()?.RemoveChild(veil);
+            veil.QueueFree();
+        }
+
+        VBoxContainer slip = UiKit.Slip(veil, "in the channel's chat", "What viewers can type");
+        slip.CustomMinimumSize = new Vector2(1060, 0);
+        slip.AddThemeConstantOverride("separation", 14);
+
+        GridContainer list = new() { Columns = 2 };
+        list.AddThemeConstantOverride("h_separation", 28);
+        list.AddThemeConstantOverride("v_separation", 12);
+        slip.AddChild(list);
+
+        foreach ((string typed, string does) in ChatWords.All)
+        {
+            Label word = UiKit.OnPaper(typed, UiKit.Ink, UiKit.HeadSize, display: true);
+            word.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+            list.AddChild(word);
+            Label meaning = UiKit.Body(does, UiKit.Ink, UiKit.BodySize);
+            meaning.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            list.AddChild(meaning);
+        }
+
+        slip.AddChild(UiKit.Note("The voices in a fight count once for each viewer. Kenji stands for the man's own name."));
+
+        Button close = new() { Text = "close ×", SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
+        close.Pressed += Close;
+        slip.AddChild(UiKit.WayOut(close));
+        SheetHold.On(veil, cancel: Close, first: () => close);
+    }
+
+    /// <summary>Takes the channel's name as it is written, if it is not the one already kept.</summary>
+    private void TakeChannel()
+    {
+        string typed = _channel.Text.Trim();
+
+        if (typed != GameSettings.Chat.Channel)
+        {
+            GameSettings.Chat = GameSettings.Chat with { Channel = typed };
+            GameSettings.Save();
+            Changed?.Invoke();
+        }
+    }
+
+    private void PrintChat()
+    {
+        _chatSaid.Text = ChatSaid?.Invoke() ?? string.Empty;
+        _chatTrouble.Text = ChatTrouble?.Invoke() ?? string.Empty;
+        _chatTrouble.Visible = _chatTrouble.Text.Length > 0;
     }
 
     /// <summary>The window itself.</summary>
@@ -69,6 +227,14 @@ public sealed partial class SettingsScreen : CanvasLayer
             () => GameSettings.Borderless ? "the whole screen" : "a window",
             () => GameSettings.Borderless = !GameSettings.Borderless,
             "Borderless over the whole screen, or a window that can be dragged and resized."));
+
+        BuildSize(panel);
+
+        panel.AddChild(Toggle(
+            "Frames",
+            () => GameSettings.VSync ? "in step with the screen" : "as fast as they come",
+            () => GameSettings.VSync = !GameSettings.VSync,
+            "In step, the picture never tears. Out of step, it answers a little sooner and works the machine harder."));
 
         panel.AddChild(Toggle(
             "The paper",
@@ -99,15 +265,156 @@ public sealed partial class SettingsScreen : CanvasLayer
         // honours them; GameSettings still keeps their values.
     }
 
-    /// <summary>The hands: what the keys do.</summary>
-    private static void BuildHands(Control parent)
+    /// <summary>
+    /// How large the window is. Over the whole screen there is no size to choose, and the row says so.
+    /// </summary>
+    private void BuildSize(Control panel)
     {
-        VBoxContainer panel = UiKit.Section(parent, "Hands");
+        Button button = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
 
-        panel.AddChild(Reading("Walk up to a thing", "click it"));
-        panel.AddChild(Reading("Close what is open", "Esc, or the corner of the sheet"));
-        panel.AddChild(Reading("Stop the world", "Space, or Esc in the yard"));
+        void Print()
+        {
+            Vector2I now = DisplayServer.WindowGetSize();
+            button.Text = $"{now.X} × {now.Y}";
+            button.Disabled = GameSettings.Borderless;
+            UiKit.Explains(button, _line, GameSettings.Borderless
+                ? "The whole screen is in use. Change it to a window first."
+                : "The next size that fits this screen; after the largest it starts again.");
+        }
+
+        button.Pressed += () =>
+        {
+            Vector2I now = DisplayServer.WindowGetSize();
+            Vector2I room = GameSettings.Room();
+            (int width, int height) = WindowSizes.After((now.X, now.Y), WindowSizes.On(room.X, room.Y));
+            GameSettings.WindowSize = new Vector2I(width, height);
+            GameSettings.Save();
+            GameSettings.Resize(GameSettings.WindowSize);
+            Print();
+        };
+
+        Print();
+        _reprints.Add(Print);
+
+        // The window is dragged as well as chosen, and the row says the size it is.
+        _page.Resized += Print;
+        panel.AddChild(Row("Its size", UiKit.WayOut(button)));
+    }
+
+    /// <summary>The hands: which key does what, and which button on a pad.</summary>
+    private void BuildHands(Control parent)
+    {
+        VBoxContainer panel = UiKit.Section(parent, "Hands", ratio: 1.15f);
+        panel.AddChild(Reading("Go from thing to thing", "the arrows, or the D-pad"));
+
+        GridContainer keys = new() { Columns = 3 };
+        keys.AddThemeConstantOverride("h_separation", 10);
+        keys.AddThemeConstantOverride("v_separation", 9);
+        panel.AddChild(keys);
+
+        keys.AddChild(new Control());
+        keys.AddChild(UiKit.Note("key", wrap: false));
+        keys.AddChild(UiKit.Note("pad", wrap: false));
+
+        foreach (HandAct act in KeyBook.Acts)
+        {
+            Label label = UiKit.Body(KeyBook.NameOf(act), UiKit.Ink, UiKit.BodySize, wrap: false);
+            label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            keys.AddChild(label);
+            keys.AddChild(BuildKey(act, button: false));
+            keys.AddChild(BuildKey(act, button: true));
+        }
+
         panel.AddChild(Reading("Set the clock's speed", "the strip, on the right"));
+        panel.AddChild(UiKit.Note("A left click always takes what it is on."));
+    }
+
+    /// <summary>One key, or one pad button, that can be given to an act.</summary>
+    private Button BuildKey(HandAct act, bool button)
+    {
+        Button given = new() { CustomMinimumSize = new Vector2(button ? 92 : 168, 0) };
+        string name() => button ? Hands.ButtonName(act) : Hands.KeyName(act);
+        string clause = button
+            ? "Press, then press the pad button that should do this. The one it takes over gets the old one."
+            : "Press, then press the key that should do this. The one it takes over gets the old one.";
+
+        void Print() => given.Text = name();
+
+        given.Pressed += () =>
+        {
+            given.Text = button ? "press…" : "press a key…";
+            _line.Text = $"Waiting for {(button ? "a pad button" : "a key")}. "
+                + $"{Hands.KeyName(HandAct.Close)}, pad {Hands.ButtonName(HandAct.Close)} or a click leaves it as it is.";
+
+            _catch.For(
+                button,
+                keepsClose: act == HandAct.Close,
+                caught: what =>
+                {
+                    KeyAnswer answer = button
+                        ? Hands.Book.AskButton(act, (int)what)
+                        : Hands.Book.AskKey(act, what);
+                    GameSettings.Save();
+                    Hands.Apply();
+                    Reprint();
+                    Changed?.Invoke();
+                    _line.Text = answer.Refused
+                        ?? (answer.Traded is HandAct other
+                            ? $"{KeyBook.NameOf(act)}: {name()}. {KeyBook.NameOf(other)} has the old one: "
+                                + $"{(button ? Hands.ButtonName(other) : Hands.KeyName(other))}."
+                            : $"{KeyBook.NameOf(act)}: {name()}.");
+                },
+                calledOff: () =>
+                {
+                    Print();
+                    _line.Text = string.Empty;
+                });
+        };
+
+        Print();
+        _reprints.Add(Print);
+        UiKit.Explains(given, _line, clause);
+        return UiKit.WayOut(given);
+    }
+
+    /// <summary>The way back to how the game came.</summary>
+    private void BuildPutBack(Control foot)
+    {
+        Button back = new() { Text = "Put everything back" };
+        back.Pressed += () => CutConfirm.Ask(
+            _page,
+            "Every setting as the game came",
+            "The window, the letters and the keys all go back, and the chat is off with no channel. "
+                + "The terms you keep are not touched.",
+            "Put them back",
+            "Leave them",
+            () =>
+            {
+                bool sized = GameSettings.WindowSize is not null;
+                bool whole = GameSettings.Borderless;
+                GameSettings.PutBack();
+                GameSettings.Save();
+                GameSettings.Apply(GetTree().Root);
+
+                if (sized && !whole)
+                {
+                    GameSettings.Resize(null);
+                }
+
+                Reprint();
+                Changed?.Invoke();
+            });
+        UiKit.Explains(back, _line, "The window, the letters, the keys and the chat, as the game came. It asks first.");
+        foot.AddChild(UiKit.WayOut(back));
+    }
+
+    /// <summary>Prints every control over again from the settings.</summary>
+    private void Reprint()
+    {
+        foreach (Action print in _reprints)
+        {
+            print();
+        }
     }
 
     /// <summary>What the build has nothing behind, named rather than switched.</summary>
@@ -116,7 +423,7 @@ public sealed partial class SettingsScreen : CanvasLayer
         VBoxContainer panel = UiKit.Section(parent, "Not yet wired");
 
         panel.AddChild(Reading("Sound", "none yet"));
-        panel.AddChild(Reading("Twitch · Kick", "not connected"));
+        panel.AddChild(Reading("Kick chat", "not yet"));
     }
 
     /// <summary>
@@ -131,19 +438,15 @@ public sealed partial class SettingsScreen : CanvasLayer
         button.Pressed += () =>
         {
             press();
-            button.Text = reading();
             GameSettings.Save();
             GameSettings.Apply(GetTree().Root);
+            Reprint();
             Changed?.Invoke();
         };
+        _reprints.Add(() => button.Text = reading());
 
-        HBoxContainer row = new();
-        row.AddThemeConstantOverride("separation", 12);
-
-        Label label = UiKit.Body(what, UiKit.Ink, UiKit.BodySize, wrap: false);
-        label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        row.AddChild(label);
-        row.AddChild(UiKit.WayOut(button));
+        HBoxContainer row = Row(what, UiKit.WayOut(button));
+        Label label = row.GetChild<Label>(0);
         column.AddChild(row);
 
         if (clause is not null)
@@ -156,6 +459,19 @@ public sealed partial class SettingsScreen : CanvasLayer
         }
 
         return column;
+    }
+
+    /// <summary>A label with the control that sets it against the right edge.</summary>
+    private static HBoxContainer Row(string what, Control control)
+    {
+        HBoxContainer row = new();
+        row.AddThemeConstantOverride("separation", 12);
+
+        Label label = UiKit.Body(what, UiKit.Ink, UiKit.BodySize, wrap: false);
+        label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        row.AddChild(label);
+        row.AddChild(control);
+        return row;
     }
 
     /// <summary>A line that states a fact rather than offering a choice.</summary>

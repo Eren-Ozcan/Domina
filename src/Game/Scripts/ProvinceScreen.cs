@@ -49,14 +49,20 @@ public sealed partial class ProvinceScreen : DojoScreen
         new(420, 10), new(800, 10), new(1180, 10),
         new(20, 150), new(20, 370), new(20, 560),
         new(1580, 150), new(1580, 370), new(1580, 560),
-        new(420, 620), new(800, 620), new(1180, 620),
+        new(420, 565), new(800, 565), new(1180, 565),
     ];
+
+    /// <summary>The sheet the places above are measured on.</summary>
+    private static readonly Vector2 DrawnOn = new(1800, 834);
+
+    /// <summary>How far the land is drawn past the sheet, on every side a wide or a tall window can show.</summary>
+    private const float Beyond = 1600f;
 
     /// <summary>How wide a card on the map is allowed to be.</summary>
     private const int CardWidth = 250;
 
     private DojoState _dojo = null!;
-    private Control _sheet = null!;
+    private Control _map = null!;
 
     public override void Build(DojoState dojo)
     {
@@ -68,15 +74,22 @@ public sealed partial class ProvinceScreen : DojoScreen
             "Twelve villages, the man taking them, and what a day on the road costs. Nothing here "
             + "can be pressed — a village changes hands on the work you take at the board.");
 
-        _sheet = new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
-        page.AddChild(_sheet);
+        Control sheet = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        page.AddChild(sheet);
+
+        // The map is drawn to one size and shrunk whole when the canvas is smaller than that, which is
+        // what the large letters do to it: its cards stand at fixed places and would go over the edge.
+        _map = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+        sheet.AddChild(_map);
+        sheet.Resized += () => Fit(sheet);
+        Fit(sheet);
 
         Refresh();
     }
 
     public override void Refresh()
     {
-        Clear(_sheet);
+        Clear(_map);
 
         DrawSheet();
 
@@ -109,11 +122,14 @@ public sealed partial class ProvinceScreen : DojoScreen
             Color land = new(0.847f, 0.796f, 0.690f);
             Color drawnIn = new(0.70f, 0.65f, 0.55f);
 
-            drawn.DrawRect(new Rect2(0, 0, 1860, 900), land);
+            // The land and the coast go on past the twelve villages for as far as the window does: a map
+            // that stops in a straight edge inside the screen reads as a picture that failed to load.
+            drawn.DrawRect(new Rect2(-Beyond, 0, DrawnOn.X + (2 * Beyond), DrawnOn.Y + Beyond), land);
 
             // The coast along the top: the sea above one drawn line.
             drawn.DrawColoredPolygon(
-                [new Vector2(0, 0), new Vector2(1860, 0), new Vector2(1860, 90), new Vector2(0, 130)],
+                [new Vector2(-Beyond, 0), new Vector2(DrawnOn.X + Beyond, 0),
+                 new Vector2(DrawnOn.X + Beyond, Coast(DrawnOn.X + Beyond)), new Vector2(-Beyond, Coast(-Beyond))],
                 sea);
 
             // The river, and the roads out of the yard.
@@ -129,8 +145,11 @@ public sealed partial class ProvinceScreen : DojoScreen
             }
         };
 
-        _sheet.AddChild(drawn);
+        _map.AddChild(drawn);
     }
+
+    /// <summary>How far down the sheet the coast runs, at one place along it.</summary>
+    private static float Coast(float x) => 130f - (x * 40f / 1860f);
 
     /// <summary>The roads, as the sheet draws them — from the dojo outward.</summary>
     private static Vector2[][] Roads() =>
@@ -139,7 +158,7 @@ public sealed partial class ProvinceScreen : DojoScreen
         [new Vector2(860, 380), new Vector2(1240, 300), new Vector2(1560, 200)],
         [new Vector2(860, 380), new Vector2(560, 560), new Vector2(240, 620)],
         [new Vector2(860, 380), new Vector2(1240, 560), new Vector2(1560, 620)],
-        [new Vector2(860, 380), new Vector2(880, 620), new Vector2(900, 740)],
+        [new Vector2(860, 380), new Vector2(870, 480), new Vector2(880, 565)],
     ];
 
     /// <summary>One village, where it stands, with who it pays written under it.</summary>
@@ -147,7 +166,7 @@ public sealed partial class ProvinceScreen : DojoScreen
     {
         VBoxContainer column = new() { Position = at };
         column.AddThemeConstantOverride("separation", 5);
-        _sheet.AddChild(column);
+        _map.AddChild(column);
 
         Color colour = Tint(tile);
 
@@ -165,8 +184,8 @@ public sealed partial class ProvinceScreen : DojoScreen
 
         VBoxContainer said = UiKit.Padded(card, 11, 7);
         said.AddThemeConstantOverride("separation", 1);
-        said.AddChild(UiKit.OnPaper(tile.Name, UiKit.Ink, UiKit.HeadSize - 5, display: true));
-        said.AddChild(UiKit.Body(Held(tile), UiKit.Muted, UiKit.NoteSize - 1, wrap: false));
+        said.AddChild(UiKit.OnPaper(tile.Name, UiKit.Ink, UiKit.NoteSize, display: true));
+        said.AddChild(UiKit.Body(Held(tile), UiKit.Muted, UiKit.NoteSize, wrap: false));
 
         if (tile.Pressed)
         {
@@ -179,7 +198,7 @@ public sealed partial class ProvinceScreen : DojoScreen
     {
         VBoxContainer column = new() { Position = new Vector2(820, 350) };
         column.AddThemeConstantOverride("separation", 5);
-        _sheet.AddChild(column);
+        _map.AddChild(column);
 
         Control mark = new() { CustomMinimumSize = new Vector2(40, 26) };
         mark.Draw += () => mark.DrawColoredPolygon(
@@ -211,20 +230,20 @@ public sealed partial class ProvinceScreen : DojoScreen
 
             PanelContainer card = new() { Position = at, CustomMinimumSize = new Vector2(CardWidth, 0) };
             card.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.Raised, UiKit.Indigo));
-            _sheet.AddChild(card);
+            _map.AddChild(card);
 
             VBoxContainer said = UiKit.Padded(card, 11, 7);
             said.AddThemeConstantOverride("separation", 1);
             said.AddChild(UiKit.OnPaper(
                 $"{who.ToString()} · {tier.ToString().ToLowerInvariant()}",
                 UiKit.Ink,
-                UiKit.HeadSize - 5,
+                UiKit.NoteSize,
                 display: true));
-            said.AddChild(UiKit.Body(what, UiKit.Muted, UiKit.NoteSize - 1, wrap: false));
+            said.AddChild(UiKit.Body(what, UiKit.Muted, UiKit.NoteSize, wrap: false));
             said.AddChild(UiKit.Body(
                 $"standing {worth.ToString("0", CultureInfo.InvariantCulture)} of 100",
                 UiKit.Muted,
-                UiKit.NoteSize - 1,
+                UiKit.NoteSize,
                 wrap: false));
         }
     }
@@ -235,9 +254,10 @@ public sealed partial class ProvinceScreen : DojoScreen
         int taken = _dojo.Season.HeadsTaken;
         int wanted = _dojo.Season.Tuning.BountyGate;
 
-        PanelContainer panel = new() { Position = new Vector2(1180, 760) };
+        PanelContainer panel = new();
+        AtTheFoot(panel, 1180);
         panel.AddThemeStyleboxOverride("panel", UiKit.PaperStyle(UiKit.Surface, shadow: 10));
-        _sheet.AddChild(panel);
+        _map.AddChild(panel);
 
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 20);
@@ -282,14 +302,27 @@ public sealed partial class ProvinceScreen : DojoScreen
         Resources draw = _dojo.DailyDraw();
         Resources purse = _dojo.Resources;
 
-        PanelContainer panel = new() { Position = new Vector2(20, 760), CustomMinimumSize = new Vector2(430, 0) };
+        PanelContainer panel = new();
+        AtTheFoot(panel, 20);
         panel.AddThemeStyleboxOverride("panel", UiKit.PaperStyle(UiKit.Surface, shadow: 10));
-        _sheet.AddChild(panel);
+        _map.AddChild(panel);
 
-        VBoxContainer said = UiKit.Padded(panel, 20, 16);
-        said.AddThemeConstantOverride("separation", 8);
-        said.AddChild(UiKit.SectionLabel("What distance costs"));
-        said.AddChild(UiKit.Body(
+        // Two columns and not one: the map's lowest villages leave this panel a band to stand in, and
+        // stacked it ran off the foot of the window with the figures on it.
+        HBoxContainer halves = new();
+        halves.AddThemeConstantOverride("separation", 32);
+        UiKit.Padded(panel, 20, 14).AddChild(halves);
+
+        VBoxContainer told = new() { CustomMinimumSize = new Vector2(430, 0) };
+        told.AddThemeConstantOverride("separation", 6);
+        halves.AddChild(told);
+
+        VBoxContainer said = new() { CustomMinimumSize = new Vector2(360, 0) };
+        said.AddThemeConstantOverride("separation", 6);
+        halves.AddChild(said);
+
+        told.AddChild(UiKit.SectionLabel("What distance costs"));
+        told.AddChild(UiKit.Body(
             $"A day away is {draw.Food.ToString(CultureInfo.InvariantCulture)} rice and "
             + $"{draw.Water.ToString(CultureInfo.InvariantCulture)} water whether anything happens on "
             + "it or not, and the wages are owed either way."));
@@ -300,7 +333,32 @@ public sealed partial class ProvinceScreen : DojoScreen
             "The rival moves again",
             ProvinceModel.Describe(_dojo).UnderRaid
                 ? "he is at the gate"
-                : $"in {ProvinceModel.Describe(_dojo).DaysToMove.ToString(CultureInfo.InvariantCulture)} days"));
+                : $"in {Words.Days(ProvinceModel.Describe(_dojo).DaysToMove)}"));
+    }
+
+    /// <summary>Prints the map as large as it was drawn, or as large as the sheet under it can hold.</summary>
+    private void Fit(Control sheet)
+    {
+        if (sheet.Size.X <= 0 || sheet.Size.Y <= 0)
+        {
+            return;
+        }
+
+        float scale = Math.Min(1f, Math.Min(sheet.Size.X / DrawnOn.X, sheet.Size.Y / DrawnOn.Y));
+        _map.Scale = new Vector2(scale, scale);
+        _map.Size = new Vector2(DrawnOn.X, sheet.Size.Y / scale);
+        _map.Position = new Vector2((sheet.Size.X - (DrawnOn.X * scale)) / 2, 0);
+    }
+
+    /// <summary>Stands a panel on the foot of the map, however tall the window is.</summary>
+    private static void AtTheFoot(Control panel, float left)
+    {
+        panel.AnchorTop = 1;
+        panel.AnchorBottom = 1;
+        panel.OffsetLeft = left;
+        panel.OffsetTop = -14;
+        panel.OffsetBottom = -14;
+        panel.GrowVertical = Control.GrowDirection.Begin;
     }
 
     /// <summary>A line with its figure set against the right edge.</summary>
@@ -322,7 +380,7 @@ public sealed partial class ProvinceScreen : DojoScreen
     private static string Days(int stock, int draw) =>
         draw <= 0
             ? "nothing drawn"
-            : $"{(stock / draw).ToString(CultureInfo.InvariantCulture)} days";
+            : Words.Days(stock / draw);
 
     /// <summary>Who the village pays, in one short line that fits a card on a map.</summary>
     private static string Held(SettlementTile tile) => tile.Held switch
@@ -335,7 +393,7 @@ public sealed partial class ProvinceScreen : DojoScreen
     /// <summary>How far the dojo has got with winning it over.</summary>
     private static string Count(SettlementTile tile) =>
         $"{tile.Contracts.ToString(CultureInfo.InvariantCulture)} of "
-        + $"{tile.ContractsNeeded.ToString(CultureInfo.InvariantCulture)} contracts";
+        + Words.Count(tile.ContractsNeeded, "contract");
 
     /// <summary>Whose the village is, read at a glance.</summary>
     private static Color Tint(SettlementTile tile) => tile.Held switch

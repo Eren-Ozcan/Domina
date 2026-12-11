@@ -43,7 +43,7 @@ public sealed partial class PaperOverlay : Node
     private const int GrainTile = 256;
 
     /// <summary>How much of the grain reaches the picture.</summary>
-    private const float GrainStrength = 0.18f;
+    private const float GrainStrength = 0.07f;
 
     /// <summary>How dark the page goes at its very corner.</summary>
     private const float BleedStrength = 0.38f;
@@ -60,10 +60,13 @@ public sealed partial class PaperOverlay : Node
         _wash = Full(new ColorRect());
         wash.AddChild(_wash);
 
+        // The bleed belongs to the ground, not to the page: laid over the sheets it took up to 38% of
+        // the light off the corner every sheet keeps its way out in.
+        wash.AddChild(Bleed());
+
         CanvasLayer paper = new() { Layer = PaperLayer };
         AddChild(paper);
         paper.AddChild(Grain());
-        paper.AddChild(Bleed());
 
         Paint();
     }

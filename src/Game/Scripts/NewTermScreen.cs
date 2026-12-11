@@ -36,6 +36,10 @@ public sealed partial class NewTermScreen : CanvasLayer
 
         page.AddChild(new ColorRect { Color = UiKit.Night, AnchorRight = 1, AnchorBottom = 1 });
 
+        // The hand starts on the act: every choice on this sheet is already made, and may be changed.
+        Button open = new() { Text = "Open the gates on day 1" };
+        SheetHold.On(page, cancel: Closed, first: () => open);
+
         Button back = new();
 
         if (Closed is Action closed)
@@ -64,7 +68,6 @@ public sealed partial class NewTermScreen : CanvasLayer
 
         BuildNames(left);
 
-        Button open = new() { Text = "Open the gates on day 1" };
         open.Pressed += () => Opened?.Invoke(DojoName, Instructor, _tier, _seed);
         sheet.AddChild(Foot(UiKit.Act(open), "one term, one save, and the ledger starts empty"));
     }
@@ -128,9 +131,10 @@ public sealed partial class NewTermScreen : CanvasLayer
             }
             else
             {
-                button.AddThemeStyleboxOverride("normal", UiKit.FlatStyle(UiKit.Pressed));
-                button.AddThemeStyleboxOverride("hover", UiKit.FlatStyle(UiKit.Surface));
-                button.AddThemeStyleboxOverride("pressed", UiKit.FlatStyle(UiKit.Pressed));
+                // Paper that stands off the sheet, with the ink edge every other thing to press has.
+                button.AddThemeStyleboxOverride("normal", UiKit.PaperStyle(UiKit.Surface, shadow: 5, UiKit.Ink));
+                button.AddThemeStyleboxOverride("hover", UiKit.PaperStyle(UiKit.Raised, shadow: 5, UiKit.Ink));
+                button.AddThemeStyleboxOverride("pressed", UiKit.PaperStyle(UiKit.Pressed, shadow: 0, UiKit.Ink));
             }
 
             row.AddChild(button);
@@ -152,7 +156,6 @@ public sealed partial class NewTermScreen : CanvasLayer
         _name.AddThemeFontSizeOverride("font_size", UiKit.HeadSize);
         _name.AddThemeColorOverride("font_color", UiKit.Ink);
         _name.AddThemeStyleboxOverride("normal", UiKit.FlatStyle(UiKit.Pressed));
-        _name.AddThemeStyleboxOverride("focus", UiKit.FlatStyle(UiKit.Pressed, UiKit.Ink));
         section.AddChild(_name);
 
         section.AddChild(Field("The instructor", "the province writes to him by name when the term closes"));
@@ -165,7 +168,6 @@ public sealed partial class NewTermScreen : CanvasLayer
         _instructor.AddThemeFontSizeOverride("font_size", UiKit.HeadSize);
         _instructor.AddThemeColorOverride("font_color", UiKit.Ink);
         _instructor.AddThemeStyleboxOverride("normal", UiKit.FlatStyle(UiKit.Pressed));
-        _instructor.AddThemeStyleboxOverride("focus", UiKit.FlatStyle(UiKit.Pressed, UiKit.Ink));
         section.AddChild(_instructor);
 
         section.AddChild(Field("The seed", "the same seed gives the same province and the same men"));

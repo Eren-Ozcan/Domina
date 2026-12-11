@@ -71,6 +71,12 @@ public static class UiKit
     /// <summary>The eyebrow over a plate, and the one accent the night is allowed.</summary>
     public static readonly Color Heading = Hex(0xA97F3F);
 
+    /// <summary>The other side's ochre, lit for the night: their plates, their numbers, their heading.</summary>
+    public static readonly Color OchreLit = Hex(0xDBA859);
+
+    /// <summary>The band round whatever the keys or the pad are on. Nothing else is drawn in it.</summary>
+    public static readonly Color Focus = Hex(0xD9A441);
+
     /// <summary>The one act a sheet exists for. Nothing else is indigo (GDD §12).</summary>
     public static readonly Color Indigo = Hex(0x2F4468);
 
@@ -84,10 +90,10 @@ public static class UiKit
     public static readonly Color BrickLit = Hex(0xD98A76);
 
     /// <summary>Positive: buyable, sendable, won.</summary>
-    public static readonly Color Good = Hex(0x59613F);
+    public static readonly Color Good = Hex(0x47502F);
 
     /// <summary>Pending: its turn has come but it cannot be afforded, its deadline is closing in.</summary>
-    public static readonly Color Pending = Hex(0xA97F3F);
+    public static readonly Color Pending = Hex(0x6A4815);
 
     /// <summary>Warning: a refused command, a death, a broken promise. On paper this is the brick.</summary>
     public static readonly Color Warning = Brick;
@@ -115,13 +121,13 @@ public static class UiKit
     public const int FigureSize = 22;
 
     /// <summary>A section heading: letterspaced, uppercase, and never loud.</summary>
-    public const int SectionSize = 17;
+    public const int SectionSize = 18;
 
     /// <summary>Body text.</summary>
-    public const int BodySize = 17;
+    public const int BodySize = 19;
 
     /// <summary>A note under a line of body text.</summary>
-    public const int NoteSize = 16;
+    public const int NoteSize = 18;
 
     // ── The two faces ────────────────────────────────────────────────────────────────────────────
 
@@ -221,8 +227,17 @@ public static class UiKit
     /// </remarks>
     /// <param name="parent">The layer the sheet opens over. It is dimmed by <see cref="Dim"/>.</param>
     /// <param name="title">The sheet's own head, in the object's own words — "the rack", "the board".</param>
-    /// <param name="back">The way back, wired by the caller. Its text is set here.</param>
-    public static VBoxContainer Sheet(Control parent, string title, Button back, string? line = null)
+    /// <param name="back">The way back, wired by the caller. It says "back to the yard" unless it already says something.</param>
+    /// <param name="snug">
+    /// Whether the paper is only as deep as what is written on it. A sheet that says three things says them
+    /// on a piece of paper that size; stretched to the window it is mostly an empty page.
+    /// </param>
+    public static VBoxContainer Sheet(
+        Control parent,
+        string title,
+        Button back,
+        string? line = null,
+        bool snug = false)
     {
         ArgumentNullException.ThrowIfNull(parent);
         ArgumentNullException.ThrowIfNull(back);
@@ -235,7 +250,10 @@ public static class UiKit
         margin.AddThemeConstantOverride("margin_bottom", 60);
         parent.AddChild(margin);
 
-        PanelContainer paper = new();
+        PanelContainer paper = new()
+        {
+            SizeFlagsVertical = snug ? Control.SizeFlags.ShrinkCenter : Control.SizeFlags.Fill,
+        };
         paper.AddThemeStyleboxOverride("panel", PaperStyle(Surface, shadow: 10));
         margin.AddChild(paper);
 
@@ -257,7 +275,11 @@ public static class UiKit
 
         head.AddChild(named);
 
-        back.Text = "back to the yard ×";
+        back.Text = back.Text.Length > 0 ? back.Text : "back to the yard ×";
+        SheetHold.MarkCorner(back);
+
+        // As tall as its own word and no taller, however many lines the heading beside it takes.
+        back.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         head.AddChild(WayOut(back));
 
         column.AddChild(Rule());
@@ -345,28 +367,26 @@ public static class UiKit
         return panel;
     }
 
+    /// <summary>The colour the state of the chat is written in, on the night.</summary>
+    public static Color ChatColour(ChatMood? mood) => mood switch
+    {
+        ChatMood.Live => PaperInk,
+        ChatMood.Lost => BrickLit,
+        _ => NightMuted,
+    };
+
     /// <summary>
-    /// The act the sheet exists for: indigo ground, one per sheet, with the cost of it underneath.
+    /// The act the sheet exists for: indigo ground, one per sheet.
     /// </summary>
     /// <remarks>
     /// Indigo is spent on nothing else in the game, so the player never has to look for the thing the
     /// screen is for. A sheet with two indigo acts is a sheet that has not decided what it is.
     /// </remarks>
-    /// <param name="clause">
-    /// What taking the act costs or does, in the terms of the thing spent — "18 rice, 12 water on
-    /// setting out". Never a restatement of the act's own word.
-    /// </param>
-    public static Button Act(Button button, string clause = "")
+    public static Button Act(Button button)
     {
         ArgumentNullException.ThrowIfNull(button);
 
         Dress(button, Indigo, PaperInk, border: null);
-
-        if (clause.Length > 0)
-        {
-            button.TooltipText = clause;
-        }
-
         return button;
     }
 
@@ -385,17 +405,17 @@ public static class UiKit
     /// <remarks>
     /// A blocked act is never hidden and never brick. Brick is for what cannot be taken back; a thing
     /// the player cannot afford yet is not dangerous, it is simply not ready, and hiding it teaches
-    /// the player nothing about what to save for.
+    /// the player nothing about what to save for. The reason is printed on the sheet's chalk line when
+    /// the hand or the cursor comes to it; a pad has no cursor to hold over a tooltip.
     /// </remarks>
-    public static Button Refused(Button button, string because)
+    public static Button Refused(Button button, Label line, string because)
     {
         ArgumentNullException.ThrowIfNull(button);
 
         Dress(button, Pressed, Muted, border: null);
         button.Disabled = true;
         button.AddThemeColorOverride("font_disabled_color", Muted);
-        button.TooltipText = because;
-        return button;
+        return Explains(button, line, because);
     }
 
     /// <summary>
@@ -526,7 +546,10 @@ public static class UiKit
         // position with no container to give it a width, and a wrapping label with no width comes out
         // as one letter a line.
         column.AddChild(OnNight(name, PaperInk, TitleSize, display: true));
-        column.AddChild(OnNight(clause, NightMuted, NoteSize + 2, display: false));
+
+        // The clause keeps the full chalk: the hour's wash and the yard's dark edges lie over it, and the
+        // second ink came out at two to one there. It is smaller than the name, which is enough.
+        column.AddChild(OnNight(clause, PaperInk, NoteSize + 2, display: false));
 
         column.MouseFilter = Control.MouseFilterEnum.Ignore;
         return column;
@@ -702,13 +725,13 @@ public static class UiKit
             caption.AddChild(Emblem(mark, Muted, NoteSize));
         }
 
-        Label named = Body(name.ToUpperInvariant(), Muted, NoteSize - 2, wrap: false);
+        Label named = Body(name.ToUpperInvariant(), Muted, NoteSize, wrap: false);
         caption.AddChild(named);
         column.AddChild(caption);
 
         if (trend.Length > 0)
         {
-            Label moving = Body(trend, color ?? Muted, NoteSize - 1);
+            Label moving = Body(trend, color ?? Muted, NoteSize);
             moving.HorizontalAlignment = HorizontalAlignment.Center;
             column.AddChild(moving);
         }
@@ -797,6 +820,7 @@ public static class UiKit
         Label named = OnPaper(name, nameColor ?? Ink, HeadSize - 3, display: true);
         named.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         named.ClipText = true;
+        named.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         heading.AddChild(named);
 
         if (trade.Length > 0)
@@ -844,13 +868,18 @@ public static class UiKit
         button.AddThemeStyleboxOverride("normal", empty);
         button.AddThemeStyleboxOverride("hover", empty);
         button.AddThemeStyleboxOverride("pressed", empty);
-        button.AddThemeStyleboxOverride("focus", empty);
+        button.AddThemeStyleboxOverride("focus", FocusStyle());
 
         Control card = UnitCard(name, trade, fraction, note, bar, ours, selected, nameColor, lost, alive, kit);
         card.MouseFilter = Control.MouseFilterEnum.Ignore;
         card.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         button.AddChild(card);
-        button.CustomMinimumSize = new Vector2(0, 70);
+
+        // A button does not read its children's size, so the card's is handed up to it. A fixed height cut the
+        // last line off every card in a list and let a long one run past the list's edge.
+        void Fit() => button.CustomMinimumSize = card.GetCombinedMinimumSize().Max(new Vector2(0, 70));
+        card.MinimumSizeChanged += Fit;
+        Fit();
 
         return button;
     }
@@ -872,6 +901,8 @@ public static class UiKit
             ToggleMode = true,
             ButtonPressed = selected,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            ClipText = true,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
         };
 
         Dress(
@@ -894,6 +925,8 @@ public static class UiKit
     {
         ArgumentNullException.ThrowIfNull(button);
 
+        button.AddThemeStyleboxOverride("focus", FocusStyle());
+
         StyleBoxFlat quiet = FlatStyle(new Color(0, 0, 0, 0));
         quiet.ContentMarginLeft = quiet.ContentMarginRight = 14;
         quiet.ContentMarginTop = quiet.ContentMarginBottom = 8;
@@ -904,6 +937,7 @@ public static class UiKit
             button.AddThemeStyleboxOverride("hover", quiet);
             button.AddThemeStyleboxOverride("pressed", quiet);
             button.AddThemeColorOverride("font_color", Muted);
+            button.AddThemeColorOverride("font_focus_color", Muted);
             return button;
         }
 
@@ -917,6 +951,7 @@ public static class UiKit
         button.AddThemeStyleboxOverride("pressed", lit);
         button.AddThemeStyleboxOverride("disabled", lit);
         button.AddThemeColorOverride("font_color", Ink);
+        button.AddThemeColorOverride("font_focus_color", Ink);
         button.AddThemeColorOverride("font_hover_color", Ink);
         button.AddThemeColorOverride("font_disabled_color", Ink);
         return button;
@@ -1051,7 +1086,7 @@ public static class UiKit
     /// <para>
     /// The line keeps its height whether or not it is saying anything, so a sheet does not jump as the
     /// hand crosses it. Nothing that has to be read to act belongs here — the label and the reading on
-    /// the control itself carry that, and this line only says what the setting is for.
+    /// the control itself carry that. This line says what a setting is for, or why an act is refused.
     /// </para>
     /// </remarks>
     public static Label ChalkLine(Control column)
@@ -1063,6 +1098,7 @@ public static class UiKit
         Label line = Note(string.Empty, Muted, wrap: false);
         line.CustomMinimumSize = new Vector2(0, NoteSize + 6);
         line.VerticalAlignment = VerticalAlignment.Center;
+        line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         column.AddChild(line);
         return line;
     }
@@ -1082,21 +1118,40 @@ public static class UiKit
         ArgumentNullException.ThrowIfNull(control);
         ArgumentNullException.ThrowIfNull(line);
 
-        control.MouseEntered += () => line.Text = clause;
-        control.FocusEntered += () => line.Text = clause;
-        control.MouseExited += () => Erase(line, clause);
-        control.FocusExited += () => Erase(line, clause);
+        // A button that outlives a refresh is told its clause again and again, and is wired only once.
+        string? before = control.HasMeta(Clause) ? control.GetMeta(Clause).AsString() : null;
+        control.SetMeta(Clause, clause);
+
+        if (before is not null)
+        {
+            if (before.Length > 0 && line.Text == before)
+            {
+                line.Text = clause;
+            }
+
+            return control;
+        }
+
+        void Say() => line.Text = control.GetMeta(Clause).AsString();
+
+        // Cleared only if the line is still saying what this control put there.
+        void Erase()
+        {
+            if (line.Text == control.GetMeta(Clause).AsString())
+            {
+                line.Text = string.Empty;
+            }
+        }
+
+        control.MouseEntered += Say;
+        control.FocusEntered += Say;
+        control.MouseExited += Erase;
+        control.FocusExited += Erase;
         return control;
     }
 
-    /// <summary>Clears the line, but only if it is still saying what this control put there.</summary>
-    private static void Erase(Label line, string clause)
-    {
-        if (line.Text == clause)
-        {
-            line.Text = string.Empty;
-        }
-    }
+    /// <summary>Where a control keeps what it says on the chalk line.</summary>
+    private static readonly StringName Clause = "clause";
 
     /// <summary>A horizontal rule — the cheapest way to end a block without adding another panel.</summary>
     public static Control Rule(bool onNight = false) =>
@@ -1117,7 +1172,7 @@ public static class UiKit
     /// </remarks>
     public static StyleBoxFlat PaperStyle(Color background, int shadow = 6, Color? border = null)
     {
-        StyleBoxFlat style = FlatStyle(background, border, border is null ? 0 : 1);
+        StyleBoxFlat style = FlatStyle(background, border, border is null ? 0 : 2);
         style.ShadowColor = new Color(0.04f, 0.03f, 0.02f, 0.45f);
         style.ShadowSize = shadow;
         style.ShadowOffset = new Vector2(shadow, shadow);
@@ -1167,8 +1222,24 @@ public static class UiKit
         return OnPaper(spaced, colour, size, display);
     }
 
+    /// <summary>
+    /// Where the hand is: a wide ochre band standing off the control, drawn over paper and night alike.
+    /// </summary>
+    public static StyleBoxFlat FocusStyle()
+    {
+        StyleBoxFlat style = FlatStyle(new Color(0, 0, 0, 0), Focus, 4);
+        style.SetExpandMarginAll(5);
+        style.DrawCenter = false;
+
+        // Ochre on paper is 1.7:1 on its own. The dark halo outside it is what carries the band there;
+        // over the night the ochre carries it by itself (8.7:1).
+        style.ShadowColor = new Color(Night, 0.9f);
+        style.ShadowSize = 3;
+        return style;
+    }
+
     /// <summary>Paints a button: a ground, a word, and an edge when it is the way out.</summary>
-    private static void Dress(Button button, Color ground, Color word, Color? border, int borderWidth = 1, int shadow = 4)
+    private static void Dress(Button button, Color ground, Color word, Color? border, int borderWidth = 2, int shadow = 4)
     {
         StyleBoxFlat normal = FlatStyle(ground, border, borderWidth);
         normal.ShadowColor = new Color(0.04f, 0.03f, 0.02f, 0.45f);
@@ -1189,12 +1260,21 @@ public static class UiKit
         button.AddThemeStyleboxOverride("normal", normal);
         button.AddThemeStyleboxOverride("hover", hover);
         button.AddThemeStyleboxOverride("pressed", down);
-        button.AddThemeStyleboxOverride("disabled", normal);
-        button.AddThemeStyleboxOverride("focus", FlatStyle(new Color(0, 0, 0, 0), border ?? word, borderWidth));
+
+        // Refused means pressed flat: the same paper with no shadow under it, so an act that cannot be
+        // given does not look like one that can.
+        StyleBoxFlat off = (StyleBoxFlat)normal.Duplicate();
+        off.BgColor = ground == Night ? NightEdge : Pressed;
+        off.ShadowSize = 0;
+        off.SetBorderWidthAll(0);
+        button.AddThemeStyleboxOverride("disabled", off);
+        button.AddThemeStyleboxOverride("focus", FocusStyle());
+        button.AddThemeColorOverride("font_focus_color", word);
+        button.AddThemeColorOverride("font_hover_pressed_color", word);
         button.AddThemeColorOverride("font_color", word);
         button.AddThemeColorOverride("font_hover_color", word);
         button.AddThemeColorOverride("font_pressed_color", word);
-        button.AddThemeColorOverride("font_disabled_color", word);
+        button.AddThemeColorOverride("font_disabled_color", ground == Night ? NightMuted : Muted);
 
         if (Display is Font face)
         {
@@ -1266,14 +1346,27 @@ public static class UiKit
         theme.SetStylebox("hover", "Button", over);
         theme.SetStylebox("pressed", "Button", down);
         theme.SetStylebox("disabled", "Button", off);
-        theme.SetStylebox("focus", "Button", FlatStyle(new Color(0, 0, 0, 0), Ink));
+        theme.SetStylebox("focus", "Button", FocusStyle());
+
+        // A list cuts whatever is drawn past its own edge, and the band round the card the hand is on is
+        // drawn past the card's. Every list therefore keeps the band's width clear on its four sides.
+        StyleBoxEmpty clear = new();
+        clear.SetContentMarginAll(8);
+        theme.SetStylebox("panel", "ScrollContainer", clear);
+        theme.SetColor("font_focus_color", "Button", Ink);
+        theme.SetColor("font_hover_pressed_color", "Button", Ink);
 
         theme.SetStylebox("panel", "PanelContainer", PaperStyle(Surface));
         theme.SetStylebox("background", "ProgressBar", FlatStyle(Pressed));
         theme.SetStylebox("fill", "ProgressBar", FlatStyle(Indigo));
 
-        theme.SetFontSize("font_size", "CheckBox", BodySize);
-        theme.SetColor("font_color", "CheckBox", Ink);
+        theme.SetStylebox("focus", "OptionButton", FocusStyle());
+        theme.SetColor("font_color", "OptionButton", Ink);
+        theme.SetColor("font_focus_color", "OptionButton", Ink);
+        theme.SetColor("font_hover_color", "OptionButton", Ink);
+        theme.SetColor("font_pressed_color", "OptionButton", Ink);
+        theme.SetColor("font_hover_pressed_color", "OptionButton", Ink);
+        theme.SetColor("font_disabled_color", "OptionButton", Muted);
 
         // A field is a line ruled on the paper, not a slab of the engine's default grey: the one place
         // the player writes on a sheet has to be made of the same stuff as the sheet.
@@ -1281,7 +1374,7 @@ public static class UiKit
         field.ContentMarginLeft = field.ContentMarginRight = 12;
         field.ContentMarginTop = field.ContentMarginBottom = 8;
         theme.SetStylebox("normal", "LineEdit", field);
-        theme.SetStylebox("focus", "LineEdit", FlatStyle(Surface, Ink));
+        theme.SetStylebox("focus", "LineEdit", FocusStyle());
         theme.SetStylebox("read_only", "LineEdit", FlatStyle(Pressed, Edge));
         theme.SetColor("font_color", "LineEdit", Ink);
         theme.SetColor("font_placeholder_color", "LineEdit", Muted);

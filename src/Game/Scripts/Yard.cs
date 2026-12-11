@@ -87,12 +87,24 @@ public sealed partial class YardObject : Control
     /// <summary>The chalk beside it; the yard owns it and this only shows and hides it.</summary>
     public Control? Label { get; set; }
 
+    /// <summary>
+    /// The band laid round the thing the keys or the pad are on. The yard has one, over everything that
+    /// stands in it, so that no man and no neighbour cuts it.
+    /// </summary>
+    public Control? Band { get; set; }
+
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Stop;
         MouseEntered += () => Light(true);
         MouseExited += () => Light(false);
         GuiInput += OnInput;
+
+        // A thing standing in the yard can be walked to with the keys and the pad as well as the mouse,
+        // and it speaks its chalk name when it is reached — the same name, on the same ground.
+        FocusMode = FocusModeEnum.All;
+        FocusEntered += () => Reach(true);
+        FocusExited += () => Reach(false);
         UpdateLabel();
     }
 
@@ -106,10 +118,29 @@ public sealed partial class YardObject : Control
 
     private void OnInput(InputEvent @event)
     {
+        if (@event.IsActionPressed("ui_accept"))
+        {
+            Walked?.Invoke(Place);
+            AcceptEvent();
+            return;
+        }
+
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
         {
             Walked?.Invoke(Place);
             AcceptEvent();
+        }
+    }
+
+    private void Reach(bool reached)
+    {
+        Light(reached);
+
+        if (Band is Control band && IsInstanceValid(band))
+        {
+            band.Position = Position;
+            band.Size = Size;
+            band.Visible = reached;
         }
     }
 
@@ -140,30 +171,39 @@ public sealed partial class YardObject : Control
 /// </para>
 /// <para>
 /// The yard is drawn in flat bands and flat shapes at the design's own 1920×1080, which is the
-/// viewport the project is set to; the engine's canvas stretch does the rest. The art is a placeholder
+/// viewport the project is set to; the engine's canvas stretch does the rest, and in a window of another
+/// shape the set stays in the middle while the night goes on past it (<see cref="NightStage"/>). The art is a placeholder
 /// in the same sense the canvas's own figures are: the staging is the part meant to survive.
 /// </para>
 /// </remarks>
 public sealed partial class YardScreen : CanvasLayer
 {
-    /// <summary>How wide the yard is drawn. The viewport's own width — nothing here scales itself.</summary>
-    private const float Width = 1920f;
-
-    /// <summary>How tall.</summary>
-    private const float Height = 1080f;
+    /// <summary>How deep a chalked name and its clause are, with room under them to clear the focus band.</summary>
+    private const float ChalkDepth = 116f;
 
     /// <summary>How many notices may lie at the edge of the yard at once.</summary>
     private const int Notices = 3;
 
     private readonly List<YardObject> _objects = [];
 
+    private Control _chalk = null!;
+    private Panel _band = null!;
     private VBoxContainer? _notices;
+    private VBoxContainer? _chat;
     private VBoxContainer? _spoken;
     private YardMen? _men;
 
     /// <summary>Called when the player walks to one of the things in the yard.</summary>
     public Action<YardPlace>? Walked { get; set; }
 
+    /// <summary>What Esc does with nothing open over the yard.</summary>
+    public Action? Left { get; set; }
+
+    /// <summary>The strip over the yard, which is walked together with it.</summary>
+    public Func<Control?>? Beside { get; set; }
+
+    private SheetHold _hold = null!;
+    private Button? _goOn;
     private bool _alwaysNamed;
 
     /// <summary>Settings → <i>name the destinations</i>, passed on to every object.</summary>
@@ -187,60 +227,123 @@ public sealed partial class YardScreen : CanvasLayer
         Control page = new() { AnchorRight = 1, AnchorBottom = 1, MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(page);
 
-        Band(page, 0, 470, Hex(0x2A2B3A));      // the sky
-        Moon(page, new Vector2(1578, 136), 58);
-        Roofs(page);
-        Band(page, 424, 118, Hex(0x1B1713));    // the wall
-        Band(page, 542, 538, Hex(0x3A3229));    // the ground
-        Band(page, 820, 260, Hex(0x40372C));    // the ground nearest the eye
+        NightStage.Band(page, 0, 470, Hex(0x2A2B3A));       // the sky
+        Control sky = NightStage.On(page);
+        Moon(sky, new Vector2(1578, 136), 58);
+        NightStage.Roofs(sky, 232);
+        NightStage.Band(page, 424, 118, Hex(0x1B1713));     // the wall
+        NightStage.Band(page, 542, null, Hex(0x3A3229));    // the ground
+        NightStage.Band(page, 820, null, Hex(0x40372C));    // the ground nearest the eye
 
-        Hall(page);
-        Brazier(page);
+        Control stage = NightStage.On(page);
+        Hall(stage);
+        Brazier(stage);
 
-        Stand(page, YardArt.Hut(), new Vector2(44, 352), new Vector2(300, 300),
+        // Everything written stands on a sheet of its own, laid down after the men: a name with a man
+        // standing on it is a name nobody reads.
+        _chalk = new Control { ZIndex = 100, AnchorRight = 1, AnchorBottom = 1, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _band = new Panel { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _band.AddThemeStyleboxOverride("panel", UiKit.FocusStyle());
+        _chalk.AddChild(_band);
+
+        Stand(stage, YardArt.Hut(), new Vector2(44, 352), new Vector2(300, 300),
             YardPlace.Hut, "the hut", "the men on the mats, and whoever is called to stand",
-            new Vector2(20, 312));
+            new Vector2(-20, 216));
 
         // Each name is chalked beside its own post, and the offsets are chosen so that two things
-        // standing near each other do not write over one another's names.
-        Stand(page, YardArt.Board(), new Vector2(706, 596), new Vector2(216, 268),
+        // standing near each other do not write over one another's names, and so that none is written where
+        // the men drill: the hut's is on its own wall, and the post's and the gate's are up on the wall of
+        // the yard.
+        Stand(stage, YardArt.Board(), new Vector2(706, 596), new Vector2(216, 268),
             YardPlace.Board, "the board", "take the day's work, and choose who walks it",
             new Vector2(4, 286));
 
-        Stand(page, YardArt.Rack(), new Vector2(1128, 520), new Vector2(258, 290),
+        Stand(stage, YardArt.Rack(), new Vector2(1128, 520), new Vector2(258, 290),
             YardPlace.Rack, "the rack", "change what a man carries",
             new Vector2(-14, 308));
 
-        Stand(page, YardArt.Post(), new Vector2(378, 470), new Vector2(176, 300),
+        Stand(stage, YardArt.Post(), new Vector2(378, 470), new Vector2(176, 300),
             YardPlace.Post, "the post", "give a day to the drill instead of to the road",
-            new Vector2(-6, 318));
+            new Vector2(34, -76));
 
-        Stand(page, YardArt.Cart(), new Vector2(1424, 618), new Vector2(320, 246),
+        Stand(stage, YardArt.Cart(), new Vector2(1424, 618), new Vector2(320, 246),
             YardPlace.Cart, "the cart", "buy a man, while the cart is still here",
             new Vector2(-24, 264));
 
         // The men are the one destination that is not a thing built in the yard: it is the ground they
         // stand on, and the men standing on it are the real figures (see YardMen below).
-        Stand(page, YardArt.Ground(), new Vector2(180, 690), new Vector2(600, 240),
+        Stand(stage, YardArt.Ground(), new Vector2(180, 690), new Vector2(600, 240),
             YardPlace.Men, "the men", "read one of them, and see what he has become",
             new Vector2(214, 250));
 
-        Stand(page, YardArt.Gate(), new Vector2(1612, 432), new Vector2(200, 260),
+        Stand(stage, YardArt.Gate(), new Vector2(1612, 432), new Vector2(200, 260),
             YardPlace.Gate, "the gate", "walk out, and see how far the province reaches",
-            new Vector2(-92, 300));
+            new Vector2(-152, -78));
 
         // The men stand over the yard's own drawing rather than in it: they are nodes that move, and the
         // ground they are on is a control the cursor can take. A Node2D takes no mouse input, so the
         // destination underneath keeps the click even with a figure drawn on top of it.
         YardMen men = new() { Position = new Vector2(232, 700) };
-        AddChild(men);
+        stage.AddChild(men);
         _men = men;
 
-        VBoxContainer notices = new() { Position = new Vector2(96, Height - 300) };
+        stage.AddChild(_chalk);
+
+        // The board is where a day begins, so it is where the hand does — unless the yard is still being
+        // introduced, and then it is on the way through that.
+        _hold = SheetHold.On(
+            page,
+            cancel: () => Left?.Invoke(),
+            first: () => _goOn ?? (Control?)_objects.Find(thing => thing.Place == YardPlace.Board),
+            ground: true,
+            beside: Beside);
+
+        // The sky over the hut is the one part of the yard nothing stands in and nothing is walked to.
+        VBoxContainer notices = new() { Position = new Vector2(96, 92) };
         notices.AddThemeConstantOverride("separation", 10);
         notices.MouseFilter = Control.MouseFilterEnum.Ignore;
-        page.AddChild(notices);
+        _chalk.AddChild(notices);
         _notices = notices;
+
+        // The sky on the other side: what the chat says never pushes the day's own notices out.
+        VBoxContainer chat = new()
+        {
+            AnchorLeft = 1,
+            AnchorRight = 1,
+            OffsetLeft = -616,
+            OffsetRight = -96,
+            OffsetTop = 92,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        _chalk.AddChild(chat);
+        _chat = chat;
+    }
+
+    /// <summary>
+    /// Sets down the one slip about the chat, or takes it up again.
+    /// </summary>
+    /// <remarks>
+    /// It is not kept among the notices: it is gone after a few seconds, and a crowd that never stops talking
+    /// is still one slip.
+    /// </remarks>
+    /// <param name="slip">What to say; <c>null</c> takes the slip away.</param>
+    public void PostChat(ChatSlip? slip)
+    {
+        if (_chat is not VBoxContainer place || !IsInstanceValid(place))
+        {
+            return;
+        }
+
+        foreach (Node old in place.GetChildren())
+        {
+            place.RemoveChild(old);
+            old.QueueFree();
+        }
+
+        if (slip is ChatSlip told)
+        {
+            place.AddChild(UiKit.Notice(told.Title, told.Line, "chat"));
+        }
     }
 
     /// <summary>
@@ -308,11 +411,11 @@ public sealed partial class YardScreen : CanvasLayer
         int at = 0;
         VBoxContainer said = new()
         {
-            Position = new Vector2(96, Height - 220),
-            CustomMinimumSize = new Vector2(720, 0),
+            Position = new Vector2(560, 112),
+            CustomMinimumSize = new Vector2(800, 0),
         };
         said.AddThemeConstantOverride("separation", 7);
-        GetChild(0).AddChild(said);
+        _chalk.AddChild(said);
         _spoken = said;
 
         void Show()
@@ -325,6 +428,8 @@ public sealed partial class YardScreen : CanvasLayer
 
             if (at >= three.Length)
             {
+                _goOn = null;
+                _hold.StartOver();
                 said.QueueFree();
                 _spoken = null;
                 done();
@@ -335,7 +440,7 @@ public sealed partial class YardScreen : CanvasLayer
             YardObject? thing = _objects.Find(one => one.Place == place);
 
             PanelContainer panel = new();
-            panel.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(new Color(UiKit.Ground, 0.88f)));
+            panel.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(new Color(UiKit.Night, 0.94f)));
             said.AddChild(panel);
 
             VBoxContainer column = UiKit.Padded(panel, 22, 18);
@@ -366,6 +471,7 @@ public sealed partial class YardScreen : CanvasLayer
                 Show();
             };
             acts.AddChild(UiKit.Act(on));
+            _goOn = on;
 
             Button known = new() { Text = "I know the yard" };
             known.Pressed += () =>
@@ -375,7 +481,9 @@ public sealed partial class YardScreen : CanvasLayer
             };
             acts.AddChild(UiKit.WayOut(known));
 
-            acts.AddChild(UiKit.Body(
+            // Said on its own line. Beside the two buttons it had no width left to wrap in, stood up one
+            // letter to a line, and pushed the buttons off the foot of the screen.
+            column.AddChild(UiKit.Body(
                 $"{(at + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)} of "
                 + $"{three.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)} — either way "
                 + "this never happens again in this term.",
@@ -421,18 +529,6 @@ public sealed partial class YardScreen : CanvasLayer
         }
     }
 
-    /// <summary>A flat band across the whole width — the sky, the wall, the ground.</summary>
-    private static void Band(Control page, float top, float height, Color colour)
-    {
-        page.AddChild(new ColorRect
-        {
-            Color = colour,
-            Position = new Vector2(0, top),
-            Size = new Vector2(Width, height),
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        });
-    }
-
     private static void Moon(Control page, Vector2 centre, float radius)
     {
         Control moon = new()
@@ -445,10 +541,6 @@ public sealed partial class YardScreen : CanvasLayer
         moon.Draw += () => moon.DrawCircle(new Vector2(radius, radius), radius, new Color(Hex(0xD9CFB4), 0.85f));
         page.AddChild(moon);
     }
-
-    /// <summary>The roofs of the town behind the wall: one broken line across the sky.</summary>
-    private static void Roofs(Control page) =>
-        Cut(page, YardArt.Roofs(), new Vector2(0, 232), new Vector2(Width, 240));
 
     /// <summary>The hall at the back of the yard. Not a destination — the yard needs a back wall.</summary>
     private static void Hall(Control page) =>
@@ -503,7 +595,7 @@ public sealed partial class YardScreen : CanvasLayer
         chalk.Position = at + chalkAt;
         chalk.Visible = false;
         chalk.MouseFilter = Control.MouseFilterEnum.Ignore;
-        page.AddChild(chalk);
+        _chalk.AddChild(chalk);
 
         YardObject thing = new()
         {
@@ -514,12 +606,28 @@ public sealed partial class YardScreen : CanvasLayer
             Position = at,
             Size = size,
             Label = chalk,
+            Band = _band,
             AlwaysNamed = AlwaysNamed,
             Walked = walked => Walked?.Invoke(walked),
         };
 
         page.AddChild(thing);
         _objects.Add(thing);
+
+        // The large letters make the canvas narrower than the design was drawn on, and the cart and the
+        // gate went over its right edge. What stands on that half of the yard comes in by what is missing.
+        // They make it lower as well, so a name chalked near the foot is written a little higher up.
+        void Settle()
+        {
+            float over = at.X > NightStage.Width / 2 ? Math.Max(0, NightStage.Width - page.Size.X) : 0;
+            thing.Position = at - new Vector2(over, 0);
+
+            Vector2 name = thing.Position + chalkAt;
+            chalk.Position = new Vector2(name.X, Math.Min(name.Y, page.Size.Y - ChalkDepth));
+        }
+
+        page.Resized += Settle;
+        Settle();
     }
 
     private static Color Hex(uint rgb) =>

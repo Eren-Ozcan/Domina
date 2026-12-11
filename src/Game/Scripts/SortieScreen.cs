@@ -23,7 +23,7 @@ namespace Domina.Game;
 /// </para>
 /// <para>
 /// It <b>decides nothing</b>. Whether a party may go is
-/// <see cref="OfferModel.Judge(DojoState, IReadOnlyList{WarriorId})"/>'s to say and the sheet only
+/// <see cref="OfferModel.Judge(DojoState, EncounterOffer, IReadOnlyList{WarriorId})"/>'s to say and the sheet only
 /// prints that verdict; refusing leaves the day exactly as it was, and the ticked men are handed back
 /// so the board remembers them.
 /// </para>
@@ -43,14 +43,20 @@ public sealed partial class SortieScreen : CanvasLayer
     private VBoxContainer _bargain = null!;
     private HBoxContainer _figures = null!;
     private HBoxContainer _heading = null!;
+    private VBoxContainer _list = null!;
     private Label _verdict = null!;
     private Button _send = null!;
-    private int _limit = 1;
+    private Label _chalk = null!;
+    private Seats _seats;
 
     /// <summary>The dojo the men are being taken out of.</summary>
     public required DojoState Dojo { get; init; }
 
-    /// <summary>The promise being kept; <c>null</c> when it is the day's own offer.</summary>
+    /// <summary>The job on the board these are the terms of; <c>null</c> when it is a contract.</summary>
+    /// <remarks>Required, because several stand at once and only the board knows which one was chosen.</remarks>
+    public required EncounterOffer? Posting { get; init; }
+
+    /// <summary>The promise being kept; <c>null</c> when it is a job off the board.</summary>
     public BountyContract? Contract { get; init; }
 
     /// <summary>The men already ticked when the sheet opened.</summary>
@@ -64,55 +70,64 @@ public sealed partial class SortieScreen : CanvasLayer
 
     public override void _Ready()
     {
-        _party.UnionWith(Chosen);
-
-        OfferCard offer = OfferModel.Describe(Dojo);
-        _limit = offer.RequiredPartySize ?? offer.MaxPartySize;
+        _seats = OfferModel.SeatsFor(Contract?.AsOffer(Dojo.Day) ?? Job);
+        _party.UnionWith(OfferModel.Seated(Dojo, Chosen, _seats));
 
         SortieSheet sheet = Read();
 
         Control page = new() { AnchorRight = 1, AnchorBottom = 1, Theme = UiKit.Theme };
         AddChild(page);
         page.AddChild(UiKit.Dim(0.76f));
+        SheetHold.On(page, cancel: Refuse);
 
-        Button away = new();
+        Button away = new() { Text = "back to the board ×" };
         away.Pressed += Refuse;
 
         VBoxContainer paper = UiKit.Sheet(page, sheet.Heading, away, sheet.Line);
 
-        // Everything above the answer scrolls as one column. The sheet grows as men are ticked — each
-        // one puts another figure on it — and on a short window the two answers at the foot were the
-        // first thing to fall off the paper, which is the one part that must always be reachable.
-        ScrollContainer body = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
-        paper.AddChild(body);
+        // Six men are read here without a scroll in the smallest window, so the sheet stands a little closer.
+        paper.AddThemeConstantOverride("separation", 11);
 
-        VBoxContainer read = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        read.AddThemeConstantOverride("separation", 14);
-        body.AddChild(read);
+        // The one question this sheet asks is who goes, so the men stand first, at the full height of the
+        // paper, and everything the answer is weighed against stands beside them rather than above them.
+        HBoxContainer halves = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        halves.AddThemeConstantOverride("separation", 22);
+        paper.AddChild(halves);
+
+        Picking(halves);
+
+        VBoxContainer read = new()
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsStretchRatio = 1.5f,
+        };
+        read.AddThemeConstantOverride("separation", 16);
+        halves.AddChild(read);
+
+        Facing(read, sheet);
 
         _bargain = new VBoxContainer();
         read.AddChild(_bargain);
 
-        read.AddChild(UiKit.Rule());
-        Facing(read, sheet);
-
-        read.AddChild(UiKit.Rule());
-        Picking(read);
-
-        _verdict = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        paper.AddChild(_verdict);
-
-        HBoxContainer foot = new() { Alignment = BoxContainer.AlignmentMode.End };
-        foot.AddThemeConstantOverride("separation", 10);
+        HBoxContainer foot = new();
+        foot.AddThemeConstantOverride("separation", 12);
         paper.AddChild(foot);
+
+        // What refuses the act is printed beside the act, not on another line above it.
+        _verdict = UiKit.Body(string.Empty, UiKit.Muted, UiKit.BodySize);
+        _verdict.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _verdict.VerticalAlignment = VerticalAlignment.Center;
+        _verdict.HorizontalAlignment = HorizontalAlignment.Right;
+        foot.AddChild(_verdict);
 
         Button refuse = new() { Text = "Not today" };
         refuse.Pressed += Refuse;
-        foot.AddChild(UiKit.Cut(refuse));
+        foot.AddChild(UiKit.WayOut(refuse));
 
         _send = new Button { Text = "Open the gate" };
         _send.Pressed += () => Accepted?.Invoke([.. _party]);
         foot.AddChild(UiKit.Act(_send));
+        _chalk = UiKit.ChalkLine(paper);
 
         Reprint();
     }
@@ -121,7 +136,10 @@ public sealed partial class SortieScreen : CanvasLayer
     private SortieSheet Read() =>
         Contract is not null && OfferModel.DescribeBounty(Dojo) is BountyCard bounty
             ? SortieModel.Describe(Dojo, bounty, [.. _party])
-            : SortieModel.Describe(Dojo, [.. _party]);
+            : SortieModel.Describe(Dojo, Job, [.. _party]);
+
+    private EncounterOffer Job =>
+        Posting ?? throw new InvalidOperationException("The terms were opened with neither a job nor a contract.");
 
     private void Refuse() => Refused?.Invoke([.. _party]);
 
@@ -129,9 +147,8 @@ public sealed partial class SortieScreen : CanvasLayer
     /// Reprints everything a tick changes: the terms, the figures, the count and the verdict.
     /// </summary>
     /// <remarks>
-    /// The roster list itself is <b>not</b> rebuilt. It is built once and left alone, because rebuilding
-    /// it would throw the scroll back to the top on every tick, and a player picking his fourth man
-    /// would lose the place he was reading.
+    /// The roster list is printed again too, because a tick changes every card in it once the seats are
+    /// full. The scroll keeps its place, and the sheet's hold gives the hand back to the man it was on.
     /// </remarks>
     private void Reprint()
     {
@@ -155,11 +172,12 @@ public sealed partial class SortieScreen : CanvasLayer
         Clear(_heading);
         _heading.AddChild(new Label
         {
-            Text = "Who goes on the expedition?",
+            Text = "Who walks out",
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
         });
-        _heading.AddChild(UiKit.Counter("chosen", _party.Count, _limit));
+        _heading.AddChild(UiKit.Counter("chosen", _party.Count, _seats.Most));
 
+        FillList();
         Judge();
     }
 
@@ -173,21 +191,19 @@ public sealed partial class SortieScreen : CanvasLayer
         List<WarriorId> party = [.. _party];
         PartyVerdict verdict = Contract is BountyContract contract
             ? OfferModel.JudgeBounty(Dojo, contract, party)
-            : OfferModel.Judge(Dojo, party);
+            : OfferModel.Judge(Dojo, Job, party);
 
         if (verdict.Refusal is ExpeditionRefusal refusal)
         {
             _verdict.Text = RefusalText(refusal);
             _verdict.AddThemeColorOverride("font_color", UiKit.Warning);
-            UiKit.Refused(_send, RefusalText(refusal));
+            UiKit.Refused(_send, _chalk, RefusalText(refusal));
             return;
         }
 
-        _verdict.Text = party.Count >= _limit
-            ? "The seats are full."
-            : $"{party.Count} of {_limit} seats taken.";
+        _verdict.Text = _seats.Taken(party.Count);
         _verdict.AddThemeColorOverride("font_color", UiKit.Muted);
-        UiKit.Act(_send, $"{party.Count} go out today");
+        UiKit.Explains(UiKit.Act(_send), _chalk, string.Empty);
         _send.Disabled = false;
     }
 
@@ -262,14 +278,33 @@ public sealed partial class SortieScreen : CanvasLayer
     {
         VBoxContainer picked = UiKit.Section(parent, null, fill: true);
 
+        // A man's name is what he is picked by, so the terms beside the list never squeeze it.
+        picked.CustomMinimumSize = new Vector2(420, 0);
+
         _heading = new HBoxContainer();
         _heading.AddThemeConstantOverride("separation", 14);
         picked.AddChild(_heading);
 
-        // No scroll of its own: the whole sheet scrolls, and a list that scrolled inside a scrolling
-        // sheet would catch the wheel wherever the pointer happened to be.
-        VBoxContainer list = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        picked.AddChild(list);
+        ScrollContainer scroll = new()
+        {
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
+        picked.AddChild(scroll);
+
+        MarginContainer room = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        room.AddThemeConstantOverride("margin_right", 10);
+        scroll.AddChild(room);
+
+        _list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _list.AddThemeConstantOverride("separation", 6);
+        room.AddChild(_list);
+    }
+
+    /// <summary>Prints the men again: a ticked card is a different card, not the same one with a tick lost.</summary>
+    private void FillList()
+    {
+        Clear(_list);
 
         IReadOnlyList<PartyCandidate> candidates = OfferModel.Candidates(Dojo);
 
@@ -279,7 +314,7 @@ public sealed partial class SortieScreen : CanvasLayer
 
         if (candidates.Count == 0)
         {
-            list.AddChild(UiKit.Body("Nobody left on the roster.", UiKit.Warning));
+            _list.AddChild(UiKit.Body("Nobody left on the roster.", UiKit.Warning));
             return;
         }
 
@@ -287,16 +322,23 @@ public sealed partial class SortieScreen : CanvasLayer
         {
             // The bar is the one gate this sheet cares about: a man is fit for the road or he is in the
             // infirmary. A fraction of his power would invite a comparison the resolver does not make.
+            bool ticked = _party.Contains(candidate.Id);
+            bool full = !ticked && _seats.Full(_party.Count);
             Button box = UiKit.UnitButton(
                 candidate.Name,
                 candidate.Fit ? $"power {candidate.Score:0}" : string.Empty,
                 candidate.Fit ? 1 : 0,
-                candidate.Fit ? "Fit for the road" : $"Infirmary — {candidate.RecoveryDaysRemaining} days",
+                !candidate.Fit
+                    ? $"infirmary, {Words.Days(candidate.RecoveryDaysRemaining)}"
+                    : ticked ? "going" : full ? "the seats are full" : "fit for the road",
                 bar: candidate.Fit ? UiKit.Good : UiKit.Warning,
-                ours: candidate.Fit,
-                selected: _party.Contains(candidate.Id),
-                nameColor: candidate.Fit ? null : UiKit.Muted);
-            box.Disabled = !candidate.Fit;
+                ours: ticked,
+                selected: ticked,
+                nameColor: candidate.Fit && !full ? null : UiKit.Muted);
+            box.Disabled = !candidate.Fit || full;
+            UiKit.Explains(box, _chalk, !candidate.Fit
+                ? "A man in the infirmary is not sent out."
+                : full ? $"{_seats.Rule} Untick a man to make room for him." : string.Empty);
 
             WarriorId id = candidate.Id;
             box.Toggled += pressed =>
@@ -313,7 +355,7 @@ public sealed partial class SortieScreen : CanvasLayer
                 Reprint();
             };
 
-            list.AddChild(box);
+            _list.AddChild(box);
         }
     }
 
@@ -402,6 +444,8 @@ public sealed partial class SortieScreen : CanvasLayer
         Label named = UiKit.OnPaper(name, UiKit.Ink, UiKit.BodySize, display: true);
         named.HorizontalAlignment = HorizontalAlignment.Center;
         named.ClipText = true;
+        named.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        named.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         named.CustomMinimumSize = new Vector2(104, 0);
         return named;
     }
@@ -415,11 +459,11 @@ public sealed partial class SortieScreen : CanvasLayer
         }
     }
 
-    private static string RefusalText(ExpeditionRefusal refusal) => refusal switch
+    private string RefusalText(ExpeditionRefusal refusal) => refusal switch
     {
         ExpeditionRefusal.EmptyParty => "Nobody is ticked.",
-        ExpeditionRefusal.StaleOffer => "This is not today's offer.",
-        ExpeditionRefusal.WrongPartySize => "The party size does not fit this job.",
+        ExpeditionRefusal.StaleOffer => "This job is no longer on the board.",
+        ExpeditionRefusal.WrongPartySize => _seats.Rule,
         ExpeditionRefusal.Unfit => "One of those ticked is not fit for an expedition.",
         _ => "One of those ticked is not on the roster.",
     };

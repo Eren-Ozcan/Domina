@@ -29,37 +29,46 @@ public static class ArenaArt
     /// <summary>The whole set for one fight, back to front.</summary>
     /// <param name="layout">The ground the choreography stands the men on.</param>
     /// <param name="height">The window's height, so the near apron reaches the bottom of it.</param>
-    public static IReadOnlyList<(Color Fill, Vector2[] Points)> Ground(ArenaLayout layout, float height = 1080f)
+    /// <param name="beyond">
+    /// How far the night, the hills, the rope and the dirt go on past each end of the field, for a window
+    /// wider than the field is. The torches stay at the field's own ends.
+    /// </param>
+    public static IReadOnlyList<(Color Fill, Vector2[] Points)> Ground(
+        ArenaLayout layout,
+        float height = 1080f,
+        float beyond = 0f)
     {
         ArgumentNullException.ThrowIfNull(layout);
 
         float width = layout.Width;
         float back = layout.BackGroundY;
         float front = layout.FrontGroundY;
+        float left = -beyond;
+        float across = width + (2 * beyond);
 
         List<(Color, Vector2[])> shapes =
         [
             // The night behind everything, and the hills standing in it. The ridge is one broken line,
             // the same device the town's roofs behind the yard wall are drawn with.
-            (Hex(0x0B0907), Rect(0, 0, width, back)),
-            (Hex(0x15161D), Ridge(width, back, reach: 150, step: 320, seed: 3)),
-            (Hex(0x1B1D26), Ridge(width, back, reach: 84, step: 210, seed: 7)),
+            (Hex(0x0B0907), Rect(left, 0, across, back)),
+            (Hex(0x15161D), Ridge(left, width + beyond, back, reach: 150, step: 320, seed: 3)),
+            (Hex(0x1B1D26), Ridge(left, width + beyond, back, reach: 84, step: 210, seed: 7)),
 
             // The ground: the far band the men walk in, and the near apron under the front edge, a
             // shade darker so the near edge of the field is a line the eye can find.
-            (Hex(0x2A241C), Rect(0, back, width, front - back)),
-            (Hex(0x1E1914), Rect(0, front, width, Mathf.Max(height - front, 120f))),
+            (Hex(0x2A241C), Rect(left, back, across, front - back)),
+            (Hex(0x1E1914), Rect(left, front, across, Mathf.Max(height - front, 120f))),
         ];
 
         // The rope along the far edge: posts at an even pace with two lines slung between them. It is
         // what says the field is enclosed without drawing a wall the fight would have to respect.
-        for (float x = 60; x < width; x += 240)
+        for (float x = 60 - (240 * Mathf.Floor(beyond / 240)); x < width + beyond; x += 240)
         {
             shapes.Add((Hex(0x241E18), Rect(x, back - 54, 10, 58)));
         }
 
-        shapes.Add((Hex(0x322A21), Rect(0, back - 46, width, 5)));
-        shapes.Add((Hex(0x2B241C), Rect(0, back - 24, width, 4)));
+        shapes.Add((Hex(0x322A21), Rect(left, back - 46, across, 5)));
+        shapes.Add((Hex(0x2B241C), Rect(left, back - 24, across, 4)));
 
         // Two torches, one at each end of the near edge, out of the men's way. The flame is the only
         // warm thing on the field, which is what makes the two ends of it readable at a glance.
@@ -92,20 +101,23 @@ public static class ArenaArt
     /// scenery, and scenery that changes between two runs of the same seed would make a recorded fight
     /// impossible to compare with itself.
     /// </remarks>
-    private static Vector2[] Ridge(float width, float baseline, float reach, float step, int seed)
+    private static Vector2[] Ridge(float from, float to, float baseline, float reach, float step, int seed)
     {
-        int peaks = (int)(width / step) + 2;
-        List<Vector2> points = [new(0, baseline)];
+        // Counted from the field's own left end, so the hills behind the field are the same hills
+        // however wide the window is.
+        int first = Mathf.FloorToInt(from / step);
+        int last = (int)(to / step) + 2;
+        List<Vector2> points = [new(first * step, baseline)];
 
-        for (int i = 0; i < peaks; i++)
+        for (int i = first; i < last; i++)
         {
             // A fixed, repeating wobble — enough that the ridge is not a row of identical teeth.
-            float wobble = ((i * seed) % 5) / 4f;
+            float wobble = Mathf.PosMod(i * seed, 5) / 4f;
             points.Add(new Vector2(i * step, baseline - (reach * (0.45f + (wobble * 0.55f)))));
             points.Add(new Vector2((i * step) + (step / 2), baseline - (reach * (0.2f + (wobble * 0.3f)))));
         }
 
-        points.Add(new Vector2(width, baseline));
+        points.Add(new Vector2(((last - 1) * step) + (step / 2), baseline));
 
         return [.. points];
     }

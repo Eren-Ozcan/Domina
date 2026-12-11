@@ -1,6 +1,7 @@
 using Domina.Core.Combat;
 using Domina.Core.Model;
 using Domina.Core.Rng;
+using Domina.Game.Combat;
 using Domina.Presentation;
 using Godot;
 
@@ -13,7 +14,7 @@ namespace Domina.Game;
 /// <para>
 /// <b>The arrow points one way:</b> this class consumes the core, the core knows nothing of this class.
 /// The visualisation cannot change the fight's outcome — the single exception is the player's "pull
-/// out" command, and that goes through <see cref="Battle.CommandRetreat"/> (see CLAUDE.md → Architecture rule).
+/// out" command, and that goes through <see cref="ILiveFight.CommandRetreat"/> (see CLAUDE.md → Architecture rule).
 /// </para>
 /// <para>
 /// The fight is <b>stepped in real time</b>, not run in advance and replayed: because the player can
@@ -47,13 +48,35 @@ public sealed partial class BattleArena : Node2D
     /// </remarks>
     private const int SetZ = -3500;
 
+    /// <summary>
+    /// How far under the living the dead are drawn: past the deepest order a living man can have, and
+    /// still over the set.
+    /// </summary>
+    private const int UnderTheLiving = 1700;
+
+    /// <summary>Where the HUD's cards end, two rows deep: nothing of the field is drawn above it.</summary>
+    private const float UnderTheCards = 335f;
+
+    /// <summary>How much of the window's foot the log and the order take.</summary>
+    private const float FootBand = 194f;
+
+    /// <summary>What a man on the near edge draws under his feet: the lower half of his ring.</summary>
+    private const float FootRing = 26f;
+
     private readonly Dictionary<WarriorId, WarriorRig> _rigs = [];
 
     private readonly ReactionReader _reactions = new();
 
+    private readonly FieldMarks _rings = new() { Underfoot = true, ZIndex = SetZ + 2 };
+
+    private readonly FieldMarks _plates = new() { ZIndex = 4000 };
+
+    private readonly Dictionary<WarriorId, string> _marks = [];
+
     private ArenaChoreography _choreography = null!;
+    private FieldSpread _spread = null!;
     private BattleSetup _setup = null!;
-    private Battle _battle = null!;
+    private ILiveFight _battle = null!;
     private BattleHud _hud = null!;
     private double _accumulator;
     private bool _reported;
@@ -75,6 +98,12 @@ public sealed partial class BattleArena : Node2D
     /// fight the dojo closed its books on would be two different fights.
     /// </remarks>
     public BattleSetup? Bout { get; set; }
+
+    /// <summary>Is this a bout of the last night? The order costs something else there, and says so.</summary>
+    public bool LastNight { get; set; }
+
+    /// <summary>The crowd watching the fight; <c>null</c> for a fight no crowd judges, and nothing is shown of one.</summary>
+    public FightCrowd? Crowd { get; set; }
 
     /// <summary>
     /// Called when the fight ends — this is the side that closes the books.
@@ -99,17 +128,46 @@ public sealed partial class BattleArena : Node2D
             SpeedMultiplier = arguments.SpeedMultiplier ?? SpeedMultiplier;
         }
 
-        _battle = new Battle(_setup, new SeededRandom((ulong)Seed));
+        _battle = EngineFightRunner.Open(_setup, new SeededRandom((ulong)Seed));
         _choreography = new ArenaChoreography(new ArenaLayout());
+        _spread = new FieldSpread(_choreography.Layout);
 
         BuildArena();
         SpawnRigs();
+        AddChild(_rings);
+        AddChild(_plates);
+        Centre();
+        GetViewport().SizeChanged += Centre;
 
         _hud = new BattleHud();
         AddChild(_hud);
-        _hud.Build(_battle, _setup, Seed, CommandRetreat);
+        _hud.Build(_battle, _setup, Seed, LastNight, CommandRetreat, Crowd);
 
         GD.Print($"Fight started: seed {Seed}, {_rigs.Count} warriors on the field.");
+    }
+
+    public override void _ExitTree() => GetViewport().SizeChanged -= Centre;
+
+    /// <summary>
+    /// Stands the field in the middle of the window. The arena is 1920 wide whatever the screen is, so
+    /// on a wide one it would otherwise sit against the left edge with nothing beside it.
+    /// </summary>
+    /// <remarks>
+    /// The large letters make the canvas lower while the two bands of the HUD stay as deep as they are,
+    /// so the field is drawn smaller there: it always fits between the cards and the foot band. Only the
+    /// drawing shrinks; the fight knows nothing of it.
+    /// </remarks>
+    private void Centre()
+    {
+        Vector2 window = GetViewportRect().Size;
+        float open = _choreography.Layout.FrontGroundY + FootRing - UnderTheCards;
+        float left = window.Y - FootBand - UnderTheCards;
+        float scale = Mathf.Clamp(left / open, 0.5f, 1f);
+
+        Scale = new Vector2(scale, scale);
+        Position = new Vector2(
+            (window.X - (_choreography.Layout.Width * scale)) / 2,
+            UnderTheCards * (1 - scale));
     }
 
     public override void _Process(double delta)
@@ -161,7 +219,7 @@ public sealed partial class BattleArena : Node2D
     }
 
     /// <summary>The "pull out" key — the command covers the whole party (see docs/GDD.md §5).</summary>
-    private void CommandRetreat() => _battle.CommandRetreat();
+    private void CommandRetreat() => HudModel.GivePull(_battle);
 
     // ------------------------------------------------------------- event stream
 
@@ -185,6 +243,9 @@ public sealed partial class BattleArena : Node2D
     {
         IReadOnlyList<CombatantSnapshot> snapshots = _battle.Snapshots();
 
+        IReadOnlyDictionary<WarriorId, FieldSpot> spots = _spread.Place(snapshots, _choreography, delta);
+        List<FieldMark> marks = [];
+
         foreach (CombatantSnapshot snapshot in snapshots)
         {
             if (!_rigs.TryGetValue(snapshot.Id, out WarriorRig? rig))
@@ -194,18 +255,44 @@ public sealed partial class BattleArena : Node2D
 
             rig.Advance(snapshot.State, snapshot.StateProgress, delta);
 
-            // Position, scale and draw order come from depth: the warrior really walks on the arena
-            // plane, the camera still looks from the side.
-            ScenePoint spot = _choreography.PositionFor(snapshot);
-            float scale = _choreography.ScaleFor(snapshot);
+            // The figure is painted beside the ground the simulation puts it on when that ground is
+            // crowded. That is drawing and nothing else: the fight, its events and its record never hear
+            // of it (see FieldSpread), and the mark under him keeps showing where he truly stands.
+            // Scale and draw order are read off the painted spot, so a man moved back is smaller and
+            // behind, and the plane still holds together.
+            FieldSpot spot = spots[snapshot.Id];
+            float scale = _spread.ScaleAt(spot.Drawn);
 
-            rig.Position = new Vector2(spot.X, spot.Y);
+            rig.Position = new Vector2(spot.Drawn.X, spot.Drawn.Y);
 
             // The facing is given by mirroring the root (the pose code always assumes facing right),
             // and the depth scale rides on the same Scale.
             rig.Scale = new Vector2(ArenaChoreography.FacingOf(snapshot) * scale, scale);
-            rig.ZIndex = ArenaChoreography.DrawOrderFor(snapshot);
+
+            // The dead lie under the living. A body drawn over a man still fighting hides the one of
+            // the two the player has to read.
+            int order = -(int)(_choreography.Layout.FrontGroundY - spot.Drawn.Y) * ArenaChoreography.DepthStep;
+            bool down = snapshot.State == CombatState.Dead;
+            rig.ZIndex = down ? order - UnderTheLiving : order;
+
+            if (down)
+            {
+                rig.Modulate = new Color(0.42f, 0.40f, 0.40f);
+            }
+
+            marks.Add(new FieldMark(
+                _marks.GetValueOrDefault(snapshot.Id, string.Empty),
+                snapshot.Team == EngineFight.PlayerTeam,
+                snapshot.IsActive,
+                (float)snapshot.HealthFraction,
+                spot,
+                rig.StandingHeight * scale));
         }
+
+        _rings.Marks = marks;
+        _rings.QueueRedraw();
+        _plates.Marks = marks;
+        _plates.QueueRedraw();
     }
 
     private WarriorRig? Rig(WarriorId id) => _rigs.GetValueOrDefault(id);
@@ -214,13 +301,13 @@ public sealed partial class BattleArena : Node2D
 
     private void SpawnRigs()
     {
-        Spawn(_setup.PlayerSide, Battle.PlayerTeam);
-        Spawn(_setup.EnemySide, Battle.EnemyTeam);
+        Spawn(_setup.PlayerSide, EngineFight.PlayerTeam);
+        Spawn(_setup.EnemySide, EngineFight.EnemyTeam);
     }
 
     private void Spawn(IReadOnlyList<Warrior> side, int team)
     {
-        bool isPlayer = team == Battle.PlayerTeam;
+        bool isPlayer = team == EngineFight.PlayerTeam;
 
         for (int i = 0; i < side.Count; i++)
         {
@@ -232,6 +319,10 @@ public sealed partial class BattleArena : Node2D
             rig.Build(warrior, isPlayer ? PlayerTint : EnemyTint, isPlayer ? 1f : -1f);
 
             _rigs[warrior.Id] = rig;
+
+            // Ours are known by name. Theirs are known by the number on their card: four men of one
+            // school carry one name, and a name printed four times points at nobody.
+            _marks[warrior.Id] = isPlayer ? HudModel.CallName(warrior.Name) : $"{i + 1}";
         }
     }
 
@@ -240,15 +331,18 @@ public sealed partial class BattleArena : Node2D
         ArenaLayout layout = _choreography.Layout;
 
         // The set is drawn from the same layout the men are stood on, so the far edge on the paper is
-        // the far edge the choreography walks them to (see ArenaArt).
-        foreach ((Color fill, Vector2[] points) in ArenaArt.Ground(layout, GetViewportRect().Size.Y))
+        // the far edge the choreography walks them to (see ArenaArt). The hills, the rope and the dirt go
+        // on past both ends of the field, so a wide window shows more of the same place.
+        const float Beyond = 2400f;
+
+        foreach ((Color fill, Vector2[] points) in ArenaArt.Ground(layout, height: 1800f, beyond: Beyond))
         {
             AddChild(new Polygon2D { Polygon = points, Color = fill, ZIndex = SetZ });
         }
 
         var ground = new Line2D
         {
-            Points = [new Vector2(0, layout.FrontGroundY), new Vector2(layout.Width, layout.FrontGroundY)],
+            Points = [new Vector2(-Beyond, layout.FrontGroundY), new Vector2(layout.Width + Beyond, layout.FrontGroundY)],
             Width = 4f,
             DefaultColor = new Color(0.32f, 0.30f, 0.28f),
             ZIndex = SetZ + 1,

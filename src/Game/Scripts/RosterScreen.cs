@@ -32,7 +32,7 @@ public sealed partial class RosterScreen : DojoScreen
 
     private static readonly Color ReadyColor = InkColor;
     private static readonly Color TrainingColor = PendingColor;
-    private static readonly Color RecoveringColor = new(0.85f, 0.55f, 0.20f);
+    private static readonly Color RecoveringColor = WarningColor;
     private static readonly Color FallenColor = MutedColor;
 
     private DojoState _dojo = null!;
@@ -43,7 +43,6 @@ public sealed partial class RosterScreen : DojoScreen
     private Button _renameButton = null!;
     private Button _releaseButton = null!;
     private Label _releaseNotice = null!;
-    private bool _releaseArmed;
     private Label _renameNotice = null!;
     private OptionButton _drillPicker = null!;
     private HBoxContainer _pathRow = null!;
@@ -53,7 +52,6 @@ public sealed partial class RosterScreen : DojoScreen
     private Button _previousButton = null!;
     private Button _nextButton = null!;
     private Label _placeLabel = null!;
-    private bool _retireArmed;
     private Button _feastButton = null!;
     private Label _feastNotice = null!;
     private VBoxContainer _statTerms = null!;
@@ -81,7 +79,13 @@ public sealed partial class RosterScreen : DojoScreen
         HSplitContainer split = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         page.AddChild(split);
 
-        ScrollContainer scroll = new() { CustomMinimumSize = new Vector2(320, 0) };
+        // Neither column scrolls sideways: the list is as wide as its cards, and what is long in the detail
+        // wraps. A page that has to be pushed left and right hides the button at the end of every row.
+        ScrollContainer scroll = new()
+        {
+            CustomMinimumSize = new Vector2(320, 0),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
         split.AddChild(scroll);
 
         _list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -93,7 +97,9 @@ public sealed partial class RosterScreen : DojoScreen
         ScrollContainer detail = new()
         {
             CustomMinimumSize = new Vector2(580, 0),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
         detail.AddChild(BuildDetailPanel());
         split.AddChild(detail);
@@ -234,8 +240,8 @@ public sealed partial class RosterScreen : DojoScreen
 
         kit.AddChild(UiKit.Rule());
 
-        // Releasing a man is the one thing on this screen that cannot be undone and costs nothing to
-        // press, so it asks twice — the same courtesy the rest of the dojo owes an irreversible move.
+        // Releasing a man cannot be undone and costs nothing to press, so it is asked about on a sheet
+        // that names him and what goes with him (see CutConfirm).
         _releaseButton = UiKit.Danger(new Button { Text = "End his term" });
         _releaseButton.Pressed += Guarded(_dojo, Release);
         kit.AddChild(_releaseButton);
@@ -243,9 +249,12 @@ public sealed partial class RosterScreen : DojoScreen
         _releaseNotice = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         kit.AddChild(_releaseNotice);
 
-        // Retirement is the other irreversible move, and it asks twice for the same reason releasing
-        // does: what the dojo gets back is a man who eats nothing and can hold a post, and what it
-        // loses is a sword it cannot have back.
+        // The two look alike and mean opposite things — one man walks out, the other stays for good — so
+        // they do not stand against each other.
+        kit.AddChild(new Control { CustomMinimumSize = new Vector2(0, 28) });
+
+        // Retirement is the other irreversible move: what the dojo gets back is a man who eats nothing
+        // and can hold a post, and what it loses is a sword it cannot have back.
         _retireButton = UiKit.Danger(new Button { Text = "Retire him" });
         _retireButton.Pressed += Guarded(_dojo, Retire);
         kit.AddChild(_retireButton);
@@ -268,8 +277,18 @@ public sealed partial class RosterScreen : DojoScreen
         IReadOnlyList<RosterRow> rows = RosterModel.Describe(_dojo);
         _selected ??= rows.Count > 0 ? rows[0].Id : null;
 
+        bool parted = false;
+
         foreach (RosterRow row in rows)
         {
+            if (!row.IsAlive && !parted)
+            {
+                // The dead stand at the foot of the list already; the line is what says where the men end.
+                parted = true;
+                _list.AddChild(UiKit.Rule());
+                _list.AddChild(UiKit.SectionLabel("The dead"));
+            }
+
             // The same card the party list and the arena HUD print. Outside a fight there is no current
             // health to read — a man is either on the mat or in the infirmary — so the bar carries his
             // spirits, which is the number that decides how he fights today.
@@ -289,10 +308,7 @@ public sealed partial class RosterScreen : DojoScreen
             WarriorId id = row.Id;
             button.Pressed += Guarded(_dojo, () =>
             {
-                // Moving to another man disarms the release: the confirmation belongs to the warrior it
-                // was armed for, not to the button.
                 _selected = id;
-                _releaseArmed = false;
                 Refresh();
             });
 
@@ -310,8 +326,8 @@ public sealed partial class RosterScreen : DojoScreen
         UpdateFeastControls(summary);
 
         int place = _selected is WarriorId shown ? IndexOf(rows, shown) : -1;
-        _previousButton.Disabled = place <= 0;
-        _nextButton.Disabled = place < 0 || place >= rows.Count - 1;
+        Shut(_previousButton, place <= 0 ? "Nobody stands before him on the list." : null);
+        Shut(_nextButton, place < 0 || place >= rows.Count - 1 ? "Nobody stands after him on the list." : null);
         _placeLabel.Text = place < 0 ? string.Empty : $"{place + 1} of {rows.Count}";
 
         ShowDetail(rows.FirstOrDefault(r => r.Id == _selected));
@@ -342,11 +358,7 @@ public sealed partial class RosterScreen : DojoScreen
             return;
         }
 
-        // Moving off a man disarms both confirmations for the same reason picking another row does: the
-        // second press belongs to the man it was armed for.
         _selected = rows[moved].Id;
-        _releaseArmed = false;
-        _retireArmed = false;
         Refresh();
     }
 
@@ -369,9 +381,10 @@ public sealed partial class RosterScreen : DojoScreen
         {
             _detail.Text = "The roster is empty.";
             _nameEdit.Editable = false;
-            _drillPicker.Disabled = true;
-            _renameButton.Disabled = true;
+            Shut(_drillPicker, "There is nobody to drill.");
+            Shut(_renameButton, "There is nobody to name.");
             _releaseButton.Visible = false;
+            _retireButton.Visible = false;
             _releaseNotice.Text = string.Empty;
             _pathRow.Visible = false;
             _portrait.Clear();
@@ -390,7 +403,7 @@ public sealed partial class RosterScreen : DojoScreen
                   + $" ({row.Morale:0})  ·  Training days {row.TrainingDays}"
                 : "This warrior died — the record stays on the roster.",
             row.RecoveryDaysRemaining > 0
-                ? $"Infirmary: {row.RecoveryDaysRemaining} days"
+                ? $"Infirmary: {Words.Days(row.RecoveryDaysRemaining)}"
                 : "Ready");
 
         _portrait.Print(row);
@@ -400,7 +413,7 @@ public sealed partial class RosterScreen : DojoScreen
         ShowGear(row);
 
         _nameEdit.Editable = row.IsAlive && row.Status != RosterStatus.Freed;
-        _drillPicker.Disabled = !row.IsFitForCampaign;
+        Shut(_drillPicker, row.IsFitForCampaign ? null : "Only a man who can stand on the ground is given a drill.");
         UpdateReleaseControls(row);
         UpdateRetirementControls(row);
         _drillPicker.Select(_drillPicker.GetItemIndex((int)row.Drill));
@@ -493,6 +506,7 @@ public sealed partial class RosterScreen : DojoScreen
                     + (weapon.TwoHanded ? "  ·  two-handed" : string.Empty)
                     + (offer.Wasted ? "  ·  wasted in an untrained hand" : string.Empty),
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
             };
             name.AddThemeColorOverride("font_color", offer.Wasted ? PendingColor : InkColor);
             line.AddChild(name);
@@ -500,9 +514,10 @@ public sealed partial class RosterScreen : DojoScreen
             Button buy = new()
             {
                 Text = $"Arm him ({offer.Price})",
-                Disabled = !offer.CanBuy || !armable,
-                TooltipText = RackReason(offer.Refusal),
             };
+            Shut(buy, !armable
+                ? "He has left the roster; nothing is put in his hand."
+                : offer.CanBuy ? null : RackReason(offer.Refusal));
 
             WeaponOffer chosen = offer;
             buy.Pressed += Guarded(_dojo, () => Arm(row.Id, chosen));
@@ -528,7 +543,7 @@ public sealed partial class RosterScreen : DojoScreen
         else
         {
             Returned(
-                $"{warrior.Name} · armed with {offer.Weapon.Name} · {offer.Price} koku",
+                $"{warrior.Name} · armed with {offer.Weapon.Name} · {offer.Price} gold",
                 "The rack would not sell it: the purse will not cover it, or it is the weapon already "
                 + $"in his hand ({had}).",
                 "He marches with the weapon he has.",
@@ -595,6 +610,7 @@ public sealed partial class RosterScreen : DojoScreen
                 // decision behind five identical price tags.
                 Text = $"{charm.Name}  ·  +{charm.Bonus:0.#} {StatOf(charm.Kind)}  ·  in store {held}",
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
             };
             name.AddThemeColorOverride("font_color", held > 0 ? InkColor : MutedColor);
             line.AddChild(name);
@@ -604,8 +620,8 @@ public sealed partial class RosterScreen : DojoScreen
             Button buy = new()
             {
                 Text = $"Buy ({charm.Price})",
-                Disabled = _dojo.Resources.Gold < charm.Price,
             };
+            Shut(buy, _dojo.Resources.Gold < charm.Price ? "The purse will not cover it." : null);
             buy.Pressed += Guarded(_dojo, () =>
             {
                 _dojo.BuyCharm(kind);
@@ -614,7 +630,10 @@ public sealed partial class RosterScreen : DojoScreen
             });
             line.AddChild(buy);
 
-            Button fit = new() { Text = "Fit", Disabled = !room || held == 0 };
+            Button fit = new() { Text = "Fit" };
+            Shut(fit, held == 0
+                ? "There is none of it in the store."
+                : room ? null : "He has no room for another charm.");
             fit.Pressed += Guarded(_dojo, () =>
             {
                 _dojo.FitCharm(row.Id, kind);
@@ -623,7 +642,8 @@ public sealed partial class RosterScreen : DojoScreen
             });
             line.AddChild(fit);
 
-            Button sell = new() { Text = "Sell back", Disabled = held == 0 };
+            Button sell = new() { Text = "Sell back" };
+            Shut(sell, held == 0 ? "There is none of it in the store." : null);
             sell.Pressed += Guarded(_dojo, () =>
             {
                 _dojo.SellCharm(kind);
@@ -645,15 +665,15 @@ public sealed partial class RosterScreen : DojoScreen
     /// </remarks>
     private void UpdateFeastControls(RosterSummary summary)
     {
-        _feastButton.Disabled = !summary.CanFeast;
         _feastButton.Text = $"Hold a feast ({summary.FeastSake} sake)";
 
         _feastNotice.Text = summary.CanFeast
             ? $"Sake in store: {summary.Sake}"
             : summary.DaysToFeast > 0
-                ? $"The last feast was too recent — {summary.DaysToFeast} days."
+                ? $"The last feast was too recent — {Words.Days(summary.DaysToFeast)}."
                 : $"Sake in store: {summary.Sake}; a feast wants {summary.FeastSake}.";
 
+        Shut(_feastButton, summary.CanFeast ? null : _feastNotice.Text);
         _feastNotice.AddThemeColorOverride("font_color", summary.CanFeast ? InkColor : MutedColor);
     }
 
@@ -688,7 +708,12 @@ public sealed partial class RosterScreen : DojoScreen
 
         if (row.Path != WarriorPath.None)
         {
-            _pathRow.AddChild(new Label { Text = $"Path chosen: {PathName(row.Path)} — it cannot be undone." });
+            _pathRow.AddChild(new Label
+            {
+                Text = $"Path chosen: {PathName(row.Path)} — it cannot be undone.",
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            });
             return;
         }
 
@@ -696,9 +721,11 @@ public sealed partial class RosterScreen : DojoScreen
         {
             _pathRow.AddChild(new Label
             {
-                Text = $"Drilled {row.TrainingDays} days of "
+                Text = $"Drilled {Words.Days(row.TrainingDays)} of "
                     + $"{row.TrainingDays + row.TrainingDaysToPath} — the path opens on the last of them. "
                     + "A fight he learned something from counts as one.",
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
             });
             return;
         }
@@ -708,12 +735,18 @@ public sealed partial class RosterScreen : DojoScreen
             Button button = new() { Text = PathName(path) };
             WarriorId id = row.Id;
             WarriorPath chosen = path;
-            button.Pressed += Guarded(_dojo, () =>
-            {
-                _dojo.ChoosePath(id, chosen);
-                Persist();
-                Refresh();
-            });
+            button.Pressed += () => CutConfirm.Ask(
+                Page,
+                $"{PathName(chosen)} for {row.Name}",
+                "A man walks one path for the rest of his life. The other two are closed to him.",
+                "Set him on it",
+                "Leave it open",
+                Guarded(_dojo, () =>
+                {
+                    _dojo.ChoosePath(id, chosen);
+                    Persist();
+                    Refresh();
+                }));
             _pathRow.AddChild(button);
         }
     }
@@ -722,15 +755,12 @@ public sealed partial class RosterScreen : DojoScreen
     private void UpdateReleaseControls(RosterRow row)
     {
         _releaseButton.Visible = row.IsAlive && row.Status != RosterStatus.Freed;
-        _releaseButton.Disabled = !row.CanBeReleased;
-        _releaseButton.Text = _releaseArmed ? $"Let {row.Name} go — for good" : "End his term";
+        Shut(_releaseButton, row.CanBeReleased ? null : "A man in the infirmary is not sent out of the gate.");
 
         _releaseNotice.Text = row.Status switch
         {
             RosterStatus.Freed => "His term is over. He walked out of the gate.",
             RosterStatus.Recovering => "A man in the infirmary is not sent out of the gate.",
-            _ when _releaseArmed =>
-                "He leaves the roster alive and does not come back. He is counted at the end of the season.",
             _ => string.Empty,
         };
         _releaseNotice.AddThemeColorOverride(
@@ -752,21 +782,15 @@ public sealed partial class RosterScreen : DojoScreen
 
         bool master = row.Status == RosterStatus.Master;
         _retireButton.Visible = row.IsAlive && row.Status != RosterStatus.Freed && !master;
-        _retireButton.Disabled = !row.CanRetire;
-        _retireButton.Text = _retireArmed
-            ? $"Take {row.Name} off the field — for good"
-            : "Retire him";
 
         _retireNotice.Text = master
             ? row.Post is StaffRole post
                 ? $"A master of the house — {SchoolModel.RoleName(post)}, for no wage."
                 : "A master of the house. He eats nothing and can hold a post."
             : row.CanRetire
-                ? _retireArmed
-                    ? "He never takes the field again. He draws no wage and eats nothing, "
-                      + "and the posts he was trained for are his."
-                    : $"{row.Victories} fights behind him."
+                ? $"{row.Victories} fights behind him."
                 : $"{row.Victories} fights behind him — not a career yet.";
+        Shut(_retireButton, row.CanRetire ? null : _retireNotice.Text);
 
         _retireNotice.AddThemeColorOverride("font_color", master ? GoodColor : PendingColor);
 
@@ -812,20 +836,22 @@ public sealed partial class RosterScreen : DojoScreen
             return;
         }
 
-        if (!_retireArmed)
-        {
-            _retireArmed = true;
-            Refresh();
-            return;
-        }
+        CutConfirm.Ask(
+            Page,
+            $"Retiring {NameOf(id)}",
+            "He never takes the field again. He draws no wage and eats nothing, and the posts he was "
+            + "trained for are his.",
+            "Take him off the field",
+            "Keep his sword",
+            Guarded(_dojo, () =>
+            {
+                if (_dojo.Retire(id))
+                {
+                    Persist();
+                }
 
-        _retireArmed = false;
-        if (_dojo.Retire(id))
-        {
-            Persist();
-        }
-
-        Refresh();
+                Refresh();
+            }));
     }
 
     /// <summary>Ends the selected warrior's term — the second press is the one that does it.</summary>
@@ -836,21 +862,25 @@ public sealed partial class RosterScreen : DojoScreen
             return;
         }
 
-        if (!_releaseArmed)
-        {
-            _releaseArmed = true;
-            Refresh();
-            return;
-        }
+        CutConfirm.Ask(
+            Page,
+            $"Ending the term of {NameOf(id)}",
+            "He walks out of the gate alive, with what he wears and carries, and does not come back. He is "
+            + "counted at the end of the season.",
+            "Let him go",
+            "Keep him",
+            Guarded(_dojo, () =>
+            {
+                if (_dojo.Release(id))
+                {
+                    Persist();
+                }
 
-        _releaseArmed = false;
-        if (_dojo.Release(id))
-        {
-            Persist();
-        }
-
-        Refresh();
+                Refresh();
+            }));
     }
+
+    private string NameOf(WarriorId id) => _dojo.Roster.Find(id)?.Name ?? "this man";
 
     private void UpdateRenameControls()
     {
@@ -862,7 +892,15 @@ public sealed partial class RosterScreen : DojoScreen
         RenameVerdict verdict = RosterModel.JudgeRename(_dojo.Roster, id, _nameEdit.Text);
         bool alive = _dojo.Roster.Find(id)?.Warrior.IsAlive ?? false;
 
-        _renameButton.Disabled = !alive || verdict != RenameVerdict.Ok;
+        Shut(_renameButton, !alive
+            ? "The dead keep the name they had."
+            : verdict switch
+            {
+                RenameVerdict.Ok => null,
+                RenameVerdict.Taken => "A living warrior has this name.",
+                RenameVerdict.Unchanged => "The name is already this.",
+                _ => "Write the new name first.",
+            });
         _renameNotice.Text = verdict switch
         {
             RenameVerdict.Taken => "A living warrior has this name.",
@@ -880,7 +918,7 @@ public sealed partial class RosterScreen : DojoScreen
             return;
         }
 
-        _dojo.Roster.Rename(id, _nameEdit.Text);
+        _dojo.RenameWarrior(id, _nameEdit.Text);
         _nameEdit.Text = string.Empty;
         Persist();
         Refresh();
@@ -890,7 +928,7 @@ public sealed partial class RosterScreen : DojoScreen
     {
         if (_selected is WarriorId id)
         {
-            _dojo.Roster.Find(id)?.Train(drill);
+            _dojo.SetDrill(id, drill);
             Persist();
             Refresh();
         }

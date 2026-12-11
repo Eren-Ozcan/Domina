@@ -52,36 +52,47 @@ public readonly record struct SortieSheet(
 /// </para>
 /// <para>
 /// It decides nothing. Whether the party may go is
-/// <see cref="OfferModel.Judge(DojoState, IReadOnlyList{WarriorId})"/>'s to say, and it has already
+/// <see cref="OfferModel.Judge(DojoState, EncounterOffer, IReadOnlyList{WarriorId})"/>'s to say, and it has already
 /// said so by the time this sheet opens; nothing here may refuse a party the expedition layer accepts.
 /// </para>
 /// </remarks>
 public static class SortieModel
 {
-    /// <summary>The terms of today's offer, with these men going.</summary>
-    public static SortieSheet Describe(DojoState dojo, IReadOnlyList<WarriorId> party)
+    /// <summary>The terms of one posting on the board, with these men going.</summary>
+    public static SortieSheet Describe(DojoState dojo, EncounterOffer posting, IReadOnlyList<WarriorId> party)
     {
         ArgumentNullException.ThrowIfNull(dojo);
         ArgumentNullException.ThrowIfNull(party);
 
-        OfferCard offer = OfferModel.Describe(dojo);
-        IReadOnlyList<EnemyLine> read = OfferModel.ReadOffer(dojo);
+        OfferCard offer = OfferModel.Describe(dojo, posting);
+        IReadOnlyList<EnemyLine> read = OfferModel.ReadOffer(dojo, posting);
 
         List<SortieTerm> pays = [new SortieTerm("gold", $"{offer.PromisedReward}")];
 
+        // Short, because this column stands beside the longest line on the sheet: a sentence here pushed the
+        // paper off the edge of the window when the letters are large.
         if (offer.IsStanding)
         {
             pays.Add(new SortieTerm(
                 "standing job",
-                $"posted {offer.AgeDays} days ago — it paid {offer.FullReward} on the day",
+                $"it was {offer.FullReward}",
                 Grave: true));
+        }
+
+        List<SortieTerm> costs =
+            Costs(dojo, party.Count, offer.RequiredPartySize, offer.MaxPartySize, offer.LastDay);
+
+        // The ground is part of what is agreed to, so it is said before the men are sent (docs/GDD.md §4).
+        if (Words.Ground(offer.Field) is string ground)
+        {
+            costs.Insert(1, new SortieTerm("the ground", $"{ground}: {Words.GroundClause(offer.Field)}"));
         }
 
         return new SortieSheet(
             Heading: offer.IsRaid ? "They are coming to the gate" : "The road out",
             Line: Road(offer.Sighting, offer.Threat),
             Pays: pays,
-            Costs: Costs(dojo, party.Count, offer.RequiredPartySize, offer.MaxPartySize, offer.LastDay),
+            Costs: costs,
             Party: Men(dojo, party),
             Enemies: read,
             Read: read.Count > 0,
@@ -94,8 +105,6 @@ public static class SortieModel
         ArgumentNullException.ThrowIfNull(dojo);
         ArgumentNullException.ThrowIfNull(party);
 
-        OfferCard offer = OfferModel.Describe(dojo);
-
         List<SortieTerm> pays =
         [
             new SortieTerm("gold", $"{bounty.Reward}"),
@@ -105,7 +114,7 @@ public static class SortieModel
 
         List<SortieTerm> costs =
         [
-            .. Costs(dojo, party.Count, null, offer.MaxPartySize, bounty.DaysLeft <= 1),
+            .. Costs(dojo, party.Count, null, EncounterOffer.MaxPartySize, bounty.DaysLeft <= 1),
             new SortieTerm(
                 "the promise",
                 $"broken, the roster loses {bounty.BrokenHonorPenalty:0.0} honour",
@@ -161,7 +170,7 @@ public static class SortieModel
                     : $"{going} going, of at most {most}"),
             new SortieTerm(
                 "the way back",
-                "you may pull the party at any moment; a man mid-strike leaves when the strike finishes"),
+                "after first blood you may pull the party; a man mid-strike finishes it first"),
             new SortieTerm(
                 "the offer",
                 lastDay ? "the last day it can be taken" : "it will still be there tomorrow",

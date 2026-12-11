@@ -1,3 +1,5 @@
+using Domina.Chat;
+using Domina.Presentation;
 using Godot;
 
 namespace Domina.Game;
@@ -7,11 +9,11 @@ namespace Domina.Game;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The design's settings sheet has four panels (design canvas → 6d). Two of them — sound, and the
-/// crowd in the chat — have nothing behind them in this build, and a switch that moves without changing
-/// anything is worse than an empty shelf: it teaches the player that the sheet lies. What is here is
-/// what the build does: the window, the frame cap, how large the interface is set, whether the yard
-/// names its own destinations, and how long a line of the day's report holds.
+/// The design's settings sheet has four panels (design canvas → 6d). One of them — sound — has nothing
+/// behind it in this build, and a switch that moves without changing anything is worse than an empty
+/// shelf: it teaches the player that the sheet lies. What is here is what the build does: the window and
+/// its size, whether a frame waits for the screen, how large the interface is set, whether the yard names
+/// its own destinations, which key does what, and which channel's chat is read.
 /// </para>
 /// <para>
 /// They are written into <c>user://settings.cfg</c> rather than into the term's save: they belong to
@@ -24,6 +26,14 @@ public static class GameSettings
     private const string Path = "user://settings.cfg";
 
     private const string Section = "domina";
+
+    /// <summary>The keys have a section of their own: they are taken whole or not at all.</summary>
+    private const string HandSection = "hands";
+
+    private const string ChatSection = "chat";
+
+    /// <summary>The longest channel name kept; what is longer than this was not a name.</summary>
+    public const int LongestChannel = 64;
 
     /// <summary>The interface at its designed size.</summary>
     public const float BaseScale = 1f;
@@ -51,6 +61,18 @@ public static class GameSettings
     public static bool Borderless { get; set; }
 
     /// <summary>
+    /// The window's size when one was chosen here; <c>null</c> leaves it as the game opened it.
+    /// </summary>
+    /// <remarks>
+    /// A window dragged to a size of its own is not written down: the row that sets this says a size, and
+    /// it has to be the size the player will get next time.
+    /// </remarks>
+    public static Vector2I? WindowSize { get; set; }
+
+    /// <summary>Whether a frame waits for the screen before it is shown.</summary>
+    public static bool VSync { get; set; } = true;
+
+    /// <summary>
     /// Whether the paper is grained, its edges inked and the hour washed over the world.
     /// </summary>
     /// <remarks>
@@ -60,6 +82,13 @@ public static class GameSettings
     /// the look.
     /// </remarks>
     public static bool PaperGrain { get; set; } = true;
+
+    /// <summary>
+    /// The chat to read. Off until the streamer turns it on; nothing in it is secret, and it needs no account.
+    /// </summary>
+    public static ChatSettings Chat { get; set; } = ChatSettings.Off;
+
+    private static bool _opened;
 
     /// <summary>Reads the settings back, or leaves the defaults standing when there is no file yet.</summary>
     public static void Load()
@@ -77,6 +106,32 @@ public static class GameSettings
         LogHold = (double)file.GetValue(Section, "log_hold", LogHold);
         Borderless = (bool)file.GetValue(Section, "borderless", Borderless);
         PaperGrain = (bool)file.GetValue(Section, "paper_grain", PaperGrain);
+        VSync = (bool)file.GetValue(Section, "vsync", VSync);
+        WindowSize = null;
+
+        Variant reads = file.GetValue(ChatSection, "on", false);
+        Variant channel = file.GetValue(ChatSection, "twitch_channel", string.Empty);
+        Chat = new ChatSettings
+        {
+            Enabled = reads.VariantType == Variant.Type.Bool && reads.AsBool(),
+            Channel = channel.VariantType == Variant.Type.String && channel.AsString() is { Length: <= LongestChannel } name
+                ? name
+                : string.Empty,
+        };
+
+        // A size written on a larger screen than the one the game is on now would open a window whose way
+        // out is off the edge of it.
+        Vector2I size = new(Number(file, Section, "window_width"), Number(file, Section, "window_height"));
+        Vector2I room = Room();
+
+        if (WindowSizes.Sound(size.X, size.Y, room.X, room.Y))
+        {
+            WindowSize = size;
+        }
+
+        Hands.Book.Read(
+            act => Number(file, HandSection, $"{Hands.Action(act)}_key"),
+            act => Number(file, HandSection, $"{Hands.Action(act)}_button"));
     }
 
     /// <summary>Writes them down. Called whenever one of them is changed, because there is no OK button.</summary>
@@ -89,7 +144,73 @@ public static class GameSettings
         file.SetValue(Section, "log_hold", LogHold);
         file.SetValue(Section, "borderless", Borderless);
         file.SetValue(Section, "paper_grain", PaperGrain);
+        file.SetValue(Section, "vsync", VSync);
+
+        if (WindowSize is Vector2I size)
+        {
+            file.SetValue(Section, "window_width", size.X);
+            file.SetValue(Section, "window_height", size.Y);
+        }
+
+        file.SetValue(ChatSection, "on", Chat.Enabled);
+        file.SetValue(ChatSection, "twitch_channel", Chat.Channel);
+
+        foreach (HandAct act in KeyBook.Acts)
+        {
+            file.SetValue(HandSection, $"{Hands.Action(act)}_key", Hands.Book.KeyOf(act));
+            file.SetValue(HandSection, $"{Hands.Action(act)}_button", Hands.Book.ButtonOf(act));
+        }
+
         file.Save(Path);
+    }
+
+    /// <summary>Puts every setting back to how the game came. The terms kept are not touched.</summary>
+    public static void PutBack()
+    {
+        LargeText = false;
+        NameDestinations = false;
+        ReducedMotion = false;
+        LogHold = 6;
+        Borderless = false;
+        PaperGrain = true;
+        VSync = true;
+        WindowSize = null;
+        Chat = ChatSettings.Off;
+        Hands.Book.PutBack();
+    }
+
+    /// <summary>The room a window has on the screen it is on, less the taskbar.</summary>
+    public static Vector2I Room() => DisplayServer.ScreenGetUsableRect(DisplayServer.WindowGetCurrentScreen()).Size;
+
+    /// <summary>
+    /// Sets the window to a size and stands it in the middle of the screen; <c>null</c> is the size the
+    /// game opens at.
+    /// </summary>
+    public static void Resize(Vector2I? size)
+    {
+        Rect2I room = DisplayServer.ScreenGetUsableRect(DisplayServer.WindowGetCurrentScreen());
+        Vector2I to = size ?? new Vector2I(
+            (int)ProjectSettings.GetSetting("display/window/size/window_width_override"),
+            (int)ProjectSettings.GetSetting("display/window/size/window_height_override"));
+
+        DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
+        DisplayServer.WindowSetSize(to);
+
+        // The title bar stands above the size that was asked for, so it is the whole of it that is centred,
+        // and never higher than the screen.
+        Vector2I frame = DisplayServer.WindowGetSizeWithDecorations();
+        Vector2I bar = DisplayServer.WindowGetPosition() - DisplayServer.WindowGetPositionWithDecorations();
+        Vector2I corner = room.Position + ((room.Size - frame) / 2);
+        DisplayServer.WindowSetPosition(corner.Max(room.Position) + bar);
+    }
+
+    /// <summary>A whole number out of the file, or a number nothing takes when it is not one.</summary>
+    private static int Number(ConfigFile file, string section, string key)
+    {
+        Variant value = file.GetValue(section, key, -1);
+        return value.VariantType == Variant.Type.Int && value.AsInt64() is >= 0 and <= int.MaxValue
+            ? (int)value.AsInt64()
+            : -1;
     }
 
     /// <summary>
@@ -106,7 +227,34 @@ public static class GameSettings
         ArgumentNullException.ThrowIfNull(window);
 
         window.ContentScaleFactor = LargeText ? LargeScale : BaseScale;
-        DisplayServer.WindowSetMode(
-            Borderless ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
+        Hands.Apply();
+
+        DisplayServer.VSyncMode wait = VSync ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled;
+
+        if (DisplayServer.WindowGetVsyncMode() != wait)
+        {
+            DisplayServer.WindowSetVsyncMode(wait);
+        }
+
+        // The window is touched only when it is not already as it is wanted. Every other setting comes
+        // through here as well, and turning the letters up must not put back a window the player had
+        // dragged or maximised.
+        bool whole = DisplayServer.WindowGetMode() is DisplayServer.WindowMode.Fullscreen
+            or DisplayServer.WindowMode.ExclusiveFullscreen;
+
+        if (Borderless && !whole)
+        {
+            DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen);
+        }
+        else if (!Borderless && whole)
+        {
+            Resize(WindowSize);
+        }
+        else if (!Borderless && !_opened && WindowSize is Vector2I size)
+        {
+            Resize(size);
+        }
+
+        _opened = true;
     }
 }

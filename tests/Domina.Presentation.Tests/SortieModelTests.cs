@@ -26,7 +26,7 @@ public class SortieModelTests
         DojoState dojo = Stocked();
         List<WarriorId> chosen = TwoMen(dojo);
 
-        SortieSheet sheet = SortieModel.Describe(dojo, chosen);
+        SortieSheet sheet = SortieModel.Describe(dojo, dojo.Board[0], chosen);
 
         Assert.Equal(chosen, [.. sheet.Party.Select(row => row.Id)]);
     }
@@ -37,7 +37,7 @@ public class SortieModelTests
     {
         DojoState dojo = Stocked();
 
-        SortieSheet sheet = SortieModel.Describe(dojo, [new WarriorId(90210)]);
+        SortieSheet sheet = SortieModel.Describe(dojo, dojo.Board[0], [new WarriorId(90210)]);
 
         Assert.Empty(sheet.Party);
     }
@@ -51,10 +51,10 @@ public class SortieModelTests
     {
         DojoState dojo = Stocked();
 
-        SortieSheet sheet = SortieModel.Describe(dojo, TwoMen(dojo));
+        SortieSheet sheet = SortieModel.Describe(dojo, dojo.Board[0], TwoMen(dojo));
 
-        Assert.Equal(OfferModel.ReadOffer(dojo).Count > 0, sheet.Read);
-        Assert.Equal(OfferModel.ReadOffer(dojo).Count, sheet.Enemies.Count);
+        Assert.Equal(OfferModel.ReadOffer(dojo, dojo.Board[0]).Count > 0, sheet.Read);
+        Assert.Equal(OfferModel.ReadOffer(dojo, dojo.Board[0]).Count, sheet.Enemies.Count);
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public class SortieModelTests
         DojoState dojo = Stocked();
         Resources draw = dojo.DailyDraw();
 
-        SortieSheet sheet = SortieModel.Describe(dojo, TwoMen(dojo));
+        SortieSheet sheet = SortieModel.Describe(dojo, dojo.Board[0], TwoMen(dojo));
         SortieTerm day = sheet.Costs.First(term => term.Label == "the day");
 
         Assert.Contains("one day", day.Value, StringComparison.Ordinal);
@@ -79,10 +79,10 @@ public class SortieModelTests
     {
         DojoState dojo = Stocked();
 
-        SortieSheet sheet = SortieModel.Describe(dojo, TwoMen(dojo));
+        SortieSheet sheet = SortieModel.Describe(dojo, dojo.Board[0], TwoMen(dojo));
 
         Assert.Equal(
-            $"{OfferModel.Describe(dojo).PromisedReward}",
+            $"{OfferModel.Describe(dojo, dojo.Board[0]).PromisedReward}",
             sheet.Pays.First(term => term.Label == "gold").Value);
     }
 
@@ -93,7 +93,7 @@ public class SortieModelTests
         DojoState dojo = Stocked();
         List<WarriorId> chosen = TwoMen(dojo);
 
-        SortieSheet sheet = SortieModel.Describe(dojo, chosen);
+        SortieSheet sheet = SortieModel.Describe(dojo, dojo.Board[0], chosen);
 
         Assert.Contains(
             $"{chosen.Count} going",
