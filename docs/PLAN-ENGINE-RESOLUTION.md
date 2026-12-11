@@ -212,6 +212,50 @@ duel line at z 0.0, all 36 campaign figures inside their band; 10,000 fights in 
 (core 1.53 s). **Every decision Phase C names has moved.** What Phase C's acceptance still asks for is the GDD §5/§7
 table re-read; the geometric reads as engine queries and the five resolver bugs are open beside it.
 
+**The GDD §5/§7 re-read, 2026-12-23: the engine changes no number, and Phase C's acceptance is met.** The record is
+`docs/engine-bed/2026-12-phase-c-gdd-reread/`. 193 of the 215 measured numbers in the two sections were read on both
+resolvers: 216 of 216 commands identical, 3,964,000 duel fights compared line by line. The other 22 have no switch or no
+recorded policy left and are listed there. The document itself is old: 158 of its 197 table rows have moved, on the core
+and the engine alike, mostly through the 14/1 stamina pool, the hooks' 22 damage and panic, and some conclusions of §7
+have turned over with them (ō-yoroi best on every axis, cutting over blunt against plate, the jitte over the katana
+against armour). Whether those are re-tuned is a design question, not this phase's. One mismatch outside the shipped
+rules: the engine's runner ignores `--ground kinematic`. **Phase C is closed; the five resolver bugs are next.**
+
+**The five resolver bugs, fixed in the engine's fight 2026-12-23.** The record is
+`docs/engine-bed/2026-12-resolver-fixes/`. `Battle` keeps them; `ResolverFixes` holds the five apart, all on by default,
+and `--fixes none` on the bed still gives the core line for line, so parity stays provable. All fixes on, every
+campaign tier's last night and deaths stay inside the bed's band; the jitte duel gains about two points from the bind
+that now holds. The engine's runner honours `--ground kinematic`. No number was re-tuned. The game's screens still fight
+on `Battle` (`BattleArena`, `DayScreen`, `FinalNightScreen`), so no player sees the fixes until those are moved over.
+
+**Phase D, the tests, read 2026-12-23: its acceptance is met, and the bar it set was low.** The record is
+`docs/engine-bed/2026-12-phase-d-tests/`. The files that build a `Battle` now run on the engine's fight from the same
+source (`tests/Domina.Game.Tests`, 273 green, in CI's Godot job), with no assertion changed. Breaking the rules one at a
+time showed what the names hid: of 118 changes 20 failed nothing and 24 failed only the comparison with `Battle`, which
+goes when `Battle` goes. **`Battle.cs` is not deleted before those rules have tests of their own.** Two findings beside
+it: a replayed pull-out lands a tick late on both resolvers, and `MoveReplay` always replays on `Battle`.
+
+**The same day, the gaps closed and the game moved over.** 42 of those 44 rules have a test of their own on both
+resolvers; the two left are the free hit's and the throw's stamina, an open question. **Every fight a player meets now
+runs on the engine's fight** (`EngineFightRunner`, behind the engine-free `ILiveFight`): the arena, the day screen and the
+final night. A fight's journal line names its resolver, and an older line, naming none, replays on `Battle`. A recorded
+press now lands between two steps, where the player's own does; `Battle`'s fights are otherwise unchanged (the demo bed's
+digest is still `f51f3eda0b8a05bc`). `Battle.cs` stays: the sim still measures on it until Phase E.
+
+**The field features are written, as candidates.** Fog, mud, the narrow bridge, night and the tate are multipliers of the
+engine's fight, each tested and measured (`docs/engine-bed/2026-12-field-features/`). The open field is unchanged, and
+`Battle.cs` refuses any other. No contract deals a field out yet: which jobs carry which, how often, and the numbers wait
+for the user. A press of the pull-out key after the end is now ignored by both resolvers.
+
+**Phase E, a first read of the season, 2026-12-23: the new fight did not move it, and the speed gate is met.** The record
+is `docs/engine-bed/2026-12-phase-e-first-read/`. A campaign seed costs 1.04 times the core's (the gate is 2). Engine
+against core, the last night differs by +0.13 ± 0.15 points on the rich bed and −0.29 ± 0.12 on the plain one. The
+difficulty tiers and `PowerPerDay` hold. The charm and honour figures of September do not, but today's core disagrees
+with them as much as the engine does; two conclusions fell with them, the charms' one rung and the price of full plate.
+**Phase E is not closed:** the user's answers on stamina for free hits and throws, lost limbs, the ō-sode, the fields and
+a broke dojo's closure would each force a repeat, so the four groups are re-read once after them, and only then re-dated
+in the GDD. The sim's own command line still offers only the core.
+
 ---
 
 ## 1. What option (c) actually means

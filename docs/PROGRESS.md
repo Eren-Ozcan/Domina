@@ -1,6 +1,6 @@
 # Status Log
 
-Last updated: 2026-12-10 (**the build audited end to end** — five read-only reviews of the core, the meta layer, the game, the new work and the docs, written up in `docs/AUDIT-2026-12-10.md`; the save holes, the screens that could trap a player and the missing engine/runtime notices fixed; the four reference-resolver bugs left for after Phase C's parity; before it, 2026-12-09: the Windows export, the play-time ledger and the chat core (5.1); before it, 2026-10-02: **Open Decision #25 closed on real collision** — a body stops where it meets another, written engine-free as the core's default ground (`SlideArenaSpace`, the push-out kept behind `--ground kinematic`); the baseline re-read on it (`docs/baselines/2026-10-slide/`), Phase B's movement passes against it, and the season is re-tuned on it — `PowerPerDay` 0.011 → 0.0092, the rich master bed back on its death rate and inside a point of its night; before it: **Phase B's parity bed: the move into the engine costs nothing, the collision rule it brings costs the season** — the sim runs inside the engine bed and the whole pre-engine baseline was re-read on Godot's physics server: every 1v1 identical, every 3v3 inside noise, but the ambush and all 36 campaign figures outside it, the season harder (last nights −3 to −9 points); an engine-free copy of the rule reproduces it, so it is the rule, and Open Decision #25 asks whether the season keeps real collision; before it: **Phase B's first slice: the real fight's movement runs on Godot's physics server** — `IArenaSpace` in the core, the old kinematics behind it unchanged on the whole baseline, `GodotArenaSpace` in the game; 10,000 real 3v3 fights in 3.8-3.9 s, the same per seed in a sweep, alone or in the engine's loop, and the first parity reading inside noise; before it: **Phase A of the engine move read: the gate passes on the stand-in fight, with little room** — 10,000 headless Godot fights in 7.7-9.3 s against 10 s, two runs identical 10,000 of 10,000, and the engine's own physics loop gives the same fights as the bed's loop; the real fight is forecast at about 9 s, so Phase B starts on an engine-call budget; before it: **Open Decision #24 closed** — the charge's ceiling `ChargeChanceAtMaxAggression` 1.00 → 0.50 at the user's call, +9.6 points of last night on the rich bed over six seeds, the season easier and kept that way at the user's call; **Open Decision #13 closed on (c)** — the fight moves into the engine under `docs/PLAN-ENGINE-RESOLUTION.md`, and the door it moves through, `IFightRunner`, is written and changes nothing measurable; the pre-engine baseline is in `docs/baselines/2026-10-pre-engine/` and Phase A, the gate, is next; before it: **Open Decision #24 opened, and it is the biggest number yet** — the charge costs the dojo 28 points of last night over a season and the duel bed it was locked on cannot see it; before it, **Open Decision #23 closed** — the dokushi's gap answered with a move and a quarter of a medicine: hit and run, the poisoner steps out of reach once the dose is in (`PoisonBackstepSeconds` 1.5), plus `PoisonAccuracyPenaltyAtMaxDose` 0.25; the knife now sits in the armed torite's band with the widest class gap measured. The charge appetite was measured first and came out at zero for the trade, leaving a round of its own: for the dojo's own men the charge wins duels and loses seasons; before it: the rack was rebuying what the forge had renamed — a thousand gold a season and a mastery that never settled; with it fixed the armed class is no longer a collapse, and the dokushi's remaining 1.4 points now have three measured answers, none locked; before it: Open Decision #19 measured and closed — the catching implements take the katana's steel)
+Last updated: 2026-12-23 (**the game fights on the engine, the screens were rebuilt and Twitch chat is in** — see the entry of 2026-12-23 below the summary; before it, 2026-12-10: **the build audited end to end** — five read-only reviews of the core, the meta layer, the game, the new work and the docs, written up in `docs/AUDIT-2026-12-10.md`; the save holes, the screens that could trap a player and the missing engine/runtime notices fixed; the four reference-resolver bugs left for after Phase C's parity; before it, 2026-12-09: the Windows export, the play-time ledger and the chat core (5.1); before it, 2026-10-02: **Open Decision #25 closed on real collision** — a body stops where it meets another, written engine-free as the core's default ground (`SlideArenaSpace`, the push-out kept behind `--ground kinematic`); the baseline re-read on it (`docs/baselines/2026-10-slide/`), Phase B's movement passes against it, and the season is re-tuned on it — `PowerPerDay` 0.011 → 0.0092, the rich master bed back on its death rate and inside a point of its night; before it: **Phase B's parity bed: the move into the engine costs nothing, the collision rule it brings costs the season** — the sim runs inside the engine bed and the whole pre-engine baseline was re-read on Godot's physics server: every 1v1 identical, every 3v3 inside noise, but the ambush and all 36 campaign figures outside it, the season harder (last nights −3 to −9 points); an engine-free copy of the rule reproduces it, so it is the rule, and Open Decision #25 asks whether the season keeps real collision; before it: **Phase B's first slice: the real fight's movement runs on Godot's physics server** — `IArenaSpace` in the core, the old kinematics behind it unchanged on the whole baseline, `GodotArenaSpace` in the game; 10,000 real 3v3 fights in 3.8-3.9 s, the same per seed in a sweep, alone or in the engine's loop, and the first parity reading inside noise; before it: **Phase A of the engine move read: the gate passes on the stand-in fight, with little room** — 10,000 headless Godot fights in 7.7-9.3 s against 10 s, two runs identical 10,000 of 10,000, and the engine's own physics loop gives the same fights as the bed's loop; the real fight is forecast at about 9 s, so Phase B starts on an engine-call budget; before it: **Open Decision #24 closed** — the charge's ceiling `ChargeChanceAtMaxAggression` 1.00 → 0.50 at the user's call, +9.6 points of last night on the rich bed over six seeds, the season easier and kept that way at the user's call; **Open Decision #13 closed on (c)** — the fight moves into the engine under `docs/PLAN-ENGINE-RESOLUTION.md`, and the door it moves through, `IFightRunner`, is written and changes nothing measurable; the pre-engine baseline is in `docs/baselines/2026-10-pre-engine/` and Phase A, the gate, is next; before it: **Open Decision #24 opened, and it is the biggest number yet** — the charge costs the dojo 28 points of last night over a season and the duel bed it was locked on cannot see it; before it, **Open Decision #23 closed** — the dokushi's gap answered with a move and a quarter of a medicine: hit and run, the poisoner steps out of reach once the dose is in (`PoisonBackstepSeconds` 1.5), plus `PoisonAccuracyPenaltyAtMaxDose` 0.25; the knife now sits in the armed torite's band with the widest class gap measured. The charge appetite was measured first and came out at zero for the trade, leaving a round of its own: for the dojo's own men the charge wins duels and loses seasons; before it: the rack was rebuying what the forge had renamed — a thousand gold a season and a mastery that never settled; with it fixed the armed class is no longer a collapse, and the dokushi's remaining 1.4 points now have three measured answers, none locked; before it: Open Decision #19 measured and closed — the catching implements take the katana's steel)
 
 This file is the answer to "where did we leave off". The plan lives in `ROADMAP.md`, the design
 decisions in `GDD.md`; here there is only a snapshot of **what has been done and what is next**.
@@ -17,17 +17,46 @@ decisions in `GDD.md`; here there is only a snapshot of **what has been done and
 | Phase 2.2 — Art and polish | ⬜ The style is locked (2026-08-13); the vertical slice is next |
 | Phase 3 — Dojo / meta layer | ✅ Done |
 | Phase 4 — Expedition and adversaries | ✅ Done |
-| Engine move (`docs/PLAN-ENGINE-RESOLUTION.md`) | 🟨 Phases A and B passed; Phase C under way on its own branch |
-| Phase 5 — Chat | 🟨 5.1 (the adapter layer) done; 5.2 next |
-| Phase 6+ | ⬜ Not started — the order is in ROADMAP → "Path to 1.0" |
+| Engine move (`docs/PLAN-ENGINE-RESOLUTION.md`) | 🟨 Phases A-D done, every fight a player meets runs on it; Phase E read once, waiting on open decisions; Phase F not started |
+| Phase 5 — Chat | 🟨 Twitch is wired into the game, off by default; no game played on a live channel yet; Kick (5.4) and the streamer demo (5.5) not started |
+| Phase 6 — AI crowd | ✅ Done (2026-12-23); its numbers are candidates until a playtest |
+| Phase 7+ | ⬜ Not started — the order is in ROADMAP → "Path to 1.0" |
 
-Verification (2026-12-10): `dotnet build` → 0 errors / 0 warnings, `dotnet test` → 924 green
-(Core 603, Presentation 230, Sim 80, Chat 11).
+Verification (2026-12-23): Core 695, Presentation 404, Chat 238, Sim 110, Game 401 green; the game's Release build has 0
+warnings. Nothing of the entry below is committed yet.
 The Godot project builds separately: `dotnet build src/Game/Domina.Game.csproj`.
 
 > `dotnet format --verify-no-changes` is **not clean**: there are 6 IDE1006 (`_` prefix)
 > warnings — `HudModel.cs` and `ArmorWeightTests.cs`. An old debt, not created in this
 > round; the count did not change on 2026-09-03.
+
+## 2026-12-23 — the engine fight, the new screens and the chat
+
+- **The fight.** The five resolver bugs are fixed in the engine's fight, 42 of 44 rules have a test of their own on both
+  resolvers, and the arena, the day screen and the last night fight on it. `Battle.cs` stays for the sim, the bed and old
+  journals. Records: `docs/engine-bed/2026-12-resolver-fixes/`, `2026-12-phase-d-tests/`; the story is in
+  `PLAN-ENGINE-RESOLUTION.md` section 0.
+- **The season on it.** Read once (`docs/engine-bed/2026-12-phase-e-first-read/`): the engine moves the last night by
+  a third of a point at most and costs 1.04 times the core. September's charm and honour figures are stale on both resolvers.
+- **The fields.** Fog, mud, the bridge, night and the tate are written and measured as candidates; no contract uses them.
+- **The screens.** Nine slices: focus, keyboard and pad on every sheet, key binding, window sizes, text sizes, a second
+  press before what cannot be undone, the night's own stage, the aftermath and the cart. `docs/UI-PAPER-THEATRE.md`.
+- **The chat.** `ChatSession` carries Twitch into the fight, the tribunal, the names and the gate, each through a
+  journaled door. The gate's man is weighed by his stats and no longer by his talent, and the roster's renames and drills
+  now reach the journal.
+- **The AI crowd.** With no real vote the onlookers judge a watched fight (`docs/engine-bed/2026-12-ai-crowd/`). The last
+  night and the closures hold; on the rich bed seppuku crossings rise from 15% to 22% of dojos.
+- **A posting taken in the game now leaves the board:** the day screen had never handed it to the books. `Expedition.Settle`
+  asks for it without a default. **And yesterday's posting can be taken** at its reduced fee, as GDD §10 has it and as the
+  sim has always played it.
+- **The move journal lost moves after a load** in the same sitting: the count of written moves was carried over from the
+  last term's journal. It is tied to the journal now.
+- **Not done:** a physical pad, a Steam Deck and a live Twitch channel have not been tried.
+- **The balance trial:** six rules behind switches in `src/Game/BalanceTrial.cs`. The game plays with three: the eye's 25% of
+  GDD §7, and No. 27 (a stranded dojo closes) and 28 (only the unpaid leave), which the user approved on 2026-12-23 and the GDD
+  now holds (§10, §11). No. 2, 4 and 17 are off and wait for the user; all are off in the sim unless asked. All six on: the last night won 27.1% to 23.6% (plain), nearly all of it the fields on a third of the board.
+  `engine-bed/2026-12-balance-trial/README.md`.
+- **Next:** the user's word on No. 2, 4 and 17 and the other open decisions, one re-read of the season after them, Phase F. Kick needs a relay server of ours (`docs/SPIKE-KICK.md`).
 
 ---
 
@@ -635,6 +664,8 @@ New test file: `PoisonTests` (9 tests). 257 tests green in total.
 ---
 
 ## Next up
+
+*(Written 2026-08-13; the current next step is in the entry of 2026-12-23 at the top.)*
 
 **Phase 2.2 — art production.** The style decision is made, nothing is blocking it.
 
