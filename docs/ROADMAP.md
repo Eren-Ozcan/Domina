@@ -627,25 +627,41 @@ reflected correctly in the dojo.
       tested without a real connection; without it the chat features cannot be developed)
 - [x] Thread safety: chat arrives asynchronously and is passed to the game loop **through a queue**
       (2026-12-09, `ChatInbox`): bounded at 1000 undrained events, the oldest messages dropped and counted,
-      a donation never dropped. Not wired into `DojoHub` yet — that comes with the first command in 5.2
+      a donation never dropped. Read by `DojoHub` every frame since 2026-12-23
 
 ### 5.2 The command engine
-- [ ] The name pool: **everyone included by default**, `!no` → out, `!join` → priority
+
+*(2026-12-23: wired into the game through `ChatSession`, off by default. The three boxes still open wait on a
+decision rather than on code: the filter's real word list, which of the live vote and the day's tribunal gives the
+seppuku verdict, and what a paid man is worth.)*
+
+- [x] The name pool: **everyone included by default**, `!no` → out, `!join` → priority
 - [ ] A username filter (profanity/inappropriate)
-- [ ] `!bushi` / `!ronin` → the live fight
-- [ ] `!bushi-<name>` / `!ronin-<name>` → targeted, a small effect, **silent** if not found
+- [x] `!bushi` / `!ronin` → the live fight
+- [x] `!bushi-<name>` / `!ronin-<name>` → targeted, a small effect, **silent** if not found
 - [ ] The seppuku vote: a 60 s window, one vote per user, a queue
 - [ ] "Summon a Hero": a donation → a guaranteed roster entry, amount→level, **capped**
 
 ### 5.3 Twitch
-- [ ] Chat: IRC-over-WebSocket (`wss://irc-ws.chat.twitch.tv`)
+
+*(2026-12-23: `TwitchChatSource` is written and tested, and read one large public channel for 25 s without an account.
+The spike's answer from Twitch's IRC guide: the PRIVMSG `bits` tag carries the Cheer's amount, so Bits need no EventSub;
+no real Cheer has been seen yet. The guide asks for an OAuth token; the anonymous `justinfan` login used here is widely
+used but undocumented, and whether a release may lean on it is open. Wired into the game and driven there over a
+scripted connection; no game has been played against a live channel yet.)*
+
+- [x] Chat: IRC-over-WebSocket (`wss://irc-ws.chat.twitch.tv`)
 - [ ] **Spike:** **verify** that Cheers/Bits can be read from the PRIVMSG `bits` tag.
       If so, no separate OAuth/EventSub is needed for Bits — a large simplification.
       If not, the EventSub WebSocket + OAuth flow is required.
-- [ ] Disconnection/reconnection, rate limits
+- [x] Disconnection/reconnection, rate limits
 
 ### 5.4 Kick
-- [ ] **Spike (priority):** verify how chat reading and **Kicks** (donation) events are received
+*(2026-12-23: the spike is read, `docs/SPIKE-KICK.md`. Both events exist officially, but only as webhooks to a public
+address, and every token needs a client secret, so the game cannot read Kick alone: it takes a small relay server.
+Building one waits for the user; Twitch ships without it.)*
+
+- [x] **Spike (priority):** verify how chat reading and **Kicks** (donation) events are received
       in Kick's current official API — the OAuth scopes, webhook or websocket, rate limits.
       → Kick's API is much newer than Twitch's; **there is uncertainty here, verify it early.**
 - [ ] The adapter implementation
@@ -682,10 +698,10 @@ streamer demo; verify prices on the AWS pricing page when the work starts.
 
 **Goal:** single-player mode, mechanically equivalent to streaming mode.
 
-- [ ] Producing a bushi/ronin ratio from the fight's performance signals (GDD §9)
-- [ ] A probabilistic, honour-weighted decision in the seppuku vote
-- [ ] **The zero-vote fallback:** the AI decides even when there is real chat but no votes came in
-- [ ] A Japanese name pool (it steps in when the `!join` pool is empty)
+- [x] Producing a bushi/ronin ratio from the fight's performance signals (GDD §9)
+- [x] A probabilistic, honour-weighted decision in the seppuku vote
+- [x] **The zero-vote fallback:** the AI decides even when there is real chat but no votes came in
+- [x] A Japanese name pool (it steps in when the `!join` pool is empty) — the names recruits are generated with
 
 **Acceptance:** a full campaign can be played without chat; no system is "switched off".
 
