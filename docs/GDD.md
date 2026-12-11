@@ -1658,6 +1658,11 @@ the multiplier in force (e.g. *displeased ×0.82*). Invented names cannot stand 
 viewer names the player knows; an honest indicator was preferred over an empty imitation. The
 indicator stays readable in stream mode too, next to the real chat stream.
 
+**In the game since 2026-12-23** (`Honor/Audience.cs`). The onlookers read a watched fight's hit rate, aggression,
+damage and showiness and go through the chat's own formula and band. One real vote silences them; a stalled fight gives
+nothing, and bounties and the last night have no fee effect. The reading rolls no die and is journaled, so a replay never
+asks again. Its numbers are candidates (`AudienceTuning`, `docs/engine-bed/2026-12-ai-crowd/`).
+
 **The seppuku vote also opens when the fight ends in real time.** The time model moved to pausable
 real time (§10) but the queue mechanics were kept: a warrior who falls below the threshold waits, a
 60-second window opens when the fight ends, and there are never two votes at once. Stopping the
@@ -1815,6 +1820,11 @@ books, `Campaign/FinalNight.cs` the five bouts. What the code fixes about the de
   reported one bout later
 - **A roster that runs out closes the dojo the same day**, whatever day it is: with nobody to send,
   the remaining countdown is one the player cannot act on
+- **A stranded dojo closes at the end of the day (2026-12-23).** The same reason, for a dojo with men still in it: nobody
+  is fit to be sent out, one man's food and water for a day are beyond the store and the purse together, and there is no
+  charm left to sell. A wounded man heals only on a day he eats, so nothing in the yard can change it. While the gate is
+  open and somebody's wound is short enough for the last night, the doors stay open. A warrior a viewer might send is not
+  waited for
 - **The five bouts** come at powers **2.2 / 2.4 / 2.6 / 2.8 / 3.2** against **2 / 3 / 3 / 4 / 1** men.
   The fifth is `Adversaries.KuroganeHead`, deliberately kept **out of** the encounter pool: he is met
   once, at the end, or not at all
@@ -1929,6 +1939,10 @@ building (a daily wage + per-head stores; you can cut them any day, the building
 - **No slots.** The natural ceiling is one person per building; the real constraint is the **daily
   wage**. Domina's "3/6 staff at a time" number is an artificial ceiling; with us the constraint is
   set by the economy itself, and **cutting staff in a crisis is the economy's gearbox**
+- **A purse that falls short loses only the posts it cannot pay (2026-12-23).** The posts are paid in full or not at all,
+  in a fixed order: the three teachers, the physician, the smith, the steward, the broker, the bard, the monk, the cook,
+  the diviner. One the purse cannot cover walks out, a cheaper one behind it may still be paid, and what is left stays in
+  the purse
 - **An empty facility works at half efficiency** — the construction investment is never wasted;
   staff bring it to full efficiency. Some gates are still conditional on staff (a smith for
   ō-yoroi): those do not open at half efficiency, they either exist or they do not
@@ -2782,7 +2796,8 @@ infirmary today" pressure is the price of medicine.
 
 If the store is short, **those in the infirmary eat first**. A warrior left hungry neither heals nor
 trains that day; nobody starves to death. The order could not be arbitrary: leaving the wounded
-hungry would turn scarcity into a penalty with no recovery.
+hungry would turn scarcity into a penalty with no recovery. Medicine does nothing for a man who has not
+eaten, so none is drawn for him (2026-12-23).
 
 ### The warrior market (2026-09-04)
 
