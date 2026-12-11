@@ -34,9 +34,10 @@ the account of the build.
 | The yard, its objects, their chalk names, its notices, the first-term introduction (8a, 8b) | `src/Game/Scripts/Yard.cs`, `YardArt.cs` |
 | The strip along the top (day, stores in days, the hour, the clock's speed) | `DojoHub.BuildStrip`, `StripModel` in `Domina.Presentation` |
 | Sheets over the yard; the two screens that take the whole stage | `DojoScreen.BuildPage`, `TakesTheStage` |
+| The board: every job still standing, and the one chosen among them | `DayScreen.cs`, `OfferModel` and `BoardChoice` in `Domina.Presentation` |
 | Title, the yard at night (6a) | `TitleScreen.cs` |
 | Opening a school — province, the two names, seed, what the seed opens with (6b) | `NewTermScreen.cs`, `NewTermModel` |
-| Settings (6d) | `SettingsScreen.cs`, `GameSettings.cs` |
+| Settings (6d) | `SettingsScreen.cs`, `GameSettings.cs`, `Hands.cs`, `KeyBook` in `Domina.Presentation` |
 | The paper itself: grain, inked edges, and the hour washed over the yard | `PaperOverlay.cs`, `DayTint` in `Domina.Presentation` |
 | The world stopped, and the four acts about it (6e) | `PauseScreen.cs` |
 | The fight: two sides in pips, the stream in English, the one order (5a) | `BattleHud.cs`, `FightLog` in `Domina.Presentation` |
@@ -47,11 +48,19 @@ the account of the build.
 | The final night, announced rather than listed (6g) | `FinalNightScreen.cs` |
 | The term counted, the letter, and what carries over (6h) | `SeasonEndScreen.cs` |
 | The term lost, cut rather than printed, and where it turned (9a) | `SeasonEndScreen.cs`, `TurningPoints`, `TermMark` in the core |
-| Someone at the gate, and what taking him in costs (9b) | `GateScreen.cs`, `GateModel`, `ViewerGate` in `Domina.Chat` |
+| Someone at the gate, and what taking him in costs (9b) | `GateScreen.cs`, `GateModel`, `ViewerGate` in `Domina.Chat`; `GateCalendar` says on which day one may come |
+| The crowd in a fight and in the aftermath: the chat's votes, or the onlookers' mood where nobody types | `BattleHud.cs` (`CrowdStrip`), `AftermathScreen.cs`, `CrowdModel`, `WatchedFight` in `Domina.Chat` |
+| Whether chat is live or lost, in the strip; what it did between fights, on one slip in the yard | `DojoHub.HearChat`, `ChatStanding`, `Yard.PostChat`, `ChatTidings` |
+| What viewers can type, on a slip off the settings sheet | `SettingsScreen.cs`, `ChatWords` |
+| A viewer's name no font can print is not given to anybody | `ChatLetters.cs` |
 | An order that came back undone (10a) | `DojoScreen.Returned`, used by the rack's refusals |
 | Three terms kept, and an overwrite shaped unlike a load (6c) | `SavesScreen.cs`, `SaveSlot` (three slots) |
 | The man's own figure beside his numbers, and his path named under it | `WarriorPortrait.cs`, `WarriorRig.Stand` |
 | One clause about whatever the hand is over, printed at the foot of a sheet | `UiKit.ChalkLine`, `UiKit.Explains` |
+
+| Keys and pad: which sheet has the hand, where it starts, what Esc and B close | `SheetHold.cs`, `SheetPile` in `Domina.Presentation` |
+| The second act before anything that cannot be taken back | `CutConfirm.cs` |
+| Men drawn apart when the rules let them stand on one spot | `FieldSpread` in `Domina.Presentation`, `FieldMarks.cs` |
 
 The two faces the canvas uses are bundled, subsetted to the glyphs the screens print:
 `src/Game/Fonts/`, listed in `THIRD-PARTY-NOTICES.md`.
@@ -74,9 +83,58 @@ The two faces the canvas uses are bundled, subsetted to the glyphs the screens p
   floating tooltip cards (7b, 8a) and the build keeps that refusal, but it stops printing the
   clause under every row: it is fetched by hover **or** keyboard focus and printed in one fixed
   line at the foot of the paper. The grounds are in `docs/DESIGN-REFERENCES.md` §7.
-- **Settings offers no switch it cannot honour.** Sound and the crowd in the chat are
+- **The province's money is called gold on every sheet.** The canvas writes koku; the GDD and the
+  glossary write gold, and so does the core.
+- **The artificial crowd is one mood, never a count.** Where no viewer has typed, the fight's strip prints
+  "The onlookers: displeased ×0.94" and what that does to the men's honour, live from the first blow. It has no
+  votes, no bar and no names, because nobody voted. The first real voice puts the chat's two counts in its place
+  for the rest of the fight. A bounty and the last night print the mood without a multiplier, since no fee
+  follows it. The aftermath heads its block "What the onlookers made of it" or "What the chat made of it", and
+  with a silent chat it says that nobody in it spoke.
+- **The hut says who decides.** The line under the tally says that viewers give the verdict if one speaks, and
+  that otherwise the game draws it at dawn, by the man's honour and his will.
+- **Settings offers no switch it cannot honour.** The window, its size, the frames, the paper, the
+  letters, the names in the yard, and the keys and pad buttons all work and are kept; everything can be
+  put back. The Twitch chat has a switch, a channel name and a line that says how it stands; it is off
+  until it is turned on, and it is kept in `settings.cfg` and never in a term. Sound and Kick chat are
   named on the sheet and said plainly to be unwired, rather than given switches that move
   and change nothing.
+- **A donation brings nobody yet.** The yard prints that Bits came and that they change nothing, because
+  no scale for a hero is decided.
+
+### Hands: mouse, keys and pad
+
+- **Everything the mouse reaches, the arrows and the D-pad reach.** Controls go through the input
+  actions in `project.godot`, and `SettingsScreen` prints them and lets five of them be given another
+  key or button. `KeyBook` holds the rules: a key already in use changes places with the one asked for,
+  so no act is ever left without one, and a file that does not read whole is not read at all. They are
+  kept in the settings file, beside the picture and apart from the terms. A sheet takes the focus when it opens,
+  holds it while it is on top and gives it back when it closes. Esc and pad B close the topmost sheet
+  and nothing under it.
+- **Focus is one shape everywhere:** an ochre band with a dark halo (`UiKit.FocusStyle`). The seven
+  things in the yard take it too, and chalk the same line they chalk under the cursor.
+- **A refused control can still be stood on.** It is pressed flat and answers with its reason on the
+  chalk line, by hover or by focus (`DojoScreen.Shut`).
+- **A cut act asks twice, and the second press is somewhere else.** `CutConfirm` starts the hand on
+  the way back and takes no answer in its first moment, so a double click ends nothing.
+
+### Reading the fight
+
+- **The field is kept clear.** The cards stand in a band under the strip, the log and the order in a
+  band under the near edge. With the large letters the field is drawn smaller, never under a band.
+- **Theirs carry a number, ours a name,** on the card and over the head alike: four men of one school
+  carry one name.
+- **The spread is drawing only.** The rules let men share a spot. `FieldSpread` moves the figures
+  apart by a bounded step and a ring and a line keep the true spot marked; no position, event or
+  result is touched, and the resolver never hears of it.
+- **The confirm sits in the foot band,** because the fight goes on behind it. It counts the men still
+  standing, closes itself when nobody is, and promises nobody's life. The order is not passed on once
+  the fight is over.
+
+### Size of the letters
+
+The smallest size in the kit is 18, which is 12 px in a 1280x720 window. Words on paper keep 4.5:1
+against the sheet they lie on; the paper's edge darkening lies under the sheets, not over the words.
 
 ## The man's own face — where it appears
 
@@ -110,8 +168,7 @@ readable. Where each one sits:
 | Yard | Full | each man on the trodden ground, at the drill he was set to |
 | Armoury | Bust | at the head of the counter, so armour is fitted to a man |
 | Hut | Head | on each tribunal card and each line on the mats |
-| Battle HUD | Head | on each fighter's card, tinted to his side |
-| Final night | Head | beside each tick in the party list |
+| Final night | Head | on each man's card, the same card the terms sheet uses |
 | Season end | Head | over each name on the stone, printed in ash |
 | Terms of going out | Full | each man going, and each of theirs the hut read |
 
@@ -128,14 +185,33 @@ drift apart, and it is fixed rather than generated — scenery that changed betw
 would make a recorded fight impossible to compare with itself. Like the figures, it is a stand-in:
 what has to survive into real art is the staging, not the shapes.
 
+### The work on the board
+
+A job stands two days (GDD §10), so most mornings two hang in the column *the work on the board*. Each is
+a row, the newest first: who is on the road, and under it what the job pays today and how it stands, *28
+gold · posted today* over *27 gold · standing, reduced fee · the last day*. The newest is chosen until the
+player picks another, and each morning begins with its own. The terms, the hut's reading and the act
+under the rows are the chosen job's.
+
+- **One job is not a list.** With a single posting there are no rows and the column prints its terms alone.
+  A raid stands alone in the same way: nothing else can be picked while he is at the gate.
+- **The chosen job is handed on, never looked up again.** `BoardChoice` says which it is; the terms sheet,
+  the seats, the verdict, the fight and its books are each given that posting. No screen asks the dojo for
+  "today's offer", because with two standing that question printed one job and sent the men on the other.
+- **An empty board says so.** *No work is posted today*, and the act is pressed flat with the reason on the
+  chalk line. The contract, the gifts and the skipped day stay open.
+- **The hand starts on the act, and up from it are the jobs.** The way between them is set by hand: left to
+  the engine, it ran sideways into the contract's column.
+
 ### The terms of going out
 
 `src/Game/Scripts/SortieScreen.cs` is the sheet held up at the moment of sending, with
 `SortieModel` (`src/Domina.Presentation/SortieModel.cs`) behind it. The day's board already carried
 the same figures, but they were read among every other decision the morning brings, and the party was
-picked out of a list of names. The sheet puts the whole bargain on one page: **what it pays** and
-**what it costs** above, **the men going** and **what is on the road** facing each other below, and
-two answers at the foot — *Not today* and *Open the gate*.
+picked out of a list of names. The sheet puts the whole bargain on one page: **who walks out** down
+the left at full height, **the men going** facing **what is on the road** beside it, **what it pays**
+and **what it costs** under them, and two answers at the foot — *Not today* and *Open the gate*. When
+the seats are taken the other cards are shut and say how many the work wants (`OfferModel.SeatsFor`).
 
 The layout is the reference game's terms-of-the-bout page (REFERENCE-DOMINA-UI); its widgets are not.
 Ours differs in three ways:
@@ -145,14 +221,13 @@ Ours differs in three ways:
 - **An unread road says so.** A dojo with no diviner sees one card marked *unread*, not an empty
   column — an empty column would read as a road with nothing on it (GDD §10: only the band is free).
 - **The pull-out is a term.** Where the reference asks whether surrender is allowed, ours states the
-  standing rule: the party may be pulled at any moment, and a man mid-strike leaves when the strike
-  finishes.
+  standing rule: the party may be pulled after first blood, and a man mid-strike finishes it first.
 
 The party is **ticked on this sheet**, not on the board behind it. Picking men and reading what the
 road pays used to be two screens apart, which asked the player to choose his men before anything had
-told him what the job was worth; the roster now sits under the two facing columns, each tick reprints
-the terms, the count and the verdict, and the day's board keeps only the three acts (send, take the
-bounty, skip) plus a line saying where the men are chosen. Refusing hands the ticked men back, so the
+told him what the job was worth; the roster now sits beside the two facing columns, each tick reprints
+the terms, the count and the verdict, and the day's board has three columns — the work, the contract,
+the parties — each with its own act at its foot. Refusing hands the ticked men back, so the
 board remembers them, and the clock is held for as long as the sheet stands.
 
 `sortie.tscn` (`SortieDemo`) stands the sheet up against the demo roster with two men already ticked,
@@ -216,16 +291,26 @@ closed, so each of them gets the same card the roster prints: his face, his woun
 hut, or the vermilion bar of a man who did not walk back. The lines of the report are kept underneath,
 because the expedition's own accounting is not about the men.
 
+The days in the hut are one figure, the days he has **left** once the day has closed (`Homecoming`).
+The fight writes a longer one down, and the day it was fought on heals part of it, so printing both
+contradicted itself. Between two bouts of the last night no day closes, so the sheet says he is hurt
+and names no days. A panel with nothing to say is not drawn, and the sheet is as tall as what it holds.
+
 The market's rows carry the same card. A candidate was a line of text with a price on it, on the one
 screen where the player is choosing a **man**; the bar on his card carries his talent, which is the
-only thing about him that training cannot give him later.
+only thing about him that training cannot give him later. Beside the list the man under the hand is set
+against the best man in the yard, in columns: what he has, what yours has, and the difference.
+
+### Wide windows
+
+The sheets, the title and the yard are laid out on a stage 1920 across that stands in the middle of the
+window (`NightStage`), and what is behind them, the sky, the hills, the ground, the sea and the ropes of
+the arena, is drawn on past it to both edges. Nothing the player reads or presses moves out there.
 
 ## Gaps — what the canvas has and the build does not
 
-- **The chat transport.** `ViewerGate` in `Domina.Chat` is the seam the design's crowd plugs into: a
-  viewer asks, a man is drawn off the term's seed and the viewer's name, and the gateway sheet opens
-  over the yard. Nothing calls `Ask` yet, because there is no Twitch or Kick connection in this build,
-  so the gate stands empty and the crowd panels in 6b and 6d say so rather than offering switches.
+- **Kick chat and the donor's hero.** Twitch chat is read (in the table above: the fight's strip, the
+  aftermath, the hut, the gate); Kick is not, and the settings sheet says so.
 - **Sound.** There is none, so the settings sheet names the panel and leaves it unwired.
 - **The three player-pressed ends of the tribunal (6f).** GDD §6 gives the verdict to the crowd, with
   an artificial crowd standing in when nobody is watching, so the hut prints what each end costs and
