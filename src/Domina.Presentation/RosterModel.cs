@@ -32,6 +32,7 @@ namespace Domina.Presentation;
 /// <param name="Post">The post he holds as a master of the house; <c>null</c> if he holds none.</param>
 /// <param name="Kit">What he is wearing and carrying, as the figure on a sheet needs it.</param>
 /// <param name="Face">The name his face is drawn from (<see cref="WarriorLook.FaceOf"/>).</param>
+/// <param name="ViewerNamed">Is the name he goes by a viewer's? The player can then strike it with one press.</param>
 /// <param name="Charms">The temple charms he is wearing.</param>
 /// <param name="CharmSlots">How many he may wear today — the shrine opens them, the monk the second.</param>
 /// <param name="IsFitForCampaign">Can he be sent on an expedition today?</param>
@@ -68,7 +69,8 @@ public readonly record struct RosterRow(
     bool CanRetire = false,
     StaffRole? Post = null,
     WarriorKit Kit = default,
-    string? Face = null);
+    string? Face = null,
+    bool ViewerNamed = false);
 
 /// <summary>The row's badge — it also sets the ordering.</summary>
 public enum RosterStatus
@@ -214,6 +216,7 @@ public static class RosterModel
         return new RosterRow(
             Id: entry.Id,
             Name: entry.Name,
+            ViewerNamed: entry.ViewerNamed,
             IsAlive: warrior.IsAlive,
             Status: StatusOf(entry),
             RecoveryDaysRemaining: entry.RecoveryDaysRemaining,

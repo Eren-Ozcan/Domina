@@ -62,7 +62,8 @@ public static class DojoSaveFile
                 entry.Retired,
                 entry.Victories,
                 entry.Activity == DojoActivity.Training,
-                w.Face));
+                w.Face,
+                entry.ViewerNamed));
         }
 
         return new DojoSnapshot(
@@ -365,6 +366,7 @@ public static class DojoSaveFile
         entry.TrainingDays = Math.Max(0, record.TrainingDays);
         entry.Drill = record.Drill;
         entry.Victories = Math.Max(0, record.Victories);
+        entry.ViewerNamed = record.ViewerNamed;
 
         if (record.Training)
         {

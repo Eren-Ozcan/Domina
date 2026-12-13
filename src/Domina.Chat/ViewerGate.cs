@@ -5,9 +5,12 @@ using Domina.Core.Rng;
 namespace Domina.Chat;
 
 /// <summary>A viewer standing in the gateway, asking to be let in.</summary>
-/// <param name="Viewer">The name the viewer types with — the account, not the man.</param>
+/// <param name="Viewer">
+/// The name the viewer types with — the account, not the man. <c>null</c> when the player struck it.
+/// </param>
 /// <param name="Man">The man the game drew for him, with the viewer's name on him.</param>
-public readonly record struct GateArrival(string Viewer, RecruitOffer Man);
+/// <param name="Struck">Did a viewer's name stand on him and get taken off?</param>
+public readonly record struct GateArrival(string? Viewer, RecruitOffer Man, bool Struck = false);
 
 /// <summary>
 /// The queue of viewers asking to be let into the yard (docs/GDD.md §9; design canvas → 9b).
@@ -74,6 +77,41 @@ public sealed class ViewerGate
 
     /// <summary>The next man in the gateway, or nothing when nobody is asking.</summary>
     public GateArrival? Next() => _waiting.Count == 0 ? null : _waiting.Peek();
+
+    /// <summary>Does a man of this name stand here?</summary>
+    internal bool Any(string name) =>
+        _waiting.Any(arrival => string.Equals(arrival.Man.Name, name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Takes a viewer's name off every man here who carries it; the men go on standing.</summary>
+    /// <param name="isStruck">Is it this viewer's name that goes?</param>
+    /// <param name="newName">A name for the man.</param>
+    /// <returns>How many men it was taken off.</returns>
+    internal int Unname(Func<string, bool> isStruck, Func<string> newName)
+    {
+        GateArrival[] standing = [.. _waiting];
+        _waiting.Clear();
+        int unnamed = 0;
+
+        foreach (GateArrival arrival in standing)
+        {
+            if (arrival.Viewer is string viewer && isStruck(viewer))
+            {
+                unnamed++;
+                _waiting.Enqueue(arrival with
+                {
+                    Viewer = null,
+                    Struck = true,
+                    Man = arrival.Man with { Name = newName() },
+                });
+            }
+            else
+            {
+                _waiting.Enqueue(arrival);
+            }
+        }
+
+        return unnamed;
+    }
 
     /// <summary>Takes a viewer's man out of the queue: he said <c>!no</c> while the man stood there.</summary>
     public void Withdraw(string viewer)

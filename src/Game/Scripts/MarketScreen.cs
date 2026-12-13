@@ -35,6 +35,13 @@ public sealed partial class MarketScreen : DojoScreen
     /// </summary>
     public Func<WarriorId, string?>? Named { get; set; }
 
+    /// <summary>Strikes a viewer's name off a man and gives back the one he goes by now.</summary>
+    public Func<WarriorId, string?>? Struck { get; set; }
+
+    /// <summary>The man just named after a viewer, while the sheet still says so.</summary>
+    private WarriorId? _fresh;
+    private Button _strike = null!;
+
     private DojoState _dojo = null!;
     private VBoxContainer _list = null!;
     private Label _summary = null!;
@@ -116,6 +123,11 @@ public sealed partial class MarketScreen : DojoScreen
         // The act stands by the name and over the table: under it, the large letters pushed it off the paper.
         _notice = UiKit.Body(string.Empty, WarningColor);
         named.AddChild(_notice);
+
+        _strike = UiKit.Strike(Strike);
+        _strike.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        _strike.Visible = false;
+        named.AddChild(UiKit.Explains(_strike, Chalk, UiKit.StrikeClause));
 
         _buyButton = UiKit.Act(new Button { Text = "Buy", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter });
         _buyButton.CustomMinimumSize = new Vector2(210, 0);
@@ -285,6 +297,7 @@ public sealed partial class MarketScreen : DojoScreen
         }
 
         string? viewer = Named?.Invoke(hired.Id);
+        _fresh = viewer is null ? null : hired.Id;
         Persist();
         Refresh();
 
@@ -292,6 +305,19 @@ public sealed partial class MarketScreen : DojoScreen
         {
             _notice.Text = $"He goes by {viewer} now, after a viewer in the chat. The roster can call him something else.";
         }
+
+        _strike.Visible = _fresh is not null;
+    }
+
+    private void Strike()
+    {
+        if (_fresh is WarriorId man && Struck?.Invoke(man) is string now)
+        {
+            _notice.Text = $"He goes by {now} now.";
+        }
+
+        _fresh = null;
+        _strike.Visible = false;
     }
 
     /// <summary>The table: each stat, his figure, the best man's, and the difference between the two.</summary>

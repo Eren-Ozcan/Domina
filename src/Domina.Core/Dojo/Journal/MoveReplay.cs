@@ -90,6 +90,9 @@ public static class MoveReplay
     /// <summary>The argument a crowd's line gives a fled man's chance to live under (<see cref="TrialRules.SurrenderJudged"/>).</summary>
     public const string MercyArg = "mercy";
 
+    /// <summary>The flag a line carries when the name it puts on a man is a viewer's (<see cref="RosterEntry.ViewerNamed"/>).</summary>
+    public const string ViewerArg = "viewer";
+
     /// <summary>The trial's rules a line names; one that says nothing had none.</summary>
     /// <exception cref="InvalidOperationException">If the line names a rule this build does not have.</exception>
     internal static TrialRules TrialOf(Move? move) => move?.Text(TrialArg) is not string written
@@ -312,7 +315,8 @@ public static class MoveReplay
             case MoveKind.Rename:
                 return Warrior(
                     move,
-                    id => done.Ok = dojo.RenameWarrior(id, move.Text("name") ?? string.Empty));
+                    id => done.Ok = dojo.RenameWarrior(
+                        id, move.Text("name") ?? string.Empty, move.Flag(ViewerArg) == true));
 
             case MoveKind.Release:
                 return Warrior(move, id => done.Ok = dojo.Release(id));
@@ -554,7 +558,8 @@ public static class MoveReplay
 
         WarriorStats stats = new(
             health, aggression, defense, evasion, strength, accuracy, stamina, speed, willpower);
-        done.Ok = dojo.TakeIn(new RecruitOffer(name, stats, talent, Price: 0) { Class = klass }) is not null;
+        done.Ok = dojo.TakeIn(
+            new RecruitOffer(name, stats, talent, Price: 0) { Class = klass }, move.Flag(ViewerArg) == true) is not null;
         return null;
     }
 

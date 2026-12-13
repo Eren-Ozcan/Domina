@@ -69,6 +69,11 @@ public class TribunalSaveTests
         Assert.True(books.Remove("Voters"));
         JsonObject standing = books["Standing"]!.AsObject();
         Assert.True(standing.Remove("Bushi") && standing.Remove("Ronin") && standing.Remove("Vote"));
+        foreach (JsonNode? man in file["Warriors"]!.AsArray())
+        {
+            Assert.True(man!.AsObject().Remove("ViewerNamed"));
+        }
+
         LoadResult loaded = DojoSaveFile.Load(file.ToJsonString());
 
         Assert.Empty(loaded.Warnings);
@@ -76,6 +81,7 @@ public class TribunalSaveTests
         Assert.Equal(SummonsVote.NotAsked, loaded.State.Tribunal.Standing.Vote);
         Assert.False(loaded.State.Tribunal.Standing.Tally.HasVotes);
         Assert.Empty(loaded.State.Tribunal.Voters);
+        Assert.DoesNotContain(loaded.State.Roster.Entries, man => man.ViewerNamed);
     }
 
     /// <summary>The voices were for one man; the next one starts with none.</summary>

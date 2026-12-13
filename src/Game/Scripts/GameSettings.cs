@@ -88,6 +88,9 @@ public static class GameSettings
     /// </summary>
     public static ChatSettings Chat { get; set; } = ChatSettings.Off;
 
+    /// <summary>The words the streamer keeps out of the men's names, beside the ones the game came with.</summary>
+    public static IReadOnlyList<string> BlockedNames { get; set; } = [];
+
     private static bool _opened;
 
     /// <summary>Reads the settings back, or leaves the defaults standing when there is no file yet.</summary>
@@ -118,6 +121,21 @@ public static class GameSettings
                 ? name
                 : string.Empty,
         };
+
+        // Read one by one: a file edited by hand may hold a word that cannot be used, and the rest still count.
+        Variant blocked = file.GetValue(ChatSection, "blocked_names", System.Array.Empty<string>());
+        List<string> words = [];
+        foreach (string typed in blocked.VariantType == Variant.Type.PackedStringArray ? blocked.AsStringArray() : [])
+        {
+            if (UsernameFilter.Refuses(typed, out string word) is null
+                && !words.Contains(word)
+                && words.Count < UsernameFilter.MostEntries)
+            {
+                words.Add(word);
+            }
+        }
+
+        BlockedNames = words;
 
         // A size written on a larger screen than the one the game is on now would open a window whose way
         // out is off the edge of it.
@@ -168,6 +186,7 @@ public static class GameSettings
 
         file.SetValue(ChatSection, "on", Chat.Enabled);
         file.SetValue(ChatSection, "twitch_channel", Chat.Channel);
+        file.SetValue(ChatSection, "blocked_names", BlockedNames.ToArray());
 
         foreach (HandAct act in KeyBook.Acts)
         {
@@ -179,6 +198,10 @@ public static class GameSettings
     }
 
     /// <summary>Puts every setting back to how the game came. The terms kept are not touched.</summary>
+    /// <remarks>
+    /// Nor are the blocked names: they are a guard and not a taste, and a streamer who puts his window back must not
+    /// find on the next stream that the guard went with it. The list has its own way to take a word off.
+    /// </remarks>
     public static void PutBack()
     {
         LargeText = false;

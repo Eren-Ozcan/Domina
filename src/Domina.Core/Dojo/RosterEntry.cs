@@ -25,6 +25,13 @@ public sealed class RosterEntry
 
     public string Name => Warrior.Name;
 
+    /// <summary>Is the name he goes by a viewer's, taken from the live chat?</summary>
+    /// <remarks>
+    /// The player has one press to take such a name off a man, and a word he blocks takes it off by itself; a
+    /// name he wrote himself is left alone by both. Any new name clears it unless that is a viewer's as well.
+    /// </remarks>
+    public bool ViewerNamed { get; internal set; }
+
     /// <summary>The days that must pass before the warrior can go on an expedition.</summary>
     /// <remarks>
     /// It fills according to the severity of the wound (see docs/GDD.md §7 "Recovery"). Natural recovery

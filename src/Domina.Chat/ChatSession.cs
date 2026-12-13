@@ -190,6 +190,9 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
         EndTerm();
         _dojo = dojo;
         _gate = gate ?? new ViewerGate();
+
+        // A word added since this term was last open.
+        Unname();
     }
 
     /// <summary>
@@ -401,7 +404,9 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
             return null;
         }
 
-        return Draw(dojo, static _ => false) is string name && dojo.RenameWarrior(recruit, name) ? name : null;
+        return Draw(dojo, static _ => false) is string name && dojo.RenameWarrior(recruit, name, viewers: true)
+            ? name
+            : null;
     }
 
     /// <summary>
@@ -422,13 +427,129 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
     /// <returns>The man, or <c>null</c> if nobody stands there or there is no bed; he then goes on standing.</returns>
     public RosterEntry? LetIn()
     {
-        if (_gate.Next() is not GateArrival arrival || _dojo?.TakeIn(arrival.Man) is not RosterEntry entry)
+        if (_dojo is not DojoState dojo || _gate.Next() is not GateArrival arrival)
         {
             return null;
         }
 
-        _gate.Take();
+        RosterEntry? entry = dojo.TakeIn(arrival.Man, arrival.Viewer is not null);
+
+        if (entry is not null)
+        {
+            _gate.Take();
+        }
+
         return entry;
+    }
+
+    // ------------------------------------------------------------- the filter
+
+    /// <summary>
+    /// Takes the streamer's own blocked words, beside the ones the game came with. They hold for every name drawn
+    /// from now on, and a man who already goes by a viewer's name that one of them blocks is given another.
+    /// </summary>
+    /// <remarks>A name the player wrote himself is his own business and is left alone.</remarks>
+    /// <returns>How many men, in the dojo and at the gate, got another name.</returns>
+    public int Block(IEnumerable<string> words)
+    {
+        _engine.Pool.Filter = UsernameFilter.With(words);
+        return Unname();
+    }
+
+    /// <summary>
+    /// Takes a viewer's name off the man at the gate, and off anybody else who has it. The viewer is not drawn
+    /// again until the game closes.
+    /// </summary>
+    /// <returns>The name the man goes by now; <c>null</c> if no viewer's name stood there.</returns>
+    public string? StrikeAtGate()
+    {
+        if (_gate.Next() is not { Viewer: string viewer })
+        {
+            return null;
+        }
+
+        Strike(viewer);
+        return _gate.Next()?.Man.Name;
+    }
+
+    /// <summary>
+    /// Takes a viewer's name off a man of the dojo; the viewer is not drawn again until the game closes.
+    /// </summary>
+    /// <returns>The name he goes by now; <c>null</c> if he does not carry a viewer's name.</returns>
+    public string? StrikeName(WarriorId warrior)
+    {
+        if (_dojo?.Roster.Find(warrior) is not { ViewerNamed: true } man)
+        {
+            return null;
+        }
+
+        Strike(man.Name);
+        return man.Name;
+    }
+
+    private void Strike(string name)
+    {
+        _engine.Pool.Strike(name);
+
+        // A second man of one name is called "name 2", and it is still the viewer's name.
+        int space = name.LastIndexOf(' ');
+        if (space > 0 && name[(space + 1)..].All(char.IsAsciiDigit))
+        {
+            _engine.Pool.Strike(name[..space]);
+        }
+
+        Unname();
+    }
+
+    /// <summary>Gives a new name to every man who goes by a viewer's name that may not be used.</summary>
+    private int Unname()
+    {
+        if (_dojo is not DojoState dojo)
+        {
+            return 0;
+        }
+
+        bool Barred(string name) => _engine.Pool.IsStruck(name) || !_engine.Pool.Filter.Allows(name);
+
+        int unnamed = _gate.Unname(Barred, () => NewName(dojo));
+
+        // The dead and the released as well: their names are still on the screens.
+        foreach (RosterEntry man in dojo.Roster.Entries.Where(e => e.ViewerNamed && Barred(e.Name)).ToList())
+        {
+            if (dojo.RenameWarrior(man.Id, NewName(dojo)))
+            {
+                unnamed++;
+            }
+        }
+
+        return unnamed;
+    }
+
+    /// <summary>A name off the recruit's stall that no man has; a figure after it when the stall has run out.</summary>
+    private string NewName(DojoState dojo)
+    {
+        bool Free(string name) =>
+            !dojo.Roster.Entries.Any(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase))
+            && !_gate.Any(name);
+
+        IReadOnlyList<string> names = dojo.Market.Tuning.Names.Count > 0 ? dojo.Market.Tuning.Names : ["Nanashi"];
+        List<string> clean = [.. names.Where(_engine.Pool.Filter.Allows)];
+        List<string> from = clean.Count > 0 ? clean : [.. names];
+        List<string> free = [.. from.Where(Free)];
+
+        if (free.Count > 0)
+        {
+            return free[_random.NextInt(free.Count)];
+        }
+
+        string name = from[_random.NextInt(from.Count)];
+        int figure = 2;
+        while (!Free($"{name} {figure}"))
+        {
+            figure++;
+        }
+
+        return $"{name} {figure}";
     }
 
     /// <summary>Takes in the oldest man a donation paid for.</summary>
@@ -452,7 +573,7 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
             && !dojo.Roster.IsNameTaken(donor);
 
         _heroes.Dequeue();
-        return dojo.TakeIn(named ? man with { Name = next.Name! } : man);
+        return dojo.TakeIn(named ? man with { Name = next.Name! } : man, viewers: named);
     }
 
     // --------------------------------------------------------------- the end

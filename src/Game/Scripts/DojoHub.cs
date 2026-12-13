@@ -118,8 +118,8 @@ public sealed partial class DojoHub : Node
     /// <summary>The day the player left the man at the gate standing; he is not asked about him again on it.</summary>
     private int? _leftWaitingOn;
 
-    /// <summary>The viewer whose man the open gate sheet is about.</summary>
-    private string? _atTheGate;
+    /// <summary>The man the open gate sheet is about.</summary>
+    private GateArrival? _atTheGate;
 
     /// <summary>
     /// Makes the source of a channel's chat; <c>null</c> is Twitch. A bench sets it before the hub enters the
@@ -134,6 +134,9 @@ public sealed partial class DojoHub : Node
 
     /// <summary>What the chat was last connected with, so that turning the letters up does not reconnect it.</summary>
     private ChatSettings _chatSet = ChatSettings.Off;
+
+    /// <summary>The blocked names the chat last took, so that no other setting makes it look the men over again.</summary>
+    private IReadOnlyList<string> _blocked = [];
 
     /// <summary>The least time between two saves made only because voices came in, in seconds.</summary>
     private const double ChatSavedEvery = 5;
@@ -260,6 +263,51 @@ public sealed partial class DojoHub : Node
             _chatSet = GameSettings.Chat;
             _chat.Connect(_chatSet);
         }
+
+        if (!_blocked.SequenceEqual(GameSettings.BlockedNames))
+        {
+            _blocked = GameSettings.BlockedNames;
+            int renamed = _chat.Block(_blocked);
+
+            if (renamed > 0)
+            {
+                NamesTaken($"A viewer's name you block was on {Words.Men(renamed)}. Nobody goes by it now.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// A viewer's name was taken off a man. Whatever the yard still has lying about with the name on it goes too.
+    /// </summary>
+    private void NamesTaken(string line)
+    {
+        CloseGate();
+        _tidings.Forget();
+        _report = null;
+        Save();
+        RefreshYardMen();
+
+        if (_yard is YardScreen yard && IsInstanceValid(yard))
+        {
+            yard.PostChat(null);
+            yard.ClearNotices();
+            yard.Post("A name was taken off", line, "now");
+        }
+
+        _screen?.Refresh();
+    }
+
+    /// <summary>Strikes the viewer's name a man goes by.</summary>
+    private string? StrikeName(WarriorId man)
+    {
+        string? now = _chat.StrikeName(man);
+
+        if (now is not null)
+        {
+            NamesTaken($"The man goes by {now} now, and that viewer is not drawn again until the game closes.");
+        }
+
+        return now;
     }
 
     /// <summary>The player ends the chat's vote: from the yard, from the board or from the hut.</summary>
@@ -338,7 +386,7 @@ public sealed partial class DojoHub : Node
         }
 
         // He said !no while his man stood in the gateway.
-        if (_gate is not null && _viewers.Next()?.Viewer != _atTheGate)
+        if (_gate is not null && _viewers.Next() != _atTheGate)
         {
             CloseGate();
             _yard?.Post("The gateway is empty", "The viewer took his name back, and the man went with it.", "now");
@@ -954,6 +1002,12 @@ public sealed partial class DojoHub : Node
         if (screen is MarketScreen market)
         {
             market.Named = _chat.NameRecruit;
+            market.Struck = StrikeName;
+        }
+
+        if (screen is RosterScreen roster)
+        {
+            roster.Struck = StrikeName;
         }
 
         screen.Back = ShowYard;
@@ -1410,7 +1464,7 @@ public sealed partial class DojoHub : Node
         }
 
         _clock.Hold(GateHold);
-        _atTheGate = arrival.Viewer;
+        _atTheGate = arrival;
         GateScreen gate = new() { Arrival = arrival, Dojo = dojo, Layer = 1 };
 
         gate.LetIn = () =>
@@ -1449,6 +1503,15 @@ public sealed partial class DojoHub : Node
                 "Someone was sent away",
                 $"{arrival.Man.Name} walked back down the road. The store holds.",
                 "dusk");
+        };
+
+        gate.Struck = () =>
+        {
+            // The sheet opens again on the same man in the next frame, under the name he has now.
+            if (_chat.StrikeAtGate() is string now)
+            {
+                NamesTaken($"The man at the gate goes by {now} now, and that viewer is not drawn again until the game closes.");
+            }
         };
 
         _gate = gate;

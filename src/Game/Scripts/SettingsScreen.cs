@@ -154,7 +154,141 @@ public sealed partial class SettingsScreen : CanvasLayer
         Button words = new() { Text = "What viewers can type" };
         words.Pressed += ShowWords;
         UiKit.Explains(words, _line, "The words the game answers to, and what each of them does.");
-        panel.AddChild(UiKit.WayOut(words));
+
+        Button blocked = new();
+        void Count() => blocked.Text = GameSettings.BlockedNames.Count == 0
+            ? "Blocked names"
+            : $"Blocked names · {GameSettings.BlockedNames.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+        Count();
+        _reprints.Add(Count);
+        blocked.Pressed += () => ShowBlocked(Count);
+        UiKit.Explains(blocked, _line, "Words no man is named after, whichever viewer has them in his name.");
+
+        HBoxContainer slips = new();
+        slips.AddThemeConstantOverride("separation", 12);
+        slips.AddChild(UiKit.WayOut(words));
+        slips.AddChild(UiKit.WayOut(blocked));
+        panel.AddChild(slips);
+    }
+
+    /// <summary>
+    /// The streamer's own blocked words: one to write, and the ones there are, each with the act that takes it off.
+    /// </summary>
+    /// <remarks>
+    /// The words the game came with are not printed. They are what a stream must not show, and this sheet can be
+    /// opened on one.
+    /// </remarks>
+    /// <param name="counted">Called when the list has changed.</param>
+    private void ShowBlocked(Action counted)
+    {
+        Control veil = new() { AnchorRight = 1, AnchorBottom = 1 };
+        veil.AddChild(UiKit.Dim(0.6f));
+        _page.AddChild(veil);
+
+        void Close()
+        {
+            veil.GetParent()?.RemoveChild(veil);
+            veil.QueueFree();
+        }
+
+        VBoxContainer slip = UiKit.Slip(veil, "names drawn from the chat", "Blocked names");
+        slip.CustomMinimumSize = new Vector2(860, 0);
+        slip.AddThemeConstantOverride("separation", 12);
+        slip.AddChild(UiKit.Body(
+            "kenji blocks a name that is that word, or has it set apart, as in the_kenji_7; *kenji* blocks it anywhere in a name.",
+            UiKit.Ink,
+            UiKit.BodySize));
+
+        LineEdit typed = new()
+        {
+            PlaceholderText = "a word, or *a word*",
+            MaxLength = UsernameFilter.LongestEntry,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
+        Button add = new() { Text = "Block it" };
+        HBoxContainer row = new();
+        row.AddThemeConstantOverride("separation", 12);
+        row.AddChild(typed);
+        row.AddChild(UiKit.WayOut(add));
+        slip.AddChild(row);
+
+        Label said = UiKit.Body(string.Empty, UiKit.Brick, UiKit.BodySize);
+        slip.AddChild(said);
+
+        ScrollContainer scroll = new()
+        {
+            CustomMinimumSize = new Vector2(0, 260),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
+        slip.AddChild(scroll);
+        VBoxContainer list = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        list.AddThemeConstantOverride("separation", 6);
+        scroll.AddChild(list);
+
+        void Keep(IReadOnlyList<string> words)
+        {
+            GameSettings.BlockedNames = words;
+            GameSettings.Save();
+            Changed?.Invoke();
+            counted();
+            Print();
+        }
+
+        void Print()
+        {
+            foreach (Node old in list.GetChildren())
+            {
+                list.RemoveChild(old);
+                old.QueueFree();
+            }
+
+            if (GameSettings.BlockedNames.Count == 0)
+            {
+                list.AddChild(UiKit.Note("None of your own yet."));
+            }
+
+            foreach (string word in GameSettings.BlockedNames)
+            {
+                HBoxContainer line = new();
+                line.AddThemeConstantOverride("separation", 12);
+                Label name = UiKit.OnPaper(word, UiKit.Ink, UiKit.BodySize + 1);
+                name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                name.ClipText = true;
+                line.AddChild(name);
+                Button off = new() { Text = "remove" };
+                off.Pressed += () => Keep([.. GameSettings.BlockedNames.Where(kept => kept != word)]);
+                line.AddChild(UiKit.WayOut(off));
+                list.AddChild(line);
+            }
+        }
+
+        void Add()
+        {
+            string? refused = UsernameFilter.Refuses(typed.Text, out string word)
+                ?? (GameSettings.BlockedNames.Contains(word) ? "It is on the list already."
+                    : GameSettings.BlockedNames.Count >= UsernameFilter.MostEntries ? "The list is full. Take a word off first."
+                    : null);
+            said.Text = refused ?? string.Empty;
+
+            if (refused is null)
+            {
+                typed.Text = string.Empty;
+                Keep([.. GameSettings.BlockedNames, word]);
+            }
+        }
+
+        add.Pressed += Add;
+        typed.TextSubmitted += _ => Add();
+        Print();
+
+        slip.AddChild(UiKit.Note(
+            "The game has a short list of its own as well, and does not print it here. A man who already goes by a "
+            + "viewer's name you block gets another at once; a name you wrote yourself is left alone."));
+
+        Button close = new() { Text = "close ×", SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
+        close.Pressed += Close;
+        slip.AddChild(UiKit.WayOut(close));
+        SheetHold.On(veil, cancel: Close, first: () => typed);
     }
 
     /// <summary>The commands, on a slip of their own: with the large letters the sheet has no room for them.</summary>
@@ -385,7 +519,7 @@ public sealed partial class SettingsScreen : CanvasLayer
         back.Pressed += () => CutConfirm.Ask(
             _page,
             "Every setting as the game came",
-            "The window, the letters and the keys all go back, and the chat is off with no channel. "
+            "The window, the letters and the keys all go back, and the chat is off with no channel. The names you block stay blocked. "
                 + "The terms you keep are not touched.",
             "Put them back",
             "Leave them",

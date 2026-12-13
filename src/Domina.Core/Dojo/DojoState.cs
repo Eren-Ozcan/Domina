@@ -2286,8 +2286,9 @@ public sealed class DojoState
     /// </remarks>
     /// <param name="id">Whose name is changing.</param>
     /// <param name="name">The new name.</param>
+    /// <param name="viewers">Is it a viewer's name, taken from the live chat?</param>
     /// <returns><c>true</c> if he was renamed; <c>false</c> if he is not on the roster or the name is taken.</returns>
-    public bool RenameWarrior(WarriorId id, string name)
+    public bool RenameWarrior(WarriorId id, string name, bool viewers = false)
     {
         RosterEntry? entry = Roster.Find(id);
         string? before = entry?.Name;
@@ -2300,7 +2301,18 @@ public sealed class DojoState
 
             if (!taken)
             {
+                bool wasViewers = entry.ViewerNamed;
                 Roster.Rename(id, name);
+                entry.ViewerNamed = viewers;
+                Tribunal.Rename(id, name);
+
+                // A viewer's name taken off a man goes off the term's list of days as well: the closing screen
+                // would otherwise print the very name the player struck.
+                if (wasViewers && before is not null)
+                {
+                    RenameInMarks(before, name);
+                }
+
                 ok = true;
             }
         }
@@ -2308,11 +2320,29 @@ public sealed class DojoState
         Note(
             MoveKind.Rename,
             ok,
-            MoveArg.Of("warrior", id.Value),
-            MoveArg.Of("name", name),
-            MoveArg.Of("was", before));
+            [
+                MoveArg.Of("warrior", id.Value),
+                MoveArg.Of("name", name),
+                MoveArg.Of("was", before),
+                .. ViewersName(viewers),
+            ]);
 
         return ok;
+    }
+
+    /// <summary>The flag of a line that puts a viewer's name on a man; nothing for any other line.</summary>
+    private static MoveArg[] ViewersName(bool viewers) =>
+        viewers ? [MoveArg.Of(MoveReplay.ViewerArg, true)] : [];
+
+    private void RenameInMarks(string was, string name)
+    {
+        for (int i = 0; i < _marks.Count; i++)
+        {
+            if (_marks[i] is { Kind: TermMarkKind.ManCondemned or TermMarkKind.ManPardoned } mark && mark.Subject == was)
+            {
+                _marks[i] = mark with { Subject = name };
+            }
+        }
     }
 
     /// <summary>Asks the live chat about the man standing before the tribunal.</summary>
@@ -2525,41 +2555,54 @@ public sealed class DojoState
     /// </para>
     /// </remarks>
     /// <param name="man">The man. His price is not asked.</param>
+    /// <param name="viewers">Is the name on him a viewer's?</param>
     /// <returns>The roster entry, or <c>null</c> if there is no bed for him.</returns>
-    public RosterEntry? TakeIn(RecruitOffer man)
+    public RosterEntry? TakeIn(RecruitOffer man, bool viewers = false)
     {
         ArgumentNullException.ThrowIfNull(man);
 
-        RosterEntry? entry = null;
-        if (HasRoomForAnother)
-        {
-            string name = man.Name;
-            for (int suffix = 2; Roster.IsNameTaken(name); suffix++)
-            {
-                name = $"{man.Name} {suffix}";
-            }
-
-            entry = Roster.Recruit(name, man.Stats, talent: man.Talent);
-            entry.Warrior.Class = man.Class;
-        }
+        RosterEntry? entry = Admit(man, viewers);
 
         Note(
             MoveKind.TakeIn,
             entry is not null,
-            MoveArg.Of("name", man.Name),
-            MoveArg.Exact("health", man.Stats.MaxHealth),
-            MoveArg.Exact("aggression", man.Stats.Aggression),
-            MoveArg.Exact("defense", man.Stats.Defense),
-            MoveArg.Exact("evasion", man.Stats.Evasion),
-            MoveArg.Exact("strength", man.Stats.Strength),
-            MoveArg.Exact("accuracy", man.Stats.Accuracy),
-            MoveArg.Exact("stamina", man.Stats.MaxStamina),
-            MoveArg.Exact("speed", man.Stats.Speed),
-            MoveArg.Exact("willpower", man.Stats.Willpower),
-            MoveArg.Exact("talent", man.Talent),
-            MoveArg.Of("class", man.Class),
-            MoveArg.Of("warrior", entry?.Id.Value));
+            [
+                MoveArg.Of("name", man.Name),
+                MoveArg.Exact("health", man.Stats.MaxHealth),
+                MoveArg.Exact("aggression", man.Stats.Aggression),
+                MoveArg.Exact("defense", man.Stats.Defense),
+                MoveArg.Exact("evasion", man.Stats.Evasion),
+                MoveArg.Exact("strength", man.Stats.Strength),
+                MoveArg.Exact("accuracy", man.Stats.Accuracy),
+                MoveArg.Exact("stamina", man.Stats.MaxStamina),
+                MoveArg.Exact("speed", man.Stats.Speed),
+                MoveArg.Exact("willpower", man.Stats.Willpower),
+                MoveArg.Exact("talent", man.Talent),
+                MoveArg.Of("class", man.Class),
+                MoveArg.Of("warrior", entry?.Id.Value),
+                .. ViewersName(viewers),
+            ]);
 
+        return entry;
+    }
+
+    /// <summary>Gives a man a bed if there is one, and a name nobody living has.</summary>
+    private RosterEntry? Admit(RecruitOffer man, bool viewers)
+    {
+        if (!HasRoomForAnother)
+        {
+            return null;
+        }
+
+        string name = man.Name;
+        for (int suffix = 2; Roster.IsNameTaken(name); suffix++)
+        {
+            name = $"{man.Name} {suffix}";
+        }
+
+        RosterEntry entry = Roster.Recruit(name, man.Stats, talent: man.Talent);
+        entry.Warrior.Class = man.Class;
+        entry.ViewerNamed = viewers;
         return entry;
     }
 

@@ -59,6 +59,45 @@ public sealed class UsernameFilter
     /// <summary>A filter over <see cref="SeedList"/>.</summary>
     public static UsernameFilter Default { get; } = new(SeedList);
 
+    /// <summary>The longest entry a streamer can add.</summary>
+    public const int LongestEntry = 32;
+
+    /// <summary>The most entries a streamer can add.</summary>
+    public const int MostEntries = 200;
+
+    /// <summary>A filter over <see cref="SeedList"/> and the streamer's own words; an entry that cannot be used is passed over.</summary>
+    public static UsernameFilter With(IEnumerable<string> own)
+    {
+        ArgumentNullException.ThrowIfNull(own);
+        return new UsernameFilter([.. SeedList, .. own.Where(entry => Letters(entry ?? string.Empty, readSigns: false).Length > 0)]);
+    }
+
+    /// <summary>
+    /// Reads what a streamer typed as an entry: lower case, without the space round it.
+    /// </summary>
+    /// <param name="typed">What was typed.</param>
+    /// <param name="entry">The entry as it is kept, or an empty text.</param>
+    /// <returns>What refuses it, in words for the streamer; <c>null</c> if nothing does.</returns>
+    public static string? Refuses(string? typed, out string entry)
+    {
+        entry = (typed ?? string.Empty).Trim().ToLowerInvariant();
+
+        if (entry.Length == 0)
+        {
+            return "Write a word first.";
+        }
+
+        if (entry.Length > LongestEntry)
+        {
+            return $"That is longer than any name. {LongestEntry} letters at most.";
+        }
+
+        // A word is held to its letters alone, so one without any would match nothing.
+        return Letters(entry, readSigns: false).Length == 0
+            ? "There is no letter in it, and a word is matched by its letters alone."
+            : null;
+    }
+
     /// <summary>May this name be put on a warrior? A blank one may not.</summary>
     public bool Allows(string? name)
     {

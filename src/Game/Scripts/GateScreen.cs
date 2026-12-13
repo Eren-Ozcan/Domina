@@ -31,6 +31,9 @@ public sealed partial class GateScreen : CanvasLayer
     /// <summary>He was let in.</summary>
     public Action? LetIn { get; set; }
 
+    /// <summary>The viewer's name was struck off him; he goes on standing under another.</summary>
+    public Action? Struck { get; set; }
+
     /// <summary>He was sent away.</summary>
     public Action? SentAway { get; set; }
 
@@ -42,7 +45,11 @@ public sealed partial class GateScreen : CanvasLayer
         Control page = new() { AnchorRight = 1, AnchorBottom = 1, Theme = UiKit.Theme };
         AddChild(page);
         page.AddChild(UiKit.Dim(0.72f));
-        SheetHold.On(page, cancel: () => LeftWaiting?.Invoke());
+        Button take = new() { Text = "Let him in" };
+
+        // The hand starts on the answer. The strike stands higher on the sheet and asks nothing back, so a press
+        // meant for the man would otherwise take a viewer's name off him.
+        SheetHold.On(page, cancel: () => LeftWaiting?.Invoke(), first: () => take);
 
         GateSheet sheet = GateModel.Describe(Dojo, Arrival.Man);
 
@@ -74,7 +81,6 @@ public sealed partial class GateScreen : CanvasLayer
         paper.AddChild(foot);
         Label chalk = UiKit.ChalkLine(paper);
 
-        Button take = new() { Text = "Let him in" };
         take.Pressed += () => LetIn?.Invoke();
 
         if (sheet.Refusal is string because)
@@ -114,7 +120,25 @@ public sealed partial class GateScreen : CanvasLayer
             framed: false,
             ink: new Color(0.74f, 0.70f, 0.62f));
         man.Print(default, sheet.Name);
-        said.AddChild(man);
+
+        HBoxContainer shown = new();
+        shown.AddThemeConstantOverride("separation", 18);
+        shown.AddChild(man);
+        said.AddChild(shown);
+
+        // Beside the man and under his name; under the words from the chat it pushed the sheet off the page.
+        if (Arrival.Viewer is not null)
+        {
+            VBoxContainer strike = new()
+            {
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                Alignment = BoxContainer.AlignmentMode.End,
+            };
+            strike.AddThemeConstantOverride("separation", 12);
+            strike.AddChild(UiKit.Strike(() => Struck?.Invoke()));
+            strike.AddChild(UiKit.Body(UiKit.StrikeClause, UiKit.NightMuted, UiKit.NoteSize));
+            shown.AddChild(strike);
+        }
 
         PanelContainer from = new();
         from.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(new Color(0.169f, 0.141f, 0.110f)));
@@ -123,11 +147,7 @@ public sealed partial class GateScreen : CanvasLayer
         VBoxContainer told = UiKit.Padded(from, 15, 13);
         told.AddThemeConstantOverride("separation", 4);
         told.AddChild(UiKit.Body("FROM THE CHAT", UiKit.NightMuted, UiKit.NoteSize));
-        told.AddChild(UiKit.Body(
-            $"{Arrival.Viewer} is watching. The game gave the name to a man and put him in the gateway; "
-            + "it did not put a badge on him.",
-            UiKit.PaperInk,
-            UiKit.NoteSize + 1));
+        told.AddChild(UiKit.Body(GateModel.FromTheChat(Arrival), UiKit.PaperInk, UiKit.NoteSize + 1));
     }
 
     /// <summary>The four things taking him in decides.</summary>

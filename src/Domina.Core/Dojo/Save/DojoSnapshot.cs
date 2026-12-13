@@ -300,6 +300,7 @@ public sealed record CharmStackSnapshot(OmamoriKind Kind, int Count);
 /// The name his face is drawn from (<see cref="Warrior.Face"/>). A file written before it was kept has none,
 /// and the man then has the face of the name he goes by, which is the one he had.
 /// </param>
+/// <param name="ViewerNamed">Whether the name he goes by is a viewer's (<see cref="RosterEntry.ViewerNamed"/>).</param>
 public sealed record WarriorSnapshot(
     int Id,
     string Name,
@@ -324,7 +325,8 @@ public sealed record WarriorSnapshot(
     bool Retired = false,
     int Victories = 0,
     bool Training = false,
-    string? Face = null);
+    string? Face = null,
+    bool ViewerNamed = false);
 
 /// <summary>The weapon's <b>identifying</b> fields. The derived numbers are computed on load.</summary>
 public sealed record WeaponSnapshot(

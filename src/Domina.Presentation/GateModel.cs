@@ -1,4 +1,5 @@
 using System.Globalization;
+using Domina.Chat;
 using Domina.Core.Dojo;
 using Domina.Core.Model;
 
@@ -28,8 +29,8 @@ public readonly record struct GateSheet(string Name, string Line, IReadOnlyList<
 /// 9b). So the first card is the store, counted before and after him.
 /// </para>
 /// <para>
-/// Nothing here knows the man came from the chat. The gate hands over a name and a drawn warrior; what
-/// the sheet says about him would be the same if he had walked up the road.
+/// The four cards do not know the man came from the chat: they would be the same if he had walked up the road.
+/// Whose name he carries is said apart (<see cref="FromTheChat"/>).
 /// </para>
 /// </remarks>
 public static class GateModel
@@ -95,6 +96,14 @@ public static class GateModel
                     ? null
                     : NotFed(meal));
     }
+
+    /// <summary>Whose name is on the man, and why he stands here.</summary>
+    public static string FromTheChat(GateArrival arrival) => arrival switch
+    {
+        { Viewer: string viewer } =>
+            $"{viewer} is watching. The game gave the name to a man and put him in the gateway; it did not put a badge on him.",
+        _ => "A viewer's name was on him and was taken off. The man is the same man.",
+    };
 
     /// <summary>Why he cannot be fed: what it takes, what is there, and what the gold would still buy.</summary>
     private static string NotFed(OneMoreMouth meal) =>

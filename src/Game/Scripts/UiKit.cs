@@ -367,6 +367,22 @@ public static class UiKit
         return panel;
     }
 
+    /// <summary>
+    /// The act that takes a viewer's name off a man: one press and no question, because on a stream the name is
+    /// already being read.
+    /// </summary>
+    public static Button Strike(Action strike)
+    {
+        ArgumentNullException.ThrowIfNull(strike);
+        Button button = new() { Text = "Strike this name" };
+        button.Pressed += strike;
+        return WayOut(button);
+    }
+
+    /// <summary>What <see cref="Strike"/> does, for the line that says it.</summary>
+    public const string StrikeClause =
+        "The man takes a name of the game's at once, and this viewer is not drawn again until the game closes.";
+
     /// <summary>The colour the state of the chat is written in, on the night.</summary>
     public static Color ChatColour(ChatMood? mood) => mood switch
     {

@@ -35,12 +35,16 @@ public sealed partial class RosterScreen : DojoScreen
     private static readonly Color RecoveringColor = WarningColor;
     private static readonly Color FallenColor = MutedColor;
 
+    /// <summary>Strikes a viewer's name off a man and gives back the one he goes by now.</summary>
+    public Func<WarriorId, string?>? Struck { get; set; }
+
     private DojoState _dojo = null!;
     private VBoxContainer _list = null!;
     private Label _summary = null!;
     private Label _detail = null!;
     private LineEdit _nameEdit = null!;
     private Button _renameButton = null!;
+    private Button _strikeButton = null!;
     private Button _releaseButton = null!;
     private Label _releaseNotice = null!;
     private Label _renameNotice = null!;
@@ -129,6 +133,11 @@ public sealed partial class RosterScreen : DojoScreen
         browseRow.AddThemeConstantOverride("separation", 10);
         _placeLabel = new Label { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         browseRow.AddChild(_placeLabel);
+
+        // At the head of the page, where no size of letters pushes it out of sight, and only for a man who goes by
+        // a viewer's name: one press, for a name that must be off the stream now.
+        _strikeButton = UiKit.Strike(StrikeName);
+        browseRow.AddChild(UiKit.Explains(_strikeButton, Chalk, UiKit.StrikeClause));
         browseRow.AddChild(UiKit.Browse(_previousButton, _nextButton, string.Empty));
         panel.AddChild(browseRow);
 
@@ -384,6 +393,7 @@ public sealed partial class RosterScreen : DojoScreen
             _nameEdit.Editable = false;
             Shut(_drillPicker, "There is nobody to drill.");
             Shut(_renameButton, "There is nobody to name.");
+            _strikeButton.Visible = false;
             _releaseButton.Visible = false;
             _retireButton.Visible = false;
             _releaseNotice.Text = string.Empty;
@@ -413,6 +423,7 @@ public sealed partial class RosterScreen : DojoScreen
         ShowStats(raw, live);
         ShowGear(row);
 
+        _strikeButton.Visible = row.ViewerNamed;
         _nameEdit.Editable = row.IsAlive && row.Status != RosterStatus.Freed;
         Shut(_drillPicker, row.IsFitForCampaign ? null : "Only a man who can stand on the ground is given a drill.");
         UpdateReleaseControls(row);
@@ -909,6 +920,14 @@ public sealed partial class RosterScreen : DojoScreen
             _ => string.Empty,
         };
         _renameNotice.AddThemeColorOverride("font_color", WarningColor);
+    }
+
+    private void StrikeName()
+    {
+        if (_selected is WarriorId id)
+        {
+            Struck?.Invoke(id);
+        }
     }
 
     private void ApplyRename()

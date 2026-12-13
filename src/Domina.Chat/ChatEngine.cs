@@ -26,7 +26,6 @@ namespace Domina.Chat;
 public sealed class ChatEngine
 {
     private readonly ChatTuning _tuning;
-    private readonly UsernameFilter _filter;
     private readonly TimeProvider _clock;
     private readonly HonorEngine _honor;
     private readonly IReadOnlyDictionary<ChatPlatform, HeroScale> _heroes;
@@ -51,11 +50,10 @@ public sealed class ChatEngine
         ArgumentNullException.ThrowIfNull(clock);
 
         _tuning = tuning ?? ChatTuning.Default;
-        _filter = filter ?? UsernameFilter.Default;
         _clock = clock;
         _honor = new HonorEngine(_tuning.Honor);
         _heroes = heroes ?? new Dictionary<ChatPlatform, HeroScale>();
-        Pool = new NamePool(_tuning, _filter);
+        Pool = new NamePool(_tuning, filter);
         Voting = new SeppukuVoting(random, clock, _tuning.Honor, fallback);
     }
 
@@ -263,7 +261,7 @@ public sealed class ChatEngine
             return new HeroRefused(donation, HeroRefusal.OptedOut);
         }
 
-        HeroNameState state = !_filter.Allows(user) ? HeroNameState.Filtered
+        HeroNameState state = !Pool.Filter.Allows(user) ? HeroNameState.Filtered
             : roster.IsNameTaken(user) ? HeroNameState.Taken
             : HeroNameState.Free;
 
