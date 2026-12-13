@@ -67,6 +67,9 @@ public sealed partial class BattleArena : Node2D
 
     private readonly ReactionReader _reactions = new();
 
+    /// <summary>What turns real time into the fight's steps, and what makes it stand still.</summary>
+    private readonly FightPace _pace = new();
+
     private readonly FieldMarks _rings = new() { Underfoot = true, ZIndex = SetZ + 2 };
 
     private readonly FieldMarks _plates = new() { ZIndex = 4000 };
@@ -78,7 +81,6 @@ public sealed partial class BattleArena : Node2D
     private BattleSetup _setup = null!;
     private ILiveFight _battle = null!;
     private BattleHud _hud = null!;
-    private double _accumulator;
     private bool _reported;
 
     /// <summary>The fight's seed. The same seed gives the same fight — watching it again is free.</summary>
@@ -141,7 +143,7 @@ public sealed partial class BattleArena : Node2D
 
         _hud = new BattleHud();
         AddChild(_hud);
-        _hud.Build(_battle, _setup, Seed, LastNight, CommandRetreat, Crowd);
+        _hud.Build(_battle, _setup, Seed, LastNight, CommandRetreat, _pace, Crowd);
 
         GD.Print($"Fight started: seed {Seed}, {_rigs.Count} warriors on the field.");
     }
@@ -172,49 +174,45 @@ public sealed partial class BattleArena : Node2D
 
     public override void _Process(double delta)
     {
-        AdvanceBattle(delta);
-        PlayReactions();
-        DriveRigs(delta);
+        // While the fight stands still the picture does too: no step, no swing half finished on its own, no
+        // limb still falling. The interface goes on, or there would be no way to let the fight run again.
+        bool still = _pace.StandsStill;
+        Hold(still);
+
+        if (!still)
+        {
+            AdvanceBattle(delta);
+            PlayReactions();
+            DriveRigs(delta);
+        }
+
         _hud.Refresh(_battle);
+    }
+
+    /// <summary>Stops, or lets go, whatever on the figures moves by itself.</summary>
+    private void Hold(bool still)
+    {
+        ProcessModeEnum mode = still ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
+
+        // Everything drawn on the field, a limb that has left its man included. The interface is a layer of
+        // its own and is not among them.
+        foreach (Node drawn in GetChildren())
+        {
+            if (drawn is Node2D)
+            {
+                drawn.ProcessMode = mode;
+            }
+        }
     }
 
     // ------------------------------------------------------------- simulation
 
-    /// <summary>
-    /// Converts real time into the core's fixed step.
-    /// </summary>
-    /// <remarks>
-    /// The frame duration varies, the resolver's step is fixed (<c>TickSeconds</c>). Accumulating and
-    /// advancing in fixed steps preserves determinism: the same seed gives the same fight independently
-    /// of the frame rate.
-    /// </remarks>
+    /// <summary>Converts real time into the fight's fixed step (<see cref="FightPace"/>).</summary>
     private void AdvanceBattle(double delta)
     {
-        if (_battle.IsFinished)
+        if (!_battle.IsFinished)
         {
-            return;
-        }
-
-        double tick = CombatTuning.Default.TickSeconds;
-        _accumulator += delta * SpeedMultiplier;
-
-        // An upper bound so that after a long stall we do not take hundreds of steps in one frame and
-        // teleport the fight: the excess is dropped.
-        int budget = 20;
-
-        while (_accumulator >= tick && budget-- > 0)
-        {
-            _accumulator -= tick;
-
-            if (!_battle.Step())
-            {
-                break;
-            }
-        }
-
-        if (_accumulator > tick * 4)
-        {
-            _accumulator = 0;
+            _pace.Advance(delta * SpeedMultiplier, CombatTuning.Default.TickSeconds, _battle.Step);
         }
     }
 

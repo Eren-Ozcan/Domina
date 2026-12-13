@@ -13,8 +13,8 @@ namespace Domina.Game;
 /// flat until a double click has run out, wherever the first press happened to be.
 /// </para>
 /// <para>
-/// The pull-out has its own form of this in <see cref="BattleHud"/>: a fight does not wait, so the sheet must
-/// not cover the men it is about.
+/// The pull-out has its own form of this in <see cref="BattleHud"/>: the fight stands still for it, and the
+/// sheet must not cover the men it is about.
 /// </para>
 /// </remarks>
 public static class CutConfirm

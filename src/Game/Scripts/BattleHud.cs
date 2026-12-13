@@ -25,6 +25,10 @@ public sealed record FightCrowd(Func<IReadOnlyList<BattleEvent>, CrowdSaid> Said
 /// and the single order that may be given about it (design canvas → 5a).
 /// </para>
 /// <para>
+/// The player may also stop the fight and let it go on (<see cref="FightPace"/>). That is not a second order:
+/// nothing about the fight changes by it, and there is no key that makes it run faster.
+/// </para>
+/// <para>
 /// Health is printed as pips rather than as a bar, because a fight is read from the far side of a room
 /// and a bar at 22% and a bar at 34% are the same picture. Ten pips are a number the eye can count.
 /// </para>
@@ -58,6 +62,11 @@ public sealed partial class BattleHud : CanvasLayer
     private Button _retreat = null!;
     private Control _foot = null!;
     private Control? _confirm;
+    private FightPace _pace = null!;
+    private Button _stop = null!;
+    private Label _stopKey = null!;
+    private PanelContainer _still = null!;
+    private Label _stillLine = null!;
     private bool _shut = true;
     private string? _refusal;
     private Control _watch = null!;
@@ -87,6 +96,7 @@ public sealed partial class BattleHud : CanvasLayer
     /// <param name="setup">The roster the names are read from.</param>
     /// <param name="seed">The seed shown in the strip — it makes reopening a fight possible.</param>
     /// <param name="onRetreat">Called when the "pull out" key is pressed — the whole party pulls out.</param>
+    /// <param name="pace">What makes the fight stand still; the keys and the question here work it.</param>
     /// <param name="crowd">The crowd that judges it, if one does.</param>
     public void Build(
         ILiveFight battle,
@@ -94,12 +104,15 @@ public sealed partial class BattleHud : CanvasLayer
         long seed,
         bool lastNight,
         Action onRetreat,
+        FightPace pace,
         FightCrowd? crowd = null)
     {
         ArgumentNullException.ThrowIfNull(battle);
         ArgumentNullException.ThrowIfNull(setup);
         ArgumentNullException.ThrowIfNull(onRetreat);
+        ArgumentNullException.ThrowIfNull(pace);
 
+        _pace = pace;
         _seed = seed;
         _field = setup.Field;
         _lastNight = lastNight;
@@ -136,7 +149,73 @@ public sealed partial class BattleHud : CanvasLayer
 
         BuildSides(safe, battle);
         BuildFoot(safe, onRetreat);
-        SheetHold.On(page, first: () => _retreat);
+        BuildStill(safe);
+
+        // Esc and the pad's back button have nothing to close here, so they do what a player presses them for
+        // in a fight. The other pair, Space and the pad's start button, is answered below.
+        SheetHold.On(page, cancel: _pace.Toggle, first: () => _retreat);
+    }
+
+    /// <summary>The key that stops the world stops the fight, and lets it go on.</summary>
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        ArgumentNullException.ThrowIfNull(@event);
+
+        if (@event.IsActionPressed(SheetHold.StopTheClock))
+        {
+            _pace.Toggle();
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    /// <summary>The line that says the fight stands still, and how to let it go on.</summary>
+    /// <remarks>
+    /// It lies on the near edge of the ground, over the two bands at the foot: a fight that has stopped with
+    /// nothing said about it looks like a game that has hung, and anywhere higher it would lie over a man's name.
+    /// </remarks>
+    private void BuildStill(Control page)
+    {
+        CenterContainer middle = new()
+        {
+            AnchorRight = 1,
+            AnchorTop = 1,
+            AnchorBottom = 1,
+            OffsetBottom = -198,
+            GrowVertical = Control.GrowDirection.Begin,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Visible = false,
+        };
+        page.AddChild(middle);
+
+        _still = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _still.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.Night, UiKit.OchreLit, 2));
+        middle.AddChild(_still);
+
+        HBoxContainer row = new();
+        row.AddThemeConstantOverride("separation", 20);
+        UiKit.Padded(_still, 22, 8).AddChild(row);
+        row.AddChild(UiKit.OnNight("The fight stands still", UiKit.PaperInk, UiKit.TitleSize, display: true));
+
+        _stillLine = UiKit.OnNight(string.Empty, UiKit.NightMuted, UiKit.BodySize + 1);
+        _stillLine.VerticalAlignment = VerticalAlignment.Center;
+        row.AddChild(_stillLine);
+    }
+
+    /// <summary>Prints whether the fight is moving.</summary>
+    private void TellPace()
+    {
+        string key = $"{Hands.KeyName(HandAct.StopTheWorld)} or {Hands.ButtonName(HandAct.StopTheWorld)}";
+
+        _still.GetParent<Control>().Visible = _pace.StandsStill;
+        _stillLine.Text = _pace.Asking
+            ? "until you answer below"
+            : $"{key} lets it go on, and so does {Hands.KeyName(HandAct.Close)}";
+
+        _stop.Text = _pace.Paused ? "Go on" : "Stand still";
+        _stop.Disabled = _pace.Asking;
+        _stopKey.Text = key;
+        _stop.Visible = !_pace.Over;
+        _stopKey.Visible = !_pace.Over;
     }
 
     /// <summary>
@@ -167,6 +246,12 @@ public sealed partial class BattleHud : CanvasLayer
 
         _place = UiKit.OnNight("The field", UiKit.PaperInk, UiKit.FigureSize, display: true);
         row.AddChild(_place);
+
+        _stop = new Button { CustomMinimumSize = new Vector2(150, 0), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        _stop.Pressed += _pace.Toggle;
+        row.AddChild(UiKit.WayOut(_stop));
+        _stopKey = UiKit.OnNight(string.Empty, UiKit.NightMuted, UiKit.NoteSize + 2);
+        row.AddChild(_stopKey);
         row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
 
         _notice = UiKit.OnNight(
@@ -340,8 +425,9 @@ public sealed partial class BattleHud : CanvasLayer
     /// 5b, 7a). The three cards are the three things the order decides (<see cref="HudModel.PullCosts"/>).
     /// </para>
     /// <para>
-    /// It takes the place of the band it was pressed in rather than the middle of the screen. The fight
-    /// does not stop for it, so it must not cover the men the decision is about.
+    /// The fight stands still while it is open and goes on from the same moment when it is closed, either way.
+    /// It still takes the place of the band it was pressed in rather than the middle of the screen: what the
+    /// player is deciding about is on the field, and he has to be able to look at it.
     /// </para>
     /// <para>
     /// The order is the party's, not one man's: the single key that pulls everybody is GDD §5, and the
@@ -368,6 +454,7 @@ public sealed partial class BattleHud : CanvasLayer
         sheet.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.Night, UiKit.Brick, 3));
         _foot.AddChild(sheet);
         _confirm = sheet;
+        _pace.Ask();
         _watch.Visible = false;
 
         HBoxContainer row = new();
@@ -396,6 +483,7 @@ public sealed partial class BattleHud : CanvasLayer
         pull.Pressed += () =>
         {
             CloseConfirm();
+            _pace.Ordered();
             onRetreat();
         };
         row.AddChild(UiKit.Cut(pull));
@@ -442,6 +530,7 @@ public sealed partial class BattleHud : CanvasLayer
             _confirm.QueueFree();
             _confirm = null;
             _watch.Visible = true;
+            _pace.LetItStand();
         }
     }
 
@@ -478,6 +567,7 @@ public sealed partial class BattleHud : CanvasLayer
             }
         }
 
+        TellPace();
         _retreat.Disabled = !prompt.Enabled;
         _shut = prompt.Shut;
 
