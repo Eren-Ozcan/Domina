@@ -37,7 +37,7 @@ public sealed record ChatTuning
 
     /// <summary>The honour numbers the commands run on.</summary>
     /// <remarks>The artificial crowd runs on the same ones.</remarks>
-    public HonorTuning Honor { get; init; } = HonorTuning.Watched;
+    public HonorTuning Honor { get; init; } = HonorTuning.Default;
 
     /// <summary>The GDD's reading of everything it states.</summary>
     public static ChatTuning Default { get; } = new();

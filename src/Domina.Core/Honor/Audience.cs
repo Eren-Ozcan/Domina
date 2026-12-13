@@ -81,7 +81,7 @@ public sealed class Audience
 
         _ours = [.. setup.PlayerSide.Select(man => man.Id)];
         _theirs = setup.EnemySide.Count;
-        _honor = new HonorEngine(honor ?? HonorTuning.Watched);
+        _honor = new HonorEngine(honor ?? HonorTuning.Default);
         _tuning = tuning ?? AudienceTuning.Default;
     }
 

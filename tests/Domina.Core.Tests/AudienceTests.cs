@@ -141,12 +141,12 @@ public class AudienceTests
     public void ItsRatioIsWorthWhatAChatsIs()
     {
         AudienceReading reading = Read(Duel(), Even());
-        HonorEngine engine = new(HonorTuning.Watched);
+        HonorEngine engine = new(HonorTuning.Default);
         CrowdVerdict votes = new((int)Math.Round(reading.BushiRatio * 1000), 1000 - (int)Math.Round(reading.BushiRatio * 1000));
 
         Assert.NotEqual(0.5, reading.BushiRatio);
         Assert.Equal(engine.LiveVoteDelta(votes), reading.HonorDelta, 3);
-        Assert.Equal(votes.RewardMultiplier(HonorTuning.Watched), reading.RewardMultiplier, 3);
+        Assert.Equal(votes.RewardMultiplier(HonorTuning.Default), reading.RewardMultiplier, 3);
     }
 
     /// <summary>One blow is not a performance; the same exchange kept up is.</summary>

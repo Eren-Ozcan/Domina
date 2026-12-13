@@ -7,10 +7,10 @@ namespace Domina.Core.Honor;
 public sealed record HonorTuning
 {
     /// <summary>The lower bound of the reward multiplier (100% ronin).</summary>
-    public double MinRewardMultiplier { get; init; } = 0.5;
+    public double MinRewardMultiplier { get; init; } = 0.75;
 
     /// <summary>The upper bound of the reward multiplier (100% bushi).</summary>
-    public double MaxRewardMultiplier { get; init; } = 1.5;
+    public double MaxRewardMultiplier { get; init; } = 1.25;
 
     /// <summary>
     /// The effect on honour of a reaction to a live fight. Together with the change from performance it
@@ -111,13 +111,4 @@ public sealed record HonorTuning
         MaxRewardMultiplier);
 
     public static HonorTuning Default { get; } = new();
-
-    /// <summary>
-    /// What a watched fight's crowd runs on, the chat's and the artificial one alike.
-    /// </summary>
-    /// <remarks>
-    /// The defaults, except the reward band: GDD §6 narrowed it to 0.75-1.25 on 2026-09-07 and
-    /// <see cref="Default"/> still carries the old 0.5-1.5.
-    /// </remarks>
-    public static HonorTuning Watched { get; } = new() { MinRewardMultiplier = 0.75, MaxRewardMultiplier = 1.25 };
 }

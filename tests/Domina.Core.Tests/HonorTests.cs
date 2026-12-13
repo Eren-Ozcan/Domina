@@ -109,6 +109,8 @@ public class HonorTests
     {
         HonorTuning tuning = HonorTuning.Default;
 
+        // docs/GDD.md §6: the band is 0.75-1.25, for everyone who asks.
+        Assert.Equal((0.75, 1.25), (tuning.MinRewardMultiplier, tuning.MaxRewardMultiplier));
         Assert.Equal(tuning.MaxRewardMultiplier, new CrowdVerdict(10, 0).RewardMultiplier(tuning), precision: 9);
         Assert.Equal(tuning.MinRewardMultiplier, new CrowdVerdict(0, 10).RewardMultiplier(tuning), precision: 9);
         Assert.Equal(1.0, new CrowdVerdict(5, 5).RewardMultiplier(tuning), precision: 9);
