@@ -52,11 +52,18 @@ The Godot project builds separately: `dotnet build src/Game/Domina.Game.csproj`.
 - **The move journal lost moves after a load** in the same sitting: the count of written moves was carried over from the
   last term's journal. It is tied to the journal now.
 - **Not done:** a physical pad, a Steam Deck and a live Twitch channel have not been tried.
-- **The balance trial:** six rules behind switches in `src/Game/BalanceTrial.cs`. The game plays with three: the eye's 25% of
-  GDD §7, and No. 27 (a stranded dojo closes) and 28 (only the unpaid leave), which the user approved on 2026-12-23 and the GDD
-  now holds (§10, §11). No. 2, 4 and 17 are off and wait for the user; all are off in the sim unless asked. All six on: the last night won 27.1% to 23.6% (plain), nearly all of it the fields on a third of the board.
-  `engine-bed/2026-12-balance-trial/README.md`.
-- **Next:** the user's word on No. 2, 4 and 17 and the other open decisions, one re-read of the season after them, Phase F. Kick needs a relay server of ours (`docs/SPIKE-KICK.md`).
+- **The user's decisions, built the same day** (`docs/engine-bed/2026-12-decisions/`). The game plays with No. 1, 2, 3, 4,
+  12a, 12b, 18, 24, 27 and 28 (`src/Game/BalanceTrial.cs`); 17, the fields on the board, stays off though the arena draws them
+  now. All together: the last night won 25.8% to 27.3%, closed 23.7% to 23.5%, three seeds. All are off in the sim unless asked.
+- **And on the screens:** the fight can be stopped and stands still under the pull-out question, the yard's names stand
+  through the player's first term unless he skips the guide, a reforge asks twice, a connected chat votes a minute on a
+  summoned man while the day waits, a targeted command is one a viewer a minute, the gate counts the food the purse can
+  buy, and a renamed man keeps his face.
+- **Known gaps:** a disarmed man who decides to charge stands still for a moment (about one drop in a hundred); a save
+  made in the middle of a chat vote keeps no voices, and the journal's replay after that is not tested.
+- **Next:** the user's word on the open numbers (the 0.90 of a fled man's life, the order on the bridge, Quiet mind), the
+  Bits and the name filter, then Phase E's re-read with plate, blunt, jitte and poison together. Kick needs a relay server
+  of ours (`docs/SPIKE-KICK.md`).
 
 ---
 

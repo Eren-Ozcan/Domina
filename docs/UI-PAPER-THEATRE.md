@@ -13,7 +13,7 @@ the account of the build.
 - **There is one hub and it is a place.** The dojo yard. Every destination is a thing
   standing in it — the board, the rack, the post, the cart, the men, the gate — and a
   destination names itself in chalk under the cursor, with exactly one clause saying what
-  it does. No navigation bar, no menu, no tooltip cards (7b, 8a).
+  it does (through a player's first term the names stand all the time, see *The guide to the yard*). No navigation bar, no menu, no tooltip cards (7b, 8a).
 - **Three overlay sizes, one rule: the ground stays visible.** A slip for one fact and
   one act, a sheet for the common case, and the whole stage for the two places the player
   walks to — the province and the ground (7a, 7c).
@@ -42,6 +42,7 @@ the account of the build.
 | The world stopped, and the four acts about it (6e) | `PauseScreen.cs` |
 | The fight: two sides in pips, the stream in English, the one order (5a) | `BattleHud.cs`, `FightLog` in `Domina.Presentation` |
 | The pull-out, with its cost stated first (5b) | `BattleHud.Confirm` |
+| The fight standing still, on the player's key or while the pull-out is asked | `BattleHud.TellPace`, `FightPace` in `Domina.Presentation` |
 | The aftermath, opened over the yard (5d) | `AftermathScreen.cs` |
 | The province as a drawn map, with the villages pinned on it (5c) | `ProvinceScreen.cs` |
 | The hut: who is on the mats, and who is called to stand (6f) | `HutScreen.cs`, `TribunalModel` |
@@ -91,16 +92,31 @@ The two faces the canvas uses are bundled, subsetted to the glyphs the screens p
   for the rest of the fight. A bounty and the last night print the mood without a multiplier, since no fee
   follows it. The aftermath heads its block "What the onlookers made of it" or "What the chat made of it", and
   with a silent chat it says that nobody in it spoke.
-- **The hut says who decides.** The line under the tally says that viewers give the verdict if one speaks, and
-  that otherwise the game draws it at dawn, by the man's honour and his will.
+- **The hut says who decides.** The line under the tally says that a live chat has one minute and gives the
+  verdict if one viewer speaks, and that otherwise the game draws it by the man's honour and his will. While
+  the minute runs the strip counts it down, the day cannot be closed and the board says why (GDD §6).
 - **Settings offers no switch it cannot honour.** The window, its size, the frames, the paper, the
-  letters, the names in the yard, and the keys and pad buttons all work and are kept; everything can be
+  letters, the guide to the yard, and the keys and pad buttons all work and are kept; everything can be
   put back. The Twitch chat has a switch, a channel name and a line that says how it stands; it is off
   until it is turned on, and it is kept in `settings.cfg` and never in a term. Sound and Kick chat are
   named on the sheet and said plainly to be unwired, rather than given switches that move
   and change nothing.
 - **A donation brings nobody yet.** The yard prints that Bits came and that they change nothing, because
   no scale for a hero is decided.
+
+### The guide to the yard
+
+The guide is two things: the three slips that introduce the board, the rack and the post on the first
+morning, and the names of the seven places standing in chalk all the time. `YardGuide`
+(`Domina.Presentation`) holds the rule and `settings.cfg` keeps it, because it is about the player and not
+about a term.
+
+- **It lasts through the player's first term** and ends by itself when that term reaches its closing sheet,
+  won or lost. A term that is only left does not end it.
+- **It can be skipped at any moment.** *Skip the guide* stands on the slips and at the lower left of the
+  yard, within reach of the keys and the pad. Settings has the same switch, so it can be turned back on.
+- **Without it a name shows only under the cursor or the focus.** With it the clause is still said by one
+  place at a time, the last one reached.
 
 ### Hands: mouse, keys and pad
 
@@ -116,7 +132,8 @@ The two faces the canvas uses are bundled, subsetted to the glyphs the screens p
 - **A refused control can still be stood on.** It is pressed flat and answers with its reason on the
   chalk line, by hover or by focus (`DojoScreen.Shut`).
 - **A cut act asks twice, and the second press is somewhere else.** `CutConfirm` starts the hand on
-  the way back and takes no answer in its first moment, so a double click ends nothing.
+  the way back and takes no answer in its first moment, so a double click ends nothing. Reforging a weapon
+  asks this way too, and names the mastery that is lost. Sending nobody and giving a promise stay one press.
 
 ### Reading the fight
 
@@ -127,9 +144,17 @@ The two faces the canvas uses are bundled, subsetted to the glyphs the screens p
 - **The spread is drawing only.** The rules let men share a spot. `FieldSpread` moves the figures
   apart by a bounded step and a ring and a line keep the true spot marked; no position, event or
   result is touched, and the resolver never hears of it.
-- **The confirm sits in the foot band,** because the fight goes on behind it. It counts the men still
-  standing, closes itself when nobody is, and promises nobody's life. The order is not passed on once
-  the fight is over.
+- **The confirm sits in the foot band,** and the fight stands still while it is open: the field stays in
+  sight, so the question is answered by looking at it. It counts the men still standing and promises
+  nobody's life. *Let it stand* goes on from the same moment, or back to the player's own pause.
+- **The player can stop the fight.** Space or the pad's start button stops it and lets it go on; so do Esc
+  and pad B, and a button on the strip for the mouse. All of them follow the key book. Under the pull-out
+  question Space does nothing and Esc closes the question. There is no faster speed.
+- **The ground of a job is drawn** (`ArenaArt`), from the resolver's own numbers where it has them. Fog lies
+  in pale banks, the far men behind more of them; mud has ruts and pools; the bridge is a deck as wide as
+  `BridgeWidth` over water, with the figures kept on the planks; night is a veil with the torches low; the
+  tate stands in the middle and the patch it covers is as wide as `TateCover`. Names, rings and cards stay
+  above all of it. No job carries a ground yet: the rule is switched off.
 
 ### Size of the letters
 
@@ -144,12 +169,13 @@ over them. `WarriorLook` (`src/Domina.Presentation/WarriorLook.cs`) is the small
 tells them apart — stature, build, head size, a shade on the team tint, hair, beard, a headband, a
 scar, a sash colour.
 
-- **It is derived, not stored.** The dials come from the man's **name**, so nothing is written to the
-  save and the same man is the same figure in every screen, across a reload.
+- **It is derived, not stored.** The dials come from the **name he arrived with**, so the same man is the
+  same figure in every screen, across a reload. A man who is renamed keeps that first name as his face
+  (`Warrior.Face`), and only then is it written to the save; an older save has none and reads as before.
 - **The name and not the id.** A market candidate is a `RecruitOffer` and has no id until he is
   bought; keying the look on the id would change his face at the moment of the purchase, which is the
   one moment the player is looking at him. A name belongs to one living warrior at a time (GDD §6),
-  so the dojo cannot hold two men with one face. The cost is that renaming a man reprints him.
+  so two men of one face can meet only when one was renamed and a later recruit took the name he left.
 - **The skeleton is untouched.** The dials scale the bones and the drawing's width and hang marks on
   the head joint; the part list and the joints the animations run on are the same, so no animation is
   invalidated (ROADMAP, phase 2).
@@ -191,7 +217,9 @@ A job stands two days (GDD §10), so most mornings two hang in the column *the w
 a row, the newest first: who is on the road, and under it what the job pays today and how it stands, *28
 gold · posted today* over *27 gold · standing, reduced fee · the last day*. The newest is chosen until the
 player picks another, and each morning begins with its own. The terms, the hut's reading and the act
-under the rows are the chosen job's.
+under the rows are the chosen job's. The hut's reading is one sentence here, who they are and what they
+carry; a line and a half a man pushed the rows off the page. His numbers stand beside his figure on the
+terms sheet.
 
 - **One job is not a list.** With a single posting there are no rows and the column prints its terms alone.
   A raid stands alone in the same way: nothing else can be picked while he is at the gate.

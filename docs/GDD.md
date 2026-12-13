@@ -165,6 +165,10 @@ outnumbered, is put to a check every second: `0.10 × (1 − Will/100 × 0.80) �
 holds he leaves the field **alone** — the player's key stays a team order, and the two are separate
 events.
 
+**On the narrow bridge he counts only the enemies who can reach him** (decided 2026-12-23): those whose
+weapon is long enough from where they stand, or who have something to throw and are in its range. The men
+waiting behind the first one in the file frighten nobody; in the open every enemy still counts.
+
 **What a broken adversary does (decided 2026-09-12).** **He never leaves the field.** The rival's men
 are paid, pressed and watched by the school that sent them; a collector who runs from the road answers
 for it afterwards, and on the road there is nowhere for his nerve to go. So the check is not even
@@ -239,7 +243,7 @@ price is leaving oneself defenceless.
 |---|---|
 | **Trigger: opportunity, not a threshold** | The warrior does not look at a fixed distance but at **space**: *"right now nobody can hit me, and do I have enough time to finish my wind-up?"* What is asked for each enemy is how long it would take them to become able to strike — `(distance − their range) ÷ their speed`. If anyone can do it in less than the wind-up time, there is no opportunity. **Throwing takes priority:** anyone with a projectile to throw throws instead of charging |
 | **The decision is the warrior's own** | Whether an opportunity is used comes down to a die scaled by **Aggression**: the bold leap, the measured close the distance on foot. The die is rolled **once per opportunity** — not again at every decision step while the opportunity lasts |
-| **Wind-up** | The run does not start immediately: the warrior first **stands still and gathers force**. During this time they do not move, cannot evade, cannot block, and **the first hit taken breaks the charge** — the run never starts, the damage multiplier is never earned. The real price of the charge is paid here |
+| **Wind-up** | The run does not start immediately: the warrior first **stands still and gathers force**. During this time they do not move, cannot evade, cannot block, and **the first hit taken breaks the charge** — the run never starts, the damage multiplier is never earned. The real price of the charge is paid here. *(The "cannot evade" is in the game since 2026-12-23. It almost never comes up: a warrior only winds up when nobody on foot can reach him in time, and a projectile was never evaded by anyone.)* |
 | **Speed** | During the charge, movement speed increases by a **multiplier** (on top of the `Speed` stat, from the same place as `RetreatSpeedMultiplier`) |
 | **Reward** | The first blow struck on arrival earns a **damage multiplier**, and that multiplier comes out of the **actual speed at the moment of arrival**: `1 + (arrival speed ÷ maximum walking speed) × ratio`. Momentum is speed — a heavy Oni's charge cannot be as hard as a Tengu's. Because limb-loss risk already comes from the damage/maxHP ratio (§7), the chance of being maimed rises **by itself** — no separate rule is written |
 | **Price** | Commitment: while winding up the warrior does not budge, and **a single hit taken** wastes the move. Along the way, **every enemy whose range they pass through** gets one **opportunity attack** against them — the same mechanic as the escape window (§5) |
@@ -666,12 +670,12 @@ multipliers**, they do not open a separate rule set:
 |---|---|
 | **Fog** | Vision and target selection degrade, ranged weapons lose value |
 | **Mud** | Speed and charge drop; heavy kit is punished twice |
-| **Narrow bridge** | Encirclement becomes impossible — a numerical advantage melts away |
+| **Narrow bridge** | Encirclement becomes impossible — a numerical advantage melts away. The men stand in file and **the game decides their order, not the player** (decided 2026-12-23; which order is still open, the candidates are measured in `engine-bed/2026-12-decisions/`) |
 | **Night** | Accuracy drops, the surprise first blow gets heavier |
 | **Tate (pavise)** | A fixed wooden shield planted in the ground: the warrior behind it is protected from ranged attack. There is **no** hand-carried shield; the tate is not equipment, it is part of the field |
 
 The contract says which field it takes place on; the team and the equipment decision follow
-from that.
+from that. The arena draws all five since 2026-12-23; the rule itself is still switched off in the game.
 
 ### Weapon proficiency
 
@@ -721,6 +725,10 @@ when the grip changes.
 - The command covers **the whole team**: once "flee" is said, all 1-3 warriors on the field
   pull out and all of them lose honour. A single warrior cannot pull out separately.
 
+- **The fight stands still while the question is open** (decided 2026-12-23). Either answer goes on from the
+  same moment.
+- **The player may also stop the fight and let it go on** (decided 2026-12-23), by the key that stops the
+  day. It is not an intervention: no die, no order and no result depends on it. There is no speed-up.
 - The command **also ends the expedition**: everything after that room is cancelled, the team
   returns to the dojo and **that expedition's reward is not taken** (see §10).
 
@@ -773,7 +781,7 @@ into the Defence stat, and this table counted it as separate too. The gap is clo
 | **Duration** | 0.8 s, during which the warrior **does not strike**. That is the price of a block, and it is dearer than evasion: evasion erases a blow, a block buys time |
 | **Rhythm** | A block does not follow a block. Had the die been rolled again at every step, a warrior with high defence would lock up the fight without ever striking |
 | **Frequency** | **Read from the stat** (the decision row above). How often you block is determined by Defence |
-| **What it holds** | **Read from the equipment.** 70% of the damage × the weapon's block quality (two-handed 1.0, blunt 0.85, cutting 0.80, piercing 0.70, **fist 0.30** — a warrior who drops their weapon loses their block too) × the shoulder piece's share. The ***ō-sode*** in the shoulder slot carries the armour side of the block: there is no shield in hand, the *tate* is a fixed pavise planted in the ground and enters as a **field feature** (decision round, Section 5) |
+| **What it holds** | **Read from the equipment.** 70% of the damage × the weapon's block quality (two-handed 1.0, blunt 0.85, cutting 0.80, piercing 0.70, **fist 0.30** — a warrior who drops their weapon loses their block too) × the shoulder piece's share. The ***ō-sode*** in the shoulder slot carries the armour side of the block: there is no shield in hand, the *tate* is a fixed pavise planted in the ground and enters as a **field feature** (decision round, Section 5). **In the game since 2026-12-23** as the heavy arm pieces: a whole pair adds **0.10** to what a block holds, one of them half of it |
 | **Limb** | A blocked blow **does not sever a limb**. The one firm promise the Defence stat gives against the signature penalty |
 | **Concussion** | A blunt weapon's share works at 75% despite the stance. With no shield, this is the blunt class's fourth gain: the stance protects you from steel, not from concussion |
 | **Flank/rear** | The encircled cannot block — a blow from behind does not see the stance |
@@ -949,6 +957,8 @@ raid is not a permanent penalty; only sustained dishonour should lead to seppuku
 - ~~If the name is not found (dead/absent) it is **silently ignored** — no feedback to chat.~~
   **Void (2026-09-07):** the game now connects to chat through a **bot** and reports the
   command error (§8).
+- **One targeted command a viewer a minute** (decided 2026-12-23), whoever it names. More are ignored without
+  an answer. A command that found nobody does not use the minute up.
 - A name can belong to **at most one living warrior** at a time → no ambiguity in name
   resolution. (X dies, then a new X can arrive.)
 
@@ -962,12 +972,27 @@ rewardMultiplier = clamp(0.75 .. 1.25)        // 100% ronin = 0.75x, 100% bushi 
 > a silent or hostile chat could sink the economy single-handedly; 1.5 meant hype rendering
 > balance measurements meaningless. **Chat should colour the reward, not determine it.** The
 > new band will be measured in `Domina.Sim` — since the same ratio is also used for the chance
-> of surviving a surrender, that will be re-measured too.
+> of surviving a surrender, that will be re-measured too. *(Since 2026-12-23 it is the core's default,
+> `HonorTuning`, and no longer only the watched fight's.)*
 The **ratio** is used rather than the raw count → fairness between small and large chats.
 The lower/upper bounds prevent spam from dragging it to the extremes.
 
 The same ratio is also applied to the **chance of surviving** after a surrender (an
 honourable withdrawal or a cowardly flight).
+
+> **In the game since 2026-12-23.** Every man of ours who got off the field, on the player's order or on
+> his own nerve, is judged by the crowd of that fight; with no chat the artificial crowd's ratio goes
+> through the same formula:
+>
+> ```
+> chanceToLive = min(1, 0.90 + 0.10 × 2 × bushiRatio)     // 0 → 90%, 0.25 → 95%, 0.5 and above → 100%
+> ```
+>
+> **0.90 is a candidate** (`HonorTuning.SurrenderMercyFloor`): this document gives no number. A crowd that is
+> split or silent kills nobody. A man who **yielded** in a match is not judged, §4 has him out of the bout
+> alive; nor is anybody after a fight nobody judged, or one that stalled. The die is a function of the
+> season's seed, the day and the man, and the chance stands in the journal, so a reload or a replay gives the
+> same answer. A condemned man meets the physician like any other mortal wound (§10).
 
 ### Seppuku
 If honour falls below the threshold the warrior **does not die immediately** → it goes to a
@@ -1018,7 +1043,10 @@ cost honour and cost nothing. The dojo's half restates the same rule on the **da
 - what does **not** go into the save is the voices already cast — they belong to a live chat that is
   not there when the file is opened again
 
-When the chat layer arrives it casts votes into this same summons. There is one rulebook.
+**One judge a man (decided 2026-12-23).** With the chat connected, its 60-second vote opens in the yard for the
+man who stands, the day waits for it, and the voices settle the verdict when the day closes. With no chat the
+day's tribunal decides alone. A vote nobody spoke in falls to the same draw. If the chat drops in the middle,
+the minute runs on, the voices already given stand, and he is not asked about again.
 
 ---
 
@@ -1104,7 +1132,9 @@ met by the **jitte/sai**. The rule is now in the core.
 
 **Catching is the second defensive axis, tried before evasion.** Evasion makes the blow miss
 and it ends there; catching **erases** the blow and leaves the attacker exposed for **0.6
-seconds** — a locked warrior does not walk, does not strike, cannot evade.
+seconds** — a locked warrior does not walk, does not strike, cannot evade. **When the lock lets go he
+still serves the recovery of the blow that was caught** (decided 2026-12-23); before that he was free to
+strike again at once.
 
 The die is fed by three things:
 
@@ -1288,7 +1318,7 @@ at once.
 | Base chance on a blow landing on armour | 0.05 |
 | Chance a caught weapon is dropped | 0.05 |
 | Hardness share (from the piece's severing resistance) | 1.0 |
-| Throw distance | 250 units, **behind the opponent** |
+| Throw distance | 250 units, **behind the opponent** (the engine's fight since 2026-12-23; it was 220 in the code until then, and still is in the reference resolver) |
 | Pick-up distance | 60 units |
 
 **Three limiting rules:**
@@ -1568,6 +1598,9 @@ the record not only of abandoned expeditions but of **dearly bought victories** 
 | Leg (each) | Evasion ×0.55, walking speed ×0.60, limping animation |
 | Eye | Hit rate ×0.75 |
 
+**A limb is missed from the moment it is lost** (decided 2026-12-23): the same multipliers apply for the
+rest of that fight, and a lost arm ends a two-handed weapon there and then.
+
 Losses compound: a warrior who loses both legs has their speed down to ×0.36. The reason the sword
 arm and the off arm are separated is that the first is the blow itself and the second is balance —
 both end two-handed weapons, but for someone fighting one-handed the loss of the off arm is a
@@ -1620,6 +1653,9 @@ shows up in play, it is a bug to reproduce, not a tactic.
 - If the pool is empty (single-player, or nobody has spoken) → it generates from the **Japanese name
   pool**
 - A generated/drawn name is **always editable by the player**
+- A man who takes a viewer's name, or any other, **keeps the face he had** (decided 2026-12-23)
+- The gate lets a viewer's man in when the food in store **and the food the purse can still buy that day** feed
+  him with the rest (decided 2026-12-23). Nothing is bought at the gate, and no gold is counted that is not there
 - **A username filter is mandatory** — profane/inappropriate names are not taken into the pool
   (necessary for a game published on Steam)
 
@@ -2035,7 +2071,8 @@ the tiers stayed as upgrades and every node became a building:
 > armoury (§11, Open Decision #21). The forge and the rack answer different questions: the forge makes
 > the weapon in the hand better and needs the branch's third tier to do it, while the rack decides
 > **which** weapon is in the hand and is the counter the class layer was missing. Both cost the same
-> thing beside the gold — a new name, so the mastery stays with the weapon it was learned on.
+> thing beside the gold — a new name, so the mastery stays with the weapon it was learned on. Since
+> 2026-12-23 the forge asks a second time before it takes the blade, and says what is lost.
 
 #### Professions — 11 roles (profession round, 2026-09-07)
 
@@ -3428,7 +3465,7 @@ slot and a new measurement round.
 | ~~**23**~~ | ~~**The dokushi's knife, and the sickness proposed for it**~~ | **Closed 2026-09-21 — a move, and a little of a medicine beside it.** `PoisonBackstepSeconds` **1.0**, `PoisonBackstepHeadroom` **1.0** and `PoisonAccuracyPenaltyAtMaxDose` **0.15**; Evasion and the slow stay at **0**, measured rather than skipped (Evasion moves the duel 0.14 points, the slow measures *negative* against armour, 71.56 → 70.49%). **The move waits on the dose cap, not on a clock** — the user's correction, and the rule the row closed on: a poisoner steps out of reach only while his *own target* is carrying so much poison that the next strike's dose would be thrown away, and he goes looking for an opening the moment a fresh dose would land. The seconds are only a ceiling on the wait. Reading the nearest body instead of his own target was the bug in the first version: on a crowded field the nearest man is usually a teammate's fight, and he would walk away from a fresh man he could have poisoned. On the locked build the poisoned knife reads **87.87%** in the duel, **81.55%** against an armoured enemy — the best armoured reading of any setting measured — and **77.79%** unclassed, with the steel untouched (tantō 26.13%). In the season the armed dokushi reads **16.57%** of last nights against a 16.20% control, **+0.4**, which is the armed torite's own band (+0.6, re-measured on the same three seeds); standing still cost 2.3. The sickness fell from 0.25 to 0.15 when the rule changed, because the better move carries more of the weight: at the locked ceiling the season reads 15.77% with no sickness at all, 16.57% at 0.15, 17.13% at 0.25 — and the last of those puts the knife clear of the torite, which ends the trade. **The charge was measured first and is not the answer**: silencing the dokushi's charge (`PoisonChargeAppetite`, `--class-charge`, left at 1.0) lifts the duel to 89.55% and the whole season line by 2.7 points but lifts the *unarmed* dokushi by exactly as much, so the knife's cost stayed 2.2. It leaves a finding for a round of its own: for the dojo's own men the charge wins duels and loses seasons. **Left open beside the close, both Phase 9:** the step wants a different length by enemy (0.2 s in the open, 1.2 s in front of ō-yoroi) and today it is one number, and a poisoned *thrown* weapon does not trigger it because the gate reads the melee weapon. Details in `docs/PROGRESS.md` → 2026-09-21. **The original row:** Opened 2026-09-20, split off #19's close. The poisoned knife wins its fights (duel **83.10%**, against an armoured enemy **71.95%**, against the katana's 72.02 / 26.01) and still costs the season, because the fight it wins is **long** and a long fight is paid for in the blood of the man who wins it. **First finding: most of the old collapse was a bug, not the knife.** The rack compared weapon names and the forge renames what it reworks, so an armed dojo rebought and reforged the implement every day — about a thousand gold a season and a mastery that never settled (`docs/PROGRESS.md` → 2026-09-20). Fixed with `Weapon.SameKind`. Re-measured, 6 seeds × 1600 dojos: the armed dokushi reads **14.17%** of last nights against a control's **15.60%** — 1.4 points, not the 3.7-against-19.1 of 2026-09-17. **What the lever is not:** the dose (doubling it buys 0.6 points, the cap eats the rest) and the blade's steel (7 → 15 buys 4.7 points but ends the trade the knife is built on). **What it is:** *when* the dose is paid. The same total in half the window (tick 1.0 → 0.5 s, lifetime 6 → 3 s) reads **15.90%**, level with the sword, while the control that keeps the throughput and only splits the ticks moves nothing (14.17%). **The user's answer, and the one this row is really about: the dose is a sickness.** Nausea and a swimming head rather than more damage — three shares scaled by how far the dose has gone (`PoisonAccuracyPenaltyAtMaxDose`, `PoisonEvasionPenaltyAtMaxDose`, `PoisonSlowAtMaxDose`, `--sick-accuracy` / `--sick-evasion` / `--sick-slow`), which do not shorten the fight but make its length **harmless**: the poisoned enemy strikes worse while he dies. Measured: Accuracy 0.5 alone **15.83%** (duel 88.03%, armoured 75.93%), the three together at 0.2 / 0.3 / 0.15 **15.73%** (87.77 / 72.45), both level with the sword; Evasion alone does nothing and slowing alone is negative against armour. The sickness lifts the **unclassed** dose too (74.56 → 78.90%), so the class gap stays the thin ~8 points §4 flagged, while the 3 s window widens it to 15.0. **The three choices left to the user:** (a) the sickness alone at 0.2 / 0.3 / 0.15, (b) Accuracy 0.5 alone, (c) half the sickness plus the 3 s window — wide class gap, 1.1 points ahead of the sword, the band the armed torite sits in (+0.5). At the time of writing the three shares still defaulted to **0**. **A fourth answer, measured 2026-09-21, and it is a move rather than a medicine: hit and run.** `CombatState.Backstep` — once the dose is in, the poisoner walks out of the enemy's reach and waits there; he does not strike while he walks and the step ends when the dose does (`PoisonBackstepSeconds`, **0** by default, `--backstep`). On the duel bed it is worth 11 points in the open (83.30 → 94.98% at 0.2 s) and 14 in front of ō-yoroi (71.56 → 86.16% at 1.2 s), and the two beds want opposite lengths because armour decides whether the blade is still doing work. In the season, at 1.5 s, the armed dokushi reads **15.77%** of last nights against the nobody-armed control's 16.20% — **0.4 points, inside the bed's noise**, where standing still costs 2.3. It reaches only the man carrying the dose: with `--arm-fit none` the season is identical seed by seed with the move on and off. **The charge was measured first and is not an answer** — silencing the dokushi's charge (`PoisonChargeAppetite`, `--class-charge`) lifts the duel to 89.55% and the whole season line by 2.7 points, but lifts the unarmed dokushi by exactly as much, so the knife's cost stays 2.2. It leaves a finding for a round of its own: for the dojo's own men the charge wins duels and loses seasons. The four the call was made from: (a) the sickness at 0.2 / 0.3 / 0.15, (b) Accuracy 0.5 alone, (c) half the sickness plus the 3 s window, (d) the backstep at ~1.5 s — **and the answer was (d) with a quarter of (b)**, which is the close at the head of this row. |
 | ~~**24**~~ | ~~**The charge was locked on a bed that cannot see what it costs**~~ | **Closed 2026-10-01 — the ceiling, at the user's call: `ChargeChanceAtMaxAggression` 1.00 → 0.50.** Re-measured on the rich bed written out in `docs/PROGRESS.md` (2026-10-01), six seeds paired: silencing the dojo's own charge is worth **+22.3** points of last night (19.5% → 41.8%), the enemy's +1.6; armed, every class reads the same (+24.4 torite, +26.0 dokushi, +23.9 kyūdō), so it was never a class question. §11's five numbers were swept on the season and one rule reads off all of them — whatever makes the charge more violent burns the side that keeps its wounds (speed 2.5 −8.4, arrival damage 0.9 −8.8, counter 0.9 −2.6). Four answers were put to the user — the ceiling, a softer charge, a stance the player sets (which measured no upside to charging, so "hold" would have been a dominant answer), or a lower appetite for the dojo alone — and the ceiling was chosen: **+9.6 points** (19.5% → 29.1%), dojos closed 28.9% → 24.0%, the charge itself untouched. **The easier season is kept** (the user's call, the same day): the difficulty table, tuned under the old ceiling, is not re-read. The record as it was opened, kept struck: ~~**Opened 2026-09-21**, out of #23's close, and it is the largest single number this project has measured. Every charge figure in §11 — the appetite curve, the windup, the speed, the arrival damage, the counter — was locked on a 20.000-fight duel bed, which asks one question (did he win) and closes the books when the fight ends. The season asks a different one: *with what left*. `PlayerChargeAppetite` / `EnemyChargeAppetite` (`--player-charge` / `--enemy-charge`, both **1.0**, nothing changed yet) were written to separate the two, because `--charge-chance` moves both sides at once and therefore measures a different fight rather than a different policy. On the documented rich bed, 3 seeds × 1600 dojos × 180 days, sweeping **only the dojo's own side**: last nights won **15.97% → 19.40 → 26.07 → 33.63 → 44.13%** at appetites 1.0 / 0.75 / 0.5 / 0.25 / 0, dojos closed **31.0 → 16.2%**, deaths per warrior-fight **4.67 → 3.03%**, net per fight **41.0 → 63.3**. Monotone, every seed, no knee. **The same duel bed sees almost none of it:** with the player's charge alone silenced, 3v3 moves −0.15 points, katana-armored −0.67, and the tantō and the poisoned knife actually *gain* (26.13 → 30.34%, 87.87 → 92.95%). **The asymmetry is the finding.** Silencing the *enemy's* charge instead is worth only +2.9 points of last night (15.97 → 18.83%), an order less than silencing the player's own; with both sides silenced the season reads **61.67%** of last nights and 1.93% deaths. So the charge is a loss for whoever throws it, and it costs the dojo far more because the dojo's men are the ones who carry the injury into the next day — the enemy is rebuilt free every fight, which is exactly the cost a duel bed cannot price. **What is not being claimed:** that the charge should go. It is a real decision with a real payoff inside one fight, chat watches it, and §11's numbers were not wrong about the fight they measured. What is claimed is that the appetite curve (0.35-1.00, read off Aggression) was calibrated without its season price, and that price is ~28 points of last night. **The round owed:** re-measure §11's five numbers on the campaign bed, decide whether the cost belongs in the curve, in the windup's exposure, or in an AI policy the player can set; and give the other classes the sweep the dokushi got. Phase 9, and it should come before any further class balance — the classes are being tuned inside a behaviour that costs more than any of them. Details in `docs/PROGRESS.md` → 2026-09-21.~~ |
 | ~~**25**~~ | ~~**The engine's ground is a different rule, and the rule moves the season**~~ | **Closed 2026-10-02 — (a): real collision stays, and the season is re-tuned on it.** The user's call. A body stops where it meets another and slides along it, on the engine and off it: the rule is written engine-free in the core (`Combat/SlideArenaSpace.cs`) and is the fight's default ground everywhere — the watched arena, the unwatched fights, the sim — so the core bed measures what the engine plays at the core's speed. The old push-out (`KinematicArenaSpace`) stays as a measuring switch (`CombatTuning.Ground`, `--ground kinematic`), the way the target profiles' and the class appetites' switches do. **Every campaign figure in §10 and §11 was read on the old rule** and is re-measured on the new one; the numbers that moved are re-decided, the difficulty table and the last night's bouts first. **Re-tuned the same day: `PowerPerDay` 0.011 → 0.0092** (the user's call, over adding ×0.97 on the night's power): the rich master bed is back on its death rate (3.65% against 3.60) and inside a point of its night (28.0% against 29.1); the tiers' multipliers stand (§10); the rich bed's net per fight does not come back (38.6 against 41.9). The engine's ground reads inside the new baseline's noise, so Phase B's movement passes (`docs/baselines/2026-10-slide/`, `docs/engine-bed/2026-10-phase-b-parity/`). The record as it was opened, kept struck: ~~Opened 2026-10-02 by Phase B's parity reading (`docs/engine-bed/2026-10-phase-b-parity/`), and it is #13's first real price. The fight's movement on Godot's physics server is deterministic and gives the sim's baseline back wherever the rule does not matter — but a real body **stops** where it meets another and keeps only the sideways part of its step, where the engine-free kinematics let a man walk his whole step and then pushed him back out, so men flowed round each other. Two equal sides do not notice (every 3v3 scenario inside noise, every 1v1 identical fight for fight); the side with more men loses part of its numbers (the ambush's lone veteran dies in 28.1% of fights instead of 33.2%), and in the campaign that is the dojo. **All 36 campaign figures fall outside noise, the same way:** last nights won −3 to −9 points (rich master 29.1% → 20.3%, plain master 24.0% → 20.5%), deaths per warrior-fight +0.4 to +0.9, net per fight −3 to −7, dojos closed +1.6 to +4.3. The rule written engine-free reproduces the engine within 0.13 points of last night, so the cost is the rule's, not the engine's. A campaign seed also costs five times the core's on the engine (76.5 s against 15.4 s). **The choice:** (a) **keep real collision** and re-measure and re-decide the campaign's numbers on it — the difficulty table and the last night's bouts first — on the engine-free copy of the rule, at the core's speed; or (b) **keep the old rule**: the movement stays on `KinematicArenaSpace`, parity holds by construction, and the physics server takes the fight's other pieces (reach, projectiles, walls) but not the bodies' collision — part of #13's first goal given up. **Nothing is changed yet:** the fight's default ground is still the kinematics, and the engine's ground runs only on the bed~~ |
-| **18** | **Numbers that arrived with the round** | ~~the weapon-drop chance from stunning~~ (**locked 0.15 on 2026-09-10**, §7); ~~the `class × implement` multipliers~~ (**locked 2026-09-10**, §4: catch floor 0.10, classless dose 0.6, classless throw 0.85) and the rest, still awaiting measurement: the weapon mastery bonus, ~~the reward band 0.75-1.25~~ (**the band in the code is 0.5-1.5, and it is unmeasurable as things stand**: `CrowdVerdict.RewardMultiplier` is read by nothing outside its own tests — no fight fee is multiplied by it, so the crowd's verdict does not reach a payout until chat is wired in at Phase 5. It is a **wiring** item, not a number awaiting a sweep), ~~staff wages~~ (**locked 2026-09-10**: 6/day for a branch post, 4 for a situational one), ~~facility construction times~~ (**locked**: 6/10/14 by tier), ~~class facility prices~~ (**locked**: 450 gold, 12 days), ~~the frequency of classed candidates in the market~~ (**measured 2026-09-12 against a policy that does train classes** — `--train-classes on`: at 0 / 0.05 / 0.25 the night is won by 9.8 / 11.8 / 12.2% and 29.2 / 26.5 / 25.5% of dojos close, so the shortcut is real and saturates at **0.05**; the row above was stale, not open), the reward multiplier of a surrender-forbidden contract, ~~the honour penalty for a missed mandatory fight~~ (**locked 2026-09-10**: 5 per living warrior, 1 grace week, charged only on a week the dojo had men standing for 4 days; §10) |
+| **18** | **Numbers that arrived with the round** | ~~the weapon-drop chance from stunning~~ (**locked 0.15 on 2026-09-10**, §7); ~~the `class × implement` multipliers~~ (**locked 2026-09-10**, §4: catch floor 0.10, classless dose 0.6, classless throw 0.85) and the rest, still awaiting measurement: the weapon mastery bonus, ~~the reward band 0.75-1.25~~ (**closed 2026-12-23**: the fee is multiplied by it since the crowd was wired in, and 0.75-1.25 is the core's default), ~~staff wages~~ (**locked 2026-09-10**: 6/day for a branch post, 4 for a situational one), ~~facility construction times~~ (**locked**: 6/10/14 by tier), ~~class facility prices~~ (**locked**: 450 gold, 12 days), ~~the frequency of classed candidates in the market~~ (**measured 2026-09-12 against a policy that does train classes** — `--train-classes on`: at 0 / 0.05 / 0.25 the night is won by 9.8 / 11.8 / 12.2% and 29.2 / 26.5 / 25.5% of dojos close, so the shortcut is real and saturates at **0.05**; the row above was stale, not open), the reward multiplier of a surrender-forbidden contract, ~~the honour penalty for a missed mandatory fight~~ (**locked 2026-09-10**: 5 per living warrior, 1 grace week, charged only on a week the dojo had men standing for 4 days; §10) |
 | ~~1~~ | ~~Party size~~ | **Locked (2026-08-29).** The upper bound is **4**, the number is the player's decision; encounters such as duels/raids can impose an exact number (§10). The core already supports N warriors. **Follow-up work:** a four-warrior arena will cause camera and readability problems in 2.2 |
 | ~~2~~ | ~~Expedition/map structure~~ | **Closed (2026-08-29).** An expedition is one room/one fight; **one encounter offer** per day, take it or leave it; no map screen. **No boss structure is being built** — difficulty rises on a single curve (§10). **Footnote (2026-09-10):** the settlement board of §10 does not reopen this. It is a **picture, not a screen you act on** — no travel, no routing, no fight started from it; contracts still arrive in the offer queue and the board only reads back what the season has done |
 | ~~3~~ | ~~Adversary behaviour~~ | **Closed 2026-09-13.** The behaviour is `Combat/TargetProfile.cs`: five multipliers over the target-selection weights of §4 — the road to be walked, the wounded man, the bare region, the teammate already on that target, and the cost of turning away. No kind has a code path of its own; a kind is numbers plus an appetite, and `TargetProfile.Default` (all ones) is the behaviour every figure measured before this existed was measured on. The six: **collector** halves the crowd penalty (he collects in numbers), **cutthroat** weighs a wound 1.8 and a bare region 1.5 and holds no loyalty to his fight (stickiness 0.6), **duelist** wants his own opponent (crowd 1.8, stickiness 1.6, wound 0.4 — the trial is the point, not the kill), **kabukimono** counts the road double (distance 2.0: a man at Speed 28 carrying a tetsubo spends a fight walking), **senior student** is taught to pick (distance 0.8 on the yari's reach, bare region 1.4), **Kurogane** takes the opening (wound 1.5, bare region 1.6). The dojo's own men carry no profile on purpose — the player directs his side, and a hired man who chose his opponent by temperament would be reading the field against him. **Measured at zero, deliberately kept:** six seeds × 1600 dojos × 180 days, profiles on against off, paired per seed — last nights won +0.07 ±0.84, dojos closed −0.17 ±1.14, net −0.07 ±0.41, deaths per warrior-fight +0.03 ±0.05, fight victory +0.00 ±0.06. It moves nothing a season can feel, which is what a character trait should cost; the fights themselves do come out differently (a test sweeps twelve seeds to prove the appetite reaches the field). The lever is now in place if a kind ever has to become a threat rather than a manner |
