@@ -482,8 +482,8 @@ public class BalanceTrialTests
         return offer;
     }
 
-    /// <summary>The eye, whose number the GDD gives, and the two rules the user approved; no other.</summary>
+    /// <summary>Everything the user has approved; the board's fields are the one rule still waiting for his word.</summary>
     [Fact]
-    public void TheGameIsPlayedUnderTheRulesTheGddHoldsAndNoOther() =>
-        Assert.Equal(TrialRules.EyeHitRate | TrialRules.StrandedCloses | TrialRules.UnpaidLeave, BalanceTrial.Played);
+    public void TheGameIsPlayedUnderEveryRuleButTheBoardsFields() =>
+        Assert.Equal(TrialRules.All & ~TrialRules.BoardFields, BalanceTrial.Played);
 }
