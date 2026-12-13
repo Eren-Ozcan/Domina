@@ -44,6 +44,7 @@ public static class GateModel
 
         Resources purse = dojo.Resources;
         Resources draw = dojo.DailyDraw();
+        OneMoreMouth meal = dojo.FoodForOneMore();
 
         int mouths = Math.Max(1, dojo.Roster.Living.Count());
         int ricePer = Math.Max(1, draw.Food / mouths);
@@ -59,7 +60,8 @@ public static class GateModel
                 "he eats from tonight",
                 $"rice {Figure(riceNow)} → {Words.Days(riceThen)}",
                 $"He draws about {Figure(ricePer)} rice and {Figure(waterPer)} water a day, and the "
-                + $"water then holds {Words.Days(waterThen)}.",
+                + $"water then holds {Words.Days(waterThen)}."
+                + (meal.Fed && meal.Buys > 0 ? $" Today the store is {Figure(meal.Buys)} rice short, and the purse buys it." : string.Empty),
                 Grave: riceThen <= StripModel.Pressing),
 
             new GateCard(
@@ -89,10 +91,15 @@ public static class GateModel
             cards,
             !dojo.HasRoomForAnother
                 ? "The quarters are full: there is no mat for him."
-                : purse.Food <= draw.Food
-                    ? "The store cannot feed the men already in the yard."
-                    : null);
+                : meal.Fed
+                    ? null
+                    : NotFed(meal));
     }
+
+    /// <summary>Why he cannot be fed: what it takes, what is there, and what the gold would still buy.</summary>
+    private static string NotFed(OneMoreMouth meal) =>
+        $"With him the yard eats {Figure(meal.Needed)} rice today. The store holds {Figure(meal.Store)} and the purse can "
+        + (meal.Affords == 0 ? "buy none." : $"buy only {Figure(meal.Affords)} more.");
 
     /// <summary>
     /// Where he would stand among the men the dojo has, by the score the cart ranks its candidates with.

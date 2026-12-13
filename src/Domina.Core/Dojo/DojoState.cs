@@ -819,6 +819,20 @@ public sealed class DojoState
             Medicine: rates.MedicineWorks ? rates.Wounded * Economy.MedicinePerInfirmaryDay : 0);
     }
 
+    /// <summary>What the yard would eat today with one more man in it, and what there is to feed it with.</summary>
+    /// <remarks>
+    /// Nothing is bought by asking. The day itself buys the food that is missing, before it pays anybody
+    /// (<see cref="PayUpkeep"/>), so gold in the purse is food as far as it goes: a yard that lives from hand to
+    /// mouth is not a yard that cannot feed a man.
+    /// </remarks>
+    public OneMoreMouth FoodForOneMore()
+    {
+        DayRates rates = RatesFor(null);
+        int needed = (int)Math.Ceiling((Roster.Living.Count() + 1) * rates.FoodPer * rates.CookFactor);
+        int affords = Economy.FoodPrice <= 0 ? int.MaxValue : Math.Max(0, Resources.Gold) / Economy.FoodPrice;
+        return new OneMoreMouth(needed, Resources.Food, affords);
+    }
+
     /// <summary>What a day charges per head, once the cook and the day's weather are in.</summary>
     private DayRates RatesFor(DayEvent? happening)
     {
