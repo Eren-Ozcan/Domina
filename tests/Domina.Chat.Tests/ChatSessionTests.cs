@@ -523,6 +523,7 @@ public class ChatSessionTests
         DojoState dojo = Dojo();
         ChatSession session = Session(dojo);
         RosterEntry man = Disgrace(dojo);
+        Assert.True(session.OpenVote());
 
         _chat!.Say("a", line);
         _chat.Say("b", line);
@@ -540,13 +541,14 @@ public class ChatSessionTests
     }
 
     [Fact]
-    public void DuringAFightTheSameWordsAreAboutTheFight()
+    public void DuringAFightTheSameWordsAreAboutTheFightAndNoVoteOpens()
     {
         DojoState dojo = Dojo();
         ChatSession session = Session(dojo);
         RosterEntry man = Disgrace(dojo);
         session.BeginFight(dojo.Roster.Living.Where(e => e.Id != man.Id).Take(1).Select(e => e.Id));
 
+        Assert.False(session.OpenVote());
         _chat!.Say("a", "!ronin");
         Frame(session);
 
@@ -565,12 +567,165 @@ public class ChatSessionTests
 
         for (int day = 0; day < 2; day++)
         {
+            Assert.True(session.OpenVote());
             _chat!.Say("a", "!bushi");
             Assert.IsType<SeppukuVoteCounted>(Assert.Single(Frame(session)));
             Assert.False(dojo.AdvanceDay().Tribunal!.DecidedByAudience);
         }
 
         AssertReplays(dojo);
+    }
+
+    /// <summary>The chat has a minute. What is said before it opens or after it ends is not a vote.</summary>
+    [Fact]
+    public void AVoteLastsAMinuteAndOpensOnce()
+    {
+        DojoState dojo = Dojo();
+        ChatSession session = Session(dojo);
+        Disgrace(dojo);
+
+        _chat!.Say("early", "!ronin");
+        Assert.Equal(IgnoredReason.OutsideWindow, Assert.IsType<CommandIgnored>(Assert.Single(Frame(session))).Reason);
+        Assert.Equal(ChatVoteStage.NotAsked, session.VoteStage);
+
+        Assert.True(session.OpenVote());
+        Assert.False(session.OpenVote());
+        Assert.Equal(TimeSpan.FromMinutes(1), session.VoteLeft);
+        Assert.Equal(ChatVoteStage.Open, session.VoteStage);
+
+        // Typed in the last second and heard a frame after it: it counts.
+        _clock.Advance(TimeSpan.FromSeconds(60));
+        _chat.Say("a", "!bushi");
+        Assert.IsType<SeppukuVoteCounted>(Assert.Single(Frame(session)));
+        Assert.Equal(ChatVoteStage.Over, session.VoteStage);
+        Assert.Equal(TimeSpan.Zero, session.VoteLeft);
+
+        _chat.Say("late", "!ronin");
+        Assert.Equal(IgnoredReason.OutsideWindow, Assert.IsType<CommandIgnored>(Assert.Single(Frame(session))).Reason);
+        Assert.False(session.OpenVote());
+
+        TribunalVerdict verdict = dojo.AdvanceDay().Tribunal!;
+        Assert.Equal(1, verdict.Verdict.Total);
+        Assert.False(verdict.DecidedByAudience);
+        AssertReplays(dojo);
+    }
+
+    /// <summary>With no chat there is no vote, and the tribunal gives the verdict it always gave.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WithoutAConnectedChatTheTribunalDecidesAlone(bool lost)
+    {
+        DojoState plain = Dojo();
+        Disgrace(plain);
+        TribunalVerdict expected = plain.AdvanceDay().Tribunal!;
+
+        DojoState dojo = Dojo();
+        ChatSession session = Session(dojo);
+        Disgrace(dojo);
+        if (lost)
+        {
+            _chat!.StopAsync();
+        }
+        else
+        {
+            session.Disconnect();
+        }
+
+        Assert.False(session.OpenVote());
+        Frame(session);
+
+        Assert.Equal(ChatVoteStage.NotAsked, session.VoteStage);
+        Assert.Equal(expected, dojo.AdvanceDay().Tribunal);
+        Assert.True(expected.DecidedByAudience);
+    }
+
+    /// <summary>A chat that connects before the day has closed is still asked.</summary>
+    [Fact]
+    public void AChatThatComesLaterTheSameDayIsAsked()
+    {
+        DojoState dojo = Dojo();
+        ChatSession session = Session(dojo);
+        Disgrace(dojo);
+        _chat!.StopAsync();
+        Assert.False(session.OpenVote());
+
+        _chat.StartAsync(CancellationToken.None);
+        Assert.True(session.OpenVote());
+    }
+
+    /// <summary>Asked and silent is the zero-vote case, and that rule is the tribunal's own.</summary>
+    [Fact]
+    public void ASilentChatLeavesTheVerdictToTheTribunal()
+    {
+        DojoState plain = Dojo();
+        Disgrace(plain);
+        TribunalVerdict expected = plain.AdvanceDay().Tribunal!;
+
+        DojoState dojo = Dojo();
+        ChatSession session = Session(dojo);
+        Disgrace(dojo);
+        session.OpenVote();
+        _clock.Advance(TimeSpan.FromMinutes(2));
+        Frame(session);
+
+        Assert.Equal(ChatVoteStage.Over, session.VoteStage);
+        Assert.Equal(expected, dojo.AdvanceDay().Tribunal);
+    }
+
+    /// <summary>
+    /// The connection drops with the vote open. The minute runs on, what was said decides, and a chat that is
+    /// back in time can still speak; one that is back later is not asked twice about one man.
+    /// </summary>
+    [Fact]
+    public void AVoteOutlivesALostConnection()
+    {
+        DojoState dojo = Dojo();
+        ChatSession session = Session(dojo);
+        Disgrace(dojo);
+        session.OpenVote();
+        _chat!.Say("a", "!bushi");
+        Frame(session);
+
+        _chat.StopAsync();
+        _clock.Advance(TimeSpan.FromSeconds(20));
+        Frame(session);
+        Assert.Equal(ChatVoteStage.Open, session.VoteStage);
+
+        _chat.StartAsync(CancellationToken.None);
+        _chat.Say("a", "!ronin");
+        _chat.Say("b", "!bushi");
+        Assert.Single(Frame(session).OfType<SeppukuVoteCounted>());
+
+        _clock.Advance(TimeSpan.FromSeconds(40));
+        Frame(session);
+        Assert.Equal(ChatVoteStage.Over, session.VoteStage);
+        Assert.False(session.OpenVote());
+
+        TribunalVerdict verdict = dojo.AdvanceDay().Tribunal!;
+        Assert.Equal(SeppukuOutcome.Pardoned, verdict.Outcome);
+        Assert.Equal(2, verdict.Verdict.Bushi);
+        Assert.Equal(0, verdict.Verdict.Ronin);
+        AssertReplays(dojo);
+    }
+
+    /// <summary>The streamer turns chat off in the middle: nobody can speak any more, so nothing waits for it.</summary>
+    [Fact]
+    public void TurningChatOffEndsTheVoteAndKeepsItsVoices()
+    {
+        DojoState dojo = Dojo();
+        ChatSession session = Session(dojo);
+        Disgrace(dojo);
+        session.OpenVote();
+        _chat!.Say("a", "!ronin");
+        Frame(session);
+
+        session.Disconnect();
+        Frame(session);
+
+        Assert.Null(session.Vote);
+        Assert.Equal(ChatVoteStage.Over, session.VoteStage);
+        Assert.Equal(SeppukuOutcome.Seppuku, dojo.AdvanceDay().Tribunal!.Outcome);
     }
 
     /// <summary>The journal is a file on disk: a voter is told apart there and not named.</summary>
@@ -580,6 +735,7 @@ public class ChatSessionTests
         DojoState dojo = Dojo();
         ChatSession session = Session(dojo);
         Disgrace(dojo);
+        session.OpenVote();
         _chat!.Say("Aoi_secret", "!bushi");
         _chat.Say("Aoi_secret", $"!ronin-{dojo.Roster.Living.Last().Name}");
         Frame(session);

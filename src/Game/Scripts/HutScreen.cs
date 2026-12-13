@@ -1,3 +1,4 @@
+using Domina.Chat;
 using Domina.Core.Dojo;
 using Domina.Presentation;
 using Godot;
@@ -38,8 +39,13 @@ public sealed partial class HutScreen : DojoScreen
     /// <summary>What the crowd has said, reprinted as it speaks.</summary>
     private Label? _tally;
 
-    /// <summary>Is a chat being read? Its viewers are then told how to speak.</summary>
-    public bool ChatIsOn { get; init; }
+    /// <summary>
+    /// How far the chat has got with the man, and what is left of its minute. While the minute runs its viewers
+    /// are told how to speak.
+    /// </summary>
+    public Func<(ChatVoteStage Stage, TimeSpan Left)>? Vote { get; init; }
+
+    private (ChatVoteStage Stage, TimeSpan Left) Asked => Vote?.Invoke() ?? default;
 
     /// <summary>What the page was built with; everything after it is reprinted.</summary>
     private int _kept;
@@ -63,7 +69,8 @@ public sealed partial class HutScreen : DojoScreen
 
     public override void Refresh()
     {
-        HutSheet sheet = TribunalModel.Describe(_dojo, ChatIsOn);
+        (ChatVoteStage stage, TimeSpan left) = Asked;
+        HutSheet sheet = TribunalModel.Describe(_dojo, stage, left);
 
         // A day can turn while the hut is open. A man called on that dawn takes the whole stage, and once
         // he has been answered the hut is a slip of paper again.
@@ -102,7 +109,8 @@ public sealed partial class HutScreen : DojoScreen
     {
         if (_tally is Label tally && IsInstanceValid(tally))
         {
-            tally.Text = TribunalModel.Describe(_dojo, ChatIsOn).Tally;
+            (ChatVoteStage stage, TimeSpan left) = Asked;
+            tally.Text = TribunalModel.Describe(_dojo, stage, left).Tally;
         }
     }
 
@@ -121,13 +129,15 @@ public sealed partial class HutScreen : DojoScreen
         said.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(new Color(UiKit.Night, 0.86f)));
         _page.AddChild(said);
         VBoxContainer heard = UiKit.Padded(said, 18, 16);
-        _tally = UiKit.Body(sheet.Tally, UiKit.PaperInk, ChatIsOn ? UiKit.HeadSize : UiKit.NoteSize + 2);
+        ChatVoteStage stage = Asked.Stage;
+        _tally = UiKit.Body(
+            sheet.Tally, UiKit.PaperInk, stage == ChatVoteStage.NotAsked ? UiKit.NoteSize + 2 : UiKit.HeadSize);
         heard.AddChild(_tally);
 
-        if (ChatIsOn)
+        if (stage == ChatVoteStage.Open)
         {
             heard.AddChild(UiKit.Body(
-                "Viewers say it with !bushi or !ronin, once each, until the day closes.",
+                "Viewers say it with !bushi or !ronin, once each. The day waits until the minute is up.",
                 UiKit.NightMuted,
                 UiKit.NoteSize + 2));
         }

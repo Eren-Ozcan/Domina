@@ -1,3 +1,4 @@
+using Domina.Core.Campaign;
 using Domina.Core.Combat;
 using Domina.Core.Dojo;
 using Domina.Core.Honor;
@@ -53,7 +54,7 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
     private readonly Roster _nobody = new();
     private List<ChatOutcome> _outcomes = [];
     private DateTimeOffset _namedAt = DateTimeOffset.MinValue;
-    private (WarriorId Warrior, int Day)? _votedOn;
+    private (WarriorId Warrior, int Day)? _asked;
 
     private DojoState? _dojo;
     private ViewerGate _gate = new();
@@ -200,7 +201,8 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
         AbandonFight();
         _named.Clear();
         _voters.Clear();
-        _votedOn = null;
+        _asked = null;
+        Vote = null;
         _dojo = null;
     }
 
@@ -222,7 +224,10 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
 
         _clock.Now = now;
         LastProblem = Problem ?? LastProblem;
+
+        // Read first: a voice raised in the last second counts even if the frame that hears it comes later.
         Read();
+        CloseVote();
 
         // The first voice is felt at once and the ones after it once a second.
         if (now - _namedAt >= NamedEvery || now < _namedAt)
@@ -294,6 +299,68 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
         if (_engine.Fight is not null)
         {
             _engine.EndFight();
+        }
+    }
+
+    // ------------------------------------------------------------------ vote
+
+    /// <summary>The vote that is open on the man before the tribunal; <c>null</c> when none is.</summary>
+    /// <remarks>
+    /// It only gathers voices. The verdict is the tribunal's, once, when the day closes: by the voices if there
+    /// is one, and by its own draw if there is none (docs/GDD.md §6). So a man is never judged twice.
+    /// </remarks>
+    public ChatVote? Vote { get; private set; }
+
+    /// <summary>How long the open vote still has; zero when none is open.</summary>
+    public TimeSpan VoteLeft => Vote is ChatVote vote && vote.ClosesAt > _clock.Now ? vote.ClosesAt - _clock.Now : TimeSpan.Zero;
+
+    /// <summary>How far the chat has got with the man who stands before the tribunal now.</summary>
+    public ChatVoteStage VoteStage =>
+        Vote is not null ? ChatVoteStage.Open
+        : _asked is not null && _asked == Called ? ChatVoteStage.Over
+        : ChatVoteStage.NotAsked;
+
+    /// <summary>
+    /// Asks the chat about the man standing before the tribunal. The game calls it when the player, and so the
+    /// stream, can see that he has been called.
+    /// </summary>
+    /// <remarks>
+    /// A chat that is not connected is not asked, and the tribunal answers for the yard. A chat that was lost
+    /// while its vote was open is not asked again: the minute runs on, what was said stands, and one that
+    /// comes back within it can still speak.
+    /// </remarks>
+    /// <returns><c>true</c> if a vote opened with this call.</returns>
+    public bool OpenVote()
+    {
+        // The day may have closed on the last man since the last frame.
+        CloseVote();
+
+        if (_disposed
+            || State != ChatConnectionState.Connected
+            || _engine.Fight is not null
+            || Vote is not null
+            || _dojo is not { Season.Phase: SeasonPhase.Running, Tribunal.Standing: Summons standing } dojo
+            || _asked == Called)
+        {
+            return false;
+        }
+
+        _asked = Called;
+        _voters.Clear();
+        Vote = new ChatVote(
+            standing.Warrior, standing.Name, _clock.Now, _clock.Now + dojo.Tribunal.Tuning.VoteWindow);
+        return true;
+    }
+
+    private (WarriorId Warrior, int Day)? Called =>
+        _dojo?.Tribunal.Standing is Summons standing ? (standing.Warrior, standing.OpenedDay) : null;
+
+    /// <summary>Ends the vote when its minute is up, when chat was turned off, or when the man is gone.</summary>
+    private void CloseVote()
+    {
+        if (Vote is ChatVote vote && (_clock.Now >= vote.ClosesAt || !IsOn || _asked != Called))
+        {
+            Vote = null;
         }
     }
 
@@ -428,9 +495,11 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
 
             case CommandIgnored { Reason: IgnoredReason.NothingToJudge } said
                 when _dojo is DojoState dojo && dojo.Tribunal.Standing is Summons standing:
-                return Vote(said.User, said.Command.Verb == ChatVerb.Bushi, dojo, standing)
-                    ? new SeppukuVoteCounted(said.User, standing.Warrior, said.Command.Verb == ChatVerb.Bushi)
-                    : said with { Reason = IgnoredReason.AlreadySpoken };
+                return Vote is null || _asked != Called
+                    ? said with { Reason = IgnoredReason.OutsideWindow }
+                    : Cast(said.User, said.Command.Verb == ChatVerb.Bushi, dojo)
+                        ? new SeppukuVoteCounted(said.User, standing.Warrior, said.Command.Verb == ChatVerb.Bushi)
+                        : said with { Reason = IgnoredReason.AlreadySpoken };
 
             case PoolLeft left:
                 _gate.Withdraw(left.User);
@@ -449,22 +518,13 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
     }
 
     /// <summary>
-    /// A bare command between fights is a vote on the man before the tribunal: one rulebook, and the verdict
-    /// falls when the day closes (docs/GDD.md §6). During a fight the same words are about the fight.
+    /// A bare command while the vote is open is a voice on the man before the tribunal (docs/GDD.md §6).
+    /// During a fight the same words are about the fight.
     /// </summary>
     /// <returns><c>false</c> if this viewer has voted on this man.</returns>
-    private bool Vote(string user, bool bushi, DojoState dojo, Summons standing)
-    {
-        (WarriorId, int) summons = (standing.Warrior, standing.OpenedDay);
-        if (_votedOn != summons)
-        {
-            _votedOn = summons;
-            _voters.Clear();
-        }
-
+    private bool Cast(string user, bool bushi, DojoState dojo) =>
         // Asked here first, because the dojo writes a refused vote into the journal too.
-        return _voters.Add(user) && dojo.CastVote(ViewerName.Alias(user), bushi);
-    }
+        _voters.Add(user) && dojo.CastVote(ViewerName.Alias(user), bushi);
 
     private void ApplyNamed()
     {

@@ -95,9 +95,17 @@ public class OnlookersTests
         dojo.AdvanceDay();
 
         Assert.Contains("No chat is being read", TribunalModel.Describe(dojo).Tally);
-        Assert.Contains("Nobody in the chat has spoken", TribunalModel.Describe(dojo, chatIsOn: true).Tally);
+        Assert.Equal(
+            "The chat is voting: 42 seconds left. Nobody has spoken yet, and one voice decides it.",
+            TribunalModel.Describe(dojo, ChatVoteStage.Open, TimeSpan.FromSeconds(41.2)).Tally);
+        Assert.Contains("nobody spoke. The yard decides", TribunalModel.Describe(dojo, ChatVoteStage.Over).Tally);
 
         dojo.CastVote("viewer", bushi: false);
-        Assert.Equal("The chat is calling him ronin — 1 to 0.", TribunalModel.Describe(dojo, chatIsOn: true).Tally);
+        Assert.Equal(
+            "The chat is calling him ronin — 1 to 0. 1 second left.",
+            TribunalModel.Describe(dojo, ChatVoteStage.Open, TimeSpan.FromSeconds(0.2)).Tally);
+        Assert.Equal(
+            "The chat has called him ronin — 1 to 0. The verdict falls when the day closes.",
+            TribunalModel.Describe(dojo, ChatVoteStage.Over).Tally);
     }
 }

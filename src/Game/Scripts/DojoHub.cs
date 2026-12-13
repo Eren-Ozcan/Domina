@@ -80,6 +80,9 @@ public sealed partial class DojoHub : Node
     /// <summary>The clock's hold while somebody stands in the gateway and his sheet is open.</summary>
     private const string GateHold = "gate";
 
+    /// <summary>The clock's hold while the chat has its minute on the man before the tribunal.</summary>
+    private const string VoteHold = "vote";
+
     /// <summary>The speed control, in the order it is printed.</summary>
     private static readonly (string Text, ClockSpeed Speed)[] Speeds =
     [
@@ -272,11 +275,16 @@ public sealed partial class DojoHub : Node
             }
         }
 
+        AskTheChat();
+
         if (_chatLabel is Label label && IsInstanceValid(label))
         {
             ChatMark? mark = MarkChat();
-            label.Text = mark?.Text ?? string.Empty;
-            label.AddThemeColorOverride("font_color", UiKit.ChatColour(mark?.Mood));
+            label.Text = _chat.Vote is ChatVote vote
+                ? $"voting on {vote.Name} · {TribunalModel.Left(_chat.VoteLeft)}"
+                : mark?.Text ?? string.Empty;
+            label.AddThemeColorOverride(
+                "font_color", _chat.Vote is not null ? UiKit.PaperInk : UiKit.ChatColour(mark?.Mood));
         }
 
         if (_yard is YardScreen yard && IsInstanceValid(yard))
@@ -301,6 +309,59 @@ public sealed partial class DojoHub : Node
         }
 
         ShowGateIfAnyoneIsAsking();
+    }
+
+    /// <summary>
+    /// Gives the chat its minute on a man who is called, once the player and his stream can see that he is.
+    /// </summary>
+    /// <remarks>
+    /// The day stands for that minute and cannot be closed by hand, so the voices are all in before the tribunal
+    /// answers. The minute itself is the viewers' and runs in real time: stopping the clock does not stretch it.
+    /// </remarks>
+    private void AskTheChat()
+    {
+        bool seen = _yard is not null && _arena is null && _aftermath is null && _gate is null
+            && _settings is null && _stopped is null && !_introducing && _screen is not DayScreen { Deciding: true };
+
+        if (seen && _chat.OpenVote() && _chat.Vote is ChatVote opened)
+        {
+            _yard?.Post(
+                $"The chat is voting on {opened.Name}",
+                "!bushi lets him live, !ronin gives him the blade. One minute, one voice each. The day waits for it.",
+                "now");
+        }
+
+        bool open = _chat.Vote is not null;
+
+        if (open == _clock.IsHeldBy(VoteHold))
+        {
+            if (open)
+            {
+                (_screen as HutScreen)?.Recount();
+            }
+
+            return;
+        }
+
+        if (open)
+        {
+            _clock.Hold(VoteHold);
+        }
+        else
+        {
+            _clock.Release(VoteHold);
+
+            if (_chat.VoteStage == ChatVoteStage.Over && _dojo is DojoState dojo)
+            {
+                _yard?.Post(
+                    "The vote is over", TribunalModel.Describe(dojo, ChatVoteStage.Over).Tally, "now");
+            }
+        }
+
+        if (_screen is HutScreen or DayScreen)
+        {
+            _screen.Refresh();
+        }
     }
 
     private ChatMark? MarkChat() => _standing.Read(_chatSet, _chat.State, _chat.Problem);
@@ -836,7 +897,7 @@ public sealed partial class DojoHub : Node
             DojoTab.School => new SchoolScreen(),
             DojoTab.Armoury => new ArmouryScreen(),
             DojoTab.Province => new ProvinceScreen(),
-            DojoTab.Hut => new HutScreen { ChatIsOn = _chat.IsOn },
+            DojoTab.Hut => new HutScreen { Vote = () => (_chat.VoteStage, _chat.VoteLeft) },
             _ => new DayScreen(),
         };
 
@@ -845,6 +906,7 @@ public sealed partial class DojoHub : Node
         if (screen is DayScreen day)
         {
             day.Watcher = Fight;
+            day.Waits = () => _chat.Vote is ChatVote vote ? TribunalModel.Waits(vote.Name) : null;
             day.Report = _report;
             _report = null;
         }
@@ -1582,7 +1644,9 @@ public sealed partial class DojoHub : Node
             return;
         }
 
-        _hourLabel.Text = _clock.IsHeld
+        _hourLabel.Text = _clock.IsHeldBy(VoteHold)
+            ? "the day waits for the chat"
+            : _clock.IsHeld
             ? "the yard waits for you"
             : _clock.Speed switch
             {
@@ -1627,6 +1691,7 @@ public sealed partial class DojoHub : Node
         // The introduction lets the clock go only when it finishes; a yard taken down before then
         // (the term left mid-introduction) must let it go itself, or the next term's clock never runs.
         _clock.Release(IntroductionHold);
+        _clock.Release(VoteHold);
         _introducing = false;
         _slipUntil = 0;
 

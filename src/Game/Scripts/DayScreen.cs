@@ -74,6 +74,12 @@ public sealed partial class DayScreen : DojoScreen
     private Button _restButton = null!;
     private Label _log = null!;
 
+    /// <summary>Why the day cannot be closed yet; <c>null</c> when it can.</summary>
+    public Func<string?>? Waits { get; set; }
+
+    /// <summary>Is the terms sheet open: is the player choosing who walks?</summary>
+    public bool Deciding => _terms is not null;
+
     /// <summary>
     /// The side that will let the prepared fight be watched; <c>null</c> means the fight is resolved in the background.
     /// </summary>
@@ -458,6 +464,19 @@ public sealed partial class DayScreen : DojoScreen
         _bountyButton.Visible = contract is not null;
         _acceptButton.Visible = contract is not null;
         Shut(_acceptButton, _dojo.AcceptedBountyDay is not null ? "The promise is already given." : null);
+
+        // Everything here that spends the day waits while the chat has its minute on a man.
+        string? waits = Waits?.Invoke();
+        Shut(_restButton, waits);
+
+        if (waits is not null)
+        {
+            _verdictLabel.Text = waits;
+            _verdictLabel.AddThemeColorOverride("font_color", WarningColor);
+            UiKit.Refused(_sendButton, Chalk, waits);
+            Shut(_bountyButton, waits);
+            return;
+        }
 
         // A blocked act is never hidden and never brick: it stays where the act will be, pressed into
         // the paper, with the line beside it saying what refuses it (design canvas → 7a).

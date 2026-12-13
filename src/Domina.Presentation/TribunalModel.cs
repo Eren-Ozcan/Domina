@@ -1,4 +1,5 @@
 using System.Globalization;
+using Domina.Chat;
 using Domina.Core.Dojo;
 using Domina.Core.Honor;
 
@@ -52,8 +53,10 @@ public static class TribunalModel
 {
     /// <summary>Reads the hut off the dojo as it now stands.</summary>
     /// <param name="dojo">The dojo.</param>
-    /// <param name="chatIsOn">Is there a chat that can still speak for him?</param>
-    public static HutSheet Describe(DojoState dojo, bool chatIsOn = false)
+    /// <param name="stage">How far the chat has got with the man.</param>
+    /// <param name="left">How long its vote still has.</param>
+    public static HutSheet Describe(
+        DojoState dojo, ChatVoteStage stage = ChatVoteStage.NotAsked, TimeSpan left = default)
     {
         ArgumentNullException.ThrowIfNull(dojo);
 
@@ -82,7 +85,7 @@ public static class TribunalModel
         return new HutSheet(
             called.Name,
             Record(called, dojo.Day),
-            Tally(called.Tally, chatIsOn),
+            Tally(called.Tally, stage, left),
             Ends(tuning),
             abed,
             dojo.Roster.Find(called.Warrior) is RosterEntry man ? WarriorLook.FaceOf(man.Warrior) : called.Name);
@@ -101,26 +104,42 @@ public static class TribunalModel
     }
 
     /// <summary>What the crowd has said, said back in words rather than as a ratio.</summary>
-    private static string Tally(CrowdVerdict verdict, bool chatIsOn)
+    private static string Tally(CrowdVerdict verdict, ChatVoteStage stage, TimeSpan left)
     {
         if (!verdict.HasVotes)
         {
-            return chatIsOn
-                ? "Nobody in the chat has spoken. One voice decides it; if none comes, the yard does."
-                : "No chat is being read, so nobody outside speaks for him. The yard decides.";
+            return stage switch
+            {
+                ChatVoteStage.Open => $"The chat is voting: {Left(left)}. Nobody has spoken yet, and one voice decides it.",
+                ChatVoteStage.Over => "The chat was asked and nobody spoke. The yard decides when the day closes.",
+                _ => "No chat is being read, so nobody outside speaks for him. The yard decides when the day closes.",
+            };
         }
 
-        return verdict.FavorsMercy
-            ? $"The chat is calling him bushi — {verdict.Bushi.ToString(CultureInfo.InvariantCulture)} "
-                + $"to {verdict.Ronin.ToString(CultureInfo.InvariantCulture)}."
-            : $"The chat is calling him ronin — {verdict.Ronin.ToString(CultureInfo.InvariantCulture)} "
-                + $"to {verdict.Bushi.ToString(CultureInfo.InvariantCulture)}.";
+        string count = verdict.FavorsMercy
+            ? $"bushi — {verdict.Bushi.ToString(CultureInfo.InvariantCulture)} "
+                + $"to {verdict.Ronin.ToString(CultureInfo.InvariantCulture)}"
+            : $"ronin — {verdict.Ronin.ToString(CultureInfo.InvariantCulture)} "
+                + $"to {verdict.Bushi.ToString(CultureInfo.InvariantCulture)}";
+
+        return stage == ChatVoteStage.Open
+            ? $"The chat is calling him {count}. {Left(left)[..1].ToUpperInvariant()}{Left(left)[1..]}."
+            : $"The chat has called him {count}. The verdict falls when the day closes.";
     }
+
+    /// <summary>The seconds an open vote still has, counted up so it never reads nought while it is open.</summary>
+    public static string Left(TimeSpan left) =>
+        $"{Words.Count(Math.Max(1, (int)Math.Ceiling(left.TotalSeconds)), "second")} left";
+
+    /// <summary>Why the day cannot be closed by hand while the chat is voting.</summary>
+    public static string Waits(string name) =>
+        $"The chat is voting on {name}. The day cannot close until its minute is up.";
 
     /// <summary>Who gives the verdict, and what the yard goes by when it falls to the yard.</summary>
     public const string WhoDecides =
-        "The verdict is not yours to give. Viewers give it if one of them speaks. If nobody does, the game draws it "
-        + "for the yard at dawn: the lower his honour, the likelier the blade, and a strong will helps him.";
+        "The verdict is not yours to give. A live chat has one minute, and gives it if one viewer speaks. With no chat, "
+        + "or a silent one, the game draws it for the yard: the lower his honour, the likelier the blade, and a "
+        + "strong will helps him.";
 
     /// <summary>The two ends, each with what it costs.</summary>
     private static IReadOnlyList<TribunalEnd> Ends(HonorTuning tuning) =>
