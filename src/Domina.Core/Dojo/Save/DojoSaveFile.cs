@@ -110,14 +110,18 @@ public static class DojoSaveFile
     private static TribunalSnapshot Capture(Tribunal tribunal) => new(
         tribunal.Standing is Summons standing ? Capture(standing) : null,
         [.. tribunal.Queue.Select(Capture)],
-        [.. tribunal.Immunity.Select(pair => new ImmunitySnapshot(pair.Key.Value, pair.Value))]);
+        [.. tribunal.Immunity.Select(pair => new ImmunitySnapshot(pair.Key.Value, pair.Value))],
+        tribunal.Voters.Count == 0 ? null : [.. tribunal.Voters]);
 
     private static SummonsSnapshot Capture(Summons summons) => new(
         summons.Warrior.Value,
         summons.Name,
         summons.Honor,
         summons.Willpower,
-        summons.OpenedDay);
+        summons.OpenedDay,
+        summons.Tally.Bushi,
+        summons.Tally.Ronin,
+        summons.Vote);
 
     public static string Write(DojoState state) =>
         JsonSerializer.Serialize(Capture(state), _options);

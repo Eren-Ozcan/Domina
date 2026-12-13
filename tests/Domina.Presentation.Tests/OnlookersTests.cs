@@ -96,16 +96,31 @@ public class OnlookersTests
 
         Assert.Contains("No chat is being read", TribunalModel.Describe(dojo).Tally);
         Assert.Equal(
-            "The chat is voting: 42 seconds left. Nobody has spoken yet, and one voice decides it.",
+            "The chat has been voting for 0:41. Nobody has spoken yet, and one voice decides it.",
             TribunalModel.Describe(dojo, ChatVoteStage.Open, TimeSpan.FromSeconds(41.2)).Tally);
         Assert.Contains("nobody spoke. The yard decides", TribunalModel.Describe(dojo, ChatVoteStage.Over).Tally);
 
         dojo.CastVote("viewer", bushi: false);
         Assert.Equal(
-            "The chat is calling him ronin — 1 to 0. 1 second left.",
-            TribunalModel.Describe(dojo, ChatVoteStage.Open, TimeSpan.FromSeconds(0.2)).Tally);
+            "The chat is calling him ronin — 1 to 0, after 1:02:03.",
+            TribunalModel.Describe(dojo, ChatVoteStage.Open, new TimeSpan(1, 2, 3)).Tally);
         Assert.Equal(
             "The chat has called him ronin — 1 to 0. The verdict falls when the day closes.",
             TribunalModel.Describe(dojo, ChatVoteStage.Over).Tally);
+    }
+
+    /// <summary>While the day stands for a vote, the screens say what it waits for and that the player ends it.</summary>
+    [Fact]
+    public void AnOpenVoteSaysHowItEnds()
+    {
+        ChatVote vote = new(new WarriorId(1), "Kenji", new CrowdVerdict(12, 3), TimeSpan.FromSeconds(65));
+
+        Assert.Equal("vote 1:05 · 12 bushi, 3 ronin", TribunalModel.Strip(vote));
+        Assert.Equal(
+            "The day waits for the chat's vote on Kenji. It has no time limit: it closes when you end it.",
+            TribunalModel.Waits("Kenji"));
+        Assert.Contains("the yard decides", TribunalModel.Ending(CrowdVerdict.Silent));
+        Assert.Contains("stands", TribunalModel.Ending(vote.Tally));
+        Assert.DoesNotContain(ChatWords.All, word => word.Does.Contains("for a minute", StringComparison.Ordinal));
     }
 }

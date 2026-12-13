@@ -54,9 +54,9 @@ public static class TribunalModel
     /// <summary>Reads the hut off the dojo as it now stands.</summary>
     /// <param name="dojo">The dojo.</param>
     /// <param name="stage">How far the chat has got with the man.</param>
-    /// <param name="left">How long its vote still has.</param>
+    /// <param name="ran">How long its vote has been open.</param>
     public static HutSheet Describe(
-        DojoState dojo, ChatVoteStage stage = ChatVoteStage.NotAsked, TimeSpan left = default)
+        DojoState dojo, ChatVoteStage stage = ChatVoteStage.NotAsked, TimeSpan ran = default)
     {
         ArgumentNullException.ThrowIfNull(dojo);
 
@@ -85,7 +85,7 @@ public static class TribunalModel
         return new HutSheet(
             called.Name,
             Record(called, dojo.Day),
-            Tally(called.Tally, stage, left),
+            Tally(called.Tally, stage, ran),
             Ends(tuning),
             abed,
             dojo.Roster.Find(called.Warrior) is RosterEntry man ? WarriorLook.FaceOf(man.Warrior) : called.Name);
@@ -104,13 +104,13 @@ public static class TribunalModel
     }
 
     /// <summary>What the crowd has said, said back in words rather than as a ratio.</summary>
-    private static string Tally(CrowdVerdict verdict, ChatVoteStage stage, TimeSpan left)
+    private static string Tally(CrowdVerdict verdict, ChatVoteStage stage, TimeSpan ran)
     {
         if (!verdict.HasVotes)
         {
             return stage switch
             {
-                ChatVoteStage.Open => $"The chat is voting: {Left(left)}. Nobody has spoken yet, and one voice decides it.",
+                ChatVoteStage.Open => $"The chat has been voting for {Ran(ran)}. Nobody has spoken yet, and one voice decides it.",
                 ChatVoteStage.Over => "The chat was asked and nobody spoke. The yard decides when the day closes.",
                 _ => "No chat is being read, so nobody outside speaks for him. The yard decides when the day closes.",
             };
@@ -123,21 +123,43 @@ public static class TribunalModel
                 + $"to {verdict.Bushi.ToString(CultureInfo.InvariantCulture)}";
 
         return stage == ChatVoteStage.Open
-            ? $"The chat is calling him {count}. {Left(left)[..1].ToUpperInvariant()}{Left(left)[1..]}."
+            ? $"The chat is calling him {count}, after {Ran(ran)}."
             : $"The chat has called him {count}. The verdict falls when the day closes.";
     }
 
-    /// <summary>The seconds an open vote still has, counted up so it never reads nought while it is open.</summary>
-    public static string Left(TimeSpan left) =>
-        $"{Words.Count(Math.Max(1, (int)Math.Ceiling(left.TotalSeconds)), "second")} left";
+    /// <summary>How long a vote has been open, as a clock reads it: 0:07, 12:40, 1:02:09.</summary>
+    public static string Ran(TimeSpan ran) => ran.TotalHours >= 1
+        ? ran.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture)
+        : ran.ToString(@"m\:ss", CultureInfo.InvariantCulture);
 
-    /// <summary>Why the day cannot be closed by hand while the chat is voting.</summary>
+    /// <summary>The voices so far, short enough for the strip.</summary>
+    public static string Count(CrowdVerdict verdict) =>
+        $"{verdict.Bushi.ToString(CultureInfo.InvariantCulture)} bushi, "
+        + $"{verdict.Ronin.ToString(CultureInfo.InvariantCulture)} ronin";
+
+    /// <summary>The open vote on the strip: how long it has run, and the count.</summary>
+    /// <remarks>On whom is said in the yard, on the board and in the hut; the strip has no room for a long name.</remarks>
+    public static string Strip(ChatVote vote)
+    {
+        ArgumentNullException.ThrowIfNull(vote);
+        return $"vote {Ran(vote.Ran)} · {Count(vote.Tally)}";
+    }
+
+    /// <summary>The act that ends a vote, by the same words wherever it stands.</summary>
+    public const string EndVote = "End the vote";
+
+    /// <summary>What ending the vote does, for the line under it.</summary>
+    public static string Ending(CrowdVerdict verdict) => verdict.HasVotes
+        ? "What the chat has said stands, and the verdict falls when the day closes."
+        : "Nobody has spoken. Ended now, the yard decides it when the day closes.";
+
+    /// <summary>What the day waits for while the chat is voting, and how it goes on.</summary>
     public static string Waits(string name) =>
-        $"The chat is voting on {name}. The day cannot close until its minute is up.";
+        $"The day waits for the chat's vote on {name}. It has no time limit: it closes when you end it.";
 
     /// <summary>Who gives the verdict, and what the yard goes by when it falls to the yard.</summary>
     public const string WhoDecides =
-        "The verdict is not yours to give. A live chat has one minute, and gives it if one viewer speaks. With no chat, "
+        "The verdict is not yours to give. A live chat votes until you end it, and gives it if one viewer speaks. With no chat, "
         + "or a silent one, the game draws it for the yard: the lower his honour, the likelier the blade, and a "
         + "strong will helps him.";
 

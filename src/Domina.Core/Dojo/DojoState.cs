@@ -2315,6 +2315,33 @@ public sealed class DojoState
         return ok;
     }
 
+    /// <summary>Asks the live chat about the man standing before the tribunal.</summary>
+    /// <remarks>
+    /// The verdict does not need it, the save does: a term closed in the middle of a vote opens again with it, and
+    /// a journal that did not say the vote was opened would replay into another file.
+    /// </remarks>
+    /// <returns><c>true</c> if a vote opened.</returns>
+    public bool OpenVote()
+    {
+        bool ok = Tribunal.OpenVote();
+        Note(MoveKind.OpenVote, ok, MoveArg.Of("standing", Tribunal.Standing?.Name));
+        return ok;
+    }
+
+    /// <summary>Ends the chat's vote. What was said stands, and the verdict still falls when the day closes.</summary>
+    /// <returns><c>true</c> if a vote was open.</returns>
+    public bool EndVote()
+    {
+        bool ok = Tribunal.EndVote();
+        Note(
+            MoveKind.EndVote,
+            ok,
+            MoveArg.Of("standing", Tribunal.Standing?.Name),
+            MoveArg.Of("bushi", Tribunal.Standing?.Tally.Bushi),
+            MoveArg.Of("ronin", Tribunal.Standing?.Tally.Ronin));
+        return ok;
+    }
+
     /// <summary>
     /// Counts a voice at the tribunal — chat speaking for or against the man standing.
     /// </summary>
@@ -2740,7 +2767,8 @@ public sealed class DojoState
             snapshot.Standing is Save.SummonsSnapshot standing ? Rebuild(standing) : null,
             (snapshot.Queue ?? []).Select(Rebuild),
             (snapshot.Immunity ?? []).Select(
-                i => new KeyValuePair<WarriorId, int>(new WarriorId(i.Warrior), i.UntilDay)));
+                i => new KeyValuePair<WarriorId, int>(new WarriorId(i.Warrior), i.UntilDay)),
+            snapshot.Voters);
     }
 
     private static Summons Rebuild(Save.SummonsSnapshot snapshot) => new(
@@ -2748,7 +2776,11 @@ public sealed class DojoState
         string.IsNullOrWhiteSpace(snapshot.Name) ? $"Warrior {snapshot.Warrior}" : snapshot.Name,
         HonorScale.Clamp(snapshot.Honor),
         Math.Clamp(snapshot.Willpower, 0, 100),
-        Math.Max(1, snapshot.OpenedDay));
+        Math.Max(1, snapshot.OpenedDay))
+    {
+        Tally = new CrowdVerdict(Math.Max(0, snapshot.Bushi), Math.Max(0, snapshot.Ronin)),
+        Vote = snapshot.Vote,
+    };
 
     /// <summary>Restores the tier coming from the save.</summary>
     internal void RestoreDifficulty(DifficultyTier tier) => Difficulty = tier;

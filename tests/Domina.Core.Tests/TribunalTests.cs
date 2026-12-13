@@ -235,9 +235,9 @@ public class TribunalTests
         Assert.Equal(straight.Tribunal.Outcome, afterReload.Tribunal.Outcome);
     }
 
-    /// <summary>The queue and the pardons go into the save; the crowd's voices do not.</summary>
+    /// <summary>The queue and the pardons go into the save, and the crowd's voices with them.</summary>
     [Fact]
-    public void TheBooksAreSavedAndTheVoicesAreNot()
+    public void TheBooksAreSavedWithTheVoices()
     {
         DojoState before = Quiet(men: 2);
         Disgrace(before, 0);
@@ -248,6 +248,7 @@ public class TribunalTests
         DojoState after = DojoSaveFile.Load(DojoSaveFile.Write(before)).State!;
 
         Assert.Single(after.Tribunal.Queue);
-        Assert.False(after.Tribunal.Standing!.Tally.HasVotes);
+        Assert.Equal(1, after.Tribunal.Standing!.Tally.Bushi);
+        Assert.False(after.Tribunal.Vote("viewer-1", bushi: true));
     }
 }

@@ -4,6 +4,23 @@ using Domina.Core.Rng;
 
 namespace Domina.Core.Dojo;
 
+/// <summary>How far the live chat has got with the man standing before the tribunal.</summary>
+/// <remarks>
+/// It is a state of the term and not of the screen: a term closed with the vote open opens again with it open,
+/// and one that was ended is not opened a second time over the same man.
+/// </remarks>
+public enum SummonsVote
+{
+    /// <summary>Nobody was asked.</summary>
+    NotAsked,
+
+    /// <summary>The chat is voting. It ends when the player ends it, and by no clock.</summary>
+    Open,
+
+    /// <summary>The vote was ended; what was said stands.</summary>
+    Over,
+}
+
 /// <summary>A warrior standing before the tribunal, waiting for the verdict.</summary>
 /// <param name="Warrior">Who it is.</param>
 /// <param name="Name">His name on the day he was summoned — the roster can be renamed under it.</param>
@@ -19,6 +36,9 @@ public sealed record Summons(
 {
     /// <summary>What the crowd has said so far.</summary>
     public CrowdVerdict Tally { get; init; } = CrowdVerdict.Silent;
+
+    /// <summary>How far the live chat has got with him.</summary>
+    public SummonsVote Vote { get; init; }
 }
 
 /// <summary>How a summons ended.</summary>
@@ -40,7 +60,7 @@ public sealed record TribunalVerdict(
 /// <remarks>
 /// <para>
 /// <b>Why this exists beside <see cref="SeppukuArbiter"/>.</b> The arbiter is the <b>live</b> half: it
-/// runs on the wall clock, opens a 60-second vote, and never lets a vote and a fight compete for the
+/// runs on the wall clock, opens a 60-second vote (the dojo's own vote has no clock: the player ends it), and never lets a vote and a fight compete for the
 /// same chat command. That is the right shape while a stream is running and the wrong one for a dojo
 /// whose unit of time is the day — a 15-minute pardon immunity means nothing to a calendar, and a
 /// season played in an afternoon would resolve every vote in the same minute. So the clock and the
@@ -64,7 +84,10 @@ public sealed class Tribunal(HonorTuning? tuning = null, ISeppukuFallback? fallb
 {
     private readonly List<Summons> _queue = [];
     private readonly Dictionary<WarriorId, int> _immuneUntil = [];
-    private readonly HashSet<string> _voters = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _spoken = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The same men and women in the order they spoke, which is how the save lists them.</summary>
+    private readonly List<string> _voters = [];
 
     public HonorTuning Tuning { get; } = tuning ?? HonorTuning.Default;
 
@@ -82,6 +105,13 @@ public sealed class Tribunal(HonorTuning? tuning = null, ISeppukuFallback? fallb
 
     /// <summary>The day a pardoned warrior may be summoned again.</summary>
     public IReadOnlyDictionary<WarriorId, int> Immunity => _immuneUntil;
+
+    /// <summary>Who has spoken on the man standing, in the order they did.</summary>
+    /// <remarks>The chat layer hands in aliases, never the viewers' own names.</remarks>
+    public IReadOnlyList<string> Voters => _voters;
+
+    /// <summary>Has this user spoken on the man standing?</summary>
+    public bool HasVoted(string user) => !string.IsNullOrWhiteSpace(user) && _spoken.Contains(user);
 
     /// <summary>Is this warrior under a pardon's protection on the given day?</summary>
     public bool IsImmune(WarriorId warrior, int day) =>
@@ -114,16 +144,44 @@ public sealed class Tribunal(HonorTuning? tuning = null, ISeppukuFallback? fallb
         return true;
     }
 
-    /// <summary>Chat speaks for or against the man standing. One voice per user.</summary>
+    /// <summary>The live chat is asked about the man standing, once.</summary>
+    /// <returns><c>false</c> if nobody stands, or it was asked about him before.</returns>
+    public bool OpenVote()
+    {
+        if (Standing is not { Vote: SummonsVote.NotAsked } called)
+        {
+            return false;
+        }
+
+        Standing = called with { Vote = SummonsVote.Open };
+        return true;
+    }
+
+    /// <summary>The open vote is ended. No voice is counted after it.</summary>
+    /// <returns><c>false</c> if no vote was open.</returns>
+    public bool EndVote()
+    {
+        if (Standing is not { Vote: SummonsVote.Open } called)
+        {
+            return false;
+        }
+
+        Standing = called with { Vote = SummonsVote.Over };
+        return true;
+    }
+
+    /// <summary>Chat speaks for or against the man standing. One voice per user, and none once the vote is ended.</summary>
     /// <returns><c>true</c> if the voice was counted.</returns>
     public bool Vote(string user, bool bushi)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(user);
 
-        if (Standing is not Summons open || !_voters.Add(user))
+        if (Standing is not Summons open || open.Vote == SummonsVote.Over || !_spoken.Add(user))
         {
             return false;
         }
+
+        _voters.Add(user);
 
         Standing = open with { Tally = bushi ? open.Tally.WithBushi() : open.Tally.WithRonin() };
         return true;
@@ -172,7 +230,7 @@ public sealed class Tribunal(HonorTuning? tuning = null, ISeppukuFallback? fallb
             }
 
             Standing = null;
-            _voters.Clear();
+            ForgetVoters();
         }
 
         return verdict;
@@ -206,26 +264,58 @@ public sealed class Tribunal(HonorTuning? tuning = null, ISeppukuFallback? fallb
         if (Standing?.Warrior == warrior)
         {
             Standing = null;
-            _voters.Clear();
+            ForgetVoters();
         }
+    }
+
+    /// <summary>The man goes by another name now, and the books call him by it.</summary>
+    internal void Rename(WarriorId warrior, string name)
+    {
+        for (int i = 0; i < _queue.Count; i++)
+        {
+            if (_queue[i].Warrior == warrior)
+            {
+                _queue[i] = _queue[i] with { Name = name };
+            }
+        }
+
+        if (Standing is Summons standing && standing.Warrior == warrior)
+        {
+            Standing = standing with { Name = name };
+        }
+    }
+
+    private void ForgetVoters()
+    {
+        _spoken.Clear();
+        _voters.Clear();
     }
 
     /// <summary>Restores the tribunal from a save.</summary>
     /// <remarks>
     /// The queue and the pardons go into the file for the reason every other promise does: reloading
-    /// must not be a way out. The voices already cast are <b>not</b> saved — they belong to a live chat
-    /// that is not there when the file is opened again.
+    /// must not be a way out. The voices already cast go with them, and who cast them: a vote has no clock
+    /// of its own, so a term can be closed in the middle of one, and the viewers may be back when it opens.
     /// </remarks>
     internal void Restore(
         Summons? standing,
         IEnumerable<Summons> queue,
-        IEnumerable<KeyValuePair<WarriorId, int>> immunity)
+        IEnumerable<KeyValuePair<WarriorId, int>> immunity,
+        IEnumerable<string>? voters = null)
     {
         ArgumentNullException.ThrowIfNull(queue);
         ArgumentNullException.ThrowIfNull(immunity);
 
         Standing = standing;
-        _voters.Clear();
+        ForgetVoters();
+
+        foreach (string voter in standing is null ? [] : voters ?? [])
+        {
+            if (!string.IsNullOrWhiteSpace(voter) && _spoken.Add(voter))
+            {
+                _voters.Add(voter);
+            }
+        }
 
         _queue.Clear();
         _queue.AddRange(queue);

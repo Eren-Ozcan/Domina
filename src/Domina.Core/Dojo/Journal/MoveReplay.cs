@@ -408,6 +408,14 @@ public static class MoveReplay
 
                 return Warrior(move, id => done.Ok = dojo.HearNamed(id, named, move.Number("voices") ?? 1));
 
+            case MoveKind.OpenVote:
+                done.Ok = dojo.OpenVote();
+                return null;
+
+            case MoveKind.EndVote:
+                done.Ok = dojo.EndVote();
+                return null;
+
             case MoveKind.TakeIn:
                 return TakeIn(dojo, move, done);
 

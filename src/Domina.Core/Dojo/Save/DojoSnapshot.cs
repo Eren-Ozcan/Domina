@@ -163,29 +163,39 @@ public sealed record RecruitStallSnapshot(
 /// </summary>
 /// <remarks>
 /// It goes into the file for the reason a broken promise does — reloading must not be a way out of a
-/// verdict. The <b>voices already cast</b> are deliberately not saved: they belong to a live chat that
-/// is not there when the file is opened again, so the standing man faces the morning with a silent
-/// crowd rather than with a tally nobody can add to.
+/// verdict. The voices already cast go with it. The vote stays open until the player ends it, so a term can be
+/// left in the middle of one, and it opens again with what was said and by whom.
 /// </remarks>
 /// <param name="Standing">The man before the tribunal; <c>null</c> if nobody is.</param>
 /// <param name="Queue">Those summoned and waiting their turn.</param>
 /// <param name="Immunity">A pardoned man and the day his protection runs out.</param>
+/// <param name="Voters">
+/// Who has spoken on the standing man, so that nobody speaks twice over a reload. Aliases, as in the journal; a
+/// viewer's own name is never written. Missing when nobody has, and in a file from before this was kept.
+/// </param>
 public sealed record TribunalSnapshot(
     SummonsSnapshot? Standing = null,
     IReadOnlyList<SummonsSnapshot>? Queue = null,
-    IReadOnlyList<ImmunitySnapshot>? Immunity = null);
+    IReadOnlyList<ImmunitySnapshot>? Immunity = null,
+    IReadOnlyList<string>? Voters = null);
 
 /// <param name="Warrior">Whose summons it is.</param>
 /// <param name="Name">His name on the day he was called.</param>
 /// <param name="Honor">The honour that put him there — the verdict is weighed against this, not against today's.</param>
 /// <param name="Willpower">What he has when nobody speaks for him.</param>
 /// <param name="OpenedDay">The day he was called.</param>
+/// <param name="Bushi">The voices for him.</param>
+/// <param name="Ronin">The voices against him.</param>
+/// <param name="Vote">How far the live chat has got with him.</param>
 public sealed record SummonsSnapshot(
     int Warrior,
     string Name,
     double Honor,
     double Willpower,
-    int OpenedDay);
+    int OpenedDay,
+    int Bushi = 0,
+    int Ronin = 0,
+    SummonsVote Vote = SummonsVote.NotAsked);
 
 /// <param name="Warrior">The pardoned man.</param>
 /// <param name="UntilDay">The day he can be summoned again.</param>

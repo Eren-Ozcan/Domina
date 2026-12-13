@@ -154,4 +154,10 @@ public enum MoveKind
 
     /// <summary>A man was taken in for nothing — from the gate, or because a viewer sent him.</summary>
     TakeIn,
+
+    /// <summary>The live chat was asked about the man standing before the tribunal.</summary>
+    OpenVote,
+
+    /// <summary>The player ended the chat's vote, or turned chat off under it; what was said stands.</summary>
+    EndVote,
 }

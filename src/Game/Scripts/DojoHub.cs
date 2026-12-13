@@ -80,7 +80,7 @@ public sealed partial class DojoHub : Node
     /// <summary>The clock's hold while somebody stands in the gateway and his sheet is open.</summary>
     private const string GateHold = "gate";
 
-    /// <summary>The clock's hold while the chat has its minute on the man before the tribunal.</summary>
+    /// <summary>The clock's hold while the chat votes on the man before the tribunal.</summary>
     private const string VoteHold = "vote";
 
     /// <summary>The speed control, in the order it is printed.</summary>
@@ -134,6 +134,12 @@ public sealed partial class DojoHub : Node
 
     /// <summary>What the chat was last connected with, so that turning the letters up does not reconnect it.</summary>
     private ChatSettings _chatSet = ChatSettings.Off;
+
+    /// <summary>The least time between two saves made only because voices came in, in seconds.</summary>
+    private const double ChatSavedEvery = 5;
+
+    private double _chatSavedAt = double.NegativeInfinity;
+    private bool _chatUnsaved;
 
     private readonly ChatStanding _standing = new();
     private readonly ChatTidings _tidings = new();
@@ -256,6 +262,36 @@ public sealed partial class DojoHub : Node
         }
     }
 
+    /// <summary>The player ends the chat's vote: from the yard, from the board or from the hut.</summary>
+    private void EndTheVote()
+    {
+        if (_chat.EndVote())
+        {
+            KeepVoices(now: true);
+        }
+    }
+
+    /// <summary>
+    /// Writes what the chat has put into the term since it was last written, a few seconds apart at most.
+    /// </summary>
+    /// <remarks>
+    /// Nothing else writes the file while a vote is open: the day stands, and the player only listens. Without this
+    /// the voices of a whole vote would be lost with a power cut. The strip is not printed again for it, which
+    /// would take the hand off its buttons.
+    /// </remarks>
+    private void KeepVoices(bool now = false)
+    {
+        double time = Time.GetTicksMsec() / 1000.0;
+
+        if (_dojo is DojoState dojo && _arena is null && _aftermath is null
+            && (now || (_chatUnsaved && time - _chatSavedAt >= ChatSavedEvery)))
+        {
+            _chatUnsaved = false;
+            _chatSavedAt = time;
+            SaveSlot.Write(dojo);
+        }
+    }
+
     /// <summary>
     /// Carries what the chat said into the dojo and onto the screen. Every frame, whatever is open and whether
     /// or not the clock runs.
@@ -269,19 +305,17 @@ public sealed partial class DojoHub : Node
         {
             _tidings.Hear(said, id => dojo.Roster.Find(id)?.Name, now);
 
-            if (said.Any(outcome => outcome is SeppukuVoteCounted))
-            {
-                (_screen as HutScreen)?.Recount();
-            }
+            _chatUnsaved |= said.Any(outcome => outcome is SeppukuVoteCounted);
         }
 
         AskTheChat();
+        KeepVoices();
 
         if (_chatLabel is Label label && IsInstanceValid(label))
         {
             ChatMark? mark = MarkChat();
             label.Text = _chat.Vote is ChatVote vote
-                ? $"voting on {vote.Name} · {TribunalModel.Left(_chat.VoteLeft)}"
+                ? TribunalModel.Strip(vote)
                 : mark?.Text ?? string.Empty;
             label.AddThemeColorOverride(
                 "font_color", _chat.Vote is not null ? UiKit.PaperInk : UiKit.ChatColour(mark?.Mood));
@@ -289,6 +323,8 @@ public sealed partial class DojoHub : Node
 
         if (_yard is YardScreen yard && IsInstanceValid(yard))
         {
+            yard.ShowVote(_chat.Vote, lost: _chat.State != ChatConnectionState.Connected);
+
             if (_tidings.Next(now, seen: InTheYard && !_introducing) is ChatSlip slip)
             {
                 yard.PostChat(slip);
@@ -312,23 +348,20 @@ public sealed partial class DojoHub : Node
     }
 
     /// <summary>
-    /// Gives the chat its minute on a man who is called, once the player and his stream can see that he is.
+    /// Asks the chat about a man who is called, once the player and his stream can see that he is.
     /// </summary>
     /// <remarks>
-    /// The day stands for that minute and cannot be closed by hand, so the voices are all in before the tribunal
-    /// answers. The minute itself is the viewers' and runs in real time: stopping the clock does not stretch it.
+    /// The vote has no time limit: the day stands and cannot be closed by hand until the player ends it. The yard,
+    /// the board and the hut each say so and each have the act, so that a day which does not turn is never a riddle.
     /// </remarks>
     private void AskTheChat()
     {
         bool seen = _yard is not null && _arena is null && _aftermath is null && _gate is null
             && _settings is null && _stopped is null && !_introducing && _screen is not DayScreen { Deciding: true };
 
-        if (seen && _chat.OpenVote() && _chat.Vote is ChatVote opened)
+        if (seen && _chat.OpenVote())
         {
-            _yard?.Post(
-                $"The chat is voting on {opened.Name}",
-                "!bushi lets him live, !ronin gives him the blade. One minute, one voice each. The day waits for it.",
-                "now");
+            KeepVoices(now: true);
         }
 
         bool open = _chat.Vote is not null;
@@ -350,6 +383,7 @@ public sealed partial class DojoHub : Node
         else
         {
             _clock.Release(VoteHold);
+            KeepVoices(now: true);
 
             if (_chat.VoteStage == ChatVoteStage.Over && _dojo is DojoState dojo)
             {
@@ -753,6 +787,7 @@ public sealed partial class DojoHub : Node
             Layer = -1,
             Walked = Walk,
             Left = Stop,
+            VoteEnded = EndTheVote,
             Beside = () => _stripPage,
             Skipped = SkipGuide,
         };
@@ -897,7 +932,11 @@ public sealed partial class DojoHub : Node
             DojoTab.School => new SchoolScreen(),
             DojoTab.Armoury => new ArmouryScreen(),
             DojoTab.Province => new ProvinceScreen(),
-            DojoTab.Hut => new HutScreen { Vote = () => (_chat.VoteStage, _chat.VoteLeft) },
+            DojoTab.Hut => new HutScreen
+            {
+                Vote = () => (_chat.VoteStage, _chat.Vote?.Ran ?? TimeSpan.Zero),
+                EndsVote = EndTheVote,
+            },
             _ => new DayScreen(),
         };
 
@@ -907,6 +946,7 @@ public sealed partial class DojoHub : Node
         {
             day.Watcher = Fight;
             day.Waits = () => _chat.Vote is ChatVote vote ? TribunalModel.Waits(vote.Name) : null;
+            day.EndsVote = EndTheVote;
             day.Report = _report;
             _report = null;
         }
@@ -1645,7 +1685,7 @@ public sealed partial class DojoHub : Node
         }
 
         _hourLabel.Text = _clock.IsHeldBy(VoteHold)
-            ? "the day waits for the chat"
+            ? "the day waits for the vote"
             : _clock.IsHeld
             ? "the yard waits for you"
             : _clock.Speed switch
@@ -1658,6 +1698,12 @@ public sealed partial class DojoHub : Node
 
         if (_hourRun is Control run && IsInstanceValid(run))
         {
+            // The hour stands still under an open vote, and the count needs its room more in a small window.
+            if (run.GetParent()?.GetParent() is Control trough)
+            {
+                trough.Visible = !_clock.IsHeldBy(VoteHold);
+            }
+
             run.SizeFlagsStretchRatio = Math.Max(0.001f, (float)_clock.Progress);
 
             if (run.GetParent() is Control split && split.GetChildCount() > 1

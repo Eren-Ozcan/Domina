@@ -40,12 +40,18 @@ public sealed partial class HutScreen : DojoScreen
     private Label? _tally;
 
     /// <summary>
-    /// How far the chat has got with the man, and what is left of its minute. While the minute runs its viewers
-    /// are told how to speak.
+    /// How far the chat has got with the man, and how long its vote has been open. While it is open its viewers
+    /// are told how to speak, and the player how to end it.
     /// </summary>
-    public Func<(ChatVoteStage Stage, TimeSpan Left)>? Vote { get; init; }
+    public Func<(ChatVoteStage Stage, TimeSpan Ran)>? Vote { get; init; }
 
-    private (ChatVoteStage Stage, TimeSpan Left) Asked => Vote?.Invoke() ?? default;
+    /// <summary>Ends the chat's vote.</summary>
+    public Action? EndsVote { get; init; }
+
+    private (ChatVoteStage Stage, TimeSpan Ran) Asked => Vote?.Invoke() ?? default;
+
+    /// <summary>What ending the vote would do; it changes with the first voice.</summary>
+    private Label? _ending;
 
     /// <summary>What the page was built with; everything after it is reprinted.</summary>
     private int _kept;
@@ -69,8 +75,8 @@ public sealed partial class HutScreen : DojoScreen
 
     public override void Refresh()
     {
-        (ChatVoteStage stage, TimeSpan left) = Asked;
-        HutSheet sheet = TribunalModel.Describe(_dojo, stage, left);
+        (ChatVoteStage stage, TimeSpan ran) = Asked;
+        HutSheet sheet = TribunalModel.Describe(_dojo, stage, ran);
 
         // A day can turn while the hut is open. A man called on that dawn takes the whole stage, and once
         // he has been answered the hut is a slip of paper again.
@@ -109,8 +115,13 @@ public sealed partial class HutScreen : DojoScreen
     {
         if (_tally is Label tally && IsInstanceValid(tally))
         {
-            (ChatVoteStage stage, TimeSpan left) = Asked;
-            tally.Text = TribunalModel.Describe(_dojo, stage, left).Tally;
+            (ChatVoteStage stage, TimeSpan ran) = Asked;
+            tally.Text = TribunalModel.Describe(_dojo, stage, ran).Tally;
+        }
+
+        if (_ending is Label ending && IsInstanceValid(ending) && _dojo.Tribunal.Standing is Summons called)
+        {
+            ending.Text = TribunalModel.Ending(called.Tally);
         }
     }
 
@@ -137,9 +148,21 @@ public sealed partial class HutScreen : DojoScreen
         if (stage == ChatVoteStage.Open)
         {
             heard.AddChild(UiKit.Body(
-                "Viewers say it with !bushi or !ronin, once each. The day waits until the minute is up.",
+                "Viewers say it with !bushi or !ronin, once each. There is no time limit: the day waits until you end the vote.",
                 UiKit.NightMuted,
                 UiKit.NoteSize + 2));
+
+            HBoxContainer act = new();
+            act.AddThemeConstantOverride("separation", 18);
+            heard.AddChild(act);
+            Button end = new() { Text = TribunalModel.EndVote };
+            end.Pressed += () => EndsVote?.Invoke();
+            act.AddChild(UiKit.Act(end));
+            _ending = UiKit.Body(
+                TribunalModel.Ending(_dojo.Tribunal.Standing!.Tally), UiKit.NightMuted, UiKit.NoteSize + 2);
+            _ending.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            _ending.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+            act.AddChild(_ending);
         }
 
         // Said before the two ends and not after them: read last, it came to a player who had already tried

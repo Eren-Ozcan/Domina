@@ -1,3 +1,4 @@
+using Domina.Chat;
 using Domina.Presentation;
 using Godot;
 
@@ -219,11 +220,18 @@ public sealed partial class YardScreen : CanvasLayer
     private Panel _band = null!;
     private VBoxContainer? _notices;
     private VBoxContainer? _chat;
+    private PanelContainer? _vote;
+    private Label _voteTitle = null!;
+    private Label _voteCount = null!;
+    private Label _voteLine = null!;
     private VBoxContainer? _spoken;
     private YardMen? _men;
 
     /// <summary>Called when the player walks to one of the things in the yard.</summary>
     public Action<YardPlace>? Walked { get; set; }
+
+    /// <summary>The player ends the chat's vote.</summary>
+    public Action? VoteEnded { get; set; }
 
     /// <summary>What Esc does with nothing open over the yard.</summary>
     public Action? Left { get; set; }
@@ -375,8 +383,62 @@ public sealed partial class YardScreen : CanvasLayer
             OffsetTop = 92,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
+        chat.AddThemeConstantOverride("separation", 10);
         _chalk.AddChild(chat);
-        _chat = chat;
+        BuildVote(chat);
+
+        VBoxContainer slips = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+        chat.AddChild(slips);
+        _chat = slips;
+    }
+
+    /// <summary>
+    /// The open vote: on whom, how to speak, the count, and the act that ends it. It stands until it is ended,
+    /// because the day stands with it and nothing else in the yard would say why.
+    /// </summary>
+    private void BuildVote(Control place)
+    {
+        PanelContainer panel = new() { CustomMinimumSize = new Vector2(520, 0), Visible = false };
+        panel.AddThemeStyleboxOverride("panel", UiKit.PaperStyle(UiKit.Raised, shadow: 5));
+        place.AddChild(panel);
+
+        VBoxContainer said = UiKit.Padded(panel, 18, 14);
+        said.AddThemeConstantOverride("separation", 10);
+        _voteTitle = UiKit.OnPaper(string.Empty, UiKit.Ink, UiKit.HeadSize, display: true);
+        _voteTitle.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        said.AddChild(_voteTitle);
+        _voteCount = UiKit.OnPaper(string.Empty, UiKit.Ink, UiKit.HeadSize);
+        said.AddChild(_voteCount);
+        // Ink and not the muted grey: the hour's wash lies over the yard and takes the grey away.
+        _voteLine = UiKit.Body(string.Empty, UiKit.Ink, UiKit.NoteSize + 1);
+        said.AddChild(_voteLine);
+
+        Button end = new() { Text = TribunalModel.EndVote };
+        end.Pressed += () => VoteEnded?.Invoke();
+        said.AddChild(UiKit.Act(end));
+        _vote = panel;
+    }
+
+    /// <summary>Prints the open vote as it stands, or takes it away. Called every frame.</summary>
+    /// <param name="vote">The vote; <c>null</c> when none is open.</param>
+    /// <param name="lost">Is the connection to the chat gone?</param>
+    public void ShowVote(ChatVote? vote, bool lost)
+    {
+        if (_vote is not PanelContainer panel || !IsInstanceValid(panel))
+        {
+            return;
+        }
+
+        panel.Visible = vote is not null;
+
+        if (vote is ChatVote open)
+        {
+            _voteTitle.Text = $"The chat is voting on {open.Name}";
+            _voteCount.Text = $"{TribunalModel.Count(open.Tally)} · {TribunalModel.Ran(open.Ran)}";
+            _voteLine.Text = lost
+                ? "The connection to the chat is lost. The vote stays open for whoever comes back, and the day waits until you end it."
+                : "!bushi lets him live, !ronin gives him the blade, one voice each. There is no time limit: the day waits until you end it.";
+        }
     }
 
     private void ShowSkip()

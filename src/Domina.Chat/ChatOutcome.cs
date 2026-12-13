@@ -64,7 +64,7 @@ public enum IgnoredReason
     /// <summary>There is neither a fight nor a vote for it to count towards.</summary>
     NothingToJudge,
 
-    /// <summary>It was typed before the fight or the vote opened, or after the vote's window ended.</summary>
+    /// <summary>It was typed before the fight or the vote opened, or after the vote was ended.</summary>
     OutsideWindow,
 
     /// <summary>This viewer has already been counted.</summary>

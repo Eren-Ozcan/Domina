@@ -576,9 +576,12 @@ public class ChatSessionTests
         AssertReplays(dojo);
     }
 
-    /// <summary>The chat has a minute. What is said before it opens or after it ends is not a vote.</summary>
+    /// <summary>
+    /// The vote has no clock: hours pass and it is still open. What is said before it opens or after the player
+    /// ends it is not a vote.
+    /// </summary>
     [Fact]
-    public void AVoteLastsAMinuteAndOpensOnce()
+    public void AVoteStaysOpenUntilItIsEndedAndOpensOnce()
     {
         DojoState dojo = Dojo();
         ChatSession session = Session(dojo);
@@ -590,22 +593,30 @@ public class ChatSessionTests
 
         Assert.True(session.OpenVote());
         Assert.False(session.OpenVote());
-        Assert.Equal(TimeSpan.FromMinutes(1), session.VoteLeft);
+        Assert.Equal(TimeSpan.Zero, session.Vote!.Ran);
         Assert.Equal(ChatVoteStage.Open, session.VoteStage);
 
-        // Typed in the last second and heard a frame after it: it counts.
-        _clock.Advance(TimeSpan.FromSeconds(60));
+        _clock.Advance(TimeSpan.FromHours(3));
         _chat.Say("a", "!bushi");
         Assert.IsType<SeppukuVoteCounted>(Assert.Single(Frame(session)));
+        Assert.Equal(ChatVoteStage.Open, session.VoteStage);
+        Assert.InRange(session.Vote!.Ran, TimeSpan.FromHours(3), TimeSpan.FromHours(3) + TimeSpan.FromSeconds(1));
+        Assert.Equal(new CrowdVerdict(1, 0), session.Vote.Tally);
+
+        // Typed before the button was pressed, and not read by any frame yet: it counts.
+        _chat.Say("b", "!bushi");
+        Assert.True(session.EndVote());
+        Assert.False(session.EndVote());
+        Assert.IsType<SeppukuVoteCounted>(Assert.Single(Frame(session)));
         Assert.Equal(ChatVoteStage.Over, session.VoteStage);
-        Assert.Equal(TimeSpan.Zero, session.VoteLeft);
+        Assert.Null(session.Vote);
 
         _chat.Say("late", "!ronin");
         Assert.Equal(IgnoredReason.OutsideWindow, Assert.IsType<CommandIgnored>(Assert.Single(Frame(session))).Reason);
         Assert.False(session.OpenVote());
 
         TribunalVerdict verdict = dojo.AdvanceDay().Tribunal!;
-        Assert.Equal(1, verdict.Verdict.Total);
+        Assert.Equal(2, verdict.Verdict.Total);
         Assert.False(verdict.DecidedByAudience);
         AssertReplays(dojo);
     }
@@ -668,14 +679,16 @@ public class ChatSessionTests
         session.OpenVote();
         _clock.Advance(TimeSpan.FromMinutes(2));
         Frame(session);
+        Assert.Equal(ChatVoteStage.Open, session.VoteStage);
+        session.EndVote();
 
         Assert.Equal(ChatVoteStage.Over, session.VoteStage);
         Assert.Equal(expected, dojo.AdvanceDay().Tribunal);
     }
 
     /// <summary>
-    /// The connection drops with the vote open. The minute runs on, what was said decides, and a chat that is
-    /// back in time can still speak; one that is back later is not asked twice about one man.
+    /// The connection drops with the vote open. It stays open however long that lasts, viewers who come back can
+    /// speak, and the player can end it whether the chat is there or not.
     /// </summary>
     [Fact]
     public void AVoteOutlivesALostConnection()
@@ -688,7 +701,7 @@ public class ChatSessionTests
         Frame(session);
 
         _chat.StopAsync();
-        _clock.Advance(TimeSpan.FromSeconds(20));
+        _clock.Advance(TimeSpan.FromMinutes(20));
         Frame(session);
         Assert.Equal(ChatVoteStage.Open, session.VoteStage);
 
@@ -697,9 +710,11 @@ public class ChatSessionTests
         _chat.Say("b", "!bushi");
         Assert.Single(Frame(session).OfType<SeppukuVoteCounted>());
 
-        _clock.Advance(TimeSpan.FromSeconds(40));
+        _chat.StopAsync();
         Frame(session);
+        Assert.True(session.EndVote());
         Assert.Equal(ChatVoteStage.Over, session.VoteStage);
+        _chat.StartAsync(CancellationToken.None);
         Assert.False(session.OpenVote());
 
         TribunalVerdict verdict = dojo.AdvanceDay().Tribunal!;

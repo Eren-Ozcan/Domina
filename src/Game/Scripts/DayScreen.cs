@@ -64,6 +64,7 @@ public sealed partial class DayScreen : DojoScreen
     private Label _bountyLabel = null!;
     private Label _standingLabel = null!;
     private Label _verdictLabel = null!;
+    private Button _endVoteButton = null!;
     private Button _sendButton = null!;
     private SortieScreen? _terms;
 
@@ -76,6 +77,9 @@ public sealed partial class DayScreen : DojoScreen
 
     /// <summary>Why the day cannot be closed yet; <c>null</c> when it can.</summary>
     public Func<string?>? Waits { get; set; }
+
+    /// <summary>Ends the chat's vote, which is what the day waits for.</summary>
+    public Action? EndsVote { get; set; }
 
     /// <summary>Is the terms sheet open: is the player choosing who walks?</summary>
     public bool Deciding => _terms is not null;
@@ -141,9 +145,31 @@ public sealed partial class DayScreen : DojoScreen
         _verdictLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         work.AddChild(_verdictLabel);
 
-        _sendButton = new Button { Text = "Choose who walks it", CustomMinimumSize = new Vector2(0, 60) };
+        HBoxContainer acts = new();
+        acts.AddThemeConstantOverride("separation", 12);
+        work.AddChild(acts);
+
+        // Only while the chat is voting. It stands beside the act it holds up, so that the way on is where the
+        // player was going.
+        _endVoteButton = new Button
+        {
+            Text = TribunalModel.EndVote,
+            CustomMinimumSize = new Vector2(0, 60),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            Visible = false,
+        };
+        _endVoteButton.Pressed += () => EndsVote?.Invoke();
+        acts.AddChild(UiKit.Act(_endVoteButton));
+        UiKit.Explains(_endVoteButton, Chalk, "What the chat has said stands. With no voice, the yard decides when the day closes.");
+
+        _sendButton = new Button
+        {
+            Text = "Choose who walks it",
+            CustomMinimumSize = new Vector2(0, 60),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
         _sendButton.Pressed += Guarded(_dojo, SendToOffer);
-        work.AddChild(UiKit.Act(_sendButton));
+        acts.AddChild(UiKit.Act(_sendButton));
 
         VBoxContainer contract = UiKit.Section(columns, "the contract", fill: true, ratio: 1.15f);
 
@@ -209,7 +235,8 @@ public sealed partial class DayScreen : DojoScreen
     }
 
     /// <summary>Where the hand starts: on the act, with the postings to pick from just above it.</summary>
-    protected override Control? StartsOn => _sendButton.Disabled ? null : _sendButton;
+    protected override Control? StartsOn =>
+        _endVoteButton.Visible ? _endVoteButton : _sendButton.Disabled ? null : _sendButton;
 
     /// <summary>Prints the postings and, under them, everything about the one that is chosen.</summary>
     private void ShowWork()
@@ -465,8 +492,9 @@ public sealed partial class DayScreen : DojoScreen
         _acceptButton.Visible = contract is not null;
         Shut(_acceptButton, _dojo.AcceptedBountyDay is not null ? "The promise is already given." : null);
 
-        // Everything here that spends the day waits while the chat has its minute on a man.
+        // Everything here that spends the day waits while the chat is voting on a man.
         string? waits = Waits?.Invoke();
+        _endVoteButton.Visible = waits is not null;
         Shut(_restButton, waits);
 
         if (waits is not null)
