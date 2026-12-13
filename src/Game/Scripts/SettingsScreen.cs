@@ -255,10 +255,11 @@ public sealed partial class SettingsScreen : CanvasLayer
             "The whole stage is scaled, so every sheet still holds at the larger size."));
 
         panel.AddChild(Toggle(
-            "Name the destinations",
-            () => GameSettings.NameDestinations ? "always" : "under the cursor",
-            () => GameSettings.NameDestinations = !GameSettings.NameDestinations,
-            "Whether the yard's chalk names stay up, or wait for the cursor."));
+            "The guide to the yard",
+            () => GameSettings.Guide.On ? "on" : "off",
+            GameSettings.Guide.Toggle,
+            "On, every place keeps its name up and a new term opens with three short notes. Off, a place says "
+            + "its name when you reach it. It goes off by itself when your first term ends."));
 
         // "Reduced motion" and "The day log" are not offered: nothing reads them yet, and the sheet
         // offers no switch it cannot honour (docs/VISION.md, Never). They come back with the code that

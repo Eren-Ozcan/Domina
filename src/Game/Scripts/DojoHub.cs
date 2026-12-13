@@ -658,17 +658,16 @@ public sealed partial class DojoHub : Node
         BuildYard();
         ShowYard();
 
-        // A term opened on its first day introduces the three things it turns on, once. A term loaded
-        // in the middle of itself does not — the player has been standing in this yard for weeks
-        // (design canvas → 8b).
-        if (dojo.Day == 1 && _yard is YardScreen yard)
+        // A term opened on its first day introduces the three things it turns on, once, while the guide is on.
+        // A term loaded in the middle of itself does not — the player has been standing in this yard for
+        // weeks (design canvas → 8b).
+        if (GameSettings.Guide.On && dojo.Day == 1 && _yard is YardScreen yard)
         {
             _clock.Hold(IntroductionHold);
             _introducing = true;
             yard.Introduce(() =>
             {
                 _introducing = false;
-                yard.AlwaysNamed = GameSettings.NameDestinations;
                 _clock.Release(IntroductionHold);
             });
         }
@@ -694,12 +693,30 @@ public sealed partial class DojoHub : Node
             Walked = Walk,
             Left = Stop,
             Beside = () => _stripPage,
-            AlwaysNamed = GameSettings.NameDestinations,
+            Skipped = SkipGuide,
         };
         _yard = yard;
         AddChild(yard);
         yard.Build();
+        ApplyGuide();
         RefreshYardMen();
+    }
+
+    /// <summary>The player wants no guide: it goes now, and stays gone until he turns it on in the settings.</summary>
+    private void SkipGuide()
+    {
+        GameSettings.Guide.Skip();
+        GameSettings.Save();
+        ApplyGuide();
+    }
+
+    private void ApplyGuide()
+    {
+        if (_yard is YardScreen yard && IsInstanceValid(yard))
+        {
+            yard.AlwaysNamed = GameSettings.Guide.On;
+            yard.OffersToSkip = GameSettings.Guide.OffersToSkip;
+        }
     }
 
     /// <summary>Walks to one of the things standing in the yard.</summary>
@@ -868,6 +885,13 @@ public sealed partial class DojoHub : Node
     {
         // The term is decided; nothing said from here on may change it.
         _chat.EndTerm();
+
+        // The yard is learnt by now, so the guide goes with the first term that is played to its end.
+        if (GameSettings.Guide.TermEnded())
+        {
+            GameSettings.Save();
+            ApplyGuide();
+        }
 
         SeasonEndScreen end = new()
         {
@@ -1366,10 +1390,7 @@ public sealed partial class DojoHub : Node
 
         settings.Changed = () =>
         {
-            if (_yard is YardScreen yard && IsInstanceValid(yard))
-            {
-                yard.AlwaysNamed = GameSettings.NameDestinations;
-            }
+            ApplyGuide();
 
             if (_stopped is PauseScreen stopped && IsInstanceValid(stopped))
             {

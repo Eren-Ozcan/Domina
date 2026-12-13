@@ -45,9 +45,9 @@ public static class GameSettings
     public static bool LargeText { get; set; }
 
     /// <summary>
-    /// Whether every object in the yard keeps its chalk name showing, not only under the cursor.
+    /// The guide to the yard: whether every place keeps its name showing, and a new term introduces itself.
     /// </summary>
-    public static bool NameDestinations { get; set; }
+    public static YardGuide Guide { get; private set; } = new();
 
     /// <summary>
     /// No smoke, no flicker, nothing that moves on its own. The clock still runs and the day still ends.
@@ -101,7 +101,7 @@ public static class GameSettings
         }
 
         LargeText = (bool)file.GetValue(Section, "large_text", LargeText);
-        NameDestinations = (bool)file.GetValue(Section, "name_destinations", NameDestinations);
+        ReadGuide(file);
         ReducedMotion = (bool)file.GetValue(Section, "reduced_motion", ReducedMotion);
         LogHold = (double)file.GetValue(Section, "log_hold", LogHold);
         Borderless = (bool)file.GetValue(Section, "borderless", Borderless);
@@ -134,12 +134,26 @@ public static class GameSettings
             act => Number(file, HandSection, $"{Hands.Action(act)}_button"));
     }
 
+    /// <remarks>
+    /// Before the guide there was one switch, off until it was turned on, that kept the names up. A file that has
+    /// it on asked for the names, so they stay up past the first term. Off, it says nothing: it was never chosen.
+    /// </remarks>
+    private static void ReadGuide(ConfigFile file)
+    {
+        bool Read(string key, bool otherwise) =>
+            file.GetValue(Section, key, otherwise) is { VariantType: Variant.Type.Bool } value ? value.AsBool() : otherwise;
+
+        bool asked = Read("name_destinations", false);
+        Guide.Restore(Read("yard_guide", true), Read("first_term_over", asked));
+    }
+
     /// <summary>Writes them down. Called whenever one of them is changed, because there is no OK button.</summary>
     public static void Save()
     {
         ConfigFile file = new();
         file.SetValue(Section, "large_text", LargeText);
-        file.SetValue(Section, "name_destinations", NameDestinations);
+        file.SetValue(Section, "yard_guide", Guide.On);
+        file.SetValue(Section, "first_term_over", Guide.FirstTermOver);
         file.SetValue(Section, "reduced_motion", ReducedMotion);
         file.SetValue(Section, "log_hold", LogHold);
         file.SetValue(Section, "borderless", Borderless);
@@ -168,7 +182,7 @@ public static class GameSettings
     public static void PutBack()
     {
         LargeText = false;
-        NameDestinations = false;
+        Guide = new YardGuide();
         ReducedMotion = false;
         LogHold = 6;
         Borderless = false;

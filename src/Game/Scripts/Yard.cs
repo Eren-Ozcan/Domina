@@ -51,6 +51,10 @@ public sealed partial class YardObject : Control
 {
     private bool _lit;
     private bool _alwaysNamed;
+    private bool _hushed;
+
+    /// <summary>Called when this place is reached and says what it is for.</summary>
+    public Action<YardObject>? Speaks { get; set; }
 
     /// <summary>The shapes the thing is cut from, in the object's own coordinates.</summary>
     public required IReadOnlyList<(Color Fill, Vector2[] Points)> Shapes { get; init; }
@@ -67,12 +71,12 @@ public sealed partial class YardObject : Control
     /// <summary>Called when the player walks to it.</summary>
     public Action<YardPlace>? Walked { get; set; }
 
-    /// <summary>Whether the chalk name is showing — under the cursor, or kept on from settings.</summary>
+    /// <summary>Whether the chalk name is showing — under the hand, or kept up by the guide.</summary>
     public bool Named => _lit || AlwaysNamed;
 
     /// <summary>
-    /// Settings → <i>name the destinations</i>: every chalk name showing at all times, for players who
-    /// would rather read the yard than learn it.
+    /// The guide is on: the name shows at all times. The clause under it still waits for the hand, so seven
+    /// names can stand in the yard without a page of writing.
     /// </summary>
     public bool AlwaysNamed
     {
@@ -144,9 +148,26 @@ public sealed partial class YardObject : Control
         }
     }
 
+    /// <summary>
+    /// Another place has been reached. With the cursor on one and the keys on another both are lit, and only the
+    /// last of them says what it is for.
+    /// </summary>
+    public void Hush()
+    {
+        _hushed = true;
+        UpdateLabel();
+    }
+
     private void Light(bool lit)
     {
         _lit = lit;
+        _hushed = false;
+
+        if (lit)
+        {
+            Speaks?.Invoke(this);
+        }
+
         UpdateLabel();
         QueueRedraw();
     }
@@ -156,6 +177,11 @@ public sealed partial class YardObject : Control
         if (Label is not null && IsInstanceValid(Label))
         {
             Label.Visible = Named;
+
+            if (Label.GetChildCount() > 1 && Label.GetChild(1) is Control clause)
+            {
+                clause.Visible = _lit && !_hushed;
+            }
         }
     }
 }
@@ -178,8 +204,11 @@ public sealed partial class YardObject : Control
 /// </remarks>
 public sealed partial class YardScreen : CanvasLayer
 {
-    /// <summary>How deep a chalked name and its clause are, with room under them to clear the focus band.</summary>
-    private const float ChalkDepth = 116f;
+    /// <summary>
+    /// How deep a chalked name and its clause are, with a little room under them. No more than that: raised any
+    /// further, the board's name is written over the band round the board.
+    /// </summary>
+    private const float ChalkDepth = 92f;
 
     /// <summary>How many notices may lie at the edge of the yard at once.</summary>
     private const int Notices = 3;
@@ -204,9 +233,25 @@ public sealed partial class YardScreen : CanvasLayer
 
     private SheetHold _hold = null!;
     private Button? _goOn;
+    private Button? _skip;
     private bool _alwaysNamed;
+    private bool _offersToSkip;
 
-    /// <summary>Settings → <i>name the destinations</i>, passed on to every object.</summary>
+    /// <summary>Called when the player wants no guide to the yard: neither the slips nor the names.</summary>
+    public Action? Skipped { get; set; }
+
+    /// <summary>Whether the way out of the guide stands in the corner of the yard.</summary>
+    public bool OffersToSkip
+    {
+        get => _offersToSkip;
+        set
+        {
+            _offersToSkip = value;
+            ShowSkip();
+        }
+    }
+
+    /// <summary>The guide's names, passed on to every object.</summary>
     public bool AlwaysNamed
     {
         get => _alwaysNamed;
@@ -260,7 +305,7 @@ public sealed partial class YardScreen : CanvasLayer
 
         Stand(stage, YardArt.Rack(), new Vector2(1128, 520), new Vector2(258, 290),
             YardPlace.Rack, "the rack", "change what a man carries",
-            new Vector2(-14, 308));
+            new Vector2(8, 308));
 
         Stand(stage, YardArt.Post(), new Vector2(378, 470), new Vector2(176, 300),
             YardPlace.Post, "the post", "give a day to the drill instead of to the road",
@@ -272,7 +317,8 @@ public sealed partial class YardScreen : CanvasLayer
 
         // The men are the one destination that is not a thing built in the yard: it is the ground they
         // stand on, and the men standing on it are the real figures (see YardMen below).
-        Stand(stage, YardArt.Ground(), new Vector2(180, 690), new Vector2(600, 240),
+        // The ground is drawn wider than it is taken: its edge would run through the board's own name.
+        Stand(stage, YardArt.Ground(), new Vector2(180, 690), new Vector2(516, 184),
             YardPlace.Men, "the men", "read one of them, and see what he has become",
             new Vector2(214, 250));
 
@@ -298,6 +344,20 @@ public sealed partial class YardScreen : CanvasLayer
             ground: true,
             beside: Beside);
 
+        // The corner nothing stands in. While the slips speak they carry the same act themselves.
+        _skip = new Button
+        {
+            Text = "Skip the guide",
+            AnchorTop = 1,
+            AnchorBottom = 1,
+            OffsetLeft = 96,
+            OffsetTop = -78,
+            OffsetBottom = -28,
+        };
+        _skip.Pressed += () => Skipped?.Invoke();
+        _chalk.AddChild(UiKit.WayOut(_skip));
+        ShowSkip();
+
         // The sky over the hut is the one part of the yard nothing stands in and nothing is walked to.
         VBoxContainer notices = new() { Position = new Vector2(96, 92) };
         notices.AddThemeConstantOverride("separation", 10);
@@ -317,6 +377,14 @@ public sealed partial class YardScreen : CanvasLayer
         };
         _chalk.AddChild(chat);
         _chat = chat;
+    }
+
+    private void ShowSkip()
+    {
+        if (_skip is Button skip && IsInstanceValid(skip))
+        {
+            skip.Visible = _offersToSkip && _spoken is null;
+        }
     }
 
     /// <summary>
@@ -376,7 +444,7 @@ public sealed partial class YardScreen : CanvasLayer
     }
 
     /// <summary>
-    /// The first term's opening: three things in the yard speak once, in order, and never again.
+    /// A term's opening while the guide is on: three things in the yard speak once, in order.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -386,7 +454,7 @@ public sealed partial class YardScreen : CanvasLayer
     /// </para>
     /// <para>
     /// The clock does not run while they speak: the hub holds it, and lets it go when the player has
-    /// said he knows the yard or has heard all three.
+    /// heard all three or has skipped the guide. Heard to the end, the names stay up; skipped, they go too.
     /// </para>
     /// </remarks>
     public void Introduce(Action done)
@@ -417,6 +485,7 @@ public sealed partial class YardScreen : CanvasLayer
         said.AddThemeConstantOverride("separation", 7);
         _chalk.AddChild(said);
         _spoken = said;
+        ShowSkip();
 
         void Show()
         {
@@ -432,6 +501,7 @@ public sealed partial class YardScreen : CanvasLayer
                 _hold.StartOver();
                 said.QueueFree();
                 _spoken = null;
+                ShowSkip();
                 done();
                 return;
             }
@@ -473,11 +543,12 @@ public sealed partial class YardScreen : CanvasLayer
             acts.AddChild(UiKit.Act(on));
             _goOn = on;
 
-            Button known = new() { Text = "I know the yard" };
+            Button known = new() { Text = "Skip the guide" };
             known.Pressed += () =>
             {
                 at = three.Length;
                 Show();
+                Skipped?.Invoke();
             };
             acts.AddChild(UiKit.WayOut(known));
 
@@ -485,15 +556,11 @@ public sealed partial class YardScreen : CanvasLayer
             // letter to a line, and pushed the buttons off the foot of the screen.
             column.AddChild(UiKit.Body(
                 $"{(at + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)} of "
-                + $"{three.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)} — either way "
-                + "this never happens again in this term.",
+                + $"{three.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)} — the names in the "
+                + "yard stay up through your first term. Skipped, they show when you reach a place. "
+                + "Settings brings them back.",
                 UiKit.NightMuted,
                 UiKit.NoteSize));
-
-            if (thing is not null)
-            {
-                thing.AlwaysNamed = true;
-            }
         }
 
         Show();
@@ -609,6 +676,13 @@ public sealed partial class YardScreen : CanvasLayer
             Band = _band,
             AlwaysNamed = AlwaysNamed,
             Walked = walked => Walked?.Invoke(walked),
+            Speaks = one =>
+            {
+                foreach (YardObject other in _objects.Where(other => other != one))
+                {
+                    other.Hush();
+                }
+            },
         };
 
         page.AddChild(thing);
