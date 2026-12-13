@@ -49,6 +49,12 @@ public sealed partial class BattleArena : Node2D
     private const int SetZ = -3500;
 
     /// <summary>
+    /// How far off his own depth a man on the narrow bridge may be painted: any further and he would stand on
+    /// the water. The knot opens along the deck there.
+    /// </summary>
+    private const float OnTheDeck = 10f;
+
+    /// <summary>
     /// How far under the living the dead are drawn: past the deepest order a living man can have, and
     /// still over the set.
     /// </summary>
@@ -132,7 +138,9 @@ public sealed partial class BattleArena : Node2D
 
         _battle = EngineFightRunner.Open(_setup, new SeededRandom((ulong)Seed));
         _choreography = new ArenaChoreography(new ArenaLayout());
-        _spread = new FieldSpread(_choreography.Layout);
+        _spread = _setup.Field == FieldFeature.Bridge
+            ? new FieldSpread(_choreography.Layout) { LimitY = OnTheDeck }
+            : new FieldSpread(_choreography.Layout);
 
         BuildArena();
         SpawnRigs();
@@ -333,9 +341,22 @@ public sealed partial class BattleArena : Node2D
         // on past both ends of the field, so a wide window shows more of the same place.
         const float Beyond = 2400f;
 
-        foreach ((Color fill, Vector2[] points) in ArenaArt.Ground(layout, height: 1800f, beyond: Beyond))
+        foreach ((Color fill, Vector2[] points) in ArenaArt.Ground(
+            layout, _setup.Field, _setup.Tuning, height: 1800f, beyond: Beyond))
         {
             AddChild(new Polygon2D { Polygon = points, Color = fill, ZIndex = SetZ });
+        }
+
+        foreach ((Color fill, Vector2[] points, int order) in ArenaArt.Among(
+            layout, _setup.Field, _setup.Tuning, height: 1800f, beyond: Beyond))
+        {
+            AddChild(new Polygon2D { Polygon = points, Color = fill, ZIndex = order });
+        }
+
+        if (_setup.Field == FieldFeature.Bridge)
+        {
+            // The field's near edge is out over the water there; the deck has an edge of its own.
+            return;
         }
 
         var ground = new Line2D
