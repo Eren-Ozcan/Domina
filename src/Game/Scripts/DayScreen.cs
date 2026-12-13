@@ -66,6 +66,9 @@ public sealed partial class DayScreen : DojoScreen
     private Label _verdictLabel = null!;
     private Button _sendButton = null!;
     private SortieScreen? _terms;
+
+    /// <summary>Has the hut read more of the men on the road than the board has room for?</summary>
+    private bool _numbersWait;
     private Button _bountyButton = null!;
     private Button _acceptButton = null!;
     private Button _restButton = null!;
@@ -106,8 +109,10 @@ public sealed partial class DayScreen : DojoScreen
         page.AddChild(columns);
 
         // Three things are on the board and each has its own act at its own foot: the day's work, the
-        // contract, and the houses. What a button does is said by the column it stands in.
-        VBoxContainer work = UiKit.Section(columns, "the work on the board", fill: true, ratio: 1.15f);
+        // contract, and the houses. What a button does is said by the column it stands in. The work's column is
+        // the widest because it has the most to say: narrower, the line about the ground and the hut's reading
+        // ran to a second row each and the sheet grew past the page at 1600x900.
+        VBoxContainer work = UiKit.Section(columns, "the work on the board", fill: true, ratio: 1.5f);
 
         // Every job still standing, the newest first; it is empty while there is only one.
         _postings = new VBoxContainer();
@@ -167,7 +172,7 @@ public sealed partial class DayScreen : DojoScreen
         houses.AddChild(UiKit.WayOut(_restButton));
 
         _log = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        _log.Text = Report ?? string.Empty;
+        Tell(Report ?? string.Empty);
         page.AddChild(_log);
 
         Refresh();
@@ -282,7 +287,7 @@ public sealed partial class DayScreen : DojoScreen
 
         if (Words.Ground(offer.Field) is string ground)
         {
-            UiKit.Term(grid, "ground", $"{ground}: {Words.GroundClause(offer.Field)}", Mark.None, PendingColor);
+            UiKit.Term(grid, "ground", $"{ground}: {Words.GroundClause(offer.Field)}", Mark.None, PendingColor, wrap: true);
         }
 
         Resources draw = _dojo.DailyDraw();
@@ -341,21 +346,8 @@ public sealed partial class DayScreen : DojoScreen
     private void ShowReading(IReadOnlyList<EnemyLine> lines)
     {
         _readingLabel.Visible = lines.Count > 0;
-        if (lines.Count == 0)
-        {
-            _readingLabel.Text = string.Empty;
-            return;
-        }
-
-        List<string> rows = ["The hut reads the road:"];
-        foreach (EnemyLine line in lines)
-        {
-            rows.Add(line.Stats is null
-                ? $"  · {line.Name} — {line.Weapon}"
-                : $"  · {line.Name} — {line.Weapon} — {line.Stats}");
-        }
-
-        _readingLabel.Text = string.Join('\n', rows);
+        _readingLabel.Text = OfferModel.Road(lines);
+        _numbersWait = lines.Any(line => line.Stats is not null);
     }
 
     /// <summary>The three parties, what they are worth today, and the gift button.</summary>
@@ -488,7 +480,9 @@ public sealed partial class DayScreen : DojoScreen
             return;
         }
 
-        _verdictLabel.Text = "Nobody leaves yet: the terms sheet opens first.";
+        _verdictLabel.Text = _numbersWait
+            ? "Nobody leaves yet: the terms sheet opens first, with the numbers."
+            : "Nobody leaves yet: the terms sheet opens first.";
         Shut(UiKit.Act(_sendButton), null);
     }
 
@@ -631,7 +625,7 @@ public sealed partial class DayScreen : DojoScreen
             return;
         }
 
-        _log.Text = bout.Settle(EngineFightRunner.Instance.Fight(bout.Setup, new SeededRandom(bout.Seed))).Text;
+        Tell(bout.Settle(EngineFightRunner.Instance.Fight(bout.Setup, new SeededRandom(bout.Seed))).Text);
         AfterDay();
     }
 
@@ -642,7 +636,7 @@ public sealed partial class DayScreen : DojoScreen
     {
         if (_dojo.AcceptBounty() is BountyContract contract)
         {
-            _log.Text = $"The promise is given: {contract.Target.Name}, last day {contract.Deadline}.";
+            Tell($"The promise is given: {contract.Target.Name}, last day {contract.Deadline}.");
             Persist();
         }
 
@@ -652,7 +646,7 @@ public sealed partial class DayScreen : DojoScreen
     private void Rest()
     {
         DayReport report = _dojo.Decline();
-        _log.Text = $"The day passed in the dojo.\n{DayText(report)}";
+        Tell($"The day passed in the dojo.\n{DayText(report)}");
 
         // The clock did not turn this day, the button did: the next morning starts at the morning
         // rather than at whatever fraction of the skipped day was left on it.
@@ -678,8 +672,15 @@ public sealed partial class DayScreen : DojoScreen
     {
         if (!string.IsNullOrWhiteSpace(text))
         {
-            _log.Text = text;
+            Tell(text);
         }
+    }
+
+    /// <summary>Writes the line under the board; with nothing to say it takes no room.</summary>
+    private void Tell(string text)
+    {
+        _log.Text = text;
+        _log.Visible = text.Length > 0;
     }
 
     private void AfterDay()

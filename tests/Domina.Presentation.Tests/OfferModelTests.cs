@@ -282,4 +282,17 @@ public class OfferModelTests
 
         Assert.Equal(older.Enemies.Count, read.Count);
     }
+
+    [Fact]
+    public void TheBoardCountsMenAlikeAndKeepsTheirNumbersForTheSheet()
+    {
+        EnemyLine club = new("Kabukimono", "Tetsubo", "217 health");
+        EnemyLine sword = new("Duelist", "Katana", null);
+
+        Assert.Equal(string.Empty, OfferModel.Road([]));
+        Assert.Equal("The hut reads the road: Duelist (Katana).", OfferModel.Road([sword]));
+        Assert.Equal(
+            "The hut reads the road: 2 Kabukimono (Tetsubo) and Duelist (Katana).",
+            OfferModel.Road([club, sword, club]));
+    }
 }

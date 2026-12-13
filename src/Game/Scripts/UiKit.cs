@@ -480,7 +480,17 @@ public static class UiKit
     /// <param name="value">The figure itself, already worded.</param>
     /// <param name="mark">The emblem printed before the figure; <see cref="Mark.None"/> for none.</param>
     /// <param name="color">The figure's ink; the ordinary ink when it is not given.</param>
-    public static void Term(GridContainer grid, string label, string value, Mark mark = Mark.None, Color? color = null)
+    /// <param name="wrap">
+    /// Whether the figure may run to a second line. A whole sentence has to: unwrapped it sets the width of
+    /// its column, and at 1280 with the large letters it pushed the sheet off the edge of the window.
+    /// </param>
+    public static void Term(
+        GridContainer grid,
+        string label,
+        string value,
+        Mark mark = Mark.None,
+        Color? color = null,
+        bool wrap = false)
     {
         ArgumentNullException.ThrowIfNull(grid);
 
@@ -494,7 +504,14 @@ public static class UiKit
             figure.GetChild<CenterContainer>(0).AddChild(Emblem(mark, color ?? Muted));
         }
 
-        figure.AddChild(Body(value, color, BodySize, wrap: false));
+        Label words = Body(value, color, BodySize, wrap);
+        if (wrap)
+        {
+            words.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            figure.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        }
+
+        figure.AddChild(words);
         grid.AddChild(figure);
     }
 

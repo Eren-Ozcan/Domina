@@ -1,3 +1,4 @@
+using System.Globalization;
 using Domina.Core.Campaign;
 using Domina.Core.Combat;
 using Domina.Core.Dojo;
@@ -262,12 +263,38 @@ public static class OfferModel
     }
 
     /// <summary>
+    /// What the hut read, as one sentence for the board: "The hut reads the road: 2 Kabukimono (Tetsubo) and
+    /// Duelist (Katana)."
+    /// </summary>
+    /// <remarks>
+    /// A line and a half for every man pushed the postings off the top of the board. Men alike are counted
+    /// together, and the numbers wait on the sheet the men are chosen on.
+    /// </remarks>
+    public static string Road(IReadOnlyList<EnemyLine> lines)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+
+        List<string> men =
+        [
+            .. lines.GroupBy(line => (line.Name, line.Weapon)).Select(alike =>
+                (alike.Count() > 1 ? $"{alike.Count().ToString(CultureInfo.InvariantCulture)} " : string.Empty)
+                + $"{alike.Key.Name} ({alike.Key.Weapon})"),
+        ];
+
+        return men.Count == 0
+            ? string.Empty
+            : "The hut reads the road: "
+                + (men.Count == 1 ? men[0] : $"{string.Join(", ", men[..^1])} and {men[^1]}") + ".";
+    }
+
+    /// <summary>
     /// What the diviner's hut says about one posting on the board — empty when there is no hut.
     /// </summary>
     /// <remarks>
     /// This is the one exception to the rule in <see cref="OfferCard"/>'s remarks, and it is the whole
     /// of the diviner's post: the screen sees the roster only as far as the dojo has bought the right
-    /// to see it (docs/GDD.md §10). The stats are rendered here rather than on the screen so that what
+    /// to see it (docs/GDD.md §10). The board prints who they are (<see cref="Road"/>) and the terms sheet each
+    /// man's numbers beside his figure. The stats are rendered here rather than on the screen so that what
     /// each depth reveals is decided in one tested place.
     /// </remarks>
     public static IReadOnlyList<EnemyLine> ReadOffer(DojoState dojo, EncounterOffer offer)
