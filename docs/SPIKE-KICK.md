@@ -217,6 +217,32 @@ Nothing now. If Kick goes ahead:
 - How both terms questions above would be answered. This is a reading of the text, not legal advice.
 - The agreement's page showed no "last modified" date; read it again before building.
 
+## 8. Hosting, cost and privacy (second read, 2026-12-23)
+
+The verdict stands: events come by webhook only and every token grant asks for the client secret (both re-checked on
+the official pages). **Recommendation: later.** Twitch ships first; the unofficial socket is not used, because the
+developer agreement bars undocumented interfaces.
+
+The costs are modelled, not measured: each streamer live 4 hours a day for 30 days at 2 messages a second. At a tenth of
+the chat the per-message part falls to about a tenth.
+
+| Host | 10 streamers at once | 100 | 1,000 | Upkeep |
+| --- | --- | --- | --- | --- |
+| Cloudflare Workers + Durable Objects | ~$8 a month | ~$105 | ~$1,100 (~$410 with channels sharing an object) | low |
+| A small VPS | ~EUR 6 | ~EUR 6-12 | ~EUR 15-40, sizing unverified | highest |
+| Fly.io | ~$2-4 | ~$7-10 | ~$20-40, sizing unverified | medium |
+| AWS API Gateway + Lambda | ~$10 | ~$105 | ~$1,100 | low, most configuration |
+
+- **Kick's side:** an account with 2FA, an app, the developer agreement and a public privacy policy. An unverified app may
+  hold 1,000 chat subscriptions, a verified one 10,000.
+- **Privacy, in outline and not legal advice:** relaying without storing is still processing. Keeping only the channel's id
+  and a session key keeps the duty small but not absent. A host abroad is a transfer abroad under KVKK; the official
+  KVKK texts could not be read, so a lawyer is asked before any launch.
+- **To ask Kick first:** may a relay pass events to the streamer's own game, does a host count as a third party, and may
+  KICKs carry an in-game reward.
+- **Not established:** rate limits, the webhooks' retry rules, whether `kicks.gifted` arrives today, whether Kick refuses
+  calls from cloud hosts. Users still report chat events arriving minutes to hours late.
+
 [subscribe]: https://docs.kick.com/events/subscribe-to-events
 [payloads]: https://docs.kick.com/events/event-types
 [webhooks]: https://docs.kick.com/events/webhook-security
