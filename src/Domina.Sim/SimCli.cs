@@ -71,7 +71,7 @@ internal static class SimCli
 
         if (options.Trial.Has(TrialRulesText.InTheFight | TrialRules.BoardFields) && fighter is null or CoreFightRunner)
         {
-            error.WriteLine("--trial 1, 2, 3, 4, 12a, 12b, 17 and 18 are rules of the engine's fight: run them on the engine bed, --fighter engine");
+            error.WriteLine("--trial 1, 2, 3, 4, 5, 12a, 12b, 17, 18 and 19 are rules of the engine's fight: run them on the engine bed, --fighter engine");
             return ExitUsage;
         }
 

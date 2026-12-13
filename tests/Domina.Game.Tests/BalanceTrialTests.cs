@@ -393,7 +393,7 @@ public class BalanceTrialTests
             Move line = journal.Moves.Single(m => m.Kind == MoveKind.Fight);
 
             Assert.Equal(TrialRules.All, journal.Trial);
-            Assert.Equal("1,2,3,4,12a,12b,18", line.Text(MoveReplay.TrialArg));
+            Assert.Equal("1,2,3,4,5,12a,12b,18,19", line.Text(MoveReplay.TrialArg));
             Assert.Equal(offer.Field == FieldFeature.Open ? null : offer.Field.ToString(), line.Text(MoveReplay.FieldArg));
 
             ReplayReport report = MoveReplay.Run(journal, engine: EngineFightRunner.Instance);
@@ -426,7 +426,7 @@ public class BalanceTrialTests
         Assert.Equal([TrialRulesText.InTheFight, TrialRulesText.InTheFight], Replayed(written));
         Assert.Equal(
             [TrialRules.None, TrialRules.None],
-            Replayed(written.Replace("\"trial\":\"1,2,3,4,12a,12b,18\"", "\"trial\":null", StringComparison.Ordinal)));
+            Replayed(written.Replace("\"trial\":\"1,2,3,4,5,12a,12b,18,19\"", "\"trial\":null", StringComparison.Ordinal)));
 
         static List<TrialRules> Replayed(string journal)
         {

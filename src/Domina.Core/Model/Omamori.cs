@@ -99,6 +99,12 @@ public sealed record OmamoriCharm(OmamoriKind Kind, string Name, int Price, doub
 /// noise, and at 40 gold iron gate is a landslide (<b>+10.5</b> nights — 13.7% to 24.2%, with the
 /// dojo closing 4.9 points less often), which would collapse the shelf into a single right answer.
 /// </para>
+/// <para>
+/// <b>Quiet mind went from 6 to 9 at the same price on 2026-12-23</b>, by the user's word
+/// (docs/engine-bed/2026-12-decisions/): on the engine's fight, +6 bought half of what steady hand and long
+/// breath do. The catalogue shows the size the game sells; a term that is not under
+/// <see cref="TrialRules.QuietMindNine"/> goes on with the 6 it was played with (<see cref="Under"/>).
+/// </para>
 /// </remarks>
 public static class Omamori
 {
@@ -108,20 +114,27 @@ public static class Omamori
         new(OmamoriKind.SteadyHand, "Steady hand", 40, 12),
         new(OmamoriKind.IronGate, "Iron gate", 120, 4),
         new(OmamoriKind.LongBreath, "Long breath", 40, 15),
-        new(OmamoriKind.QuietMind, "Quiet mind", 30, 6),
+        new(OmamoriKind.QuietMind, "Quiet mind", 30, 9),
         new(OmamoriKind.SwiftFoot, "Swift foot", 80, 8),
     ];
 
+    /// <summary>Quiet mind as it was before No. 29.</summary>
+    private static readonly OmamoriCharm _quietMindOfSix = Find(OmamoriKind.QuietMind) with { Bonus = 6 };
+
     public static OmamoriCharm Find(OmamoriKind kind) => All.Single(c => c.Kind == kind);
 
-    /// <summary>The stats with every charm the warrior carries applied.</summary>
-    public static WarriorStats Apply(WarriorStats stats, IReadOnlyList<OmamoriKind> worn)
+    /// <summary>The charm as it blesses in a term under these rules; the price is the same under all of them.</summary>
+    public static OmamoriCharm Under(TrialRules rules, OmamoriKind kind) =>
+        kind == OmamoriKind.QuietMind && !rules.Has(TrialRules.QuietMindNine) ? _quietMindOfSix : Find(kind);
+
+    /// <summary>The stats with every charm the warrior carries applied, each at its size under these rules.</summary>
+    public static WarriorStats Apply(WarriorStats stats, IReadOnlyList<OmamoriKind> worn, TrialRules rules)
     {
         ArgumentNullException.ThrowIfNull(worn);
 
         for (int i = 0; i < worn.Count; i++)
         {
-            stats = Find(worn[i]).Apply(stats);
+            stats = Under(rules, worn[i]).Apply(stats);
         }
 
         return stats;

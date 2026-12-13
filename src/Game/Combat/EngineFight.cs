@@ -478,14 +478,18 @@ internal sealed class EngineFight : ILiveFight
     /// </summary>
     private int[]? BridgeFile()
     {
-        if (_tuning.BridgeOrder is BridgeOrder.Roster)
+        // An order the bed names goes before the rule; with neither, the roster's stands.
+        BridgeOrder order = _tuning.BridgeOrder is BridgeOrder.Roster && _trial.Has(TrialRules.BridgeHealthFirst)
+            ? BridgeOrder.Healthiest
+            : _tuning.BridgeOrder;
+        if (order is BridgeOrder.Roster)
         {
             return null;
         }
 
         int[] places = new int[_setup.PlayerSide.Count];
         int place = 0;
-        foreach (int man in Enumerable.Range(0, places.Length).OrderBy(i => FrontKey(_combatants[i])))
+        foreach (int man in Enumerable.Range(0, places.Length).OrderBy(i => FrontKey(_combatants[i], order)))
         {
             places[man] = place++;
         }
@@ -494,11 +498,11 @@ internal sealed class EngineFight : ILiveFight
     }
 
     /// <summary>The lower the nearer the front.</summary>
-    private double FrontKey(Combatant c)
+    private double FrontKey(Combatant c, BridgeOrder order)
     {
         WarriorStats s = c.Stats;
         double score = s.MaxHealth + s.Strength + s.Accuracy + s.Defense + s.Evasion + s.Speed + s.Aggression;
-        return _tuning.BridgeOrder switch
+        return order switch
         {
             BridgeOrder.Strongest => -score,
             BridgeOrder.Weakest => score,
@@ -586,24 +590,38 @@ internal sealed class EngineFight : ILiveFight
                 {
                     c.Position = c.Position.MovedToward(dropped.Position, step);
                 }
+                else if (c.State is CombatState.Charging && _trial.Has(TrialRules.UnarmedNoCharge))
+                {
+                    // He was running before there was anything to fetch, or lost the use of the hand on the way.
+                    CloseIn(c, step);
+                }
 
                 TryPickUp(c);
             }
-            else if (FindTarget(c) is Combatant target && CanAdvanceOn(c, target))
+            else
             {
-                FaceToward(c, target);
-
-                double reach = WeaponOf(c).Reach * _tuning.PreferredReachFraction;
-                double gap = c.Position.DistanceTo(target.Position);
-
-                if (gap > reach)
-                {
-                    c.Position = c.Position.MovedToward(target.Position, Math.Min(step, gap - reach));
-                }
+                CloseIn(c, step);
             }
 
             c.Position = _space.Settle(body, c.Position, passing: c.State is CombatState.Retreating);
             c.SpeedThisTick = before.DistanceTo(c.Position) / _tuning.TickSeconds;
+        }
+    }
+
+    /// <summary>A step towards the man he is after, up to his weapon's reach.</summary>
+    private void CloseIn(Combatant c, double step)
+    {
+        if (FindTarget(c) is Combatant target && CanAdvanceOn(c, target))
+        {
+            FaceToward(c, target);
+
+            double reach = WeaponOf(c).Reach * _tuning.PreferredReachFraction;
+            double gap = c.Position.DistanceTo(target.Position);
+
+            if (gap > reach)
+            {
+                c.Position = c.Position.MovedToward(target.Position, Math.Min(step, gap - reach));
+            }
         }
     }
 
@@ -1128,7 +1146,7 @@ internal sealed class EngineFight : ILiveFight
             {
                 BeginThrow(attacker, target);
             }
-            else if (ShouldCharge(attacker, charge, target, openingIsNew))
+            else if (ShouldCharge(attacker, charge, target, openingIsNew) && !FetchesInstead(attacker))
             {
                 BeginCharge(attacker, charge, target);
             }
@@ -1293,6 +1311,19 @@ internal sealed class EngineFight : ILiveFight
     /// </remarks>
     private bool ShouldCharge(Combatant c, Charging charge, Combatant target, bool openingIsNew) =>
         charge.Launches(c.Stats, c.RetreatRequested, target.State is CombatState.Retreating, openingIsNew, _rng);
+
+    /// <summary>
+    /// Empty-handed with a weapon to fetch: he does what he would have done had the charge's die said no.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="TrialRules.UnarmedNoCharge"/>. <see cref="Move"/> walks such a man to the weapon, and only from
+    /// <see cref="CombatState.Idle"/>, so without the rule his run stood still until its limit. It is asked after
+    /// the die, which is rolled as before. With nothing to fetch he still charges with his fists.
+    /// </remarks>
+    private bool FetchesInstead(Combatant c) =>
+        _trial.Has(TrialRules.UnarmedNoCharge)
+        && FighterOf(c).Disarming.Unarmed
+        && NearestDropped(c) is not null;
 
     /// <summary>
     /// Is there enough room to finish the windup?

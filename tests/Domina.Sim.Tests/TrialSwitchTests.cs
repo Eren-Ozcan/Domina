@@ -23,9 +23,10 @@ public class TrialSwitchTests
     }
 
     [Theory]
-    [InlineData("--trial", "5")]
+    [InlineData("--trial", "6")]
     [InlineData("--trial", "17")]
     [InlineData("--trial", "24")]
+    [InlineData("--trial", "29")]
     [InlineData("--bridge-order", "tallest")]
     [InlineData("--trial", "3", "--shoulder-block", "0.2")]
     [InlineData("--trial", "2", "--shoulder-block", "2")]
@@ -35,8 +36,10 @@ public class TrialSwitchTests
 
     [Theory]
     [InlineData("2")]
+    [InlineData("5")]
     [InlineData("12a")]
     [InlineData("17")]
+    [InlineData("19")]
     [InlineData("all")]
     public void TheSimOnTheCoreRefusesAFightsRule(string trial)
     {
@@ -45,13 +48,13 @@ public class TrialSwitchTests
         Assert.Contains("--fighter engine", error.ToString(), StringComparison.Ordinal);
     }
 
-    /// <summary>The dojo's own two rules run on the core, and the report names them.</summary>
+    /// <summary>The dojo's own rules run on the core, and the report names them.</summary>
     [Fact]
     public void TheDojosRulesRunOnTheCore()
     {
         var output = new StringWriter();
-        Assert.Equal(SimCli.ExitOk, SimCli.Run([.. Season, "--trial", "27,28"], output, TextWriter.Null));
-        Assert.Contains("Trial rules     : 27,28", output.ToString(), StringComparison.Ordinal);
+        Assert.Equal(SimCli.ExitOk, SimCli.Run([.. Season, "--trial", "27,28,29"], output, TextWriter.Null));
+        Assert.Contains("Trial rules     : 27,28,29", output.ToString(), StringComparison.Ordinal);
     }
 
     /// <summary>Asked for by name, none is what nobody asked for.</summary>

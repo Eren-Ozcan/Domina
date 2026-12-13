@@ -20,6 +20,7 @@ public sealed class Roster
 {
     private readonly Dictionary<WarriorId, RosterEntry> _entries = [];
     private int _nextId;
+    private TrialRules _charmRules;
 
     /// <summary>All the records on the roster — the dead included, in the order they were added.</summary>
     public IReadOnlyCollection<RosterEntry> Entries => _entries.Values;
@@ -39,6 +40,23 @@ public sealed class Roster
     public IEnumerable<RosterEntry> FitForCampaign => _entries.Values.Where(e => e.IsFitForCampaign);
 
     public int Count => _entries.Count;
+
+    /// <summary>
+    /// The term's rules as the men's charms are read under them (<see cref="TrialRules.QuietMindNine"/>): handed to
+    /// everybody on the roster, and to everybody who joins it.
+    /// </summary>
+    internal TrialRules CharmRules
+    {
+        get => _charmRules;
+        set
+        {
+            _charmRules = value;
+            foreach (RosterEntry entry in _entries.Values)
+            {
+                entry.Warrior.CharmRules = value;
+            }
+        }
+    }
 
     /// <summary>Hires a new warrior and gives him a unique identity.</summary>
     /// <exception cref="InvalidOperationException">If the name is in use by a living warrior.</exception>
@@ -60,6 +78,7 @@ public sealed class Roster
             armor)
         {
             Talent = talent,
+            CharmRules = _charmRules,
         };
 
         RosterEntry entry = new(warrior);
@@ -78,6 +97,7 @@ public sealed class Roster
             throw new InvalidOperationException($"{warrior.Id} is already on the roster.");
         }
 
+        warrior.CharmRules = _charmRules;
         RosterEntry entry = new(warrior);
         _entries.Add(warrior.Id, entry);
         _nextId = Math.Max(_nextId, warrior.Id.Value);

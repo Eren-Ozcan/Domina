@@ -8,7 +8,7 @@ using Domina.Core.Model;
 namespace Domina.Core.Tests;
 
 /// <summary>
-/// The balance trial's rules of the dojo (<see cref="TrialRules"/>, No. 17, 24, 27 and 28;
+/// The balance trial's rules of the dojo (<see cref="TrialRules"/>, No. 17, 24, 27, 28 and 29;
 /// docs/engine-bed/2026-12-balance-trial/, docs/engine-bed/2026-12-decisions/), and how a set is written down.
 /// </summary>
 /// <remarks>Every rule is read twice, with its flag and without it: the second reading is today's game.</remarks>
@@ -18,11 +18,12 @@ public class TrialRulesTests
 
     [Theory]
     [InlineData("none", TrialRules.None, "none")]
-    [InlineData("ALL", TrialRules.All, "1,2,3,4,12a,12b,17,18,24,27,28")]
+    [InlineData("ALL", TrialRules.All, "1,2,3,4,5,12a,12b,17,18,19,24,27,28,29")]
     [InlineData("12b, 1,12a", TrialRules.BindThenRecovery | TrialRules.NoWindupDodge | TrialRules.DropDistance, "1,12a,12b")]
     [InlineData("24,18", TrialRules.BridgePanic | TrialRules.SurrenderJudged, "18,24")]
     [InlineData("27, 2,3", TrialRules.ShoulderBlock | TrialRules.EyeHitRate | TrialRules.StrandedCloses, "2,3,27")]
     [InlineData("28", TrialRules.UnpaidLeave, "28")]
+    [InlineData("29,19,5", TrialRules.UnarmedNoCharge | TrialRules.BridgeHealthFirst | TrialRules.QuietMindNine, "5,19,29")]
     public void ASetIsReadAndWrittenByTheReportsNumbers(string asked, TrialRules set, string written)
     {
         Assert.True(TrialRulesText.TryParse(asked, out TrialRules read));
@@ -33,8 +34,8 @@ public class TrialRulesTests
     [Theory]
     [InlineData("")]
     [InlineData(null)]
-    [InlineData("5")]
-    [InlineData("2,5")]
+    [InlineData("6")]
+    [InlineData("2,6")]
     [InlineData("12")]
     [InlineData("2,,3")]
     [InlineData("EyeHitRate")]
@@ -46,6 +47,87 @@ public class TrialRulesTests
         Assert.Equal(TrialRules.None, new DojoState().Trial);
         Assert.Equal(TrialRules.None, NewGame.Create(3).Trial);
         Assert.Equal(TrialRules.None, new BattleSetup([], []).Trial);
+    }
+
+    // ------------------------------------------------------------------ No. 29, the size of Quiet mind
+
+    /// <summary>Nine points of will under the rule, six without it, at the same price.</summary>
+    [Theory]
+    [InlineData(TrialRules.QuietMindNine, 9)]
+    [InlineData(TrialRules.None, 6)]
+    [InlineData(TrialRules.All & ~TrialRules.QuietMindNine, 6)]
+    public void QuietMindIsWorthWhatTheTermsRulesSay(TrialRules trial, double points)
+    {
+        DojoState dojo = WithACharm(trial);
+        Assert.Equal(points, Blessing(dojo), 6);
+        Assert.Equal(30, dojo.PriceOf(OmamoriKind.QuietMind));
+
+        // The size is not in the save; the set is, and it brings the size back with it.
+        LoadResult loaded = DojoSaveFile.Load(DojoSaveFile.Write(dojo));
+        Assert.Equal(points, Blessing(loaded.State!), 6);
+
+        // The other four are the same under every set.
+        foreach (OmamoriCharm charm in Omamori.All.Where(c => c.Kind != OmamoriKind.QuietMind))
+        {
+            Assert.Same(charm, Omamori.Under(trial, charm.Kind));
+        }
+    }
+
+    /// <summary>
+    /// A term from before the rule goes over to it with the charm already worn, and its journal is walked again to the
+    /// same men: the days before the change were drilled with six points, the days after with nine.
+    /// </summary>
+    [Fact]
+    public void ACharmWornBeforeTheRuleIsWalkedAgain()
+    {
+        DojoState dojo = WithACharm(TrialRules.None);
+        Drill(dojo);
+        Assert.Equal(6, Blessing(dojo), 6);
+        dojo.SetTrial(TrialRules.QuietMindNine);
+        Assert.Equal(9, Blessing(dojo), 6);
+        Drill(dojo);
+
+        string written = dojo.Journal.ToJsonl();
+        ReplayReport report = MoveReplay.Run(MoveJournal.Parse(written));
+        Assert.True(report.Faithful, report.Describe());
+        Assert.Equal(DojoSaveFile.Write(dojo), DojoSaveFile.Write(report.Dojo));
+
+        // Had the change not been written down, the men would have come out of the drills other men.
+        string silenced = written.Replace("\"trial\":\"29\"", "\"trial\":null", StringComparison.Ordinal);
+        Assert.NotEqual(written, silenced);
+        DojoState other = MoveReplay.Run(MoveJournal.Parse(silenced)).Dojo;
+        Assert.NotEqual(
+            dojo.Roster.Entries.First().Warrior.BaseStats, other.Roster.Entries.First().Warrior.BaseStats);
+
+        static void Drill(DojoState dojo)
+        {
+            for (int day = 0; day < 5; day++)
+            {
+                Assert.True(dojo.SetDrill(dojo.Roster.Entries.First().Id, Domina.Core.Dojo.Drill.Strikes));
+                dojo.AdvanceDay();
+            }
+        }
+    }
+
+    /// <summary>A dojo whose first man wears the charm.</summary>
+    private static DojoState WithACharm(TrialRules trial)
+    {
+        DojoState dojo = NewGame.Create(3, trial: trial);
+        dojo.SetPurse(new Resources(Gold: 5000, Food: 400, Water: 400));
+        Assert.True(dojo.BuySchoolNode(SchoolNodeId.Shrine));
+        for (int day = 0; day < 40 && !dojo.BuyCharm(OmamoriKind.QuietMind); day++)
+        {
+            dojo.AdvanceDay();
+        }
+
+        Assert.True(dojo.FitCharm(dojo.Roster.Entries.First().Id, OmamoriKind.QuietMind));
+        return dojo;
+    }
+
+    private static double Blessing(DojoState dojo)
+    {
+        Warrior man = dojo.Roster.Entries.First().Warrior;
+        return man.EffectiveStats.Willpower - man.UnblessedStats.Willpower;
     }
 
     // ------------------------------------------------------------------ No. 17, the board's fields

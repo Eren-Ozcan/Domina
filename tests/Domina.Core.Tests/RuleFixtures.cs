@@ -14,7 +14,7 @@ namespace Domina.Core.Tests;
 internal sealed class PlacedGround(params ArenaPoint[] places) : IArenaSpace
 {
     /// <summary>The men walk where they mean to; bodies still do not stop each other.</summary>
-    public bool Walks { get; init; }
+    public bool Walks { get; set; }
 
     /// <summary>Stands a man somewhere else, from the next tick on.</summary>
     public void Place(int body, ArenaPoint at) => places[body] = at;

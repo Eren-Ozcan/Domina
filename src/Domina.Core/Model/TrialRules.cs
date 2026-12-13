@@ -61,9 +61,19 @@ public enum TrialRules
     /// <summary>No. 24: whether a man who fled the field lives is tied to the crowd's ratio (§6).</summary>
     SurrenderJudged = 1024,
 
+    /// <summary>No. 19: on the narrow bridge our man with the most health left stands first (§4).</summary>
+    BridgeHealthFirst = 2048,
+
+    /// <summary>No. 5: a disarmed man with a weapon to fetch does not stand still on a charge (§7).</summary>
+    UnarmedNoCharge = 4096,
+
+    /// <summary>No. 29: the temple's Quiet mind gives 9 will and not 6 (§10).</summary>
+    QuietMindNine = 8192,
+
     /// <summary>Every rule there is.</summary>
     All = ShoulderBlock | EyeHitRate | LimbAtOnce | BoardFields | StrandedCloses | UnpaidLeave
-        | BindThenRecovery | NoWindupDodge | DropDistance | BridgePanic | SurrenderJudged,
+        | BindThenRecovery | NoWindupDodge | DropDistance | BridgePanic | SurrenderJudged
+        | BridgeHealthFirst | UnarmedNoCharge | QuietMindNine,
 }
 
 /// <summary>How a trial set is asked for and written down: <c>all</c>, <c>none</c>, or the report's numbers.</summary>
@@ -71,7 +81,8 @@ public static class TrialRulesText
 {
     /// <summary>The rules that are the fight's, and the only ones a fight is told of.</summary>
     public const TrialRules InTheFight = TrialRules.ShoulderBlock | TrialRules.EyeHitRate | TrialRules.LimbAtOnce
-        | TrialRules.BindThenRecovery | TrialRules.NoWindupDodge | TrialRules.DropDistance | TrialRules.BridgePanic;
+        | TrialRules.BindThenRecovery | TrialRules.NoWindupDodge | TrialRules.DropDistance | TrialRules.BridgePanic
+        | TrialRules.BridgeHealthFirst | TrialRules.UnarmedNoCharge;
 
     private static readonly (string Number, TrialRules Rule)[] Numbers =
     [
@@ -79,13 +90,16 @@ public static class TrialRulesText
         ("2", TrialRules.ShoulderBlock),
         ("3", TrialRules.EyeHitRate),
         ("4", TrialRules.LimbAtOnce),
+        ("5", TrialRules.UnarmedNoCharge),
         ("12a", TrialRules.NoWindupDodge),
         ("12b", TrialRules.DropDistance),
         ("17", TrialRules.BoardFields),
         ("18", TrialRules.BridgePanic),
+        ("19", TrialRules.BridgeHealthFirst),
         ("24", TrialRules.SurrenderJudged),
         ("27", TrialRules.StrandedCloses),
         ("28", TrialRules.UnpaidLeave),
+        ("29", TrialRules.QuietMindNine),
     ];
 
     /// <summary>Every number there is, for a message that has to name them.</summary>

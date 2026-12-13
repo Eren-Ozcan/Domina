@@ -254,6 +254,12 @@ public sealed class Warrior
     /// </remarks>
     public WarriorStats UnblessedStats => Stats(withCharms: false);
 
+    /// <summary>
+    /// The term's rules, for the size of the charms he wears (<see cref="Omamori.Under"/>). The roster he stands
+    /// on sets it (<see cref="Dojo.Roster.CharmRules"/>); it is not in the save, which names the term's own set.
+    /// </summary>
+    internal TrialRules CharmRules { get; set; }
+
     private WarriorStats Stats(bool withCharms)
     {
         // With no path chosen the calculation is skipped entirely: this is the fight's hot path
@@ -282,7 +288,7 @@ public sealed class Warrior
         // also keeps the charm out of morale's and mastery's compounding.
         if (withCharms && _charms.Count > 0)
         {
-            s = Omamori.Apply(s, _charms);
+            s = Omamori.Apply(s, _charms, CharmRules);
         }
 
         foreach (Disability d in _disabilities)

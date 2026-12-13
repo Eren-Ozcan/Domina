@@ -10,8 +10,8 @@ using Domina.Game.Combat;
 namespace Domina.Game.Tests;
 
 /// <summary>
-/// The rules of the fight the user decided on 2026-12-23 (<see cref="TrialRules"/>, No. 1, 12 and 18;
-/// docs/engine-bed/2026-12-decisions/), the order on the bridge, and the disarmed man as he behaves today.
+/// The rules of the fight the user decided on 2026-12-23 (<see cref="TrialRules"/>, No. 1, 5, 12, 18 and 19;
+/// docs/engine-bed/2026-12-decisions/), the bed's orders on the bridge, and the disarmed man as he behaves.
 /// </summary>
 /// <remarks>Every rule is read twice, with its flag and without it: the second reading is the older game.</remarks>
 public class DecisionRulesTests
@@ -258,6 +258,37 @@ public class DecisionRulesTests
 
     // ------------------------------------------------------------------ No. 19, who stands first
 
+    /// <summary>The man with the most health left stands first, not the one with the most health; ties keep the roster's order.</summary>
+    [Theory]
+    [InlineData(TrialRules.BridgeHealthFirst, BridgeOrder.Roster, new[] { 3, 2, 4, 1 })]
+    [InlineData(TrialRules.None, BridgeOrder.Roster, new[] { 1, 2, 3, 4 })]
+    [InlineData(TrialRules.All & ~TrialRules.BridgeHealthFirst, BridgeOrder.Roster, new[] { 1, 2, 3, 4 })]
+    [InlineData(TrialRules.BridgeHealthFirst, BridgeOrder.Strongest, new[] { 1, 3, 2, 4 })]
+    public void TheManWithTheMostHealthLeftStandsFirst(TrialRules trial, BridgeOrder asked, int[] file)
+    {
+        BattleSetup setup = new(
+            [
+                TestBuilders.Warrior(1, health: 200),
+                TestBuilders.Warrior(2, health: 100),
+                TestBuilders.Warrior(3, health: 150),
+                TestBuilders.Warrior(4, health: 100),
+            ],
+            [TestBuilders.Warrior(101)])
+        {
+            Tuning = CombatTuning.Default with { BridgeOrder = asked },
+            Field = FieldFeature.Bridge,
+            StartingHealthShare = new Dictionary<WarriorId, double> { [One] = 0.4 },
+            Trial = trial,
+        };
+
+        Assert.Equal(
+            file,
+            Fight(setup, new SeededRandom(1)).Snapshots()
+                .Where(s => s.Team == EngineFight.PlayerTeam)
+                .OrderByDescending(s => s.Position.X)
+                .Select(s => s.Id.Value));
+    }
+
     /// <summary>The bed's orders put the man they name at the head; nobody asks for one, and the roster's stands.</summary>
     [Theory]
     [InlineData(BridgeOrder.Roster, new[] { 1, 2, 3 })]
@@ -334,10 +365,153 @@ public class DecisionRulesTests
         Assert.True(condemned > 5, $"Only {condemned} condemned: the reading proves nothing.");
     }
 
+    // ------------------------------------------------------------------ No. 5, the disarmed man and the charge
+
+    /// <summary>
+    /// The charge's die says yes to a man with empty hands and a weapon to fetch: he walks to the weapon. Without the
+    /// rule he winds up, "runs", and does not move.
+    /// </summary>
+    [Fact]
+    public void ADisarmedManFetchesInsteadOfStandingInACharge()
+    {
+        (int charges, int still, bool fetched) = Emptied(TrialRules.UnarmedNoCharge);
+        Assert.Equal((0, 0, true), (charges, still, fetched));
+
+        (charges, still, _) = Emptied(TrialRules.None);
+        Assert.True(charges > 0 && still > 20, $"{charges} charges, {still} ticks standing.");
+
+        (charges, still, _) = Emptied(TrialRules.All & ~TrialRules.UnarmedNoCharge);
+        Assert.True(charges > 0 && still > 20, $"{charges} charges, {still} ticks standing.");
+    }
+
+    /// <summary>The enemy loses his weapon on our plate; then the two are stood far apart and he decides.</summary>
+    private static (int Charges, int Still, bool Fetched) Emptied(TrialRules trial)
+    {
+        Armor plate = Armor.Uniform("Test plate", new ArmorPiece("Test piece", 0, 1.0, Weight: 0));
+        BattleSetup setup = new(
+            [TestBuilders.Warrior(1, health: 4000, aggression: 0, weapon: RuleFixtures.Raised, armor: plate)],
+            [TestBuilders.Warrior(101, health: 4000, aggression: 100, weapon: RuleFixtures.Blade())])
+        {
+            Tuning = RuleFixtures.OneRule with { BaseDisarmChance = 1, MaxBlockChance = 0, ChargeChanceAtMaxAggression = 1 },
+            Trial = trial,
+        };
+
+        var ground = new PlacedGround(At(MiddleX), At(MiddleX + 60));
+        EngineFight fight = new(setup, new FixedRandom(0.0), ground);
+        StepUntil(fight, () => fight.Events.OfType<WeaponDropped>().Any(d => d.Warrior == Enemy));
+        double dropped = fight.ElapsedSeconds;
+
+        // The weapon lies on our man's far side; the one who lost it is stood out of everybody's reach.
+        ground.Place(0, At(MiddleX - 700));
+        ground.Place(1, At(MiddleX + 700));
+        fight.Step();
+        ground.Walks = true;
+
+        int still = 0;
+        ArenaPoint before = fight.SnapshotOf(Enemy).Position;
+        while (fight.ElapsedSeconds < dropped + 12
+            && !fight.Events.OfType<WeaponPickedUp>().Any(p => p.Warrior == Enemy)
+            && fight.Step())
+        {
+            CombatantSnapshot now = fight.SnapshotOf(Enemy);
+            still += now.State is CombatState.Charging && now.Position.DistanceTo(before) < 0.01 ? 1 : 0;
+            before = now.Position;
+        }
+
+        return (
+            fight.Events.OfType<ChargeStarted>().Count(c => c.Warrior == Enemy && c.AtSeconds >= dropped),
+            still,
+            fight.Events.OfType<WeaponPickedUp>().Any(p => p.Warrior == Enemy));
+    }
+
+    /// <summary>
+    /// With nothing to fetch he charges with his fists, as he always did; and a weapon that falls after he has
+    /// decided does not nail him down in his run.
+    /// </summary>
+    [Theory]
+    [InlineData(false, TrialRules.UnarmedNoCharge, true)]
+    [InlineData(false, TrialRules.None, true)]
+    [InlineData(true, TrialRules.UnarmedNoCharge, true)]
+    [InlineData(true, TrialRules.None, false)]
+    public void ARunWithFistsGoesOn(bool weaponFalls, TrialRules trial, bool runs)
+    {
+        Armor plate = Armor.Uniform("Test plate", new ArmorPiece("Test piece", 0, 1.0, Weight: 0));
+        BattleSetup setup = new(
+            [TestBuilders.Warrior(1, health: 4000, aggression: 0, weapon: RuleFixtures.Raised, armor: plate)],
+            [
+                TestBuilders.Warrior(101, health: 4000, aggression: 100, weapon: Weapon.Fists()),
+                TestBuilders.Warrior(102, health: 4000, aggression: 0, weapon: RuleFixtures.Blade()),
+            ])
+        {
+            Tuning = RuleFixtures.OneRule with
+            {
+                BaseDisarmChance = weaponFalls ? 1 : 0,
+                MaxBlockChance = 0,
+                ChargeChanceAtMaxAggression = 1,
+                ChargeWindupSeconds = 2,
+            },
+            Trial = trial,
+        };
+
+        // The second man strikes, and may lose his weapon, while the first is still gathering.
+        EngineFight fight = new(
+            setup, new FixedRandom(0.0), new PlacedGround(At(MiddleX - 700), At(MiddleX + 700), At(MiddleX - 640)) { Walks = true });
+        StepUntil(fight, () => fight.SnapshotOf(Enemy).State is CombatState.Charging);
+        Assert.Equal(weaponFalls, fight.Events.OfType<WeaponDropped>().Any());
+
+        double from = fight.SnapshotOf(Enemy).Position.X;
+        for (int i = 0; i < 10; i++)
+        {
+            fight.Step();
+        }
+
+        Assert.Equal(runs, from - fight.SnapshotOf(Enemy).Position.X > 20);
+    }
+
+    /// <summary>In whole fights nobody without a weapon stands in a run, whichever way he came to be in it.</summary>
+    [Fact]
+    public void NobodyWithoutAWeaponStandsInARun()
+    {
+        Assert.Equal(0, StandingInARun(TrialRules.All));
+        Assert.True(StandingInARun(TrialRules.All & ~TrialRules.UnarmedNoCharge) > 20);
+    }
+
+    private static int StandingInARun(TrialRules trial)
+    {
+        Warrior man(int id) => TestBuilders.Warrior(
+            id, health: 110, aggression: 90, weapon: id % 2 == 0 ? Weapon.Yari() : Weapon.Katana(), armor: Armor.Heavy());
+        BattleSetup setup = new([man(1), man(2), man(3)], [man(101), man(102), man(103)])
+        {
+            Tuning = CombatTuning.Default with { BasePanicChance = 0 },
+            Trial = trial,
+        };
+
+        int standing = 0;
+        for (ulong seed = 1; seed <= 300; seed++)
+        {
+            EngineFight fight = Fight(setup, new SeededRandom(seed));
+            Dictionary<WarriorId, CombatantSnapshot> before = fight.Snapshots().ToDictionary(s => s.Id);
+            while (fight.Step())
+            {
+                foreach (CombatantSnapshot now in fight.Snapshots())
+                {
+                    CombatantSnapshot was = before[now.Id];
+                    before[now.Id] = now;
+
+                    // Two ticks in the run on end: on the first he has not had his step yet.
+                    standing += now.Disarmed && was.State is CombatState.Charging && now.State is CombatState.Charging
+                        && now.Position.DistanceTo(was.Position) < 0.01 ? 1 : 0;
+                }
+            }
+        }
+
+        return standing;
+    }
+
     // ------------------------------------------------------------------ the disarmed man, as he is
 
     /// <summary>
-    /// What a disarmed man does today, written down and not decided here: he goes for a weapon on the ground,
+    /// What a disarmed man does, written down and not decided here: he goes for a weapon on the ground,
     /// strikes with his fists when an enemy is within their reach, and throws what he carries.
     /// </summary>
     [Fact]

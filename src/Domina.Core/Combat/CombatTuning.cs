@@ -1141,8 +1141,9 @@ public sealed record CombatTuning
 
     /// <summary>In which order the player's men stand on the narrow bridge; a measuring switch.</summary>
     /// <remarks>
-    /// docs/engine-bed/2026-12-decisions/ reads the candidates. The game fights the roster's order until one of
-    /// them is chosen; the frozen resolver has no bridge.
+    /// docs/engine-bed/2026-12-decisions/ reads the candidates. The user chose the most health first, and the game
+    /// asks for that with <see cref="Model.TrialRules.BridgeHealthFirst"/>; an order named here goes before it, and
+    /// <see cref="Combat.BridgeOrder.Roster"/> names none. The frozen resolver has no bridge.
     /// </remarks>
     public BridgeOrder BridgeOrder { get; init; }
 

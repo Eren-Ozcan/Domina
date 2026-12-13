@@ -4,7 +4,7 @@ namespace Domina.Core.Combat;
 /// <remarks>Men who tie keep the roster's order between them.</remarks>
 public enum BridgeOrder
 {
-    /// <summary>The order the party was handed over in.</summary>
+    /// <summary>The order the party was handed over in, or what the fight's rules say (No. 19).</summary>
     Roster,
 
     /// <summary>The highest sum of stats first, the sum a recruit is priced by.</summary>
@@ -13,7 +13,7 @@ public enum BridgeOrder
     /// <summary>The lowest sum first.</summary>
     Weakest,
 
-    /// <summary>The most health left first.</summary>
+    /// <summary>The most health left first: the user's choice (<see cref="Model.TrialRules.BridgeHealthFirst"/>).</summary>
     Healthiest,
 
     /// <summary>The heaviest armour first.</summary>

@@ -345,7 +345,11 @@ public sealed class DojoState
     public TrialRules Trial
     {
         get => _trial;
-        init => _trial = value;
+        init
+        {
+            _trial = value;
+            Roster.CharmRules = value;
+        }
     }
 
     private TrialRules _trial;
@@ -354,7 +358,8 @@ public sealed class DojoState
     /// <remarks>
     /// The game does this once, to a term saved under another set than the build's. Nothing happens and nothing
     /// is written when the set is the one it already has. The board is read again: the jobs standing on it are
-    /// the same jobs, only the ground some of them are on may change.
+    /// the same jobs, only the ground some of them are on may change. A charm already worn takes its size
+    /// under the new set.
     /// </remarks>
     public void SetTrial(TrialRules trial)
     {
@@ -364,6 +369,7 @@ public sealed class DojoState
         }
 
         _trial = trial;
+        Roster.CharmRules = trial;
         _offer = null;
         _board = null;
 

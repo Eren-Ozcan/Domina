@@ -220,13 +220,14 @@ public class OmamoriTests
     /// times +6 accuracy over a season. The prices are pinned for the same reason: each charm was
     /// priced on 2026-09-13 at the rung where it stops being a bad buy without becoming a landslide
     /// (about +3.5 points of last nights won), measured one charm at a time against its own charmless
-    /// control.
+    /// control. Quiet mind went from 6 to 9 by the user's word on 2026-12-23; the 6 of older terms is
+    /// held in <see cref="TrialRulesTests"/>.
     /// </remarks>
     [Theory]
     [InlineData(OmamoriKind.IronGate, 4, 120)]
     [InlineData(OmamoriKind.SwiftFoot, 8, 80)]
     [InlineData(OmamoriKind.SteadyHand, 12, 40)]
-    [InlineData(OmamoriKind.QuietMind, 6, 30)]
+    [InlineData(OmamoriKind.QuietMind, 9, 30)]
     [InlineData(OmamoriKind.LongBreath, 15, 40)]
     public void EachCharmCarriesItsOwnMeasuredBlessing(OmamoriKind kind, double points, int price)
     {
