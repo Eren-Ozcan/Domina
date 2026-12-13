@@ -21,6 +21,11 @@ internal sealed class PlacedGround(params ArenaPoint[] places) : IArenaSpace
 
     public void Begin(int bodies) => Assert.Equal(places.Length, bodies);
 
+    /// <summary>The bridge's strip: the men already stand where the test wrote them down.</summary>
+    public void Narrow(double near, double far)
+    {
+    }
+
     public ArenaPoint Enter(int body, ArenaPoint at) => places[body];
 
     public ArenaPoint Settle(int body, ArenaPoint intended, bool passing)

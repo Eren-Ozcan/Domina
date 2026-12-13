@@ -18,7 +18,9 @@ public class TrialRulesTests
 
     [Theory]
     [InlineData("none", TrialRules.None, "none")]
-    [InlineData("ALL", TrialRules.All, "2,3,4,17,24,27,28")]
+    [InlineData("ALL", TrialRules.All, "1,2,3,4,12a,12b,17,18,24,27,28")]
+    [InlineData("12b, 1,12a", TrialRules.BindThenRecovery | TrialRules.NoWindupDodge | TrialRules.DropDistance, "1,12a,12b")]
+    [InlineData("24,18", TrialRules.BridgePanic | TrialRules.SurrenderJudged, "18,24")]
     [InlineData("27, 2,3", TrialRules.ShoulderBlock | TrialRules.EyeHitRate | TrialRules.StrandedCloses, "2,3,27")]
     [InlineData("28", TrialRules.UnpaidLeave, "28")]
     public void ASetIsReadAndWrittenByTheReportsNumbers(string asked, TrialRules set, string written)
@@ -33,6 +35,7 @@ public class TrialRulesTests
     [InlineData(null)]
     [InlineData("5")]
     [InlineData("2,5")]
+    [InlineData("12")]
     [InlineData("2,,3")]
     [InlineData("EyeHitRate")]
     public void AnUnknownRuleIsRefused(string? asked) => Assert.False(TrialRulesText.TryParse(asked, out _));

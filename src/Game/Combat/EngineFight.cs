@@ -441,6 +441,7 @@ internal sealed class EngineFight : ILiveFight
 
         int player = 0;
         int enemy = 0;
+        int[]? file = _field.Bridge ? BridgeFile() : null;
 
         _space.Begin(_combatants.Count);
         if (_field.Bridge)
@@ -452,7 +453,7 @@ internal sealed class EngineFight : ILiveFight
         {
             Combatant c = _combatants[body];
             bool isPlayer = c.Team == PlayerTeam;
-            int index = isPlayer ? player++ : enemy++;
+            int index = isPlayer ? file?[player++] ?? player++ : enemy++;
             int count = isPlayer ? _setup.PlayerSide.Count : _setup.EnemySide.Count;
 
             // Centres the roster in depth: 3 people spread over the range -1, 0, +1.
@@ -470,6 +471,42 @@ internal sealed class EngineFight : ILiveFight
 
             c.Facing = isPlayer ? 1 : -1;
         }
+    }
+
+    /// <summary>
+    /// Each man of the player's side's place in the file on the bridge; <c>null</c> for the roster's own order.
+    /// </summary>
+    private int[]? BridgeFile()
+    {
+        if (_tuning.BridgeOrder is BridgeOrder.Roster)
+        {
+            return null;
+        }
+
+        int[] places = new int[_setup.PlayerSide.Count];
+        int place = 0;
+        foreach (int man in Enumerable.Range(0, places.Length).OrderBy(i => FrontKey(_combatants[i])))
+        {
+            places[man] = place++;
+        }
+
+        return places;
+    }
+
+    /// <summary>The lower the nearer the front.</summary>
+    private double FrontKey(Combatant c)
+    {
+        WarriorStats s = c.Stats;
+        double score = s.MaxHealth + s.Strength + s.Accuracy + s.Defense + s.Evasion + s.Speed + s.Aggression;
+        return _tuning.BridgeOrder switch
+        {
+            BridgeOrder.Strongest => -score,
+            BridgeOrder.Weakest => score,
+            BridgeOrder.Healthiest => -c.Health,
+            BridgeOrder.Armoured => -FighterOf(c).Armour.Weight,
+            BridgeOrder.ShortestReach => WeaponOf(c).Reach + (FighterOf(c).Throwing.Weapon is null ? 0 : 10_000),
+            _ => 0,
+        };
     }
 
     /// <summary>
@@ -731,7 +768,9 @@ internal sealed class EngineFight : ILiveFight
     /// </para>
     /// </remarks>
     private ArenaPoint DropPoint(Combatant owner, Combatant past) =>
-        past.Position.MovedAwayFrom(owner.Position, _tuning.WeaponDropDistance);
+        past.Position.MovedAwayFrom(
+            owner.Position,
+            _trial.Has(TrialRules.DropDistance) ? _tuning.WeaponDropDistanceByTheBook : _tuning.WeaponDropDistance);
 
     /// <summary>Pulls a point inside the arena bounds — a weapon does not fall off the field.</summary>
     private ArenaPoint Clamped(ArenaPoint point) => new(
@@ -956,6 +995,15 @@ internal sealed class EngineFight : ILiveFight
                 if (c.RetreatRequested)
                 {
                     BeginRetreat(c);
+                    return;
+                }
+
+                // Whoever was caught serves his swing's recovery on top of the bind; a stun that came in
+                // between has shaken him out of it.
+                if (c.State is CombatState.WeaponBound && FighterOf(c).Catching.OwedRecovery is > 0 and double owed)
+                {
+                    FighterOf(c).Catching.OwedRecovery = 0;
+                    c.BeginState(CombatState.AttackRecovery, owed);
                     return;
                 }
 
@@ -1190,8 +1238,15 @@ internal sealed class EngineFight : ILiveFight
         }
 
         // A man whose strike was caught is bound for the lock's whole length (docs/GDD.md §7): the bind takes
-        // the recovery's place, and he goes back to the decision loop when it lets him go.
+        // the recovery's place, and he goes back to the decision loop when it lets him go. With
+        // TrialRules.BindThenRecovery the recovery is owed, and he serves it after the bind.
         bool bound = attacker.State is CombatState.WeaponBound && Fixes(ResolverFixes.Bind);
+
+        if (bound && _trial.Has(TrialRules.BindThenRecovery))
+        {
+            FighterOf(attacker).Catching.OwedRecovery =
+                AttackCycleSeconds(attacker) * (1 - _tuning.WindupFraction);
+        }
 
         if (attacker.State != CombatState.Dead && !bound)
         {
@@ -1782,7 +1837,9 @@ internal sealed class EngineFight : ILiveFight
         // 4) Evasion — no evading while pulling out, and no evading a strike from behind. The rule and
         // its count are the man's (Dodge, Phase C slice 5); the flank is the fight's read.
         Dodge dodge = struck.Dodge;
-        if (dodge.MayTry(blocking, flanking, defender.CanDefend, defender.Stamina)
+        bool gathering = defender.State is CombatState.ChargeWindup && _trial.Has(TrialRules.NoWindupDodge);
+        if (!gathering
+            && dodge.MayTry(blocking, flanking, defender.CanDefend, defender.Stamina)
             && dodge.Slips(SickenedEvasion(struck), _rng))
         {
             dodge.Slip();
@@ -1881,6 +1938,12 @@ internal sealed class EngineFight : ILiveFight
             DropWeapon(attacker, defender, past: defender);
             return true;
         }
+
+        // A free hit caught while he was still recovering from his last swing cuts into that recovery.
+        FighterOf(attacker).Catching.OwedRecovery =
+            attacker.State is CombatState.AttackRecovery && _trial.Has(TrialRules.BindThenRecovery)
+                ? attacker.StateTimer
+                : 0;
 
         attacker.BeginState(CombatState.WeaponBound, catching.BindSeconds);
         Emit(new AttackCaught(
@@ -2361,7 +2424,9 @@ internal sealed class EngineFight : ILiveFight
         // became unwinnable the moment the adversaries stopped breaking with him.
         bool alone = !_setup.Match
             && _tuning.PanicOnComradeDown
-            && CountActive(c.Team) < CountActive(Other(c.Team));
+            && CountActive(c.Team) < (_field.Bridge && _trial.Has(TrialRules.BridgePanic)
+                ? CountWhoReach(c)
+                : CountActive(Other(c.Team)));
 
         if (!hurt && !alone)
         {
@@ -2393,6 +2458,18 @@ internal sealed class EngineFight : ILiveFight
         {
             CommandRetreat(c);
         }
+    }
+
+    /// <summary>How many enemies can strike or shoot this man from where they stand.</summary>
+    private int CountWhoReach(Combatant c)
+    {
+        int count = 0;
+        foreach (Combatant other in _combatants)
+        {
+            count += other.Team != c.Team && other.IsActive && (InReach(other, c) || InThrowRange(other, c)) ? 1 : 0;
+        }
+
+        return count;
     }
 
     /// <summary>The other side.</summary>

@@ -103,7 +103,7 @@ internal sealed record BedOptions(
 
     public const string Usage =
         "engine bed: -- [--fighter trivial|core|engine|space] [--lane manual|frame] [--body static|character] "
-        + "[--clip mixer|keys] [--blade query|shape] [--motion every|contact] [--ground slide|server] [--fixes all|none|bind,freehits,crowd,yield,chargecount] [--match] [--field open|fog|mud|bridge|night|tate] [--trial all|none|2,3,4] [--fights N] [--seed S] [--slots K] [--rebuild] [--profile] [--digest <file>]\n"
+        + "[--clip mixer|keys] [--blade query|shape] [--motion every|contact] [--ground slide|server] [--fixes all|none|bind,freehits,crowd,yield,chargecount] [--match] [--field open|fog|mud|bridge|night|tate] [--trial all|none|1,2,3,4,12a,12b,18] [--fights N] [--seed S] [--slots K] [--rebuild] [--profile] [--digest <file>]\n"
         + "  the frame lane needs Godot's own --fixed-fps 20 before the --, or it runs in real time\n"
         + "engine bed, the sim's measurement: -- --fighter core|engine|space [--motion every|contact] [--ground slide|server] [--fixes ...] [--report <file>] [--profile] --sim <the sim's arguments>";
 

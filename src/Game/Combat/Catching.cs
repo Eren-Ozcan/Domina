@@ -34,6 +34,12 @@ internal sealed class Catching(CombatTuning tuning)
     /// <summary>How many of his blows were caught.</summary>
     public int Suffered { get; private set; }
 
+    /// <summary>
+    /// The recovery the bind cut into: he serves it when the bind lets him go
+    /// (<see cref="TrialRules.BindThenRecovery"/>, docs/GDD.md §7).
+    /// </summary>
+    public double OwedRecovery { get; set; }
+
     /// <summary>The stamina a catch costs the man who makes it.</summary>
     public double StaminaCost => tuning.CatchStaminaCost;
 

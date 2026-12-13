@@ -1132,5 +1132,19 @@ public sealed record CombatTuning
     /// </remarks>
     public double ShoulderBlockBonus { get; init; } = 0.10;
 
+    /// <summary>How far off a dropped weapon lands in the engine's fight: docs/GDD.md §7's own figure.</summary>
+    /// <remarks>
+    /// Read in place of <see cref="WeaponDropDistance"/> with <see cref="Model.TrialRules.DropDistance"/>. That one
+    /// stays at 220 because the frozen resolver reads it too, and its fights may not change.
+    /// </remarks>
+    public double WeaponDropDistanceByTheBook { get; init; } = 250;
+
+    /// <summary>In which order the player's men stand on the narrow bridge; a measuring switch.</summary>
+    /// <remarks>
+    /// docs/engine-bed/2026-12-decisions/ reads the candidates. The game fights the roster's order until one of
+    /// them is chosen; the frozen resolver has no bridge.
+    /// </remarks>
+    public BridgeOrder BridgeOrder { get; init; }
+
     public static CombatTuning Default { get; } = new();
 }

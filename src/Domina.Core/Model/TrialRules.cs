@@ -46,29 +46,50 @@ public enum TrialRules
     /// <summary>No. 28: only the unpaid leave, and medicine is not drawn for a man who goes hungry.</summary>
     UnpaidLeave = 32,
 
+    /// <summary>No. 1: a man whose weapon was caught serves his attack's recovery when the bind lets go (§7).</summary>
+    BindThenRecovery = 64,
+
+    /// <summary>No. 12, first half: a man winding up a charge cannot evade (§4, the wind-up row).</summary>
+    NoWindupDodge = 128,
+
+    /// <summary>No. 12, second half: a dropped weapon lands as far off as §7 says.</summary>
+    DropDistance = 256,
+
+    /// <summary>No. 18: on the narrow bridge a man counts only the enemies who can reach him before he panics.</summary>
+    BridgePanic = 512,
+
     /// <summary>No. 24: whether a man who fled the field lives is tied to the crowd's ratio (§6).</summary>
     SurrenderJudged = 1024,
 
     /// <summary>Every rule there is.</summary>
-    All = ShoulderBlock | EyeHitRate | LimbAtOnce | BoardFields | StrandedCloses | UnpaidLeave | SurrenderJudged,
+    All = ShoulderBlock | EyeHitRate | LimbAtOnce | BoardFields | StrandedCloses | UnpaidLeave
+        | BindThenRecovery | NoWindupDodge | DropDistance | BridgePanic | SurrenderJudged,
 }
 
 /// <summary>How a trial set is asked for and written down: <c>all</c>, <c>none</c>, or the report's numbers.</summary>
 public static class TrialRulesText
 {
     /// <summary>The rules that are the fight's, and the only ones a fight is told of.</summary>
-    public const TrialRules InTheFight = TrialRules.ShoulderBlock | TrialRules.EyeHitRate | TrialRules.LimbAtOnce;
+    public const TrialRules InTheFight = TrialRules.ShoulderBlock | TrialRules.EyeHitRate | TrialRules.LimbAtOnce
+        | TrialRules.BindThenRecovery | TrialRules.NoWindupDodge | TrialRules.DropDistance | TrialRules.BridgePanic;
 
-    private static readonly (int Number, TrialRules Rule)[] Numbers =
+    private static readonly (string Number, TrialRules Rule)[] Numbers =
     [
-        (2, TrialRules.ShoulderBlock),
-        (3, TrialRules.EyeHitRate),
-        (4, TrialRules.LimbAtOnce),
-        (17, TrialRules.BoardFields),
-        (24, TrialRules.SurrenderJudged),
-        (27, TrialRules.StrandedCloses),
-        (28, TrialRules.UnpaidLeave),
+        ("1", TrialRules.BindThenRecovery),
+        ("2", TrialRules.ShoulderBlock),
+        ("3", TrialRules.EyeHitRate),
+        ("4", TrialRules.LimbAtOnce),
+        ("12a", TrialRules.NoWindupDodge),
+        ("12b", TrialRules.DropDistance),
+        ("17", TrialRules.BoardFields),
+        ("18", TrialRules.BridgePanic),
+        ("24", TrialRules.SurrenderJudged),
+        ("27", TrialRules.StrandedCloses),
+        ("28", TrialRules.UnpaidLeave),
     ];
+
+    /// <summary>Every number there is, for a message that has to name them.</summary>
+    public static string Known { get; } = string.Join(',', Numbers.Select(n => n.Number));
 
     /// <summary>Is this rule on?</summary>
     public static bool Has(this TrialRules set, TrialRules rule) => (set & rule) != 0;
@@ -98,7 +119,7 @@ public static class TrialRulesText
         TrialRules read = TrialRules.None;
         foreach (string part in asked.Split(','))
         {
-            TrialRules rule = Numbers.FirstOrDefault(n => n.Number.ToString(System.Globalization.CultureInfo.InvariantCulture) == part.Trim()).Rule;
+            TrialRules rule = Numbers.FirstOrDefault(n => n.Number == part.Trim()).Rule;
             if (rule == TrialRules.None)
             {
                 return false;

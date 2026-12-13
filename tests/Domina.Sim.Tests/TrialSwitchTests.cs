@@ -25,6 +25,8 @@ public class TrialSwitchTests
     [Theory]
     [InlineData("--trial", "5")]
     [InlineData("--trial", "17")]
+    [InlineData("--trial", "24")]
+    [InlineData("--bridge-order", "tallest")]
     [InlineData("--trial", "3", "--shoulder-block", "0.2")]
     [InlineData("--trial", "2", "--shoulder-block", "2")]
     [InlineData("--mode", "campaign", "--trial", "17")]
@@ -33,6 +35,7 @@ public class TrialSwitchTests
 
     [Theory]
     [InlineData("2")]
+    [InlineData("12a")]
     [InlineData("17")]
     [InlineData("all")]
     public void TheSimOnTheCoreRefusesAFightsRule(string trial)

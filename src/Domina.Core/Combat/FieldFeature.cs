@@ -1,5 +1,28 @@
 namespace Domina.Core.Combat;
 
+/// <summary>Who stands first on the narrow bridge, as the bed measures it (<see cref="CombatTuning.BridgeOrder"/>).</summary>
+/// <remarks>Men who tie keep the roster's order between them.</remarks>
+public enum BridgeOrder
+{
+    /// <summary>The order the party was handed over in.</summary>
+    Roster,
+
+    /// <summary>The highest sum of stats first, the sum a recruit is priced by.</summary>
+    Strongest,
+
+    /// <summary>The lowest sum first.</summary>
+    Weakest,
+
+    /// <summary>The most health left first.</summary>
+    Healthiest,
+
+    /// <summary>The heaviest armour first.</summary>
+    Armoured,
+
+    /// <summary>The shortest weapon first, and men with something to throw behind the rest.</summary>
+    ShortestReach,
+}
+
 /// <summary>What the ground a fight takes place on does to it (docs/GDD.md §4, "Field features").</summary>
 /// <remarks>
 /// <para>
