@@ -30,10 +30,10 @@ public sealed record ChatTuning
     public LiveVoicePolicy LiveVoices { get; init; } = LiveVoicePolicy.OnePerUser;
 
     /// <summary>
-    /// The least time between two targeted commands of the same viewer. Zero, the GDD's own state,
-    /// means no limit.
+    /// The least time between two targeted commands of the same viewer, whoever they name (GDD §6: one a
+    /// minute). One that comes sooner does nothing and nobody is told. Zero means no limit.
     /// </summary>
-    public TimeSpan TargetedCooldown { get; init; } = TimeSpan.Zero;
+    public TimeSpan TargetedCooldown { get; init; } = TimeSpan.FromMinutes(1);
 
     /// <summary>The honour numbers the commands run on.</summary>
     /// <remarks>The artificial crowd runs on the same ones.</remarks>

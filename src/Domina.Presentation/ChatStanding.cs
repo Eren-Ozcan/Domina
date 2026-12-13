@@ -139,7 +139,7 @@ public static class ChatWords
     public static IReadOnlyList<(string Typed, string Does)> All { get; } =
     [
         ("!bushi  !ronin", "For your men in the fight, or against them. Between fights, for or against the man called to the hut."),
-        ("!bushi-Kenji  !ronin-Kenji", "The same for one man who is not fighting. It moves his honour a little."),
+        ("!bushi-Kenji  !ronin-Kenji", "The same for one man who is not fighting. It moves his honour a little, and counts once a minute from each viewer."),
         ("!join", "First in line when a man is named after a viewer."),
         ("!no", "No man gets this viewer's name until the game is closed."),
     ];

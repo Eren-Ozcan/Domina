@@ -736,7 +736,7 @@ public class ChatSessionTests
         Assert.Null(session.Problem);
         Assert.NotNull(session.LastProblem);
         before = man.Warrior.Honor;
-        second.Send(Said("Aoi", $"!ronin-{man.Name}"));
+        second.Send(Said("Ren", $"!ronin-{man.Name}"));
         await UntilAsync(() => session.Process(clock.GetUtcNow()).OfType<TargetedHonor>().Count() == 1);
         Assert.Equal(before - 0.4, man.Warrior.Honor, 6);
 
@@ -817,7 +817,7 @@ public class ChatSessionTests
 
         for (int frame = 0; frame < 600; frame++)
         {
-            _chat!.Say("troll", $"!ronin-{man.Name}");
+            _chat!.Say($"troll{frame}", $"!ronin-{man.Name}");
             Frame(session);
         }
 

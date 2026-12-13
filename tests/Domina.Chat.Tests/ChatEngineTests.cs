@@ -196,6 +196,41 @@ public class ChatEngineTests
         Assert.IsType<TargetedHonor>(Say(engine, "aoi", "!ronin-Hana"));
     }
 
+    /// <summary>The user's rule: one a minute from each viewer, whoever he names and however he spells himself.</summary>
+    [Fact]
+    public void AViewerNamesOneManAMinute()
+    {
+        ChatEngine engine = Engine();
+        Assert.Equal(TimeSpan.FromMinutes(1), ChatTuning.Default.TargetedCooldown);
+        Assert.IsType<TargetedHonor>(Say(engine, "aoi", "!ronin-Hana"));
+
+        foreach ((string user, string line) in new[] { ("aoi", "!bushi-Kenji"), ("AOI", "!ronin-Hana"), (" Aoi ", "!bushi-Hana") })
+        {
+            Assert.Equal(IgnoredReason.TooSoon, Assert.IsType<CommandIgnored>(Say(engine, user, line)).Reason);
+        }
+
+        Assert.IsType<TargetedHonor>(Say(engine, "ren", "!ronin-Hana"));
+
+        _clock.Advance(TimeSpan.FromSeconds(59.9));
+        Assert.IsType<CommandIgnored>(Say(engine, "aoi", "!bushi-Kenji"));
+
+        // The ones that were ignored did not push the minute on.
+        _clock.Advance(TimeSpan.FromSeconds(0.1));
+        Assert.IsType<TargetedHonor>(Say(engine, "aoi", "!bushi-Kenji"));
+    }
+
+    /// <summary>A name nobody carries, or a man in the fight, does not use the minute up.</summary>
+    [Fact]
+    public void ACommandThatReachedNobodyDoesNotCostTheMinute()
+    {
+        ChatEngine engine = Engine();
+        engine.BeginFight([_kenji.Id]);
+        Say(engine, "aoi", "!ronin-Nobody");
+        Say(engine, "aoi", "!ronin-Kenji");
+
+        Assert.IsType<TargetedHonor>(Say(engine, "aoi", "!ronin-Hana"));
+    }
+
     // --------------------------------------------------------------- seppuku
 
     [Fact]
