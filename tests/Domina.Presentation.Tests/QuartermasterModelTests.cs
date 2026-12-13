@@ -272,6 +272,23 @@ public class QuartermasterModelTests
         Assert.Equal(0.8, warrior.WeaponSkill, 3);
     }
 
+    /// <summary>The question before the forge names what the core then takes: the mastery, and the gold.</summary>
+    [Fact]
+    public void ReforgingSaysWhatItTakesFromTheMan()
+    {
+        (DojoState dojo, WarriorId id) = Dojo();
+        Warrior warrior = dojo.Roster.Find(id)!.Warrior;
+        Assert.Contains("no mastery of the Katana", QuartermasterModel.ForgeCosts(warrior, 40), StringComparison.Ordinal);
+
+        warrior.Mastery.Set("Katana", 0.42);
+        string asked = QuartermasterModel.ForgeCosts(warrior, 40);
+        Assert.Contains("Kenji loses his mastery of the Katana: he is 42% of the way", asked, StringComparison.Ordinal);
+        Assert.Contains("40 gold", asked, StringComparison.Ordinal);
+
+        warrior.Weapon = Weapon.Forged(warrior.Weapon, 1.1);
+        Assert.Equal(0, warrior.WeaponSkill);
+    }
+
     /// <summary>Buying deducts the price the counter printed — one number, not two.</summary>
     [Fact]
     public void TheCounterChargesWhatItPrinted()

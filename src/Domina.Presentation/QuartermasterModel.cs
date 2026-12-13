@@ -1,3 +1,4 @@
+using System.Globalization;
 using Domina.Core.Dojo;
 using Domina.Core.Model;
 
@@ -283,6 +284,25 @@ public static class QuartermasterModel
             : CounterRefusal.None;
 
         return new ThrownOffer(thrown, price, refusal, thrown.UntrainedShare < 1);
+    }
+
+    /// <summary>What reforging his weapon takes from him, for the question asked before it is done.</summary>
+    /// <remarks>
+    /// The new blade carries a new name and mastery is kept by name, so what he learnt on the old one is of no
+    /// use with it (docs/GDD.md §10).
+    /// </remarks>
+    public static string ForgeCosts(Warrior warrior, int price)
+    {
+        ArgumentNullException.ThrowIfNull(warrior);
+
+        double mastery = warrior.Mastery.Of(warrior.Weapon.Name);
+        string share = (mastery * 100).ToString("0", CultureInfo.InvariantCulture);
+
+        return (mastery >= 0.005
+                ? $"{warrior.Name} loses his mastery of the {warrior.Weapon.Name}: he is {share}% of the way to "
+                    + "knowing it, and he starts the new blade at nothing."
+                : $"{warrior.Name} has no mastery of the {warrior.Weapon.Name} to lose yet.")
+            + $" It takes {price.ToString(CultureInfo.InvariantCulture)} gold, and a blade goes through the fire only once.";
     }
 
     private static CounterRefusal ForgeRefusal(

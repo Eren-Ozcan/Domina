@@ -258,7 +258,7 @@ public sealed partial class ArmouryScreen : DojoScreen
             Text = $"Reforge ({card.ForgePrice})",
         };
         Shut(forge, card.CanForge ? null : Reason(card.ForgeRefusal));
-        forge.Pressed += Guarded(_dojo, Forge);
+        forge.Pressed += Guarded(_dojo, AskForge);
         row.AddChild(forge);
 
         return row;
@@ -330,6 +330,26 @@ public sealed partial class ArmouryScreen : DojoScreen
         }
 
         After();
+    }
+
+    /// <summary>
+    /// Asks before the blade goes into the fire: it is the one act on this counter that takes something from the
+    /// man himself, and it cannot be taken back.
+    /// </summary>
+    private void AskForge()
+    {
+        if (Warrior() is not Warrior warrior)
+        {
+            return;
+        }
+
+        CutConfirm.Ask(
+            Page,
+            $"Reforge the {warrior.Weapon.Name} of {warrior.Name}",
+            QuartermasterModel.ForgeCosts(warrior, _dojo.Quartermaster.ForgePrice(warrior)),
+            "Reforge it",
+            "Leave it as it is",
+            Guarded(_dojo, Forge));
     }
 
     private void Forge()
