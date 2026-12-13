@@ -1,3 +1,4 @@
+using Domina.Core.Dojo;
 using Domina.Core.Model;
 
 namespace Domina.Presentation.Tests;
@@ -42,6 +43,35 @@ public class WarriorLookTests
         // A collision is possible in principle; a roster's worth of names colliding is not, and that is
         // the case the screens care about.
         Assert.True(looks.Count >= _names.Length - 1, $"{_names.Length} men gave {looks.Count} faces.");
+    }
+
+    /// <summary>
+    /// A viewer's name goes on a man; his face stays. Every place that draws him has to agree on it.
+    /// </summary>
+    [Fact]
+    public void AManWhoTakesAnotherNameKeepsHisFace()
+    {
+        DojoState dojo = new(seed: 3);
+        RosterEntry man = dojo.Roster.Recruit("Sasaki");
+        WarriorLook came = WarriorLook.Of(man.Warrior);
+
+        Assert.True(dojo.RenameWarrior(man.Id, "Aoi_the_viewer"));
+        Assert.True(dojo.RenameWarrior(man.Id, "Goro"));
+
+        Assert.Equal(came, WarriorLook.Of(man.Warrior));
+        Assert.Equal(came, WarriorLook.Of(man.Id, RosterModel.Describe(dojo).Single().Face));
+        Assert.Equal(came, WarriorLook.Of(man.Id, OfferModel.Candidates(dojo).Single().Face));
+
+        man.Warrior.Honor = 5;
+        dojo.AdvanceDay();
+        HutSheet hut = TribunalModel.Describe(dojo);
+        Assert.Equal("Goro", hut.Called);
+        Assert.Equal(came, WarriorLook.Of(man.Id, hut.Face));
+
+        dojo.Roster.Kill(man.Id);
+        SeasonEndCard end = SeasonModel.Close(dojo);
+        Assert.Equal(["Goro"], end.Dead);
+        Assert.Equal(["Sasaki"], end.DeadFaces!);
     }
 
     [Fact]

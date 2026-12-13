@@ -93,7 +93,8 @@ public sealed partial class AftermathScreen : CanvasLayer
                     nameColor: man.IsAlive ? null : Tint(man),
                     lost: man.Lost,
                     alive: man.IsAlive,
-                    kit: man.Kit);
+                    kit: man.Kit,
+                    face: man.Face);
 
                 card.CustomMinimumSize = new Vector2(300, 0);
                 faces.AddChild(card);

@@ -166,12 +166,14 @@ public readonly record struct BountyCard(
 /// <param name="Fit">Can he be sent today?</param>
 /// <param name="RecoveryDaysRemaining">The days left in the infirmary.</param>
 /// <param name="Score">The total stat score — from the <b>effective</b> stats, disabilities included.</param>
+/// <param name="Face">The name his face is drawn from (<see cref="WarriorLook.FaceOf"/>).</param>
 public readonly record struct PartyCandidate(
     WarriorId Id,
     string Name,
     bool Fit,
     int RecoveryDaysRemaining,
-    double Score);
+    double Score,
+    string? Face = null);
 
 /// <summary>The verdict on going on an expedition with the selected party.</summary>
 /// <param name="Refusal">The reason for the refusal; <c>null</c> if it can be sent.</param>
@@ -383,7 +385,8 @@ public static class OfferModel
                 entry.Name,
                 entry.IsFitForCampaign,
                 entry.RecoveryDaysRemaining,
-                MarketModel.Score(entry.Warrior.EffectiveStats)))
+                MarketModel.Score(entry.Warrior.EffectiveStats),
+                WarriorLook.FaceOf(entry.Warrior)))
             .OrderByDescending(c => c.Fit)
             .ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();

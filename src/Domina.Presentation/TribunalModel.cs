@@ -14,7 +14,8 @@ public readonly record struct TribunalEnd(string Name, string What, string Cost,
 /// <summary>A man lying in the hut, and how long he is there for.</summary>
 /// <param name="Name">His name.</param>
 /// <param name="Line">What is wrong with him and when he is up.</param>
-public readonly record struct AbedLine(string Name, string Line);
+/// <param name="Face">The name his face is drawn from (<see cref="WarriorLook.FaceOf"/>).</param>
+public readonly record struct AbedLine(string Name, string Line, string? Face = null);
 
 /// <summary>What the hut is holding tonight.</summary>
 /// <param name="Called">The man standing, if one is; <c>null</c> when nobody is called.</param>
@@ -22,12 +23,14 @@ public readonly record struct AbedLine(string Name, string Line);
 /// <param name="Tally">What the crowd has said so far, in words.</param>
 /// <param name="Ends">The two ends, with what each costs.</param>
 /// <param name="Abed">Who is lying in the hut.</param>
+/// <param name="Face">The name the called man's face is drawn from (<see cref="WarriorLook.FaceOf"/>).</param>
 public readonly record struct HutSheet(
     string? Called,
     string Record,
     string Tally,
     IReadOnlyList<TribunalEnd> Ends,
-    IReadOnlyList<AbedLine> Abed);
+    IReadOnlyList<AbedLine> Abed,
+    string? Face = null);
 
 /// <summary>
 /// The hut at dusk: who is called, what the yard is waiting to hear, and who is lying inside it.
@@ -66,7 +69,8 @@ public static class TribunalModel
                 abed.Add(new AbedLine(
                     entry.Name,
                     $"up in {Words.Days(entry.RecoveryDaysRemaining)}"
-                    + (entry.Warrior.Disabilities.Count > 0 ? " · he will not come back whole" : string.Empty)));
+                    + (entry.Warrior.Disabilities.Count > 0 ? " · he will not come back whole" : string.Empty),
+                    WarriorLook.FaceOf(entry.Warrior)));
             }
         }
 
@@ -80,7 +84,8 @@ public static class TribunalModel
             Record(called, dojo.Day),
             Tally(called.Tally, chatIsOn),
             Ends(tuning),
-            abed);
+            abed,
+            dojo.Roster.Find(called.Warrior) is RosterEntry man ? WarriorLook.FaceOf(man.Warrior) : called.Name);
     }
 
     /// <summary>The line under his name: what he is worth and how far he has fallen.</summary>

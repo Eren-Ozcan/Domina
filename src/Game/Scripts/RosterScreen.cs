@@ -303,7 +303,8 @@ public sealed partial class RosterScreen : DojoScreen
                 nameColor: row.IsAlive ? null : StatusColor(row.Status),
                 lost: row.Lost,
                 alive: row.IsAlive,
-                kit: row.Kit);
+                kit: row.Kit,
+                face: row.Face);
 
             WarriorId id = row.Id;
             button.Pressed += Guarded(_dojo, () =>

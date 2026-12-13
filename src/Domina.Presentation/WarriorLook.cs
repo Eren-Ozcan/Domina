@@ -13,7 +13,7 @@ namespace Domina.Presentation;
 /// </para>
 /// <para>
 /// It is <b>derived, not stored</b>: the dials come from the man's <b>name</b>, so the same man looks
-/// the same in the arena, on his own page, at the gate and across a save and a reload, with nothing
+/// the same in the arena, on his own page, at the gate and across a save and a reload, with no dial
 /// written to the save file.
 /// </para>
 /// <para>
@@ -21,8 +21,14 @@ namespace Domina.Presentation;
 /// <see cref="Domina.Core.Dojo.RecruitOffer"/> carries only a name), and the man the player weighed at
 /// the stall must be the man who walks into the yard — keying on the id would swap his face at the
 /// moment of the purchase, which is the one moment the player is looking. A name belongs to only one
-/// <b>living</b> warrior at a time (docs/GDD.md §6), so the dojo cannot hold two men with one face;
-/// what it costs is that renaming a man reprints him, which is the player's own doing.
+/// <b>living</b> warrior at a time (docs/GDD.md §6), so two men who both kept the name they came with cannot
+/// share a face. A man who comes with a name another man has left behind does share that man's.
+/// </para>
+/// <para>
+/// <b>It is the name he came with.</b> A man who is given another one, by the player or because a viewer's name
+/// went on him, keeps his face: the first name is kept beside the new one (<see cref="Warrior.Face"/>) and the
+/// look goes on being read off it. Everything that draws a man of the dojo therefore asks
+/// <see cref="FaceOf"/> and not his name.
 /// </para>
 /// <para>
 /// It carries no colour. The team tint is the arena's reading aid and a per-man colour would fight it,
@@ -75,12 +81,19 @@ public readonly record struct WarriorLook(
             Accent: Pick(ref seed, AccentCount));
     }
 
-    /// <summary>The look of a man who is not in the roster — an enemy the core spawned.</summary>
+    /// <summary>The look of a man the core holds: one of the dojo's, or an enemy it spawned.</summary>
     public static WarriorLook Of(Warrior warrior)
     {
         ArgumentNullException.ThrowIfNull(warrior);
 
-        return Of(warrior.Id, warrior.Name);
+        return Of(warrior.Id, FaceOf(warrior));
+    }
+
+    /// <summary>The name a man's face is drawn from: the one he came with, whatever he is called now.</summary>
+    public static string FaceOf(Warrior warrior)
+    {
+        ArgumentNullException.ThrowIfNull(warrior);
+        return warrior.Face ?? warrior.Name;
     }
 
     /// <summary>

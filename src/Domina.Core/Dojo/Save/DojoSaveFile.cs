@@ -61,7 +61,8 @@ public static class DojoSaveFile
                 w.Charms.Count == 0 ? null : [.. w.Charms],
                 entry.Retired,
                 entry.Victories,
-                entry.Activity == DojoActivity.Training));
+                entry.Activity == DojoActivity.Training,
+                w.Face));
         }
 
         return new DojoSnapshot(
@@ -332,6 +333,7 @@ public static class DojoSaveFile
             Path = record.Path,
             Class = record.Class,
             Morale = MoraleScale.Clamp(record.Morale),
+            Face = string.IsNullOrWhiteSpace(record.Face) ? null : record.Face,
         };
 
         // A weapon nobody in this build knows is kept rather than dropped: the mastery is stored by

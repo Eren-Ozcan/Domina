@@ -286,6 +286,10 @@ public sealed record CharmStackSnapshot(OmamoriKind Kind, int Count);
 /// saved for the same reason morale is: the days that bought it are the player's, while what a point
 /// of mastery is worth stays in the code.
 /// </param>
+/// <param name="Face">
+/// The name his face is drawn from (<see cref="Warrior.Face"/>). A file written before it was kept has none,
+/// and the man then has the face of the name he goes by, which is the one he had.
+/// </param>
 public sealed record WarriorSnapshot(
     int Id,
     string Name,
@@ -309,7 +313,8 @@ public sealed record WarriorSnapshot(
     IReadOnlyList<OmamoriKind>? Charms = null,
     bool Retired = false,
     int Victories = 0,
-    bool Training = false);
+    bool Training = false,
+    string? Face = null);
 
 /// <summary>The weapon's <b>identifying</b> fields. The derived numbers are computed on load.</summary>
 public sealed record WeaponSnapshot(

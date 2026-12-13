@@ -772,6 +772,7 @@ public static class UiKit
     /// <param name="lost">What he has already lost, so the head in the card carries his blinded eye.</param>
     /// <param name="alive">Is he alive? A dead man's head is printed in ash.</param>
     /// <param name="kit">What he wears — at a head crop it is his helmet that shows.</param>
+    /// <param name="face">The name his face is drawn from, when he has been given another since.</param>
     public static Control UnitCard(
         string name,
         string trade,
@@ -783,7 +784,8 @@ public static class UiKit
         Color? nameColor = null,
         BodyPartSet lost = default,
         bool alive = true,
-        WarriorKit? kit = null)
+        WarriorKit? kit = null,
+        string? face = null)
     {
         PanelContainer panel = new();
         panel.AddThemeStyleboxOverride(
@@ -805,7 +807,7 @@ public static class UiKit
         if (name.Length > 0)
         {
             WarriorPortrait head = new(PortraitCrop.Head, new Vector2(44, 44), framed: false);
-            head.Print(default, name, lost, alive, kit);
+            head.Print(default, face ?? name, lost, alive, kit);
             portrait.AddChild(head);
         }
 
@@ -855,7 +857,8 @@ public static class UiKit
         Color? nameColor = null,
         BodyPartSet lost = default,
         bool alive = true,
-        WarriorKit? kit = null)
+        WarriorKit? kit = null,
+        string? face = null)
     {
         Button button = new()
         {
@@ -870,7 +873,7 @@ public static class UiKit
         button.AddThemeStyleboxOverride("pressed", empty);
         button.AddThemeStyleboxOverride("focus", FocusStyle());
 
-        Control card = UnitCard(name, trade, fraction, note, bar, ours, selected, nameColor, lost, alive, kit);
+        Control card = UnitCard(name, trade, fraction, note, bar, ours, selected, nameColor, lost, alive, kit, face);
         card.MouseFilter = Control.MouseFilterEnum.Ignore;
         card.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         button.AddChild(card);

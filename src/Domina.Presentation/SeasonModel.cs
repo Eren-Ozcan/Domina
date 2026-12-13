@@ -70,13 +70,15 @@ public readonly record struct FinalNightCard(
 /// carries from one bout to the next.
 /// </param>
 /// <param name="Score">The total stat score, disabilities included.</param>
+/// <param name="Face">The name his face is drawn from (<see cref="WarriorLook.FaceOf"/>).</param>
 public readonly record struct NightCandidate(
     WarriorId Id,
     string Name,
     bool CanStand,
     int WoundDays,
     double HealthShare,
-    double Score);
+    double Score,
+    string? Face = null);
 
 /// <summary>The verdict on sending the selected party out for the bout.</summary>
 /// <param name="Refusal">The reason for the refusal; <c>null</c> if they can take the field.</param>
@@ -99,6 +101,7 @@ public readonly record struct NightVerdict(FinalRefusal? Refusal, int Size)
 /// <param name="Sacks">The times he was left standing in the yard.</param>
 /// <param name="Dead">The men the season buried.</param>
 /// <param name="Freed">The men who walked out free.</param>
+/// <param name="DeadFaces">The names the faces of <paramref name="Dead"/> are drawn from, in the same order.</param>
 public readonly record struct SeasonEndCard(
     SeasonPhase Phase,
     string Headline,
@@ -111,7 +114,8 @@ public readonly record struct SeasonEndCard(
     IReadOnlyList<string> Freed,
     int SettlementsHeld = 0,
     int SettlementsHis = 0,
-    int Sacks = 0);
+    int Sacks = 0,
+    IReadOnlyList<string>? DeadFaces = null);
 
 /// <summary>
 /// What the season's screens read: the banner on the day screen, the last night, the closing screen.
@@ -230,7 +234,8 @@ public static class SeasonModel
                 canStand(entry),
                 entry.RecoveryDaysRemaining,
                 Share(entry, tuning),
-                MarketModel.Score(entry.Warrior.EffectiveStats)))
+                MarketModel.Score(entry.Warrior.EffectiveStats),
+                WarriorLook.FaceOf(entry.Warrior)))
             .OrderByDescending(c => c.CanStand)
             .ThenByDescending(c => c.HealthShare)
             .ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -280,7 +285,8 @@ public static class SeasonModel
             summary.Freed,
             summary.SettlementsHeld,
             summary.SettlementsHis,
-            summary.Sacks);
+            summary.Sacks,
+            [.. dojo.Roster.Entries.Where(e => !e.Warrior.IsAlive).Select(e => WarriorLook.FaceOf(e.Warrior))]);
     }
 
     private static string Headline(SeasonPhase phase, DojoState dojo) => phase switch

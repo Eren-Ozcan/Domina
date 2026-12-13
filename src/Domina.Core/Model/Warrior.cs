@@ -45,6 +45,13 @@ public sealed class Warrior
     public string Name { get; set; }
 
     /// <summary>
+    /// The name his face is drawn from, once it is no longer the one he goes by; <c>null</c> for a man who was
+    /// never renamed. A viewer's name put on a man does not give him another face (docs/GDD.md §8).
+    /// </summary>
+    /// <remarks>Nothing in the fight or the dojo reads it.</remarks>
+    public string? Face { get; set; }
+
+    /// <summary>
     /// How this warrior weighs the field when he picks whom to strike (docs/GDD.md §4).
     /// </summary>
     /// <remarks>

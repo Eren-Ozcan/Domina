@@ -334,7 +334,8 @@ public sealed partial class SortieScreen : CanvasLayer
                 bar: candidate.Fit ? UiKit.Good : UiKit.Warning,
                 ours: ticked,
                 selected: ticked,
-                nameColor: candidate.Fit && !full ? null : UiKit.Muted);
+                nameColor: candidate.Fit && !full ? null : UiKit.Muted,
+                face: candidate.Face);
             box.Disabled = !candidate.Fit || full;
             UiKit.Explains(box, _chalk, !candidate.Fit
                 ? "A man in the infirmary is not sent out."

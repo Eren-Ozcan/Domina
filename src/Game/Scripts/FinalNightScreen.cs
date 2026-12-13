@@ -176,7 +176,8 @@ public sealed partial class FinalNightScreen : DojoScreen
                 ours: ticked,
                 selected: ticked,
                 nameColor: candidate.CanStand && !full ? null : UiKit.Muted,
-                alive: candidate.CanStand);
+                alive: candidate.CanStand,
+                face: candidate.Face);
             box.Disabled = !candidate.CanStand || full;
 
             WarriorId id = candidate.Id;

@@ -136,7 +136,7 @@ public sealed partial class YardMen : Node2D
         // He faces the middle of the ground, so the two ends of the line are not all looking off the
         // same edge of the yard.
         float facing = x > Width / 2 ? -1f : 1f;
-        rig.Build(row.Id, row.Name, Ink, facing, row.Kit);
+        rig.Build(row.Id, row.Face ?? row.Name, Ink, facing, row.Kit);
         rig.Position = new Vector2(x, near ? NearRow : FarRow);
 
         // The far row stands further off, so it is drawn smaller; the rig's own scale carries the

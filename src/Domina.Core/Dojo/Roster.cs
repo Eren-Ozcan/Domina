@@ -108,13 +108,17 @@ public sealed class Roster
         ArgumentException.ThrowIfNullOrWhiteSpace(newName);
 
         RosterEntry entry = Require(id);
-        if (string.Equals(entry.Name, newName, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(entry.Name, newName, StringComparison.OrdinalIgnoreCase))
         {
-            entry.Warrior.Name = newName;
-            return;
+            RequireFreeName(newName);
         }
 
-        RequireFreeName(newName);
+        // He keeps the face he came with, and the face is drawn from the name he came with.
+        if (!string.Equals(entry.Name, newName, StringComparison.Ordinal))
+        {
+            entry.Warrior.Face ??= entry.Name;
+        }
+
         entry.Warrior.Name = newName;
     }
 

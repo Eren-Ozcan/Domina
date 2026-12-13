@@ -145,12 +145,12 @@ public sealed partial class HutScreen : DojoScreen
 
         foreach (TribunalEnd end in sheet.Ends)
         {
-            ends.AddChild(End(end));
+            ends.AddChild(End(end, sheet.Face ?? name));
         }
     }
 
     /// <summary>One end: paper when the man lives, cut out of the night when he does not.</summary>
-    private static Control End(TribunalEnd end)
+    private static Control End(TribunalEnd end, string man)
     {
         PanelContainer card = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         card.AddThemeStyleboxOverride(
@@ -173,7 +173,7 @@ public sealed partial class HutScreen : DojoScreen
             new Vector2(40, 40),
             framed: false,
             ink: end.Irreversible ? new Color(0.70f, 0.55f, 0.50f) : null);
-        face.Print(default, end.Name);
+        face.Print(default, man);
         face.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         named.AddChild(face);
 
@@ -219,7 +219,7 @@ public sealed partial class HutScreen : DojoScreen
             // The head beside the name: who is on the mat is a face the player knows from the yard,
             // and a list of three names says nothing about which of his men he is short of tonight.
             WarriorPortrait head = new(PortraitCrop.Head, new Vector2(30, 30), framed: false);
-            head.Print(default, line.Name);
+            head.Print(default, line.Face ?? line.Name);
             head.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
             row.AddChild(head);
 

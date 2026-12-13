@@ -146,7 +146,7 @@ public sealed partial class WarriorRig : Node2D
     {
         ArgumentNullException.ThrowIfNull(warrior);
 
-        Build(warrior.Id, warrior.Name, tint, facing, WarriorKit.Of(warrior));
+        Build(warrior.Id, WarriorLook.FaceOf(warrior), tint, facing, WarriorKit.Of(warrior));
     }
 
     /// <summary>
@@ -158,7 +158,7 @@ public sealed partial class WarriorRig : Node2D
     /// directly is what lets the man's own page print him without the screen reaching into the core.
     /// </remarks>
     /// <param name="id">His id.</param>
-    /// <param name="name">His name — the look is keyed on it.</param>
+    /// <param name="name">The name his look is keyed on: the one he came with.</param>
     /// <param name="tint">The side's colour.</param>
     /// <param name="facing">1 to face right, -1 to face left.</param>
     /// <param name="kit">

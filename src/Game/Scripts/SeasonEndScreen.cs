@@ -236,15 +236,16 @@ public sealed partial class SeasonEndScreen : DojoScreen
             names.AddChild(UiKit.Body("Nobody. Every man who started the term finished it.", UiKit.PaperInk));
         }
 
-        foreach (string name in card.Dead)
+        for (int i = 0; i < card.Dead.Count; i++)
         {
+            string name = card.Dead[i];
             HBoxContainer row = new();
             row.AddThemeConstantOverride("separation", 12);
 
             // The face over the name on the stone. A dead man is printed in ash, the same grey the
             // roster greys him with, so the list reads as men who were here and not as a column of text.
             WarriorPortrait head = new(PortraitCrop.Head, new Vector2(30, 30), framed: false);
-            head.Print(default, name, alive: false);
+            head.Print(default, card.DeadFaces?.ElementAtOrDefault(i) ?? name, alive: false);
             head.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
             row.AddChild(head);
 
