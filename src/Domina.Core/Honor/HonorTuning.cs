@@ -110,5 +110,25 @@ public sealed record HonorTuning
         MinRewardMultiplier,
         MaxRewardMultiplier);
 
+    /// <summary>
+    /// The chance of living that a man who fled has when the whole crowd is against him
+    /// (docs/GDD.md §6, <see cref="Model.TrialRules.SurrenderJudged"/>).
+    /// </summary>
+    /// <remarks>
+    /// A <b>candidate</b>: the GDD ties the chance to the ratio and gives no number. 0.90 is on the careful side:
+    /// it takes one man in ten at the very worst, and nobody at all while half the crowd is with him.
+    /// </remarks>
+    public double SurrenderMercyFloor { get; init; } = 0.90;
+
+    /// <summary>What a ratio of bushi to ronin leaves a man who fled of his chance to live.</summary>
+    /// <remarks>
+    /// The fee's own straight line, from <see cref="SurrenderMercyFloor"/> at no bushi at all to certainty at a
+    /// half, and cut there: a crowd that shrugs, or a silent one, kills nobody.
+    /// </remarks>
+    public double SurrenderMercyAt(double bushiRatio) => Math.Clamp(
+        SurrenderMercyFloor + (bushiRatio * 2 * (1 - SurrenderMercyFloor)),
+        0,
+        1);
+
     public static HonorTuning Default { get; } = new();
 }

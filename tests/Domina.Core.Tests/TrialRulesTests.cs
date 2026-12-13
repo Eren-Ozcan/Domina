@@ -8,8 +8,8 @@ using Domina.Core.Model;
 namespace Domina.Core.Tests;
 
 /// <summary>
-/// The balance trial's rules of the dojo (<see cref="TrialRules"/>, No. 17, 27 and 28;
-/// docs/engine-bed/2026-12-balance-trial/), and how a set is written down.
+/// The balance trial's rules of the dojo (<see cref="TrialRules"/>, No. 17, 24, 27 and 28;
+/// docs/engine-bed/2026-12-balance-trial/, docs/engine-bed/2026-12-decisions/), and how a set is written down.
 /// </summary>
 /// <remarks>Every rule is read twice, with its flag and without it: the second reading is today's game.</remarks>
 public class TrialRulesTests
@@ -18,7 +18,7 @@ public class TrialRulesTests
 
     [Theory]
     [InlineData("none", TrialRules.None, "none")]
-    [InlineData("ALL", TrialRules.All, "2,3,4,17,27,28")]
+    [InlineData("ALL", TrialRules.All, "2,3,4,17,24,27,28")]
     [InlineData("27, 2,3", TrialRules.ShoulderBlock | TrialRules.EyeHitRate | TrialRules.StrandedCloses, "2,3,27")]
     [InlineData("28", TrialRules.UnpaidLeave, "28")]
     public void ASetIsReadAndWrittenByTheReportsNumbers(string asked, TrialRules set, string written)
@@ -370,6 +370,93 @@ public class TrialRulesTests
 
         Assert.Equal(TrialRules.None, loaded.State!.Trial);
         Assert.Contains(loaded.Warnings, w => w.Contains("28,99", StringComparison.Ordinal));
+    }
+
+    // ------------------------------------------------------------------ No. 24, the crowd and the man who fled
+
+    /// <summary>Nobody is at risk while half the crowd is with him; the whole of it against him leaves nine in ten.</summary>
+    [Theory]
+    [InlineData(0.0, 0.90)]
+    [InlineData(0.25, 0.95)]
+    [InlineData(0.5, 1.0)]
+    [InlineData(1.0, 1.0)]
+    public void TheRatioIsAChanceToLive(double ratio, double chance) =>
+        Assert.Equal(chance, Honor.HonorTuning.Default.SurrenderMercyAt(ratio), 9);
+
+    /// <summary>A man who fled may be condemned; nobody is without the rule, without a crowd, or by one that shrugs.</summary>
+    [Fact]
+    public void ACrowdMayCondemnAManWhoFled()
+    {
+        (int judged, int condemned) = Fled(TrialRules.SurrenderJudged, 0.0, CombatState.Escaped);
+        Assert.Equal(400, judged);
+        Assert.InRange(condemned, 20, 65);
+
+        Assert.Equal((0, 0), Fled(TrialRules.All & ~TrialRules.SurrenderJudged, 0.0, CombatState.Escaped));
+        Assert.Equal((0, 0), Fled(TrialRules.SurrenderJudged, null, CombatState.Escaped));
+        Assert.Equal((400, 0), Fled(TrialRules.SurrenderJudged, 0.5, CombatState.Escaped));
+    }
+
+    /// <summary>§4: a man who yields is out of the bout alive, and one who held the field is not asked about.</summary>
+    [Theory]
+    [InlineData(CombatState.Yielded)]
+    [InlineData(CombatState.Idle)]
+    public void OnlyAManWhoLeftTheFieldIsJudged(CombatState state) =>
+        Assert.Equal((0, 0), Fled(TrialRules.SurrenderJudged, 0.0, state));
+
+    /// <summary>The books of a condemned man are a dead man's, and the same day asked again gives the same answer.</summary>
+    [Fact]
+    public void ACondemnedManIsDeadInTheBooks()
+    {
+        (ulong seed, WarriorAftermath books, DojoState dojo) = Enumerable.Range(1, 200)
+            .Select(s => ((ulong)s, Home((ulong)s, TrialRules.SurrenderJudged, 0.0, CombatState.Escaped, out DojoState d), d))
+            .First(t => t.Item2.Condemned);
+
+        Assert.True(books.Died);
+        Assert.Equal(0.9, books.MercyChance);
+        Assert.DoesNotContain(dojo.Roster.Living, m => m.Id == books.Id);
+
+        Assert.Equal(
+            (true, true),
+            (Home(seed, TrialRules.SurrenderJudged, 0.0, CombatState.Escaped, out _).Condemned, books.Condemned));
+    }
+
+    /// <summary>The crowd's line carries the chance, and a term without the rule carries none.</summary>
+    [Fact]
+    public void TheCrowdsLineCarriesTheChance()
+    {
+        Assert.Equal(0.95, Said(TrialRules.SurrenderJudged).Measure(MoveReplay.MercyArg));
+        Assert.Null(Said(TrialRules.None).Measure(MoveReplay.MercyArg));
+
+        static Move Said(TrialRules trial)
+        {
+            DojoState dojo = NewGame.Create(4, trial: trial);
+            Assert.True(dojo.HearCrowd(0.25, -5, 0.9));
+            return dojo.Journal.Moves.Single(m => m.Kind == MoveKind.CrowdSpoke);
+        }
+    }
+
+    private static (int Judged, int Condemned) Fled(TrialRules trial, double? ratio, CombatState state)
+    {
+        List<WarriorAftermath> books =
+            [.. Enumerable.Range(1, 400).Select(s => Home((ulong)s, trial, ratio, state, out _))];
+        return (books.Count(b => b.MercyChance is not null), books.Count(b => b.Condemned));
+    }
+
+    /// <summary>One man's books after a fight he came out of in <paramref name="state"/>.</summary>
+    private static WarriorAftermath Home(
+        ulong seed, TrialRules trial, double? ratio, CombatState state, out DojoState dojo)
+    {
+        dojo = NewGame.Create(seed, trial: trial);
+        RosterEntry man = dojo.Roster.Living.First();
+        if (ratio is double said)
+        {
+            Assert.True(dojo.HearCrowd(said, 0, 1));
+        }
+
+        WarriorBattleSummary summary = new(man.Id, man.Warrior.Name, 0, state, 80, 1, 1, 1, 0, 10, 20, LostLimb: false);
+        return new BattleAftermath()
+            .Apply(dojo, new BattleResult(BattleOutcome.PlayerWithdrawal, 20, [summary]))
+            .Warriors.Single();
     }
 
     /// <summary>A journal naming one is not replayed under other rules in silence.</summary>

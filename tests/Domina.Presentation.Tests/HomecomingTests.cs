@@ -10,6 +10,20 @@ namespace Domina.Presentation.Tests;
 /// </summary>
 public class HomecomingTests
 {
+    /// <summary>A man who got away and is dead all the same: the sheet has to say why.</summary>
+    [Fact]
+    public void AManTheCrowdWouldNotLetLiveIsNotSimplyDead()
+    {
+        HomecomingMan dead = new(new WarriorId(1), "Ayame", true, false, 0, string.Empty) { Condemned = true };
+        Assert.Contains("crowd", dead.Says, StringComparison.Ordinal);
+        Assert.Contains("got off the field", dead.Line, StringComparison.Ordinal);
+
+        HomecomingMan kept = dead with { Died = false, Hurt = true, DaysLeft = 9 };
+        Assert.Contains("physician kept him", kept.Says, StringComparison.Ordinal);
+        Assert.Contains("9 days", kept.Says, StringComparison.Ordinal);
+        Assert.Contains("physician kept him alive", kept.Line, StringComparison.Ordinal);
+    }
+
     private static DojoState Dojo(params string[] names)
     {
         DojoState dojo = new(seed: 12);

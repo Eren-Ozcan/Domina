@@ -32,6 +32,9 @@ public readonly record struct HomecomingMan(
     /// <summary>Does his honour stand at its ceiling or at its floor, where some of a change is lost?</summary>
     public bool AtHonorsEnd { get; init; }
 
+    /// <summary>He got off the field, and the crowd would not let him live (docs/GDD.md §6).</summary>
+    public bool Condemned { get; init; }
+
     /// <summary>What became of him, in the one line his card has room for.</summary>
     public string Says
     {
@@ -39,7 +42,14 @@ public readonly record struct HomecomingMan(
         {
             if (Died)
             {
-                return "Did not come back.";
+                return Condemned ? "Got away. The crowd had him die for it." : "Did not come back.";
+            }
+
+            if (Condemned)
+            {
+                return OfTheNight
+                    ? "The crowd wanted him dead; the physician kept him."
+                    : $"The crowd wanted him dead; the physician kept him. {Words.Days(DaysLeft)} in the hut.";
             }
 
             string now = DaysLeft > 0 ? OfTheNight ? "hurt" : $"{Words.Days(DaysLeft)} in the hut" : "on his feet";
@@ -54,7 +64,11 @@ public readonly record struct HomecomingMan(
 
     /// <summary>The same, as a line that names him; <c>null</c> when there is nothing to tell.</summary>
     public string? Line => Died
-        ? $"{Name} died."
+        ? Condemned
+            ? $"{Name} got off the field, but the crowd was against the party and would not let him live."
+            : $"{Name} died."
+        : Condemned
+        ? $"{Name} got off the field, and the crowd would not let him live. The physician kept him alive."
         : Lost.Length > 0
             ? $"{Name} {Lost[..1].ToLowerInvariant()}{Lost[1..]}"
                 + (DaysLeft > 0 && !OfTheNight ? $" and will spend {Words.Days(DaysLeft)} in the hut." : ".")
@@ -158,6 +172,7 @@ public sealed record Homecoming(string Headline, IReadOnlyList<HomecomingMan> Me
                         ofTheNight)
                     {
                         CrowdHonor = man.CrowdHonor,
+                        Condemned = man.Condemned,
                         AtHonorsEnd = entry?.Warrior.Honor is <= HonorScale.Min or >= HonorScale.Max,
                     };
                 })

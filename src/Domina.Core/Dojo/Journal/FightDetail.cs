@@ -127,6 +127,12 @@ public static class FightDetail
                 MoveArg.Of("armorBroken", string.Join('|', books.ShatteredArmor)),
                 MoveArg.Of("lesson", books.Lesson),
             ]);
+
+            // Only on the man it befell, so a term without the rule writes the rows it always wrote.
+            if (books.Condemned)
+            {
+                args.Add(MoveArg.Of("condemned", true));
+            }
         }
 
         return new MoveRow(args);

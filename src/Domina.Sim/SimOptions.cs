@@ -526,7 +526,7 @@ internal static class SimArgs
                 case "--trial":
                     if (!TrialRulesText.TryParse(value, out trial))
                     {
-                        return ParsedArgs.Fail($"--trial must be all, none or some of 2,3,4,17,27,28: {value}");
+                        return ParsedArgs.Fail($"--trial must be all, none or some of 2,3,4,17,24,27,28: {value}");
                     }
 
                     break;
@@ -2274,7 +2274,7 @@ internal static class SimArgs
 
         if (trial != TrialRules.None && !campaign && !trial.Has(TrialRulesText.InTheFight))
         {
-            return "--trial 17, 27 and 28 are a season's rules: they need --mode campaign";
+            return "--trial 17, 24, 27 and 28 are a season's rules: they need --mode campaign";
         }
 
         if (campaign && trial.Has(TrialRules.BoardFields) && !useOffers)
@@ -2447,7 +2447,7 @@ internal static class SimArgs
         writer.WriteLine("             [--disarm-armor-share <0-1>] [--drop-distance <units>]");
         writer.WriteLine("             [--pickup-radius <units>]");
         writer.WriteLine("             [--field open|fog|mud|bridge|night|tate] (the engine's fight only)");
-        writer.WriteLine("             [--trial all|none|2,3,4,17,27,28] [--shoulder-block <0-1>] (the engine's fight only, but for 27 and 28)");
+        writer.WriteLine("             [--trial all|none|2,3,4,17,24,27,28] [--shoulder-block <0-1>] (the engine's fight only, but for 24, 27 and 28)");
         writer.WriteLine("             [--fog-sight <0-1>] [--bridge-width <units>]");
         writer.WriteLine("             [--mud-speed <0-1>] [--mud-armor <number>] [--mud-charge <0-1>]");
         writer.WriteLine("             [--night-accuracy <0-1>] [--night-first-blow <>=1>]");

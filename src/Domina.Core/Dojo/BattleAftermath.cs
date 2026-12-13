@@ -32,11 +32,12 @@ public sealed class BattleAftermath(HonorEngine? honor = null)
 
         // Counted before the roster is written, because a man who dies in this fight still has to weigh
         // on the men who saw it (docs/GDD.md §3).
-        int fallen = result.Summaries.Count(s => s.Team == Battle.PlayerTeam && s.Died);
         bool won = result.Outcome == BattleOutcome.PlayerVictory;
         bool stalled = result.Outcome == BattleOutcome.Stalled;
 
         CrowdReaction crowd = state.TakeCrowd(stalled);
+        int fallen = result.Summaries.Count(
+            s => s.Team == Battle.PlayerTeam && (s.Died || Condemned(state, s, crowd)));
 
         List<WarriorAftermath> lines = [];
         foreach (WarriorBattleSummary summary in result.Summaries)
@@ -93,6 +94,35 @@ public sealed class BattleAftermath(HonorEngine? honor = null)
             + (ulong)(part + 1);
 
         return new SeededRandom(seed).Chance(state.StaffTuning.LimbSaveChance);
+    }
+
+    /// <summary>
+    /// Does the crowd let a man who fled live? (docs/GDD.md §6, <see cref="TrialRules.SurrenderJudged"/>)
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The ratio that moves the fee moves this chance too. It is asked of a man who <b>left the field</b>, on the
+    /// player's order or on his own nerve ("an honourable withdrawal or a cowardly flight"). A man who yielded in
+    /// a match is not asked: §4 has him out of the bout alive.
+    /// </para>
+    /// <para>
+    /// Rolled in the dojo and not in the fight, so the resolver and its stream know nothing of it. The die is a
+    /// function of the season's seed, the day and the man, like the physician's: a reload cannot roll it again,
+    /// and the chance itself stands on the journal's line, so a replay gives the same answer.
+    /// </para>
+    /// </remarks>
+    private static bool Condemned(DojoState state, WarriorBattleSummary summary, CrowdReaction crowd)
+    {
+        if (!summary.Escaped || crowd.Mercy is not double mercy || mercy >= 1)
+        {
+            return false;
+        }
+
+        ulong seed = state.Seed
+            + ((ulong)state.Day * 49_979_687UL)
+            + ((ulong)summary.Id.Value * 86_028_121UL);
+
+        return !new SeededRandom(seed).Chance(mercy);
     }
 
     /// <summary>
@@ -241,7 +271,12 @@ public sealed class BattleAftermath(HonorEngine? honor = null)
             StripSlot(warrior, slot);
         }
 
-        if (summary.Died && PulledBackFromDeath(state, entry))
+        // One road for every death: the man the crowd would not let live meets the physician like any other.
+        double? mercy = summary.Escaped ? crowd.Mercy : null;
+        bool condemned = Condemned(state, summary, crowd);
+        bool died = summary.Died || condemned;
+
+        if (died && PulledBackFromDeath(state, entry))
         {
             // He does not come out of it whole: the wound is what a mortal wound is, only survived. The
             // fight's own lesson is skipped — a man carried off the field learns nothing that day.
@@ -257,10 +292,12 @@ public sealed class BattleAftermath(HonorEngine? honor = null)
             {
                 SavedParts = saved,
                 PulledBack = true,
+                MercyChance = mercy,
+                Condemned = condemned,
             };
         }
 
-        if (summary.Died)
+        if (died)
         {
             state.Roster.Kill(warrior.Id);
 
@@ -278,6 +315,8 @@ public sealed class BattleAftermath(HonorEngine? honor = null)
             return new WarriorAftermath(warrior.Id, Died: true, lost, shattered, RecoveryDays: 0, HonorDelta: 0)
             {
                 SavedParts = saved,
+                MercyChance = mercy,
+                Condemned = condemned,
             };
         }
 
@@ -334,6 +373,7 @@ public sealed class BattleAftermath(HonorEngine? honor = null)
             Lesson = lesson,
             SavedParts = saved,
             CrowdHonor = crowd.HonorDelta,
+            MercyChance = mercy,
         };
     }
 
@@ -444,4 +484,15 @@ public sealed record WarriorAftermath(
     /// to say so — it is the single most valuable thing the dojo's gold buys.
     /// </summary>
     public bool PulledBack { get; init; }
+
+    /// <summary>
+    /// The chance of living the crowd left him when he fled; <c>null</c> if it was not asked about him.
+    /// </summary>
+    public double? MercyChance { get; init; }
+
+    /// <summary>
+    /// He got off the field and the crowd did not let him live (docs/GDD.md §6). <see cref="Died"/> and
+    /// <see cref="PulledBack"/> say what became of him; the fight's own books still have him as escaped.
+    /// </summary>
+    public bool Condemned { get; init; }
 }

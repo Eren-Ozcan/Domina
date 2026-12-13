@@ -54,6 +54,18 @@ public class PullOrderTests
         Assert.DoesNotContain(HudModel.PullCosts(lastNight: false), cost => cost.Label == "THE NIGHT");
     }
 
+    /// <summary>The crowd's word on a man who fled is said before the order, and only where it has one.</summary>
+    [Fact]
+    public void TheCrowdsWordOnWhoFledIsSaidFirst()
+    {
+        Assert.Contains(
+            HudModel.PullCosts(lastNight: false, judged: true),
+            cost => cost.Clause.Contains("may still have to die", StringComparison.Ordinal));
+        Assert.DoesNotContain(
+            HudModel.PullCosts(lastNight: false),
+            cost => cost.Clause.Contains("die", StringComparison.Ordinal) && cost.Label == "HONOUR");
+    }
+
     [Fact]
     public void TheLiveLineCountsTheSameMenTheKeyDoes()
     {

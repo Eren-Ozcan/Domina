@@ -126,14 +126,17 @@ public static class HudModel
     /// either: the game does not hold one.
     /// </remarks>
     /// <param name="lastNight">Is this a bout of the last night, where giving up loses more than a day?</param>
-    public static IReadOnlyList<PullCost> PullCosts(bool lastNight) =>
+    /// <param name="judged">Does the crowd decide whether a man who got away lives (docs/GDD.md §6)?</param>
+    public static IReadOnlyList<PullCost> PullCosts(bool lastNight, bool judged = false) =>
     [
         new("WHO GETS OUT", "not every man may",
             "Every enemy in reach gets a free blow at a man who turns away. It can kill him."),
         lastNight
             ? new("THE NIGHT", "is over, and lost", "No bout is fought after this one.")
             : new("THE WORK", "is given up, unpaid", "The day is spent and the reward is not taken."),
-        new("HONOUR", "less for all who leave", "The crowd came to see it finished."),
+        new("HONOUR", "less for all who leave", judged
+            ? "If most of the crowd is against them, a man who got away may still have to die."
+            : "The crowd came to see it finished."),
     ];
 
     /// <summary>Gives the order that pulls the party, if there is still a fight to be pulled out of.</summary>

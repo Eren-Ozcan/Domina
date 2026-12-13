@@ -51,6 +51,10 @@ public sealed record MoveArg(string Name, string Value, MoveArgType Type = MoveA
         Math.Round(value, 3).ToString("0.###", CultureInfo.InvariantCulture),
         MoveArgType.Number);
 
+    public static MoveArg Of(string name, double? value) => value is double number
+        ? Of(name, number)
+        : new MoveArg(name, string.Empty, MoveArgType.Nothing);
+
     /// <summary>
     /// A number written in full, for an argument a replay computes with: a rounded one would come back as
     /// another number.

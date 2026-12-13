@@ -87,6 +87,9 @@ public static class MoveReplay
     /// <summary>The argument a line names the balance trial's rules under (<see cref="FightDetail.Trial"/>).</summary>
     public const string TrialArg = "trial";
 
+    /// <summary>The argument a crowd's line gives a fled man's chance to live under (<see cref="TrialRules.SurrenderJudged"/>).</summary>
+    public const string MercyArg = "mercy";
+
     /// <summary>The trial's rules a line names; one that says nothing had none.</summary>
     /// <exception cref="InvalidOperationException">If the line names a rule this build does not have.</exception>
     internal static TrialRules TrialOf(Move? move) => move?.Text(TrialArg) is not string written
@@ -386,12 +389,15 @@ public static class MoveReplay
 
                 if (move.Text("by") == DojoState.ByAudience)
                 {
-                    done.Ok = dojo.HearCrowd(move.Measure("ratio") ?? 0.5, swing, scale);
+                    done.Ok = dojo.HearCrowd(move.Measure("ratio") ?? 0.5, swing, scale, move.Measure(MercyArg));
                     return null;
                 }
 
                 done.Ok = dojo.HearCrowd(
-                    new Honor.CrowdVerdict(move.Number("bushi") ?? 0, move.Number("ronin") ?? 0), swing, scale);
+                    new Honor.CrowdVerdict(move.Number("bushi") ?? 0, move.Number("ronin") ?? 0),
+                    swing,
+                    scale,
+                    move.Measure(MercyArg));
                 return null;
 
             case MoveKind.CrowdNamed:

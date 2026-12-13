@@ -2357,10 +2357,14 @@ public sealed class DojoState
     /// <param name="verdict">The voices, for the record.</param>
     /// <param name="honorDelta">What each man who comes back gains or loses.</param>
     /// <param name="rewardMultiplier">What the fight's fee is multiplied by.</param>
+    /// <param name="mercy">
+    /// The chance of living it leaves a man who fled, as a replay's line gives it; reckoned from the voices when
+    /// left out (<see cref="TrialRules.SurrenderJudged"/>).
+    /// </param>
     /// <returns><c>false</c> if nobody spoke or the numbers mean nothing.</returns>
-    public bool HearCrowd(CrowdVerdict verdict, double honorDelta, double rewardMultiplier)
+    public bool HearCrowd(CrowdVerdict verdict, double honorDelta, double rewardMultiplier, double? mercy = null)
     {
-        bool ok = verdict.HasVotes && Hear(honorDelta, rewardMultiplier);
+        bool ok = verdict.HasVotes && Hear(verdict.BushiRatio, honorDelta, rewardMultiplier, mercy);
         CrowdReaction reaction = ok ? _crowdWaiting : CrowdReaction.None;
 
         Note(
@@ -2369,7 +2373,8 @@ public sealed class DojoState
             MoveArg.Of("bushi", verdict.Bushi),
             MoveArg.Of("ronin", verdict.Ronin),
             MoveArg.Of("honor", reaction.HonorDelta),
-            MoveArg.Of("reward", reaction.RewardMultiplier));
+            MoveArg.Of("reward", reaction.RewardMultiplier),
+            MoveArg.Of(MoveReplay.MercyArg, reaction.Mercy));
 
         return ok;
     }
@@ -2386,10 +2391,11 @@ public sealed class DojoState
     /// <param name="bushiRatio">Its ratio, for the record.</param>
     /// <param name="honorDelta">What each man who comes back gains or loses.</param>
     /// <param name="rewardMultiplier">What the fight's fee is multiplied by.</param>
+    /// <param name="mercy">As the other door's.</param>
     /// <returns><c>false</c> if the numbers mean nothing.</returns>
-    public bool HearCrowd(double bushiRatio, double honorDelta, double rewardMultiplier)
+    public bool HearCrowd(double bushiRatio, double honorDelta, double rewardMultiplier, double? mercy = null)
     {
-        bool ok = bushiRatio is >= 0 and <= 1 && Hear(honorDelta, rewardMultiplier);
+        bool ok = bushiRatio is >= 0 and <= 1 && Hear(bushiRatio, honorDelta, rewardMultiplier, mercy);
         CrowdReaction reaction = ok ? _crowdWaiting : CrowdReaction.None;
 
         Note(
@@ -2398,7 +2404,8 @@ public sealed class DojoState
             MoveArg.Of("by", ByAudience),
             MoveArg.Of("ratio", ok ? bushiRatio : 0),
             MoveArg.Of("honor", reaction.HonorDelta),
-            MoveArg.Of("reward", reaction.RewardMultiplier));
+            MoveArg.Of("reward", reaction.RewardMultiplier),
+            MoveArg.Of(MoveReplay.MercyArg, reaction.Mercy));
 
         return ok;
     }
@@ -2407,14 +2414,17 @@ public sealed class DojoState
     internal const string ByAudience = "audience";
 
     /// <summary>Holds a crowd's effect for the next fight settled, if its numbers mean something.</summary>
-    private bool Hear(double honorDelta, double rewardMultiplier)
+    private bool Hear(double bushiRatio, double honorDelta, double rewardMultiplier, double? mercy)
     {
         if (!double.IsFinite(honorDelta) || !double.IsFinite(rewardMultiplier) || rewardMultiplier < 0)
         {
             return false;
         }
 
-        _crowdWaiting = new CrowdReaction(Math.Round(honorDelta, 3), Math.Round(rewardMultiplier, 3));
+        double? lives = Trial.Has(TrialRules.SurrenderJudged)
+            ? Math.Round(Math.Clamp(mercy ?? Honor.Tuning.SurrenderMercyAt(bushiRatio), 0, 1), 3)
+            : null;
+        _crowdWaiting = new CrowdReaction(Math.Round(honorDelta, 3), Math.Round(rewardMultiplier, 3), lives);
         return true;
     }
 

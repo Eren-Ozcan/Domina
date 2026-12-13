@@ -2,7 +2,7 @@ namespace Domina.Core.Model;
 
 /// <summary>
 /// The balance trial: rules tried behind a switch, one flag each
-/// (docs/engine-bed/2026-12-balance-trial/). The user has approved No. 27 and 28.
+/// (docs/engine-bed/2026-12-balance-trial/, docs/engine-bed/2026-12-decisions/).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -17,8 +17,9 @@ namespace Domina.Core.Model;
 /// replaying under the rules it was played on.
 /// </para>
 /// <para>
-/// The first three are the engine's fight's and travel to it on <see cref="Combat.BattleSetup.Trial"/>; the
-/// frozen resolver has none of them. The rest are the dojo's. The numbers are the user's report's.
+/// The fight's own (<see cref="TrialRulesText.InTheFight"/>) are the engine's fight's and travel to it on
+/// <see cref="Combat.BattleSetup.Trial"/>; the frozen resolver has none of them. The rest are the dojo's. The
+/// numbers are the user's report's.
 /// </para>
 /// </remarks>
 [Flags]
@@ -45,8 +46,11 @@ public enum TrialRules
     /// <summary>No. 28: only the unpaid leave, and medicine is not drawn for a man who goes hungry.</summary>
     UnpaidLeave = 32,
 
-    /// <summary>The whole trial.</summary>
-    All = ShoulderBlock | EyeHitRate | LimbAtOnce | BoardFields | StrandedCloses | UnpaidLeave,
+    /// <summary>No. 24: whether a man who fled the field lives is tied to the crowd's ratio (§6).</summary>
+    SurrenderJudged = 1024,
+
+    /// <summary>Every rule there is.</summary>
+    All = ShoulderBlock | EyeHitRate | LimbAtOnce | BoardFields | StrandedCloses | UnpaidLeave | SurrenderJudged,
 }
 
 /// <summary>How a trial set is asked for and written down: <c>all</c>, <c>none</c>, or the report's numbers.</summary>
@@ -61,6 +65,7 @@ public static class TrialRulesText
         (3, TrialRules.EyeHitRate),
         (4, TrialRules.LimbAtOnce),
         (17, TrialRules.BoardFields),
+        (24, TrialRules.SurrenderJudged),
         (27, TrialRules.StrandedCloses),
         (28, TrialRules.UnpaidLeave),
     ];

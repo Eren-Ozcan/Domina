@@ -469,7 +469,8 @@ public sealed partial class BattleHud : CanvasLayer
         asked.AddChild(_live);
         asked.AddChild(UiKit.Body("It cannot be taken back.", UiKit.NightMuted, UiKit.BodySize));
 
-        foreach (PullCost cost in HudModel.PullCosts(_lastNight))
+        foreach (PullCost cost in HudModel.PullCosts(
+            _lastNight, judged: BalanceTrial.Played.Has(TrialRules.SurrenderJudged)))
         {
             row.AddChild(Consequence(cost));
         }
