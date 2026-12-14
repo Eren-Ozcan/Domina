@@ -52,6 +52,10 @@ the account of the build.
 | Someone at the gate, and what taking him in costs (9b) | `GateScreen.cs`, `GateModel`, `ViewerGate` in `Domina.Chat`; `GateCalendar` says on which day one may come |
 | The crowd in a fight and in the aftermath: the chat's votes, or the onlookers' mood where nobody types | `BattleHud.cs` (`CrowdStrip`), `AftermathScreen.cs`, `CrowdModel`, `WatchedFight` in `Domina.Chat` |
 | Whether chat is live or lost, in the strip; what it did between fights, on one slip in the yard | `DojoHub.HearChat`, `ChatStanding`, `Yard.PostChat`, `ChatTidings` |
+| The chat's vote on a man, standing in the yard until the player ends it | `Yard.ShowVote`, `DayScreen.cs`, `HutScreen.cs`, `TribunalModel` |
+| The streamer's own blocked names, on a slip off the settings sheet | `SettingsScreen.ShowBlocked`, `UsernameFilter` in `Domina.Chat` |
+| *Strike this name*, wherever a viewer's name is first on a man | `UiKit.Strike` in `GateScreen.cs`, `MarketScreen.cs`, `RosterScreen.cs` |
+| The chat's goal and its bar, built and switched off | `Yard.ShowGoal`, `GoalModel`, `BitsGoal` in `Domina.Chat` |
 | What viewers can type, on a slip off the settings sheet | `SettingsScreen.cs`, `ChatWords` |
 | A viewer's name no font can print is not given to anybody | `ChatLetters.cs` |
 | An order that came back undone (10a) | `DojoScreen.Returned`, used by the rack's refusals |
@@ -92,17 +96,26 @@ The two faces the canvas uses are bundled, subsetted to the glyphs the screens p
   for the rest of the fight. A bounty and the last night print the mood without a multiplier, since no fee
   follows it. The aftermath heads its block "What the onlookers made of it" or "What the chat made of it", and
   with a silent chat it says that nobody in it spoke.
-- **The hut says who decides.** The line under the tally says that a live chat has one minute and gives the
-  verdict if one viewer speaks, and that otherwise the game draws it by the man's honour and his will. While
-  the minute runs the strip counts it down, the day cannot be closed and the board says why (GDD §6).
+- **The hut says who decides.** The line under the tally says that a live chat votes until the player ends it and
+  gives the verdict if one viewer speaks, and that otherwise the game draws it by the man's honour and his will.
+- **An open vote never looks like a stuck game.** It has no time limit (GDD §6). While it is open a paper stands at
+  the upper right of the yard with the man's name, the count, how long it has run, the line "the day waits until you
+  end it" and *End the vote*. The board and the hut carry the same act and it is the first thing the keys and the
+  pad land on there; the acts that would close the day stand grey beside it. The strip prints the time run and the
+  count, and leaves out the hour's trough, which stands still. Ending asks no second question.
+- **A viewer's name comes off in one press.** *Strike this name* stands beside the man at the gate, under a man just
+  bought at the cart, and at the head of his page in the roster, where larger letters cannot push it out of sight.
+  It is there only for a name that came from the chat, and it does not ask twice, because the name is on a stream.
 - **Settings offers no switch it cannot honour.** The window, its size, the frames, the paper, the
   letters, the guide to the yard, and the keys and pad buttons all work and are kept; everything can be
   put back. The Twitch chat has a switch, a channel name and a line that says how it stands; it is off
-  until it is turned on, and it is kept in `settings.cfg` and never in a term. Sound and Kick chat are
+  until it is turned on, and it is kept in `settings.cfg` and never in a term. So are the blocked names, which
+  *Put everything back* leaves alone; the slip says the game has a short list of its own and does not print it,
+  because the sheet may be on a stream. Sound and Kick chat are
   named on the sheet and said plainly to be unwired, rather than given switches that move
   and change nothing.
-- **A donation brings nobody yet.** The yard prints that Bits came and that they change nothing, because
-  no scale for a hero is decided.
+- **Bits bring nobody yet.** The yard prints that Bits came and that they change nothing. The chat's goal (GDD §8)
+  is built, bar and all, and stays off by one constant until Twitch answers in writing; off, it prints nothing.
 
 ### The guide to the yard
 
@@ -337,7 +350,7 @@ the arena, is drawn on past it to both edges. Nothing the player reads or presse
 
 ## Gaps — what the canvas has and the build does not
 
-- **Kick chat and the donor's hero.** Twitch chat is read (in the table above: the fight's strip, the
+- **Kick chat, and the chat's goal switched on.** Twitch chat is read (in the table above: the fight's strip, the
   aftermath, the hut, the gate); Kick is not, and the settings sheet says so.
 - **Sound.** There is none, so the settings sheet names the panel and leaves it unwired.
 - **The three player-pressed ends of the tribunal (6f).** GDD §6 gives the verdict to the crowd, with

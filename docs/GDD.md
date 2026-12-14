@@ -670,7 +670,7 @@ multipliers**, they do not open a separate rule set:
 |---|---|
 | **Fog** | Vision and target selection degrade, ranged weapons lose value |
 | **Mud** | Speed and charge drop; heavy kit is punished twice |
-| **Narrow bridge** | Encirclement becomes impossible — a numerical advantage melts away. The men stand in file and **the game decides their order, not the player** (decided 2026-12-23; which order is still open, the candidates are measured in `engine-bed/2026-12-decisions/`) |
+| **Narrow bridge** | Encirclement becomes impossible — a numerical advantage melts away. The men stand in file and **the game decides their order, not the player** (decided 2026-12-23): **the man with the most health left stands first**, and men who tie keep the roster's order. It loses the fewest men of the six orders measured (`engine-bed/2026-12-decisions/`). The enemy's file keeps the order it was sent in |
 | **Night** | Accuracy drops, the surprise first blow gets heavier |
 | **Tate (pavise)** | A fixed wooden shield planted in the ground: the warrior behind it is protected from ranged attack. There is **no** hand-carried shield; the tate is not equipment, it is part of the field |
 
@@ -1001,10 +1001,10 @@ vote.
 **Queue mechanics:**
 1. A warrior who falls below the threshold enters a **queue**
 2. If there is an active fight, they **wait until it ends**
-3. When the fight ends a **60-second** voting window opens
+3. When the fight ends the vote opens, and it has **no time limit**: it runs until the player ends it (decided 2026-12-23)
 4. There are **never two votes at once** — if more than one warrior falls below the threshold
    they are processed in order
-5. During the voting window `!bushi` / `!ronin` count **only towards this vote**
+5. While the vote is open `!bushi` / `!ronin` count **only towards this vote**
 6. **One vote per user** (spam protection)
 7. Bushi majority → **pardon**, honour recovers to a little above the threshold
    Ronin majority → **seppuku** (permadeath)
@@ -1040,13 +1040,15 @@ cost honour and cost nothing. The dojo's half restates the same rule on the **da
   man counted on the closing screen
 - the verdict's die is a function of the **seed and the day**, and the queue and the pardons are in the
   save: a reload is not a reroll and not a way out
-- what does **not** go into the save is the voices already cast — they belong to a live chat that is
-  not there when the file is opened again
+- the voices already cast and who cast them (by alias, never by the viewer's name) go into the save with an
+  open vote, so a term opened again in the middle of one keeps them and nobody votes twice (2026-12-23)
 
-**One judge a man (decided 2026-12-23).** With the chat connected, its 60-second vote opens in the yard for the
-man who stands, the day waits for it, and the voices settle the verdict when the day closes. With no chat the
-day's tribunal decides alone. A vote nobody spoke in falls to the same draw. If the chat drops in the middle,
-the minute runs on, the voices already given stand, and he is not asked about again.
+**One judge a man (decided 2026-12-23).** With the chat connected, its vote opens in the yard for the man who
+stands. **It has no time limit:** the day waits until the player ends it with *End the vote*, and the voices settle
+the verdict when the day closes. With no chat the day's tribunal decides alone. A vote nobody spoke in falls to
+the same draw. If the chat drops in the middle the vote stays open for whoever comes back, and the player may
+still end it. Turning the chat off in the settings ends it, and the voices already given stand. A man is asked
+about once. `HonorTuning.VoteWindow` belongs to the older `SeppukuArbiter` alone; the dojo's vote does not read it.
 
 ---
 
@@ -1304,7 +1306,8 @@ dropped it, a teammate, an enemy. There are two limits:
 
 A weaponless warrior keeps fighting — with fists (8 damage, range 100). The size of the loss
 varies from weapon to weapon: a warrior who drops their nodachi gives up 34 damage and 150 range
-at once.
+at once. While there is a weapon they could fetch they **do not start a charge** (2026-12-23): they do what
+they would have done without one. Until then such a man wound up, "ran" and stood still.
 
 | Class | Tendency to leave the hand | Rationale |
 |---|---|---|
@@ -1658,17 +1661,32 @@ shows up in play, it is a bug to reproduce, not a tactic.
   him with the rest (decided 2026-12-23). Nothing is bought at the gate, and no gold is counted that is not there
 - **A username filter is mandatory** — profane/inappropriate names are not taken into the pool
   (necessary for a game published on Steam)
+- **The streamer's own blocked words** go through the same filter (decided 2026-12-23): `word` blocks a name that
+  is that word or has it set apart, `*word*` blocks it anywhere. They are kept with the settings, not with a term.
+  A man who already goes by a viewer's name that a new word blocks is renamed at once
+- **One press strikes a viewer's name** off a man, with no second question (decided 2026-12-23): he takes a
+  generated name, the change is journaled, and that viewer is not drawn again until the game is closed
 
 > **Why opt-out and not opt-in:** the power of the mechanic is **surprise**. Opt-in kills the
 > surprise and also leaves out the lurkers who are the majority of chat → in small streams the pool
 > is permanently empty and the system always falls back.
 
-### Bits / Kicks ("Summon a Hero")
-- A chat member donates through the platform's native donation system (Twitch Bits / Kick Kicks)
-- Their name enters the roster **guaranteed** (no waiting for a random draw)
-- **The donation amount determines the starting training level**, and **there is an upper bound**
-  (so a single large donor cannot create an unbalanced character)
-- Permadeath and limb loss **apply exactly as usual** → not pay-to-win but **pay-for-head-start**
+### Bits: the community goal (decided 2026-12-23)
+**Built and switched off** (`BitsGoal.IsOn` in `Domina.Chat`) until Twitch answers in writing. While it is off there
+is no setting and no text on the screen, and Bits change nothing in the yard.
+
+- The whole channel's Bits fill **one bar**. At **150** an ordinary recruit comes to the gate, at most **one every
+  7 days** and **six a term**
+- He is a recruit of the market's kind. **The amount no longer decides anything about him**: the older rule, that a
+  donation set the starting training level, is withdrawn
+- He goes by the name of one of those who gave, drawn from the season's seed, through the same filter and the same
+  `!no`. The player still decides at the gate, and a man sent away is spent
+- What is given above 150 is kept for the next man, and so is what comes in during the 7 days or while no bed is
+  free. After the sixth man the bar takes no more
+- Permadeath and limb loss **apply exactly as usual**
+- The screen never prints what Bits are worth in gold, and never calls them a purchase or a donation
+- The older hero scale (`HeroScale`) stays in the code with no scale set, so it lets nobody in. The goal replaces it
+- Kick's Kicks fill nothing: Kick chat is not wired
 
 ### Scope rule
 All chat interaction affects **only that streamer's own session**. There is **no** shared/global
@@ -1700,8 +1718,8 @@ nothing, and bounties and the last night have no fee effect. The reading rolls n
 asks again. Its numbers are candidates (`AudienceTuning`, `docs/engine-bed/2026-12-ai-crowd/`).
 
 **The seppuku vote also opens when the fight ends in real time.** The time model moved to pausable
-real time (§10) but the queue mechanics were kept: a warrior who falls below the threshold waits, a
-60-second window opens when the fight ends, and there are never two votes at once. Stopping the
+real time (§10) but the queue mechanics were kept: a warrior who falls below the threshold waits, the
+vote opens when the fight ends and runs until the player ends it (§6), and there are never two votes at once. Stopping the
 fight for a chat vote would break the rhythm of automatic combat and turn every seppuku candidate
 into an interruption.
 
@@ -2129,7 +2147,7 @@ because morale and mastery are already multipliers and a third one would compoun
 **The prices are per charm and were measured (2026-09-13): iron gate 120, swift foot 80, steady hand
 40, long breath 40, quiet mind 30.** **The size of the blessing is per charm** and was measured
 (2026-09-12): iron gate **+4** defence, swift foot **+8** evasion, steady hand **+12** accuracy,
-quiet mind **+6** will, long breath **+15** stamina. The points carry the difference where the stat can
+quiet mind **+9** will (6 until 2026-12-23), long breath **+15** stamina. The points carry the difference where the stat can
 convert one; where it cannot, the **price** carries it — a fair exchange rate rather than one shelf
 price, because with one price the strongest charm is the right answer for every man and the shelf
 stops being a choice. They are transferable and sellable back at **half**. The slots are
@@ -2140,9 +2158,9 @@ survivors' morale.
 
 | Number | Value | How it was settled |
 |---|---|---|
-| The blessing, per charm | **iron gate 4 · swift foot 8 · steady hand 12 · quiet mind 6 · long breath 15** | One size for all five was measured on 2026-09-12 (4000 dojos × 180 days, every system on, each run with every man wearing the same charm) and the five stats turned out not to be worth the same point for point. At +6 each and **at zero price**, last nights won: iron gate **32.8%**, swift foot 19.3%, steady hand 14.1%, quiet mind 9.9%, long breath 9.6% — against a charmless dojo's 9.8%. So the equal prices were a lie the points were telling. Swept per charm at the full 120 gold, iron gate **+4** and swift foot **+8** land level with each other (nights won 15.5% and 15.2%, dojos closed 24.1% and 23.4%, against the charmless 9.8% and 28.0%) and that is the rung the charm is meant to sit on: clearly worth buying, never a landslide. The prices were then measured charm by charm on 2026-09-13 — the row below |
-| ⚠️ Three charms that points cannot fix | **steady hand, quiet mind, long breath** | They saturate below the rung: accuracy goes 8.8 → 10.2 → 9.9 → 9.8% of nights won at +6 / +12 / +18 / +30 (the hit chance runs out of room), while will and stamina sit **on or below** the charmless dojo's figures at any size (+20 will 7.4%, +40 will 7.5%, +40 stamina 6.7%) — Will is **clamped to 0-100** wherever it is read and training already carries a man to 90, so most of a large blessing is thrown away, and a fight ends long before a bigger stamina pool binds. Will and stamina are therefore **left at their small sizes (+6, +15)** rather than inflated along a flat curve: a +40 on the temple's stall would read as the best buy on the shelf while doing nothing. The honest reading is that **a stat point is the wrong currency for these three**: what they need is a job that is not a stat — the drill's mastery rate, the panic check inside the dojo, the recovery between fights. That is a design decision and it is **open**, not guessed at. **Re-measured 2026-09-12 (tenth round), on the written-down bed of `docs/PROGRESS.md` (1600 dojos × 180 days, `--accept-ratio 2.0`, every system on): at the sizes above and the full 120 gold, against a charmless dojo's 9.4% of nights and net 24.4 — iron gate **14.7% / 22.9**, swift foot **13.0% / 23.0**, steady hand 8.8% / 21.4, quiet mind **5.9% / 18.4**, long breath **5.6% / 18.2**. Standard error is about ±0.75 points, so steady hand is noise on a 120-gold bill and the two dead charms are **worse than wearing nothing**: the gold leaves and nothing comes back. **Then the jobs were given (tenth round, the same day): will buys the drill's rate (§11) and the stamina pool was made to bind (§5).** Re-measured on the re-locked bed (800 dojos, charmless 10.1% of nights / 30.4% closed / net 30.1): quiet mind **9.8% / 29.0% / 23.0**, long breath **9.0% / 27.3% / 23.1**. Both have stopped being **worse than nothing** — they now buy survival (fewer dojos closed) rather than nights — but neither clears its 120 gold: the charm-buying run also trains less, because the gold spent on the stall is gold the school does not get. **Closed 2026-09-13: the price carries the rest.** All five were then priced one charm at a time, and the single-seed readings quoted earlier in this row were re-taken over six seeds — a one-seed campaign reading of the last night carries about ±1.3 points of its own, so the "±0.75" above was optimistic. The prices and the paired figures are in the row below. |
-| The stall, closed 2026-09-13 | **iron gate 120 · swift foot 80 · steady hand 40 · long breath 40 · quiet mind 30** | Measured one charm at a time, **six seeds × 1600 dojos × 180 days**, each seed against its **own** charmless control. The protocol is part of the finding: a single seed's reading of the last night swings about **±1.3 points** run to run — wider than the binomial error earlier rounds assumed — so a one-seed sweep cannot tell a 2-point effect from nothing, and every figure here is a paired mean over six seeds. **The rung is read in nights won**, against a charmless dojo's **13.7%**: a charm turns gold into victories and the net it costs per fight is the price of that, not a fault. At the locked prices the gains are iron gate **+3.4**, swift foot **+3.8**, steady hand **+3.7**, long breath **+3.7**, quiet mind **+2.8** — one rung, five charms, no landslide. **One price for all five fails in both directions**: at 120 gold steady hand is *worse than wearing nothing* (**−2.1** nights, −5.8 net) and quiet mind (+0.6) and long breath (+1.1) are noise, while at 40 gold iron gate is a landslide (**+10.5** nights, 13.7% → 24.2%, dojos closed −4.9) and the shelf collapses into a single right answer. The sweep behind each price: iron gate 40 / 60 / 120 = +10.5 / +7.9 / +3.4, swift foot 40 / 80 / 100 / 120 = +7.6 / +3.8 / +2.6 / +2.1, steady hand 40 / 60 / 120 = +3.7 / +1.2 / −2.1, quiet mind 20 / 30 / 40 / 120 = +3.1 / +2.8 / +2.2 / +0.6, long breath 40 / 120 = +3.7 / +1.1. Quiet mind at 20 and at 30 are the same reading inside the noise, so the **dearer** of the two was taken |
+| The blessing, per charm | **iron gate 4 · swift foot 8 · steady hand 12 · quiet mind 9 · long breath 15** | One size for all five was measured on 2026-09-12 (4000 dojos × 180 days, every system on, each run with every man wearing the same charm) and the five stats turned out not to be worth the same point for point. At +6 each and **at zero price**, last nights won: iron gate **32.8%**, swift foot 19.3%, steady hand 14.1%, quiet mind 9.9%, long breath 9.6% — against a charmless dojo's 9.8%. So the equal prices were a lie the points were telling. Swept per charm at the full 120 gold, iron gate **+4** and swift foot **+8** land level with each other (nights won 15.5% and 15.2%, dojos closed 24.1% and 23.4%, against the charmless 9.8% and 28.0%) and that is the rung the charm is meant to sit on: clearly worth buying, never a landslide. The prices were then measured charm by charm on 2026-09-13 — the row below |
+| ⚠️ Three charms that points cannot fix | **steady hand, quiet mind, long breath** | They saturate below the rung: accuracy goes 8.8 → 10.2 → 9.9 → 9.8% of nights won at +6 / +12 / +18 / +30 (the hit chance runs out of room), while will and stamina sit **on or below** the charmless dojo's figures at any size (+20 will 7.4%, +40 will 7.5%, +40 stamina 6.7%) — Will is **clamped to 0-100** wherever it is read and training already carries a man to 90, so most of a large blessing is thrown away, and a fight ends long before a bigger stamina pool binds. Will and stamina are therefore **left at their small sizes (+6, +15; quiet mind went to +9 on 2026-12-23, the row below)** rather than inflated along a flat curve: a +40 on the temple's stall would read as the best buy on the shelf while doing nothing. The honest reading is that **a stat point is the wrong currency for these three**: what they need is a job that is not a stat — the drill's mastery rate, the panic check inside the dojo, the recovery between fights. That is a design decision and it is **open**, not guessed at. **Re-measured 2026-09-12 (tenth round), on the written-down bed of `docs/PROGRESS.md` (1600 dojos × 180 days, `--accept-ratio 2.0`, every system on): at the sizes above and the full 120 gold, against a charmless dojo's 9.4% of nights and net 24.4 — iron gate **14.7% / 22.9**, swift foot **13.0% / 23.0**, steady hand 8.8% / 21.4, quiet mind **5.9% / 18.4**, long breath **5.6% / 18.2**. Standard error is about ±0.75 points, so steady hand is noise on a 120-gold bill and the two dead charms are **worse than wearing nothing**: the gold leaves and nothing comes back. **Then the jobs were given (tenth round, the same day): will buys the drill's rate (§11) and the stamina pool was made to bind (§5).** Re-measured on the re-locked bed (800 dojos, charmless 10.1% of nights / 30.4% closed / net 30.1): quiet mind **9.8% / 29.0% / 23.0**, long breath **9.0% / 27.3% / 23.1**. Both have stopped being **worse than nothing** — they now buy survival (fewer dojos closed) rather than nights — but neither clears its 120 gold: the charm-buying run also trains less, because the gold spent on the stall is gold the school does not get. **Closed 2026-09-13: the price carries the rest.** All five were then priced one charm at a time, and the single-seed readings quoted earlier in this row were re-taken over six seeds — a one-seed campaign reading of the last night carries about ±1.3 points of its own, so the "±0.75" above was optimistic. The prices and the paired figures are in the row below. |
+| The stall, closed 2026-09-13 | **iron gate 120 · swift foot 80 · steady hand 40 · long breath 40 · quiet mind 30** | Measured one charm at a time, **six seeds × 1600 dojos × 180 days**, each seed against its **own** charmless control. The protocol is part of the finding: a single seed's reading of the last night swings about **±1.3 points** run to run — wider than the binomial error earlier rounds assumed — so a one-seed sweep cannot tell a 2-point effect from nothing, and every figure here is a paired mean over six seeds. **The rung is read in nights won**, against a charmless dojo's **13.7%**: a charm turns gold into victories and the net it costs per fight is the price of that, not a fault. At the locked prices the gains are iron gate **+3.4**, swift foot **+3.8**, steady hand **+3.7**, long breath **+3.7**, quiet mind **+2.8** — one rung, five charms, no landslide. **One price for all five fails in both directions**: at 120 gold steady hand is *worse than wearing nothing* (**−2.1** nights, −5.8 net) and quiet mind (+0.6) and long breath (+1.1) are noise, while at 40 gold iron gate is a landslide (**+10.5** nights, 13.7% → 24.2%, dojos closed −4.9) and the shelf collapses into a single right answer. The sweep behind each price: iron gate 40 / 60 / 120 = +10.5 / +7.9 / +3.4, swift foot 40 / 80 / 100 / 120 = +7.6 / +3.8 / +2.6 / +2.1, steady hand 40 / 60 / 120 = +3.7 / +1.2 / −2.1, quiet mind 20 / 30 / 40 / 120 = +3.1 / +2.8 / +2.2 / +0.6, long breath 40 / 120 = +3.7 / +1.1. Quiet mind at 20 and at 30 are the same reading inside the noise, so the **dearer** of the two was taken. **Quiet mind gives +9 since 2026-12-23, still for 30** (the user's word): on the engine's fight +6 bought +2.9 ± 0.9 nights where steady hand and long breath buy +5.2 and +5.5, and +9 buys +5.4 ± 0.6. A term played with +6 replays with +6 (`engine-bed/2026-12-decisions/`) |
 | The funeral rite — **rebound 2026-09-12** | the **temple collects its dead** | The morale side of it measured as exactly nothing, twice: swept 0 / 0.25 / 0.5 / 0.75 / 1 on the old bed (89.8 / 89.8 / 89.8 / 89.2 / 89.5% closed) and again on the corrected curve (26.8 / 25.0 / 25.5%). Morale is too weakly coupled to a season's outcome for a share of one loss to show up. So the post was rebound the way the infirmary was: with the shrine standing **and** a monk in it, a dead man's charms come home **even from a field that was lost** — the temple collects its dead whoever held the ground. The morale share stays at 0.5 as the rite's colour, with both sweeps on the record |
 
 **Diviner — the reading (`Campaign/Divination.cs`).** The post sells **information** and nothing else,
