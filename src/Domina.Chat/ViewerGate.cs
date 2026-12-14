@@ -6,11 +6,14 @@ namespace Domina.Chat;
 
 /// <summary>A viewer standing in the gateway, asking to be let in.</summary>
 /// <param name="Viewer">
-/// The name the viewer types with — the account, not the man. <c>null</c> when the player struck it.
+/// The name the viewer types with — the account, not the man. <c>null</c> when no viewer's name is on him: the
+/// player struck it, or he is the goal's man and nobody who gave could lend him one.
 /// </param>
 /// <param name="Man">The man the game drew for him, with the viewer's name on him.</param>
+/// <param name="OfTheGoal">Did the chat's shared goal send him (<see cref="CommunityGoal"/>)?</param>
 /// <param name="Struck">Did a viewer's name stand on him and get taken off?</param>
-public readonly record struct GateArrival(string? Viewer, RecruitOffer Man, bool Struck = false);
+public readonly record struct GateArrival(
+    string? Viewer, RecruitOffer Man, bool OfTheGoal = false, bool Struck = false);
 
 /// <summary>
 /// The queue of viewers asking to be let into the yard (docs/GDD.md §9; design canvas → 9b).
@@ -78,9 +81,18 @@ public sealed class ViewerGate
     /// <summary>The next man in the gateway, or nothing when nobody is asking.</summary>
     public GateArrival? Next() => _waiting.Count == 0 ? null : _waiting.Peek();
 
+    /// <summary>The goal's man takes his place in the gateway.</summary>
+    /// <param name="man">The man, by his own name.</param>
+    /// <param name="viewer">Whose name he carries; <c>null</c> for his own.</param>
+    internal void Stand(RecruitOffer man, string? viewer) =>
+        _waiting.Enqueue(new GateArrival(viewer, viewer is null ? man : man with { Name = viewer }, OfTheGoal: true));
+
     /// <summary>Does a man of this name stand here?</summary>
     internal bool Any(string name) =>
         _waiting.Any(arrival => string.Equals(arrival.Man.Name, name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Is the goal's man standing here?</summary>
+    internal bool HoldsTheGoals => _waiting.Any(arrival => arrival.OfTheGoal);
 
     /// <summary>Takes a viewer's name off every man here who carries it; the men go on standing.</summary>
     /// <param name="isStruck">Is it this viewer's name that goes?</param>
@@ -114,6 +126,7 @@ public sealed class ViewerGate
     }
 
     /// <summary>Takes a viewer's man out of the queue: he said <c>!no</c> while the man stood there.</summary>
+    /// <remarks>The goal's man is everybody's who gave, so he stays; <see cref="Unname"/> takes the name off him.</remarks>
     public void Withdraw(string viewer)
     {
         GateArrival[] standing = [.. _waiting];
@@ -121,7 +134,8 @@ public sealed class ViewerGate
 
         foreach (GateArrival arrival in standing)
         {
-            if (!string.Equals(arrival.Viewer, viewer.Trim(), StringComparison.OrdinalIgnoreCase))
+            if (arrival.OfTheGoal
+                || !string.Equals(arrival.Viewer, viewer.Trim(), StringComparison.OrdinalIgnoreCase))
             {
                 _waiting.Enqueue(arrival);
             }

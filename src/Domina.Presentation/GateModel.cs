@@ -100,6 +100,10 @@ public static class GateModel
     /// <summary>Whose name is on the man, and why he stands here.</summary>
     public static string FromTheChat(GateArrival arrival) => arrival switch
     {
+        { OfTheGoal: true, Viewer: string giver } =>
+            $"The chat filled its goal, and the goal sends an ordinary recruit. He goes by {giver}, who gave towards it.",
+        { OfTheGoal: true } =>
+            "The chat filled its goal, and the goal sends an ordinary recruit. He goes by his own name.",
         { Viewer: string viewer } =>
             $"{viewer} is watching. The game gave the name to a man and put him in the gateway; it did not put a badge on him.",
         _ => "A viewer's name was on him and was taken off. The man is the same man.",

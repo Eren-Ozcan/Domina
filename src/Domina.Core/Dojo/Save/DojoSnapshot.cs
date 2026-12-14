@@ -80,7 +80,8 @@ public sealed record DojoSnapshot(
     string? Instructor = null,
     RecruitStallSnapshot? RecruitStall = null,
     IReadOnlyList<StaffRole>? StaffHiredToday = null,
-    string? Trial = null)
+    string? Trial = null,
+    CommunityGoalSnapshot? Goal = null)
 {
     /// <summary>
     /// The version of the files written. It rises when the format changes in a <b>breaking</b> way;
@@ -327,6 +328,13 @@ public sealed record WarriorSnapshot(
     bool Training = false,
     string? Face = null,
     bool ViewerNamed = false);
+
+/// <summary>The chat's shared goal as the file keeps it (<see cref="CommunityGoal"/>).</summary>
+/// <param name="Bits">What is on the bar.</param>
+/// <param name="Came">How many men it has sent this term.</param>
+/// <param name="LastDay">The day the last of them came; <c>0</c> if none has.</param>
+/// <param name="Man">The one standing at the gate now, by his own name and never a viewer's.</param>
+public sealed record CommunityGoalSnapshot(int Bits, int Came = 0, int LastDay = 0, RecruitOffer? Man = null);
 
 /// <summary>The weapon's <b>identifying</b> fields. The derived numbers are computed on load.</summary>
 public sealed record WeaponSnapshot(

@@ -217,6 +217,9 @@ public sealed class DojoState
     /// <summary>The tribunal a dishonoured warrior is called before (docs/GDD.md §6).</summary>
     public Tribunal Tribunal { get; }
 
+    /// <summary>The chat's shared goal. Empty while it is switched off, and then nothing of it is saved.</summary>
+    public CommunityGoal Goal { get; } = new();
+
     /// <summary>
     /// The tier this run is played at (docs/GDD.md §10).
     /// </summary>
@@ -2369,6 +2372,73 @@ public sealed class DojoState
             MoveArg.Of("standing", Tribunal.Standing?.Name),
             MoveArg.Of("bushi", Tribunal.Standing?.Tally.Bushi),
             MoveArg.Of("ronin", Tribunal.Standing?.Tally.Ronin));
+        return ok;
+    }
+
+    /// <summary>Puts Bits on the chat's shared goal.</summary>
+    /// <returns><c>false</c> if the term is not running, or the goal has sent every man it may.</returns>
+    public bool RaiseGoal(int bits)
+    {
+        bool ok = Season.Phase == SeasonPhase.Running && Goal.Raise(bits);
+        Note(MoveKind.GoalBits, ok, MoveArg.Of("bits", bits), MoveArg.Of("bar", Goal.Bits));
+        return ok;
+    }
+
+    /// <summary>
+    /// The goal is full: one ordinary recruit, drawn as the stall's are, comes to the gate and stands there.
+    /// </summary>
+    /// <remarks>
+    /// His stream is the term's seed and which of the goal's men he is. How much was given, by whom and how
+    /// far past the mark is no part of it.
+    /// </remarks>
+    /// <returns>The man, or <c>null</c> if it is not full, or too soon, or there is no bed.</returns>
+    public RecruitOffer? CallGoalRecruit()
+    {
+        bool ok = Season.Phase == SeasonPhase.Running && HasRoomForAnother && Goal.IsDue(Day);
+        if (ok)
+        {
+            Rng.SeededRandom stream = new(CommunityGoal.SeedOf(Seed, Goal.Came + 1));
+            Goal.Send(Market.Stock(stream, Market.AnchorFor(Roster), Economy.RecruitPrice)[0], Day);
+        }
+
+        Note(MoveKind.GoalCame, ok, MoveArg.Of("man", Goal.Came), MoveArg.Of("name", Goal.Man?.Name));
+        return ok ? Goal.Man : null;
+    }
+
+    /// <summary>Lets the goal's recruit in.</summary>
+    /// <param name="name">The name he goes in under; his own if left out.</param>
+    /// <param name="viewers">Is that a viewer's name?</param>
+    /// <returns>The man, or <c>null</c> if nobody stands there or there is no bed; he then goes on standing.</returns>
+    public RosterEntry? LetGoalRecruitIn(string? name = null, bool viewers = false)
+    {
+        RosterEntry? entry = Goal.Man is RecruitOffer man
+            ? Admit(string.IsNullOrWhiteSpace(name) ? man : man with { Name = name }, viewers)
+            : null;
+
+        if (entry is not null)
+        {
+            Goal.Answered();
+        }
+
+        Note(
+            MoveKind.GoalAnswered,
+            entry is not null,
+            [
+                MoveArg.Of("in", true),
+                MoveArg.Of("name", name),
+                MoveArg.Of("warrior", entry?.Id.Value),
+                .. ViewersName(viewers),
+            ]);
+        return entry;
+    }
+
+    /// <summary>Sends the goal's recruit away. What was given for him is spent.</summary>
+    /// <returns><c>false</c> if nobody stood there.</returns>
+    public bool SendGoalRecruitAway()
+    {
+        bool ok = Goal.Man is not null;
+        Goal.Answered();
+        Note(MoveKind.GoalAnswered, ok, MoveArg.Of("in", false));
         return ok;
     }
 

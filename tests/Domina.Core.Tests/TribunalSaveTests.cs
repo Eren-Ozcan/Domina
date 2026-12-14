@@ -74,6 +74,8 @@ public class TribunalSaveTests
             Assert.True(man!.AsObject().Remove("ViewerNamed"));
         }
 
+        Assert.True(file.AsObject().Remove("Goal"));
+
         LoadResult loaded = DojoSaveFile.Load(file.ToJsonString());
 
         Assert.Empty(loaded.Warnings);
@@ -81,6 +83,7 @@ public class TribunalSaveTests
         Assert.Equal(SummonsVote.NotAsked, loaded.State.Tribunal.Standing.Vote);
         Assert.False(loaded.State.Tribunal.Standing.Tally.HasVotes);
         Assert.Empty(loaded.State.Tribunal.Voters);
+        Assert.True(loaded.State.Goal.IsUntouched);
         Assert.DoesNotContain(loaded.State.Roster.Entries, man => man.ViewerNamed);
     }
 

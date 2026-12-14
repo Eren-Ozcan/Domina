@@ -95,7 +95,10 @@ public static class DojoSaveFile
             state.Instructor,
             state.RecruitStallTerms,
             [.. state.StaffHiredToday],
-            state.Trial == TrialRules.None ? null : TrialRulesText.Format(state.Trial));
+            state.Trial == TrialRules.None ? null : TrialRulesText.Format(state.Trial),
+            state.Goal.IsUntouched
+                ? null
+                : new CommunityGoalSnapshot(state.Goal.Bits, state.Goal.Came, state.Goal.LastDay, state.Goal.Man));
     }
 
     private static ProvinceSnapshot CaptureProvince(DojoState state) => new(
@@ -273,6 +276,11 @@ public static class DojoSaveFile
             (snapshot.Charms ?? []).Select(c => new KeyValuePair<OmamoriKind, int>(c.Kind, c.Count)));
         state.RestoreSeason(snapshot.Season ?? new SeasonSnapshot());
         state.RestoreTribunal(snapshot.Tribunal ?? new TribunalSnapshot());
+
+        if (snapshot.Goal is CommunityGoalSnapshot goal)
+        {
+            state.Goal.Restore(goal.Bits, goal.Came, goal.LastDay, goal.Man);
+        }
 
         foreach (WarriorSnapshot record in snapshot.Warriors ?? [])
         {

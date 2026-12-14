@@ -57,7 +57,9 @@ public sealed partial class GateScreen : CanvasLayer
         away.Pressed += () => CutConfirm.Ask(
             page,
             $"Sending {sheet.Name} away",
-            "He walks back down the road, and he does not ask again.",
+            Arrival.OfTheGoal
+                ? "He walks back down the road, and what the chat gave for him is spent."
+                : "He walks back down the road, and he does not ask again.",
             "Send him away",
             "Let him stand",
             () => SentAway?.Invoke());

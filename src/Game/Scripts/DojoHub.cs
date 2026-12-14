@@ -138,7 +138,7 @@ public sealed partial class DojoHub : Node
     /// <summary>The blocked names the chat last took, so that no other setting makes it look the men over again.</summary>
     private IReadOnlyList<string> _blocked = [];
 
-    /// <summary>The least time between two saves made only because voices came in, in seconds.</summary>
+    /// <summary>The least time between two saves made only because voices or Bits came in, in seconds.</summary>
     private const double ChatSavedEvery = 5;
 
     private double _chatSavedAt = double.NegativeInfinity;
@@ -353,7 +353,7 @@ public sealed partial class DojoHub : Node
         {
             _tidings.Hear(said, id => dojo.Roster.Find(id)?.Name, now);
 
-            _chatUnsaved |= said.Any(outcome => outcome is SeppukuVoteCounted);
+            _chatUnsaved |= said.Any(outcome => outcome is SeppukuVoteCounted or GoalRaised);
         }
 
         AskTheChat();
@@ -372,6 +372,9 @@ public sealed partial class DojoHub : Node
         if (_yard is YardScreen yard && IsInstanceValid(yard))
         {
             yard.ShowVote(_chat.Vote, lost: _chat.State != ChatConnectionState.Connected);
+            yard.ShowGoal(_dojo is DojoState home
+                ? GoalModel.Describe(_chat.Goal, home.Day, home.HasRoomForAnother)
+                : null);
 
             if (_tidings.Next(now, seen: InTheYard && !_introducing) is ChatSlip slip)
             {
@@ -385,11 +388,16 @@ public sealed partial class DojoHub : Node
             }
         }
 
-        // He said !no while his man stood in the gateway.
+        // He said !no while his man stood in the gateway. The goal's man stays, and the sheet opens on him again.
         if (_gate is not null && _viewers.Next() != _atTheGate)
         {
+            bool stays = _atTheGate is { OfTheGoal: true };
             CloseGate();
-            _yard?.Post("The gateway is empty", "The viewer took his name back, and the man went with it.", "now");
+
+            if (!stays)
+            {
+                _yard?.Post("The gateway is empty", "The viewer took his name back, and the man went with it.", "now");
+            }
         }
 
         ShowGateIfAnyoneIsAsking();
@@ -1458,6 +1466,12 @@ public sealed partial class DojoHub : Node
             _calls.Came(dojo.Day);
         }
 
+        // The goal's own man, on the goal's own calendar. Nobody comes while it is not played.
+        if (_chat.CallGoalToGate())
+        {
+            Save();
+        }
+
         if (_viewers.Next() is not GateArrival arrival)
         {
             return;
@@ -1497,7 +1511,8 @@ public sealed partial class DojoHub : Node
 
         gate.SentAway = () =>
         {
-            _viewers.Take();
+            _chat.SendAway();
+            Save();
             CloseGate();
             _yard?.Post(
                 "Someone was sent away",

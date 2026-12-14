@@ -420,6 +420,20 @@ public static class MoveReplay
                 done.Ok = dojo.EndVote();
                 return null;
 
+            case MoveKind.GoalBits:
+                done.Ok = dojo.RaiseGoal(move.Number("bits") ?? 0);
+                return null;
+
+            case MoveKind.GoalCame:
+                done.Ok = dojo.CallGoalRecruit() is not null;
+                return null;
+
+            case MoveKind.GoalAnswered:
+                done.Ok = move.Flag("in") == true
+                    ? dojo.LetGoalRecruitIn(move.Text("name"), move.Flag(ViewerArg) == true) is not null
+                    : dojo.SendGoalRecruitAway();
+                return null;
+
             case MoveKind.TakeIn:
                 return TakeIn(dojo, move, done);
 

@@ -50,6 +50,10 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
 
     private readonly Dictionary<WarriorId, (double Honor, int Voices)> _named = [];
     private readonly Queue<HeroRequest> _heroes = new();
+    private readonly bool _goal;
+
+    /// <summary>Who has given towards the goal since its last man came, in the order they first gave.</summary>
+    private readonly List<string> _givers = [];
     private readonly Roster _nobody = new();
     private List<ChatOutcome> _outcomes = [];
     private DateTimeOffset _namedAt = DateTimeOffset.MinValue;
@@ -79,6 +83,9 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
     /// <param name="printable">
     /// Can the game's letters print this name? A name they cannot is never put on a man; all pass if left out.
     /// </param>
+    /// <param name="goal">
+    /// Is the chat's shared goal played? <see cref="BitsGoal.IsOn"/> decides it for the game; a test says it here.
+    /// </param>
     public ChatSession(
         Func<string, IChatSource>? open = null,
         IRandomSource? random = null,
@@ -86,8 +93,10 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
         ChatTuning? tuning = null,
         UsernameFilter? filter = null,
         IReadOnlyDictionary<ChatPlatform, HeroScale>? heroes = null,
-        Func<string, bool>? printable = null)
+        Func<string, bool>? printable = null,
+        bool goal = BitsGoal.IsOn)
     {
+        _goal = goal;
         TimeProvider clock = time ?? TimeProvider.System;
         _clock = new FrameClock(clock.GetUtcNow());
         _random = random ?? new SeededRandom(unchecked((ulong)clock.GetUtcNow().Ticks));
@@ -202,6 +211,7 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
     {
         AbandonFight();
         _named.Clear();
+        _givers.Clear();
         _voteSeen = null;
         _dojo = null;
     }
@@ -432,7 +442,9 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
             return null;
         }
 
-        RosterEntry? entry = dojo.TakeIn(arrival.Man, arrival.Viewer is not null);
+        RosterEntry? entry = arrival.OfTheGoal
+            ? dojo.LetGoalRecruitIn(arrival.Man.Name, arrival.Viewer is not null)
+            : dojo.TakeIn(arrival.Man, arrival.Viewer is not null);
 
         if (entry is not null)
         {
@@ -440,6 +452,23 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
         }
 
         return entry;
+    }
+
+    /// <summary>Sends the man standing in the gateway away.</summary>
+    /// <returns>Who it was; <c>null</c> if nobody stood there.</returns>
+    public GateArrival? SendAway()
+    {
+        if (_gate.Take() is not GateArrival arrival)
+        {
+            return null;
+        }
+
+        if (arrival.OfTheGoal)
+        {
+            _dojo?.SendGoalRecruitAway();
+        }
+
+        return arrival;
     }
 
     // ------------------------------------------------------------- the filter
@@ -552,6 +581,50 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
         return $"{name} {figure}";
     }
 
+    // --------------------------------------------------------------- the goal
+
+    /// <summary>The chat's shared goal in this term; <c>null</c> while it is not played.</summary>
+    public CommunityGoal? Goal => _goal ? _dojo?.Goal : null;
+
+    /// <summary>
+    /// Stands the goal's man in the gateway, if the bar is full and one may come today. Call it when the player
+    /// can see the gate.
+    /// </summary>
+    /// <remarks>
+    /// He goes by the name of somebody who gave towards him: one of them at random, under the same rules as any
+    /// name out of the pool. Who gave is kept in memory and nowhere else, so a man whose givers were heard before
+    /// the game was last closed keeps his own name.
+    /// </remarks>
+    /// <returns><c>true</c> if somebody came with this call.</returns>
+    public bool CallGoalToGate()
+    {
+        if (Goal is not CommunityGoal goal || _dojo is not DojoState dojo || _gate.HoldsTheGoals)
+        {
+            return false;
+        }
+
+        // He was standing there when the term was last closed; or he comes now.
+        bool stood = goal.Man is not null;
+        if (goal.Man is null && (!goal.IsDue(dojo.Day) || !dojo.HasRoomForAnother || dojo.CallGoalRecruit() is null))
+        {
+            return false;
+        }
+
+        List<string> able =
+        [
+            .. _givers.Where(name => !_engine.Pool.IsOptedOut(name)
+                && _engine.Pool.Filter.Allows(name)
+                && CanBeWorn(name)
+                && !dojo.Roster.IsNameTaken(name)
+                && !_gate.Any(name)),
+        ];
+        string? named = stood || able.Count == 0 ? null : able[_random.NextInt(able.Count)];
+
+        _gate.Stand(goal.Man!, named);
+        _givers.Clear();
+        return true;
+    }
+
     /// <summary>Takes in the oldest man a donation paid for.</summary>
     /// <param name="man">
     /// The man at the level paid for. What a level is worth is not decided, so the game makes him; the donor's
@@ -648,7 +721,28 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
 
             case PoolLeft left:
                 _gate.Withdraw(left.User);
+                _givers.RemoveAll(name => string.Equals(name, left.User, StringComparison.OrdinalIgnoreCase));
+
+                // What is left of him there is on the goal's man, who goes back to a name of his own.
+                if (_dojo is DojoState yard)
+                {
+                    _gate.Unname(
+                        name => string.Equals(name, left.User, StringComparison.OrdinalIgnoreCase), () => NewName(yard));
+                }
+
                 return outcome;
+
+            case HeroRefused { Reason: HeroRefusal.NoScale, Donation: ChatDonation given }
+                when given.Platform != ChatPlatform.Kick
+                && given.Amount > 0
+                && Goal is { IsOver: false }
+                && _dojo?.RaiseGoal(given.Amount) == true:
+                if (!_givers.Contains(given.User.Trim(), StringComparer.OrdinalIgnoreCase))
+                {
+                    _givers.Add(given.User.Trim());
+                }
+
+                return new GoalRaised(given.Amount, _dojo!.Goal.Bits);
 
             case HeroSummoned hero:
                 HeroRequest request = hero.Request.Name is string name && !CanBeWorn(name)

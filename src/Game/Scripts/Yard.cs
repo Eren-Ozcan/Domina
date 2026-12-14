@@ -224,6 +224,12 @@ public sealed partial class YardScreen : CanvasLayer
     private Label _voteTitle = null!;
     private Label _voteCount = null!;
     private Label _voteLine = null!;
+    private PanelContainer? _goal;
+    private Label _goalTitle = null!;
+    private Label _goalCount = null!;
+    private Label _goalLine = null!;
+    private Control _goalRun = null!;
+    private float _goalFilled;
     private VBoxContainer? _spoken;
     private YardMen? _men;
 
@@ -386,6 +392,7 @@ public sealed partial class YardScreen : CanvasLayer
         chat.AddThemeConstantOverride("separation", 10);
         _chalk.AddChild(chat);
         BuildVote(chat);
+        BuildGoal(chat);
 
         VBoxContainer slips = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
         chat.AddChild(slips);
@@ -419,6 +426,37 @@ public sealed partial class YardScreen : CanvasLayer
         _vote = panel;
     }
 
+    /// <summary>The chat's shared goal: nothing at all while it is not played.</summary>
+    private void BuildGoal(Control place)
+    {
+        PanelContainer panel = new() { CustomMinimumSize = new Vector2(520, 0), Visible = false };
+        panel.AddThemeStyleboxOverride("panel", UiKit.PaperStyle(UiKit.Raised, shadow: 5));
+        place.AddChild(panel);
+
+        VBoxContainer said = UiKit.Padded(panel, 18, 12);
+        said.AddThemeConstantOverride("separation", 7);
+
+        HBoxContainer head = new();
+        said.AddChild(head);
+        _goalTitle = UiKit.OnPaper(string.Empty, UiKit.Ink, UiKit.HeadSize - 3, display: true);
+        _goalTitle.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        head.AddChild(_goalTitle);
+        _goalCount = UiKit.OnPaper(string.Empty, UiKit.Ink, UiKit.BodySize);
+        head.AddChild(_goalCount);
+
+        PanelContainer trough = new() { CustomMinimumSize = new Vector2(0, 12) };
+        trough.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.Edge));
+        said.AddChild(trough);
+        Control run = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+        run.Draw += () => run.DrawRect(new Rect2(0, 0, run.Size.X * _goalFilled, run.Size.Y), UiKit.Indigo);
+        trough.AddChild(run);
+        _goalRun = run;
+
+        _goalLine = UiKit.Body(string.Empty, UiKit.Ink, UiKit.NoteSize);
+        said.AddChild(_goalLine);
+        _goal = panel;
+    }
+
     /// <summary>Prints the open vote as it stands, or takes it away. Called every frame.</summary>
     /// <param name="vote">The vote; <c>null</c> when none is open.</param>
     /// <param name="lost">Is the connection to the chat gone?</param>
@@ -438,6 +476,30 @@ public sealed partial class YardScreen : CanvasLayer
             _voteLine.Text = lost
                 ? "The connection to the chat is lost. The vote stays open for whoever comes back, and the day waits until you end it."
                 : "!bushi lets him live, !ronin gives him the blade, one voice each. There is no time limit: the day waits until you end it.";
+        }
+    }
+
+    /// <summary>Prints the chat's shared goal, or nothing.</summary>
+    public void ShowGoal(GoalSheet? goal)
+    {
+        if (_goal is not PanelContainer panel || !IsInstanceValid(panel))
+        {
+            return;
+        }
+
+        panel.Visible = goal is not null;
+
+        if (goal is GoalSheet sheet)
+        {
+            _goalTitle.Text = sheet.Title;
+            _goalCount.Text = sheet.Count;
+            _goalLine.Text = sheet.Line;
+
+            if (!Mathf.IsEqualApprox(_goalFilled, (float)sheet.Filled))
+            {
+                _goalFilled = (float)sheet.Filled;
+                _goalRun.QueueRedraw();
+            }
         }
     }
 

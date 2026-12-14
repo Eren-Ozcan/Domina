@@ -58,6 +58,11 @@ public sealed record HeroSummoned(HeroRequest Request) : ChatOutcome;
 /// <param name="Reason">Why not.</param>
 public sealed record HeroRefused(ChatDonation Donation, HeroRefusal Reason) : ChatOutcome;
 
+/// <summary>Bits went onto the chat's shared goal (<see cref="BitsGoal"/>).</summary>
+/// <param name="Bits">How many.</param>
+/// <param name="Bar">What is on the bar now.</param>
+public sealed record GoalRaised(int Bits, int Bar) : ChatOutcome;
+
 /// <summary>Why a well-formed command did nothing.</summary>
 public enum IgnoredReason
 {

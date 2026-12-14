@@ -160,4 +160,13 @@ public enum MoveKind
 
     /// <summary>The player ended the chat's vote, or turned chat off under it; what was said stands.</summary>
     EndVote,
+
+    /// <summary>Bits went onto the chat's shared goal.</summary>
+    GoalBits,
+
+    /// <summary>The goal was full and its recruit came to the gate.</summary>
+    GoalCame,
+
+    /// <summary>The goal's recruit was let in, or sent away.</summary>
+    GoalAnswered,
 }

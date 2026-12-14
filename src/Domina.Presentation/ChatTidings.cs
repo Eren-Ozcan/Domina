@@ -1,5 +1,6 @@
 using System.Globalization;
 using Domina.Chat;
+using Domina.Core.Dojo;
 using Domina.Core.Model;
 
 namespace Domina.Presentation;
@@ -33,6 +34,8 @@ public sealed class ChatTidings
     private double _until = double.NegativeInfinity;
     private int _gifts;
     private long _bits;
+    private long _raised;
+    private int _bar;
 
     /// <summary>Takes in what the chat layer said happened; what is not told in the yard passes by.</summary>
     /// <param name="said">What <see cref="ChatSession.Process"/> gave back.</param>
@@ -47,6 +50,12 @@ public sealed class ChatTidings
         {
             switch (outcome)
             {
+                case GoalRaised goal:
+                    _raised += goal.Bits;
+                    _bar = goal.Bar;
+                    _since ??= now;
+                    break;
+
                 case NamedHonorSettled heard when nameOf(heard.Warrior) is string name:
                     (_, double honor, int voices) = _men.GetValueOrDefault(heard.Warrior);
                     _men[heard.Warrior] = (name, honor + heard.Change, voices + heard.Voices);
@@ -92,12 +101,22 @@ public sealed class ChatTidings
         _since = null;
         _gifts = 0;
         _bits = 0;
+        _raised = 0;
+        _bar = 0;
     }
 
     private ChatSlip Tell()
     {
         string bits = $"{_bits.ToString(CultureInfo.InvariantCulture)} {(_bits == 1 ? "Bit" : "Bits")}";
         string gift = _gifts > 1 ? $"{bits}, in {Words.Count(_gifts, "gift")}" : bits;
+
+        if (_men.Count == 0 && _raised > 0)
+        {
+            return new ChatSlip(
+                "The chat gave towards its goal",
+                $"{GoalModel.Bits(_raised)} more. The bar holds {_bar.ToString(CultureInfo.InvariantCulture)} of "
+                + $"{CommunityGoal.Needed.ToString(CultureInfo.InvariantCulture)}.");
+        }
 
         if (_men.Count == 0)
         {
@@ -106,7 +125,9 @@ public sealed class ChatTidings
 
         List<(string Name, double Honor, int Voices)> men =
             [.. _men.Values.OrderByDescending(man => man.Voices).ThenBy(man => man.Name, StringComparer.Ordinal)];
-        string also = _gifts > 0 ? $" {gift} came as well, and changes nothing in the yard." : string.Empty;
+        string also = _raised > 0 ? $" {GoalModel.Bits(_raised)} more went onto the chat's goal."
+            : _gifts > 0 ? $" {gift} came as well, and changes nothing in the yard."
+            : string.Empty;
 
         if (men.Count == 1)
         {
