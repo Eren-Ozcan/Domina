@@ -4,7 +4,9 @@ Items 1, 2, 4, 12, 18, 19, 21, 24 and 29 of the user's report. Every new rule of
 `src/Domina.Core/Model/TrialRules.cs` and can be taken back alone; a journal or a save says which rules it was played
 under, and one that says nothing means the old rule. `src/Game/BalanceTrial.cs` holds the game's set.
 
-**The game now plays with 1, 2, 3, 4, 12a, 12b, 18, 24, 27 and 28.** No. 17 (fields on the board) is still off.
+**The game now plays with 1, 2, 3, 4, 5, 12a, 12b, 18, 19, 24, 27, 28 and 29.** No. 17 (fields on the board) is still off.
+No. 5, 19 and 29 came after the user's answers to this page and are in the section
+["The user's answers"](#the-users-answers-2026-12-23); everything before it was read without them.
 
 ## Verdict
 
@@ -15,8 +17,8 @@ under, and one that says nothing means the old rule. `src/Game/BalanceTrial.cs` 
 - **No. 18 is worth a great deal in a fight where the player is outnumbered on a bridge** (3v3 69% to 87%, one against three
   15% to 37%) and nothing in the season as the board deals it now.
 - **No. 12a changed no reading at all**: the case it forbids almost never arises.
-- Order on the bridge: **the most health first** is the recommendation. The choice is the user's.
-- Quiet mind needs **+9** to do what Steady hand and Long breath do.
+- Order on the bridge: **the most health first** was the recommendation, and the user took it (No. 19).
+- Quiet mind needs **+9** to do what Steady hand and Long breath do; the user took that too (No. 29).
 
 ## The rules
 
@@ -102,7 +104,7 @@ ever evades a projectile. The test that holds the rule has to stand an enemy bes
 ## Who stands first on the bridge (No. 19)
 
 `--bridge-order roster|strongest|weakest|healthiest|armoured|shortestreach`, a measuring switch
-(`CombatTuning.BridgeOrder`). **The game still fights the roster's order**, the order the party was handed over in, until one is chosen.
+(`CombatTuning.BridgeOrder`). At this reading the game fought the roster's order, the order the party was handed over in.
 
 The fair reading is parties at random (`host/`, 1,500 parties of three with random stats, weapons, armour and wounds, 40 fights
 each, the same seeds under every order; the roster's order is then no order at all). Difference from it, in points:
@@ -129,7 +131,7 @@ a great deal for one party and not which order is good.
 ## Quiet mind (No. 29)
 
 Every man wears the one charm; all approved rules on; against the same dojos without charms (27.33 / 23.47 / 47.57 / 3.53).
-Nothing shipped was changed: the charm is still +6 for 30 gold.
+At this reading the shipped charm was +6 for 30 gold.
 
 | Charm | night | closed | net | deaths |
 | --- | --- | --- | --- | --- |
@@ -147,7 +149,7 @@ Nothing shipped was changed: the charm is still +6 for 30 gold.
 lowest price. The curve does not flatten, unlike the older sweep the comment in `Omamori.cs` quotes; that one was read before will
 had its work in the drills. The bed buys the charm for everybody, so it does not say how a player would choose.
 
-## The disarmed man, as he is today (looked at, not changed)
+## The disarmed man, as he was (looked at here, the fault mended below)
 
 Lines in `src/Game/Combat/EngineFight.cs`. Counts: 2,000 fights a cell, heavy armour on everybody, a probe that is not kept.
 
@@ -168,14 +170,97 @@ that he does not break off a fist fight to go, and the standing charge.
 ## Digests
 
 10,000 demo fights: core and engine `--fixes none` **f51f3eda0b8a05bc**; engine with its five fixes and no trial **b94cacd48b3cc1fd**; both as
-before. Engine with `--trial 1,2,3,4,12a,12b,18`: 819c2e2776cb74a0.
+before. Engine with `--trial 1,2,3,4,12a,12b,18`: 819c2e2776cb74a0. All four read the same after No. 5, 19 and 29 were built; with 5 and 19 added to
+that set, 78421cea4a27736d.
+
+## The user's answers (2026-12-23)
+
+Three rules, each a flag with its own mark; a journal or a save without the mark goes on under the old rule. Left as they were by
+the user's word: the 0.90 floor of No. 24, and the jitte's loss to heavy armour, which is Phase E's.
+
+| No. | Flag (`--trial`) | Where | Now |
+| --- | --- | --- | --- |
+| 19 | `BridgeHealthFirst` (`19`) | `EngineFight.BridgeFile` | our man with the most health **left** stands first, ties keep the roster's order. The enemy's file is as it was. An order named with `--bridge-order` goes before the rule |
+| 29 | `QuietMindNine` (`29`) | `Omamori.Under`, `Warrior.CharmRules` | +9 will for 30 gold; without the mark +6 |
+| 5 | `UnarmedNoCharge` (`5`) | `EngineFight.FetchesInstead`, `EngineFight.Move` | a man with empty hands and a weapon he can fetch does what he would have done had the charge's die said no. The die is still rolled |
+
+**How the charm is marked.** Its size is read off the man and not off the fight, so the fight's line does not carry it. It is a rule of
+the term, like 27 and 28: on the journal's first line, in the save, and on the `SetTrial` line of a term that goes over to it. The
+roster hands the term's set to every man on it, so fight, drill and tribunal read one size. A charm already worn changes size on the
+day the term goes over.
+
+**No. 5, the two edges.** With nothing on the ground he can reach and wield he still charges with his fists: he moves then, and the fault was
+never there. And a man already gathering or running when a weapon falls finishes his run instead of being nailed down in it.
+
+### The season
+
+As above: 1,600 dojos x 180 days, three seeds, paired. "Before" is 1, 2, 3, 4, 12a, 12b, 18, 24, 27, 28, and its seed 1 gave the report of the
+first reading to the last digit.
+
+| | last night won % | closed % | net gold a fight | deaths a warrior-fight % |
+| --- | --- | --- | --- | --- |
+| **before** | 27.33 | 23.47 | 47.57 | 3.53 |
+| + 5 | +0.07 ± 0.07 | 0.00 ± 0.06 | +0.03 ± 0.03 | 0.00 |
+| + 19 | 0 | 0 | 0 | 0 |
+| + 29 | 0 | 0 | 0 | 0 |
+| **all three** | **27.40** (+0.07 ± 0.07) | **23.47** (0.00 ± 0.06) | **47.60** (+0.03 ± 0.03) | **3.53** (0.00) |
+
+No. 19 and No. 29 are a plain 0 because this bed has no bridge and buys no charms. Where they can speak:
+
+| Bed | Rule | night | closed | net | deaths |
+| --- | --- | --- | --- | --- | --- |
+| everybody wears Quiet mind, against no charm | before, +6 | +2.87 ± 0.93 | -1.20 ± 0.49 | -0.07 ± 0.48 | -0.07 |
+| the same | + 29, +9 | **+5.37 ± 0.55** | -1.27 ± 0.33 | +1.93 ± 0.07 | -0.20 |
+| the same | all three | +5.23 ± 0.64 | -1.30 ± 0.38 | +1.93 ± 0.12 | -0.20 |
+| everybody wears Quiet mind, against itself at +6 | + 29 | +2.50 ± 0.47 | -0.07 ± 0.32 | +2.00 ± 0.45 | -0.13 |
+| rich, 29.50 / 22.33 / 39.47 / 3.57 | + 5 | 0.00 ± 0.06 | 0.00 ± 0.06 | -0.03 ± 0.03 | 0.00 |
+| fields on (17), 23.23 / 24.57 / 44.53 / 3.80 | + 19 | -0.33 ± 0.55 | +0.80 ± 0.53 | +0.03 ± 0.38 | 0.00 |
+| the same | all three | -0.20 ± 0.56 | +0.70 ± 0.62 | +0.07 ± 0.41 | 0.00 |
+
+With the fields on, No. 19 does not show in a season beyond its error, in either direction.
+
+### The bridge
+
+1,500 parties at random, 40 fights each, as in the first reading but asked for by the rule and not by the switch:
+
+| Bed | won, roster's order | won, No. 19 | deaths, roster's order | deaths, No. 19 |
+| --- | --- | --- | --- | --- |
+| 3v3 | 40.18 | +0.76 ± 0.40 | 71.45 | **-2.23 ± 0.24** |
+| patrol | 90.57 | +1.67 ± 0.28 | 34.46 | **-6.15 ± 0.32** |
+| armoured enemy | 16.59 | +0.48 ± 0.30 | 76.86 | **-1.19 ± 0.19** |
+
+The five fixed bridge beds (20,000 fights, three seeds) do not move at all: their roster already stands the healthiest first. No. 5 moves
+none of the ten fixed beds, open or bridge, by more than 0.01.
+
+### The standing charge
+
+2,000 fights a cell, heavy armour on everybody. Ticks a disarmed man spent in a run, and how many of them he stood still:
+
+| Bed | weapons dropped | before | with No. 5 |
+| --- | --- | --- | --- |
+| duel, open | 520 | 191 of 191 | none |
+| duel, bridge | 519 | 188 of 188 | none |
+| 3v3, open | 1,629 | 1,215 of 1,215 | 0 of 4 |
+| 3v3, bridge | 1,723 | 412 of 417 | 0 of 5 |
+| 3v3, open, throwers | 1,675 | 19 of 19 | none |
+| 3v3, bridge, throwers | 1,843 | 263 of 263 | none |
+
+The duels with throwers had no such run before or after. The rest of his behaviour is as it was: weapons fetched in the open 3v3 742 to 744, throws
+402 to 402. He still boxes, or waits between two decisions, rather than walk off with an enemy in his fist's reach.
+
+### How it was run
+
+`run-followup.sh <Godot console exe> <output folder>` and `summarise-followup.py <folder>`; the reports are in `raw-followup.tar.xz`, with the
+random parties (`random-parties.txt`, `host/` with a fourth argument `rules`) and the probe's counts (`probe.txt`; the probe itself is not kept).
+The journal recorded on the bridge before all this (`../2026-12-balance-trial/raw/played-bridge-moves.jsonl`) is still walked again with 16
+matched, 0 skipped.
 
 ## How it was run
 
 ```
 docs/engine-bed/2026-12-decisions/run-decisions.sh <Godot console exe> <output folder>     # PARALLEL=6, ROOT=<copy of the repo>
 python docs/engine-bed/2026-12-decisions/summarise.py <output folder or raw.tar.xz>
-dotnet run --project <copy>/src/Host -c Release -- 1500 40 1                                # host/ copied to src/Host
+dotnet run --project <copy>/src/Host -c Release -- 1500 40 1                                # host/ copied to src/Host; add rules for No. 5 and 19
 ```
 
 One season run is `<godot> --headless --path src/Game res://Bed/engine_bed.tscn -- --fighter engine --sim --mode campaign --days 180
@@ -188,6 +273,6 @@ that line is not in the repo, and without it the four larger bonuses read as +6.
 - **A live chat.** Every crowd here is the artificial one, whose ratio is rarely extreme. A hostile chat at a ratio of 0 kills one fleeing man in ten.
 - **Other floors than 0.90** for No. 24, and a player who pulls out sensibly: the two beds are never and far too often.
 - **No. 24 in the last night** apart from the season's own total.
-- **Three seeds** cannot tell the bridge orders apart in a season.
+- **Three seeds** cannot tell the bridge orders apart in a season, nor No. 19 from the roster's order.
 - **Why No. 1 hurts the jitte against armour.**
-- No fight was looked at on screen: the bind's recovery, the 250 units and the file's order are read from numbers and tests only.
+- No fight was looked at on screen: the bind's recovery, the 250 units the file's order and the disarmed man are read from numbers and tests only.
