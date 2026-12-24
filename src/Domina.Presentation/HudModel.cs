@@ -180,13 +180,43 @@ public static class HudModel
     }
 
     /// <summary>The short form of a man's name, for the mark over his head.</summary>
-    /// <remarks>The first word, cut at a length a plate can carry; the full name is on his card.</remarks>
+    /// <remarks>
+    /// The first word, cut at a length a plate can carry; the full name is on his card. A number at the end of it
+    /// stays: it is all that tells the second Kaede from the first.
+    /// </remarks>
     public static string CallName(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        string first = name.Split(' ', 2)[0];
-        return first.Length <= 11 ? first : first[..10] + "…";
+        string[] words = name.Split(' ');
+        string first = words[0].Length <= 11 ? words[0] : words[0][..10] + "…";
+        return words.Length > 1 && words[^1].All(char.IsAsciiDigit) ? $"{first} {words[^1]}" : first;
+    }
+
+    /// <summary>An enemy's name, or as much of it as tells him from the others when the whole is too long.</summary>
+    /// <remarks>
+    /// His school comes first and what he is called by last ("Senior Student — Two-Faced", "Kurogane Headman"), so
+    /// cutting the end off would leave the part he shares with the rest.
+    /// </remarks>
+    /// <param name="name">His full name.</param>
+    /// <param name="fits">Is there room for this text?</param>
+    public static string NameThatFits(string name, Func<string, bool> fits)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(fits);
+
+        if (fits(name))
+        {
+            return name;
+        }
+
+        string called = name[(name.LastIndexOf('—') + 1)..].Trim();
+        while (!fits(called) && called.IndexOf(' ', StringComparison.Ordinal) is > 0 and int first)
+        {
+            called = called[(first + 1)..];
+        }
+
+        return called;
     }
 
     /// <summary>Counts a side: how many of it are still on the field, out of how many came.</summary>

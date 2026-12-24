@@ -145,6 +145,13 @@ public static class TribunalModel
         return $"vote {Ran(vote.Ran)} · {Count(vote.Tally)}";
     }
 
+    /// <summary>The same for a strip with no room left: bushi first, as on the slip.</summary>
+    public static string StripShort(ChatVote vote)
+    {
+        ArgumentNullException.ThrowIfNull(vote);
+        return string.Create(CultureInfo.InvariantCulture, $"vote {vote.Tally.Bushi}–{vote.Tally.Ronin}");
+    }
+
     /// <summary>The act that ends a vote, by the same words wherever it stands.</summary>
     public const string EndVote = "End the vote";
 

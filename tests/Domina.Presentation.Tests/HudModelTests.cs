@@ -233,4 +233,20 @@ public class HudModelTests
         Assert.Equal(RetreatNoticeKind.Taunt, notice.Kind);
         Assert.Equal(HudModel.CowardAchievementId, notice.AchievementId);
     }
+
+    [Theory]
+    [InlineData("Cutthroat", 12, "Cutthroat")]
+    [InlineData("Kurogane Headman", 20, "Kurogane Headman")]
+    [InlineData("Kurogane Headman", 12, "Headman")]
+    [InlineData("Senior Student — Two-Faced", 18, "Two-Faced")]
+    [InlineData("Collector — Mouth of the Mist", 8, "the Mist")]
+    [InlineData("Unbreakable", 4, "Unbreakable")]
+    public void AnEnemysLongNameKeepsTheWordThatTellsHimApart(string name, int room, string printed) =>
+        Assert.Equal(printed, HudModel.NameThatFits(name, text => text.Length <= room));
+
+    [Theory]
+    [InlineData("Kaede 2", "Kaede 2")]
+    [InlineData("Longviewername_of_twenty5 12", "Longviewer… 12")]
+    public void TheMarkOverHisHeadKeepsTheNumberThatTellsTwoMenApart(string name, string mark) =>
+        Assert.Equal(mark, HudModel.CallName(name));
 }
