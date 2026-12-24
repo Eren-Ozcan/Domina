@@ -49,10 +49,14 @@ public sealed partial class TitleScreen : CanvasLayer
 
         MarginContainer margin = new() { AnchorRight = 1, AnchorBottom = 1 };
         margin.AddThemeConstantOverride("margin_left", 150);
-        margin.AddThemeConstantOverride("margin_top", 250);
         margin.AddThemeConstantOverride("margin_right", 150);
         margin.AddThemeConstantOverride("margin_bottom", 150);
         stage.AddChild(margin);
+
+        // A lower page starts higher, or its last line lies on the foot's.
+        void Hang() => margin.AddThemeConstantOverride("margin_top", (int)(250 - (Mathf.Max(0, 1080 - page.Size.Y) * 0.55f)));
+        page.Resized += Hang;
+        Hang();
 
         VBoxContainer column = new()
         {
@@ -66,29 +70,55 @@ public sealed partial class TitleScreen : CanvasLayer
         column.AddChild(BuildName());
         column.AddChild(BuildActs());
         BuildFooter(stage);
+        Inked(stage);
+    }
+
+    /// <summary>The small lines here stand on a drawn yard and not on a flat dark: they take a lighter chalk.</summary>
+    private static readonly Color Small = UiKit.NightMuted.Lerp(UiKit.PaperInk, 0.85f);
+
+    /// <summary>Rubs ink round every word that stands on the night itself, so no roof runs through it.</summary>
+    private static void Inked(Node under)
+    {
+        foreach (Node child in under.GetChildren())
+        {
+            if (child is Label line)
+            {
+                line.AddThemeColorOverride("font_outline_color", new Color(SceneryInk.Sumi, 0.85f));
+                line.AddThemeConstantOverride("outline_size", 8);
+            }
+
+            Inked(child);
+        }
     }
 
     /// <summary>The yard with nobody in it: the same bands and the same things, unlit and unnamed.</summary>
     /// <returns>The stage the set stands on, for what is written over it.</returns>
     private static Control BuildYardAtNight(Control page)
     {
-        NightStage.Band(page, 0, 540, new Color(0.118f, 0.125f, 0.188f));
-        NightStage.Band(page, 470, 110, new Color(0.075f, 0.063f, 0.051f));
-        NightStage.Band(page, 580, null, new Color(0.114f, 0.098f, 0.075f));
-        NightStage.Band(page, 860, null, new Color(0.133f, 0.110f, 0.082f));
-
         Control stage = NightStage.On(page);
-        NightStage.Roofs(stage, 300);
-        Cut(stage, YardArt.Hall(), new Vector2(812, 340), new Vector2(300, 242));
-        Cut(stage, YardArt.Rack(), new Vector2(1128, 560), new Vector2(258, 290));
-        Cut(stage, YardArt.Board(), new Vector2(776, 636), new Vector2(216, 268));
 
-        // Both lamps hang to the right of everything that is written: a light behind a line of small
+        // Both lamps stand to the right of everything that is written: a light behind a line of small
         // letters is a line nobody reads.
-        Moon(stage, new Vector2(1546, 162), 66);
-        Fire(stage, new Vector2(1094, 436));
-        Fire(stage, new Vector2(1470, 436));
-        return stage;
+        NightStage.Stand(stage, SceneryBlock.Once("title night", () => SceneryYard.Night(
+            wall: 456,
+            ground: 582,
+            moon: new Vector2(1500, 190),
+            lamps: [(1240, 700, 520, 0.22f), (1060, 905, 400, 0.24f), (1540, 760, 380, 0.22f)],
+            deep: 0.28f)));
+        NightStage.Stand(stage, SceneryBlock.Once("title path", () => SceneryYard.Path(new Vector2(1160, 589), new Vector2(1168, 1130), 62, 150)));
+        NightStage.Stand(stage, SceneryBlock.Once("title trees", () => SceneryYard.Trees(462)));
+        NightStage.Stand(stage, SceneryBlock.Once("title shade", () => SceneryYard.Shade(400, 560, 780, 500, 1.15f)));
+        NightStage.Stand(stage, SceneryBlock.Once("title foot", () => SceneryYard.Shade(380, 1010, 620, 150, 0.8f)));
+        NightStage.Stand(stage, SceneryBlock.Once("Hall", YardArt.Hall), new Vector2(1010, 340));
+        NightStage.Stand(stage, SceneryBlock.Once("Lamp", YardArt.Lamp), new Vector2(936, 432));
+        NightStage.Stand(stage, SceneryBlock.Once("Lamp", YardArt.Lamp), new Vector2(1470, 432));
+        NightStage.Stand(stage, SceneryBlock.Once("Rack", YardArt.Rack), new Vector2(1240, 580));
+        NightStage.Stand(stage, SceneryBlock.Once("Board", YardArt.Board), new Vector2(880, 636));
+        NightStage.Stand(stage, SceneryBlock.Once("Gate", YardArt.Gate), new Vector2(1612, 472));
+        NightStage.Corner(page, SceneryBlock.Once("NearLeft", SceneryYard.NearLeft), right: false);
+        NightStage.Corner(page, SceneryBlock.Once("NearRight", SceneryYard.NearRight), right: true);
+        NightStage.Corner(page, SceneryBlock.Once("title lantern", () => YardArt.StoneLantern(1.15f, lit: true)), right: true, new Vector2(-90, -48));
+        return NightStage.On(page);
     }
 
     /// <summary>The game's own name, with the crest beside it and the term under it.</summary>
@@ -110,7 +140,9 @@ public sealed partial class TitleScreen : CanvasLayer
         VBoxContainer named = new() { SizeFlagsVertical = Control.SizeFlags.ShrinkEnd };
         named.AddThemeConstantOverride("separation", 6);
         named.AddChild(UiKit.OnNight("Domina", UiKit.PaperInk, 96, display: true));
-        named.AddChild(UiKit.SectionLabel("One term of a fighting school", onNight: true));
+        Control term = UiKit.SectionLabel("One term of a fighting school", onNight: true);
+        term.AddThemeColorOverride("font_color", UiKit.OchreLit.Lerp(UiKit.PaperInk, 0.25f));
+        named.AddChild(term);
         row.AddChild(named);
 
         return row;
@@ -141,7 +173,7 @@ public sealed partial class TitleScreen : CanvasLayer
         {
             Button terms = new() { Text = "Terms kept" };
             terms.Pressed += () => Keeping?.Invoke();
-            column.AddChild(Stacked(UiKit.WayOut(terms), Kept(), UiKit.NightMuted));
+            column.AddChild(Stacked(UiKit.WayOut(terms), Kept(), Small));
         }
 
         Button fresh = new() { Text = "A new term" };
@@ -151,15 +183,15 @@ public sealed partial class TitleScreen : CanvasLayer
             SaveSlot.FirstEmpty() is int free
                 ? $"a dojo, a name, a seed — it writes itself into slot {free}"
                 : "every slot is kept; one of them has to be written over",
-            goesOn ? UiKit.NightMuted : UiKit.IndigoInk));
+            goesOn ? Small : UiKit.IndigoInk));
 
         Button settings = new() { Text = "Settings" };
         settings.Pressed += () => Settings?.Invoke();
-        column.AddChild(Stacked(UiKit.WayOut(settings), "the picture, the hands, and reading it", UiKit.NightMuted));
+        column.AddChild(Stacked(UiKit.WayOut(settings), "the picture, the hands, and reading it", Small));
 
         Button leave = new() { Text = "Leave" };
         leave.Pressed += () => GetTree().Quit();
-        column.AddChild(Stacked(UiKit.WayOut(leave), "the term is saved at each dawn", UiKit.NightMuted));
+        column.AddChild(Stacked(UiKit.WayOut(leave), "the term is saved at each dawn", Small));
 
         if (Warning is string warning && warning.Length > 0)
         {
@@ -204,7 +236,7 @@ public sealed partial class TitleScreen : CanvasLayer
     private static Control Stacked(Button act, string clause, Color colour)
     {
         VBoxContainer column = new();
-        column.AddThemeConstantOverride("separation", 2);
+        column.AddThemeConstantOverride("separation", 8);
         act.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         act.Alignment = HorizontalAlignment.Left;
         column.AddChild(act);
@@ -224,59 +256,12 @@ public sealed partial class TitleScreen : CanvasLayer
             OffsetBottom = -63,
         };
         row.AddThemeConstantOverride("separation", 30);
-        row.AddChild(UiKit.Body("a sample build", UiKit.NightMuted, UiKit.NoteSize, wrap: false));
+        row.AddChild(UiKit.Body("a sample build", Small, UiKit.NoteSize, wrap: false));
         row.AddChild(UiKit.Body(
             $"{SaveSlot.Slots.ToString(CultureInfo.InvariantCulture)} slots, each written at its own dawn",
-            UiKit.NightMuted,
+            Small,
             UiKit.NoteSize,
             wrap: false));
         page.AddChild(row);
-    }
-
-    private static void Cut(
-        Control page,
-        IReadOnlyList<(Color Fill, Vector2[] Points)> shapes,
-        Vector2 at,
-        Vector2 size)
-    {
-        Control piece = new() { Position = at, Size = size, MouseFilter = Control.MouseFilterEnum.Ignore };
-        piece.Draw += () =>
-        {
-            foreach ((Color fill, Vector2[] points) in shapes)
-            {
-                piece.DrawColoredPolygon(points, fill);
-            }
-        };
-
-        page.AddChild(piece);
-    }
-
-    private static void Moon(Control page, Vector2 centre, float radius)
-    {
-        Control moon = new()
-        {
-            Position = centre - new Vector2(radius, radius),
-            Size = new Vector2(radius * 2, radius * 2),
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-
-        moon.Draw += () => moon.DrawCircle(
-            new Vector2(radius, radius),
-            radius,
-            new Color(0.851f, 0.812f, 0.706f, 0.7f));
-
-        page.AddChild(moon);
-    }
-
-    private static void Fire(Control page, Vector2 at)
-    {
-        Control fire = new() { Position = at, Size = new Vector2(26, 40), MouseFilter = Control.MouseFilterEnum.Ignore };
-        fire.Draw += () =>
-        {
-            fire.DrawCircle(new Vector2(13, 20), 38, new Color(0.659f, 0.506f, 0.247f, 0.14f));
-            fire.DrawRect(new Rect2(0, 0, 26, 40), new Color(0.659f, 0.506f, 0.247f));
-        };
-
-        page.AddChild(fire);
     }
 }

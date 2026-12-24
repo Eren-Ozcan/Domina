@@ -46,7 +46,7 @@ public sealed partial class PaperOverlay : Node
     private const float GrainStrength = 0.07f;
 
     /// <summary>How dark the page goes at its very corner.</summary>
-    private const float BleedStrength = 0.38f;
+    private const float BleedStrength = 0.30f;
 
     private ColorRect _wash = null!;
 
@@ -134,7 +134,7 @@ public sealed partial class PaperOverlay : Node
         Gradient ramp = new()
         {
             Colors = [new Color(0, 0, 0, 0), new Color(0, 0, 0, BleedStrength)],
-            Offsets = [0.58f, 1f],
+            Offsets = [0.66f, 1f],
         };
 
         GradientTexture2D texture = new()

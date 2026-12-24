@@ -49,10 +49,10 @@ public static class DayTint
         // the wash is mixed, so the change is continuous and the player never sees it step.
         (double At, Wash Wash)[] hours =
         [
-            (0.00, new Wash(0.98f, 0.82f, 0.58f, 0.11f)),   // first light, low and yellow
-            (0.30, new Wash(1.00f, 0.98f, 0.94f, 0.03f)),   // the flat hours, almost nothing
-            (0.72, new Wash(0.94f, 0.58f, 0.34f, 0.10f)),   // the sun going down, rust
-            (1.00, new Wash(0.42f, 0.48f, 0.78f, MaxStrength)), // night, indigo
+            (0.00, new Wash(0.86f, 0.60f, 0.34f, 0.09f)),   // first light, low and yellow
+            (0.30, new Wash(0.96f, 0.92f, 0.84f, 0.02f)),   // the flat hours, almost nothing
+            (0.72, new Wash(0.72f, 0.32f, 0.14f, 0.14f)),   // the sun going down, rust
+            (1.00, new Wash(0.16f, 0.22f, 0.50f, MaxStrength)), // night, indigo
         ];
 
         for (int i = 0; i < hours.Length - 1; i++)

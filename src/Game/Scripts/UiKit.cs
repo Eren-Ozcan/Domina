@@ -40,8 +40,17 @@ public static class UiKit
     /// <summary>Text on the night: the strip's figures, a chalked name, a notice that changes the season.</summary>
     public static readonly Color PaperInk = Hex(0xF0E7D2);
 
+    /// <summary>The same for small writing the hour's wash lies over: whiter, so that it is chalk once it is dimmed.</summary>
+    public static readonly Color UnderTheWash = Hex(0xFFFDF6);
+
     /// <summary>Secondary text on the night — a unit, a note, the clause under a name.</summary>
-    public static readonly Color NightMuted = Hex(0xA89C8A);
+    public static readonly Color NightMuted = Hex(0xBAAE9A);
+
+    /// <summary>What a figure on the night is a figure of: behind the figure, and still 9:1.</summary>
+    public static readonly Color NightUnit = Hex(0xDACFBA);
+
+    /// <summary>Paper dyed for the night: warmer than the ground behind it, so a slip on it has an edge.</summary>
+    public static readonly Color NightPaper = Hex(0x211A14);
 
     /// <summary>The hairline that divides the strip, and any rule drawn on the night.</summary>
     public static readonly Color NightEdge = Hex(0x2E2720);
@@ -50,6 +59,14 @@ public static class UiKit
 
     /// <summary>A sheet: the paper a decision is printed on.</summary>
     public static readonly Color Surface = Hex(0xE9DFC9);
+
+    /// <summary>
+    /// The ground sheet, under everything laid on it: unbleached stock, a clear step darker than the papers.
+    /// </summary>
+    public static readonly Color Mount = Hex(0xD0C19E);
+
+    /// <summary>The whitest paper there is: a slip lying on a paper, a thing that can be picked up.</summary>
+    public static readonly Color Fresh = Hex(0xF4ECDA);
 
     /// <summary>A card on a sheet — a row in a list, a contract on the board.</summary>
     public static readonly Color Raised = Hex(0xDCD0B6);
@@ -64,7 +81,10 @@ public static class UiKit
     public static readonly Color Ink = Hex(0x191512);
 
     /// <summary>Second ink: a unit, a note, a past record.</summary>
-    public static readonly Color Muted = Hex(0x4F473D);
+    public static readonly Color Muted = Hex(0x322B23);
+
+    /// <summary>What a sheet is for, under its name: small, on the darkest paper there is, so a step nearer the ink.</summary>
+    public static readonly Color Purpose = Hex(0x231D18);
 
     // ── The four spent colours ───────────────────────────────────────────────────────────────────
 
@@ -90,10 +110,10 @@ public static class UiKit
     public static readonly Color BrickLit = Hex(0xD98A76);
 
     /// <summary>Positive: buyable, sendable, won.</summary>
-    public static readonly Color Good = Hex(0x47502F);
+    public static readonly Color Good = Hex(0x3C4526);
 
     /// <summary>Pending: its turn has come but it cannot be afforded, its deadline is closing in.</summary>
-    public static readonly Color Pending = Hex(0x6A4815);
+    public static readonly Color Pending = Hex(0x5C3D0F);
 
     /// <summary>Warning: a refused command, a death, a broken promise. On paper this is the brick.</summary>
     public static readonly Color Warning = Brick;
@@ -113,6 +133,9 @@ public static class UiKit
 
     /// <summary>The screen's own title, and a chalked name in the yard.</summary>
     public const int TitleSize = 28;
+
+    /// <summary>The name at the head of a sheet, beside its seal.</summary>
+    public const int SheetTitleSize = 36;
 
     /// <summary>A sheet's head, and the name on a card that is the card's subject.</summary>
     public const int HeadSize = 22;
@@ -142,7 +165,12 @@ public static class UiKit
     public static Font? DisplayStrong { get; } = LoadFace("ShipporiMinchoB1-SemiBold");
 
     /// <summary>The body face: the clause under a name, a note, the day's log.</summary>
-    public static Font? BodyFace { get; } = LoadFace("ZenKakuGothicNew-Regular");
+    public static Font? BodyFace { get; } = LoadFace("ZenKakuGothicNew-Medium");
+
+    /// <summary>The strong face with air between the letters: the name of a section.</summary>
+    private static Font? Spaced { get; } = (DisplayStrong ?? Display) is Font face
+        ? new FontVariation { BaseFont = face, SpacingGlyph = 2 }
+        : null;
 
     /// <summary>
     /// The theme every screen hangs on its page, so the defaults are readable without a per-label override.
@@ -247,30 +275,38 @@ public static class UiKit
         margin.AddThemeConstantOverride("margin_left", 60);
         margin.AddThemeConstantOverride("margin_right", 60);
         margin.AddThemeConstantOverride("margin_top", 96);
-        margin.AddThemeConstantOverride("margin_bottom", 60);
+        margin.AddThemeConstantOverride("margin_bottom", GameSettings.LargeText ? 14 : 36);
         parent.AddChild(margin);
 
         PanelContainer paper = new()
         {
             SizeFlagsVertical = snug ? Control.SizeFlags.ShrinkCenter : Control.SizeFlags.Fill,
         };
-        paper.AddThemeStyleboxOverride("panel", PaperStyle(Surface, shadow: 10));
+        paper.AddThemeStyleboxOverride("panel", GroundSheet());
         margin.AddChild(paper);
 
-        VBoxContainer column = Padded(paper, 28, 24);
-        column.AddThemeConstantOverride("separation", 16);
+        VBoxContainer column = Padded(paper, 30, 20);
+        column.AddThemeConstantOverride("separation", 12);
+
+        // The chalk line lies in the sheet's own margin: a band kept for it above that was a row lost to every list.
+        column.GetParent<MarginContainer>().AddThemeConstantOverride("margin_bottom", 9);
 
         HBoxContainer head = new();
-        head.AddThemeConstantOverride("separation", 16);
+        head.AddThemeConstantOverride("separation", 18);
         column.AddChild(head);
+        head.AddChild(new PaperSeal());
 
-        VBoxContainer named = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        named.AddThemeConstantOverride("separation", 2);
-        named.AddChild(OnPaper(title, Ink, HeadSize + 4, display: true));
+        VBoxContainer named = new()
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
+        named.AddThemeConstantOverride("separation", -4);
+        named.AddChild(OnPaper(title, Ink, SheetTitleSize, display: true));
 
         if (line is not null)
         {
-            named.AddChild(Note(line));
+            named.AddChild(Note(line, Purpose));
         }
 
         head.AddChild(named);
@@ -282,9 +318,57 @@ public static class UiKit
         back.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         head.AddChild(WayOut(back));
 
-        column.AddChild(Rule());
+        column.AddChild(new PaperRule());
         return column;
     }
+
+    /// <summary>The stock a sheet is made of: torn at the edges, browned towards them, thrown down on the night.</summary>
+    public static PaperBox GroundSheet() => new PaperBox
+    {
+        Paper = Mount,
+        Torn = 4,
+        Fibre = 0.34f,
+        Aged = 0.17f,
+        Shadow = 14,
+    };
+
+    /// <summary>A paper laid on the ground sheet, or on anything darker than itself.</summary>
+    /// <param name="paper">Its colour; <see cref="Surface"/> when it is not said.</param>
+    /// <param name="line">The ink round it, if it has any.</param>
+    /// <param name="strip">A strip of colour down its left side.</param>
+    public static PaperBox Leaf(Color? paper = null, Color? line = null, Color? strip = null, float shadow = 5, float width = 2) =>
+        new PaperBox
+        {
+            Paper = paper ?? Surface,
+            Line = line,
+            Width = width,
+            Strip = strip,
+            Torn = line is null ? 2.2f : 0.8f,
+            Fibre = 0.20f,
+            Shadow = shadow,
+        };
+
+    /// <summary>A paper sunk into the one it is on: a figure that is told, a place for something.</summary>
+    public static PaperBox Well(Color? paper = null) => new PaperBox
+    {
+        Paper = paper ?? Pressed,
+        Fibre = 0.16f,
+        Line = new Color(Ink, 0.30f),
+        Width = 1.2f,
+    };
+
+    /// <summary>A slip of the night: what is printed pale on dark, with one thin line inside its edge.</summary>
+    public static PaperBox NightSlip(Color? inner = null, float solid = 0.95f, float shadow = 0, Color? strip = null) => new PaperBox
+    {
+        Paper = new Color(NightPaper, solid),
+        Line = new Color(Night, 0.9f),
+        Width = 2,
+        Inner = inner ?? new Color(NightMuted, 0.30f),
+        Inset = 4,
+        Fibre = 0.09f,
+        Shadow = shadow,
+        Strip = strip,
+    };
 
     /// <summary>
     /// A slip: one fact and one act, on a piece of paper smaller than the thing behind it.
@@ -302,13 +386,21 @@ public static class UiKit
         parent.AddChild(centre);
 
         PanelContainer paper = new() { CustomMinimumSize = new Vector2(440, 0) };
-        paper.AddThemeStyleboxOverride("panel", PaperStyle(Surface, shadow: 8));
+        paper.AddThemeStyleboxOverride("panel", new PaperBox
+        {
+            Paper = Surface,
+            Torn = 3,
+            Fibre = 0.26f,
+            Aged = 0.12f,
+            Shadow = 12,
+        });
         centre.AddChild(paper);
 
-        VBoxContainer column = Padded(paper, 18, 16);
+        VBoxContainer column = Padded(paper, 24, 20);
         column.AddThemeConstantOverride("separation", 6);
         column.AddChild(Note(where));
-        column.AddChild(OnPaper(what, Ink, HeadSize, display: true));
+        column.AddChild(OnPaper(what, Ink, TitleSize, display: true));
+        column.AddChild(new PaperRule());
         return column;
     }
 
@@ -343,17 +435,14 @@ public static class UiKit
         PanelContainer panel = new() { CustomMinimumSize = new Vector2(520, 0) };
         panel.AddThemeStyleboxOverride(
             "panel",
-            ofTheSeason ? PaperStyle(Ink, shadow: 5) : PaperStyle(Raised, shadow: 5));
+            ofTheSeason ? NightSlip(shadow: 6, strip: bar ?? Heading) : Leaf(Surface, strip: bar ?? Indigo, shadow: 6));
 
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 12);
         Padded(panel, 14, 12).AddChild(row);
 
-        row.AddChild(new ColorRect
-        {
-            Color = bar ?? (ofTheSeason ? Heading : Indigo),
-            CustomMinimumSize = new Vector2(5, 0),
-        });
+        // The strip down the side is part of the paper; this keeps the words off it.
+        row.AddChild(new Control { CustomMinimumSize = new Vector2(5, 0) });
 
         VBoxContainer column = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         column.AddThemeConstantOverride("separation", 2);
@@ -402,7 +491,12 @@ public static class UiKit
     {
         ArgumentNullException.ThrowIfNull(button);
 
-        Dress(button, Indigo, PaperInk, border: null);
+        Dress(
+            button,
+            PaperInk,
+            rest: new PaperBox { Paper = Indigo, Inner = new Color(IndigoInk, 0.55f), Fibre = 0.13f, Torn = 1, Shadow = 5 },
+            over: new PaperBox { Paper = Hex(0x3D5788), Inner = PaperInk, Fibre = 0.13f, Torn = 1, Shadow = 8, Moved = Lifted },
+            down: new PaperBox { Paper = Hex(0x243552), Inner = new Color(IndigoInk, 0.55f), Fibre = 0.13f, Torn = 1, Moved = Sunk });
         return button;
     }
 
@@ -410,7 +504,12 @@ public static class UiKit
     public static Button WayOut(Button button)
     {
         ArgumentNullException.ThrowIfNull(button);
-        Dress(button, Raised, Ink, border: Ink);
+        Dress(
+            button,
+            Ink,
+            rest: new PaperBox { Paper = Fresh, Line = Ink, Folded = 11, Fibre = 0.16f, Shadow = 4 },
+            over: new PaperBox { Paper = Colors.White.Lerp(Fresh, 0.4f), Line = Ink, Width = 3, Folded = 17, Fibre = 0.16f, Shadow = 7, Moved = Lifted },
+            down: new PaperBox { Paper = Raised, Line = Ink, Folded = 11, Fibre = 0.16f, Moved = Sunk });
         return button;
     }
 
@@ -428,7 +527,7 @@ public static class UiKit
     {
         ArgumentNullException.ThrowIfNull(button);
 
-        Dress(button, Pressed, Muted, border: null);
+        Dress(button, Muted, rest: Flat(), over: Flat(), down: Flat());
         button.Disabled = true;
         button.AddThemeColorOverride("font_disabled_color", Muted);
         return Explains(button, line, because);
@@ -446,7 +545,14 @@ public static class UiKit
     {
         ArgumentNullException.ThrowIfNull(button);
 
-        Dress(button, Night, BrickLit, border: Brick, borderWidth: 2);
+        Dress(
+            button,
+            BrickLit,
+            rest: new PaperBox { Paper = Night, Line = Hex(0x9C4634), Width = 3, Cut = 12, Shadow = 5 },
+            over: new PaperBox { Paper = Hex(0x2B120D), Line = BrickLit, Width = 3.5f, Cut = 12, Shadow = 8, Moved = Lifted },
+            down: new PaperBox { Paper = Hex(0x3A1811), Line = BrickLit, Width = 3, Cut = 12, Moved = Sunk },
+            off: new PaperBox { Paper = NightEdge, Line = new Color(NightMuted, 0.35f), Width = 1.5f, Cut = 12 },
+            offWord: NightMuted);
         return button;
     }
 
@@ -547,16 +653,14 @@ public static class UiKit
         column.AddThemeConstantOverride("separation", 10);
         parent.AddChild(column);
 
-        column.AddChild(new ColorRect { Color = Brick, CustomMinimumSize = new Vector2(0, 3) });
-
         PanelContainer quoted = new();
-        quoted.AddThemeStyleboxOverride("panel", FlatStyle(Pressed));
+        quoted.AddThemeStyleboxOverride("panel", Leaf(Surface, strip: Brick, shadow: 5));
         column.AddChild(quoted);
 
-        VBoxContainer inside = Padded(quoted, 14, 12);
+        VBoxContainer inside = Padded(quoted, 24, 14);
         inside.AddThemeConstantOverride("separation", 4);
         inside.AddChild(Letterspaced("what was ordered", Muted, NoteSize));
-        inside.AddChild(OnPaper(ordered, Brick, HeadSize - 2, display: true));
+        inside.AddChild(OnPaper(ordered, Brick, HeadSize + 2, display: true));
         inside.AddChild(Body(struckBy, Muted, NoteSize));
         return column;
     }
@@ -580,9 +684,15 @@ public static class UiKit
         // as one letter a line.
         column.AddChild(OnNight(name, PaperInk, TitleSize, display: true));
 
-        // The clause keeps the full chalk: the hour's wash and the yard's dark edges lie over it, and the
-        // second ink came out at two to one there. It is smaller than the name, which is enough.
-        column.AddChild(OnNight(clause, PaperInk, NoteSize + 2, display: false));
+        // The hour's wash and the yard's dark edge lie over the clause, and it is small: it takes a white that comes
+        // out as chalk under them, and a strip of ink of its own, because it runs over lit windows and pale ground.
+        // The strip is drawn past the label's edge, so nothing written moves for it.
+        Label said = OnNight(clause, UnderTheWash, NoteSize + 3, display: false);
+        StyleBoxFlat strip = new() { BgColor = new Color(SceneryInk.Sumi, 0.94f) };
+        strip.ExpandMarginLeft = strip.ExpandMarginRight = 10;
+        strip.ExpandMarginTop = strip.ExpandMarginBottom = 2;
+        said.AddThemeStyleboxOverride("normal", strip);
+        column.AddChild(said);
 
         column.MouseFilter = Control.MouseFilterEnum.Ignore;
         return column;
@@ -623,29 +733,73 @@ public static class UiKit
             SizeFlagsVertical = fill ? Control.SizeFlags.ExpandFill : Control.SizeFlags.ShrinkBegin,
             SizeFlagsStretchRatio = ratio,
         };
-        panel.AddThemeStyleboxOverride("panel", PaperStyle(Raised, shadow: 5));
+        panel.AddThemeStyleboxOverride("panel", Leaf());
         parent.AddChild(panel);
 
-        VBoxContainer column = Padded(panel, 16, 14);
+        VBoxContainer column = Padded(panel, 18, 13);
         column.AddThemeConstantOverride("separation", 9);
         column.SizeFlagsVertical = fill ? Control.SizeFlags.ExpandFill : Control.SizeFlags.ShrinkBegin;
 
         if (title is not null)
         {
-            column.AddChild(SectionLabel(title));
+            column.AddChild(Headed(title));
         }
 
         return column;
     }
 
-    /// <summary>A heading for a section: letterspaced small caps, and no rule, no tick, no colour.</summary>
+    /// <summary>The same section, on a paper of the caller's own choosing.</summary>
+    public static VBoxContainer Section(Control parent, string? title, StyleBox paper, bool fill = false, float ratio = 1f)
+    {
+        VBoxContainer column = Section(parent, title, fill, ratio);
+        column.GetParent<MarginContainer>().GetParent<PanelContainer>().AddThemeStyleboxOverride("panel", paper);
+        return column;
+    }
+
+    /// <summary>A line with its figure set against the right edge, and a dotted leader between the two.</summary>
+    public static Control Reading(string what, string figure, Color? colour = null, bool onNight = false)
+    {
+        HBoxContainer row = new();
+        row.AddThemeConstantOverride("separation", 10);
+        Label label = Body(what, onNight ? NightMuted : Muted, BodySize, wrap: false);
+        row.AddChild(label);
+        row.AddChild(new PaperPicture(new Vector2(12, 0), (pen, size) =>
+        {
+            Color dot = new(onNight ? NightMuted : Ink, 0.45f);
+            for (float x = 3; x < size.X - 2; x += 9)
+            {
+                pen.Box(dot, x, (size.Y * 0.72f) - 1, 2, 2);
+            }
+        }) { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+
+        Label read = OnPaper(figure, colour ?? (onNight ? PaperInk : Ink), BodySize + 2, display: true);
+        read.HorizontalAlignment = HorizontalAlignment.Right;
+        row.AddChild(read);
+        return row;
+    }
+
+    /// <summary>A section's name with a line running from it to the edge of the paper.</summary>
+    public static Control Headed(string title, bool onNight = false)
+    {
+        HBoxContainer row = new();
+        row.AddThemeConstantOverride("separation", 12);
+        row.AddChild(SectionLabel(title, onNight));
+        row.AddChild(new PaperRule(thin: true, onNight)
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        });
+        return row;
+    }
+
+    /// <summary>A heading for a section: small caps in the strong face, set apart by air and not by colour.</summary>
     /// <param name="onNight">
     /// Whether the heading sits on the night rather than on paper. On the night it takes the ochre,
-    /// which is the only accent the night is allowed; on paper it takes the second ink, because ochre
+    /// which is the only accent the night is allowed; on paper it takes the first ink, because ochre
     /// on paper is a stain rather than an accent.
     /// </param>
     public static Control SectionLabel(string text, bool onNight = false) =>
-        Letterspaced(text, onNight ? Heading : Muted, SectionSize, display: true);
+        Letterspaced(text, onNight ? OchreLit : Ink, SectionSize, display: true);
 
     /// <summary>A line of body text, wrapping unless it is told not to.</summary>
     /// <param name="wrap">
@@ -698,8 +852,9 @@ public static class UiKit
     {
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 7);
-        row.AddChild(OnNight(figure, PaperInk, size, display: true));
-        row.AddChild(OnNight(name, nameColour ?? NightMuted, NoteSize + 2));
+        Label amount = OnNight(figure, nameColour ?? UnderTheWash, size, display: true);
+        row.AddChild(amount);
+        row.AddChild(OnNight(name, nameColour ?? NightUnit, NoteSize + 2));
         return row;
     }
 
@@ -740,7 +895,7 @@ public static class UiKit
         string trend = "")
     {
         PanelContainer panel = new() { CustomMinimumSize = new Vector2(92, 0) };
-        panel.AddThemeStyleboxOverride("panel", PaperStyle(Raised, shadow: 4));
+        panel.AddThemeStyleboxOverride("panel", Leaf(Fresh, shadow: 4));
 
         VBoxContainer column = Padded(panel, 12, 9);
         column.AddThemeConstantOverride("separation", 2);
@@ -806,6 +961,7 @@ public static class UiKit
     /// <param name="alive">Is he alive? A dead man's head is printed in ash.</param>
     /// <param name="kit">What he wears — at a head crop it is his helmet that shows.</param>
     /// <param name="face">The name his face is drawn from, when he has been given another since.</param>
+    /// <param name="enemy">Is he one of theirs? His head stands on ochre instead of indigo.</param>
     public static Control UnitCard(
         string name,
         string trade,
@@ -818,28 +974,33 @@ public static class UiKit
         BodyPartSet lost = default,
         bool alive = true,
         WarriorKit? kit = null,
-        string? face = null)
+        string? face = null,
+        bool enemy = false)
     {
         PanelContainer panel = new();
         panel.AddThemeStyleboxOverride(
             "panel",
-            PaperStyle(selected ? Surface : Raised, shadow: selected ? 6 : 4, border: selected ? Ink : null));
+            selected
+                ? Leaf(Colors.White.Lerp(Fresh, 0.35f), line: Ink, strip: ours ? Indigo : Brick, shadow: 6, width: 2.4f)
+                : Leaf(Fresh, line: new Color(Ink, 0.28f), shadow: 3, width: 1.2f));
 
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 12);
         Padded(panel, 14, 11).AddChild(row);
 
-        // The square was a hole in the card until the rig could draw a head into it. It is his own head:
-        // the look is keyed on the name (see WarriorLook), so the man on this line is the man the arena
-        // will fight with, and a list of six is six faces rather than six empty frames.
-        PanelContainer portrait = new() { CustomMinimumSize = new Vector2(44, 44) };
-        portrait.AddThemeStyleboxOverride("panel", FlatStyle(Pressed, border: ours ? Indigo : null, borderWidth: ours ? 3 : 0));
+        // His own head: the look is keyed on the name (see WarriorLook), so the man on this line is the man the
+        // arena will fight with, and a list of six is six faces.
+        PanelContainer portrait = new() { CustomMinimumSize = new Vector2(58, 58) };
+        portrait.AddThemeStyleboxOverride("panel", FlatStyle(
+            Pressed,
+            border: ours ? Indigo : enemy ? Heading : new Color(Ink, 0.45f),
+            borderWidth: ours || enemy ? 3 : 1));
         portrait.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         row.AddChild(portrait);
 
         if (name.Length > 0)
         {
-            WarriorPortrait head = new(PortraitCrop.Head, new Vector2(44, 44), framed: false);
+            WarriorPortrait head = new(PortraitCrop.Head, new Vector2(54, 54), framed: false, enemy: enemy);
             head.Print(default, face ?? name, lost, alive, kit);
             portrait.AddChild(head);
         }
@@ -891,7 +1052,8 @@ public static class UiKit
         BodyPartSet lost = default,
         bool alive = true,
         WarriorKit? kit = null,
-        string? face = null)
+        string? face = null,
+        bool enemy = false)
     {
         Button button = new()
         {
@@ -902,11 +1064,16 @@ public static class UiKit
 
         StyleBoxEmpty empty = new();
         button.AddThemeStyleboxOverride("normal", empty);
-        button.AddThemeStyleboxOverride("hover", empty);
         button.AddThemeStyleboxOverride("pressed", empty);
-        button.AddThemeStyleboxOverride("focus", FocusStyle());
+        button.AddThemeStyleboxOverride("disabled", empty);
 
-        Control card = UnitCard(name, trade, fraction, note, bar, ours, selected, nameColor, lost, alive, kit, face);
+        // The card lies over the button and hides its ground, so the hand shows as ink round the card.
+        PaperBox over = new() { Line = Ink, Width = 3, Grown = 2 };
+        button.AddThemeStyleboxOverride("hover", over);
+        button.AddThemeStyleboxOverride("hover_pressed", over);
+        button.AddThemeStyleboxOverride("focus", Hold());
+
+        Control card = UnitCard(name, trade, fraction, note, bar, ours, selected, nameColor, lost, alive, kit, face, enemy);
         card.MouseFilter = Control.MouseFilterEnum.Ignore;
         card.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         button.AddChild(card);
@@ -941,12 +1108,24 @@ public static class UiKit
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
         };
 
+        Color word = color ?? Ink;
+        PaperBox Row(Color paper, bool inked, float shadow) => new()
+        {
+            Paper = paper,
+            Line = inked ? Ink : new Color(Ink, 0.28f),
+            Width = inked ? 2.4f : 1.2f,
+            Strip = selected ? Brick : null,
+            Fibre = 0.16f,
+            Shadow = shadow,
+        };
+
+        // Down is where a chosen row rests, so it is drawn as chosen and not as something being pressed.
         Dress(
             button,
-            selected ? Surface : Raised,
-            color ?? Ink,
-            border: selected ? Ink : null,
-            shadow: selected ? 5 : 3);
+            word,
+            rest: Row(selected ? Colors.White.Lerp(Fresh, 0.35f) : Fresh, selected, selected ? 5 : 3),
+            over: Row(Colors.White.Lerp(Fresh, 0.35f), inked: true, 5),
+            down: Row(selected ? Colors.White.Lerp(Fresh, 0.35f) : Raised, selected, selected ? 5 : 0));
 
         return button;
     }
@@ -961,7 +1140,7 @@ public static class UiKit
     {
         ArgumentNullException.ThrowIfNull(button);
 
-        button.AddThemeStyleboxOverride("focus", FocusStyle());
+        button.AddThemeStyleboxOverride("focus", Hold());
 
         StyleBoxFlat quiet = FlatStyle(new Color(0, 0, 0, 0));
         quiet.ContentMarginLeft = quiet.ContentMarginRight = 14;
@@ -978,7 +1157,8 @@ public static class UiKit
         }
 
         StyleBoxFlat lit = FlatStyle(new Color(0, 0, 0, 0), border: Ink, borderWidth: 0);
-        lit.BorderWidthBottom = 2;
+        lit.BorderWidthBottom = 4;
+        lit.BorderColor = Brick;
         lit.ContentMarginLeft = lit.ContentMarginRight = 14;
         lit.ContentMarginTop = lit.ContentMarginBottom = 8;
 
@@ -1030,8 +1210,10 @@ public static class UiKit
     /// </remarks>
     public static Control Bar(double fraction, Color fill, int height = 8)
     {
-        PanelContainer trough = new() { CustomMinimumSize = new Vector2(0, height) };
-        trough.AddThemeStyleboxOverride("panel", FlatStyle(Pressed));
+        PanelContainer trough = new() { CustomMinimumSize = new Vector2(0, height + 2) };
+        StyleBoxFlat sunk = FlatStyle(Pressed, new Color(Ink, 0.55f), 1);
+        sunk.SetContentMarginAll(1);
+        trough.AddThemeStyleboxOverride("panel", sunk);
 
         // A run is laid out by ratio rather than by pixels: the card is stretched by its container and
         // a pixel width measured now would be wrong by the time the screen is drawn.
@@ -1129,9 +1311,7 @@ public static class UiKit
     {
         ArgumentNullException.ThrowIfNull(column);
 
-        column.AddChild(Rule());
-
-        Label line = Note(string.Empty, Muted, wrap: false);
+        Label line = Note(string.Empty, Ink, wrap: false);
         line.CustomMinimumSize = new Vector2(0, NoteSize + 6);
         line.VerticalAlignment = VerticalAlignment.Center;
         line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -1193,7 +1373,7 @@ public static class UiKit
     public static Control Rule(bool onNight = false) =>
         new ColorRect
         {
-            Color = onNight ? NightEdge : Edge,
+            Color = onNight ? new Color(NightMuted, 0.35f) : new Color(Ink, 0.30f),
             CustomMinimumSize = new Vector2(0, 1),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
         };
@@ -1202,7 +1382,8 @@ public static class UiKit
     /// A piece of paper: square corners, and a hard shadow cast down and to the right.
     /// </summary>
     /// <remarks>
-    /// The shadow is offset rather than centred and takes no blur at all. A soft glow under a panel is
+    /// The shadow is offset rather than centred and takes no blur at all; its one pixel of size is what the
+    /// engine asks for before it draws any. A soft glow under a panel is
     /// how a web page floats a card; a sheet of paper on a table casts an edge, and the whole look of
     /// the game rests on the difference.
     /// </remarks>
@@ -1210,7 +1391,7 @@ public static class UiKit
     {
         StyleBoxFlat style = FlatStyle(background, border, border is null ? 0 : 2);
         style.ShadowColor = new Color(0.04f, 0.03f, 0.02f, 0.45f);
-        style.ShadowSize = shadow;
+        style.ShadowSize = shadow > 0 ? 1 : 0;
         style.ShadowOffset = new Vector2(shadow, shadow);
         return style;
     }
@@ -1251,66 +1432,53 @@ public static class UiKit
     /// <summary>A letterspaced line in small caps — a section's name, a label over a quoted order.</summary>
     private static Label Letterspaced(string text, Color colour, int size, bool display = false)
     {
-        // Godot's label has no letter-spacing, and the design's small caps are spaced wide enough that
-        // the absence shows. A space between the characters is the same thing done by hand, and it
-        // costs nothing — these lines are two or three words long and never wrap.
-        string spaced = string.Join(" ", text.ToUpperInvariant().ToCharArray());
-        return OnPaper(spaced, colour, size, display);
+        Label label = OnPaper(text.ToUpperInvariant(), colour, size, display);
+        if (Spaced is Font face)
+        {
+            label.AddThemeFontOverride("font", face);
+        }
+
+        return label;
     }
 
-    /// <summary>
-    /// Where the hand is: a wide ochre band standing off the control, drawn over paper and night alike.
-    /// </summary>
-    public static StyleBoxFlat FocusStyle()
+    /// <summary>Where paper goes under the hand, and where it goes when it is pressed.</summary>
+    private static Vector2 Lifted => new(-2, -2);
+
+    private static Vector2 Sunk => new(3, 3);
+
+    /// <summary>The band round what the hand is on, with its corners set heavier, for a control of the kit's own.</summary>
+    private static PaperBand Hold() => new();
+
+    /// <summary>Refused: pressed flat into the sheet and carved across, with no shadow and no edge to take hold of.</summary>
+    private static PaperBox Flat() => new()
     {
-        StyleBoxFlat style = FlatStyle(new Color(0, 0, 0, 0), Focus, 4);
-        style.SetExpandMarginAll(5);
-        style.DrawCenter = false;
+        Paper = Pressed,
+        Line = new Color(Ink, 0.22f),
+        Width = 1.2f,
+        Carved = new Color(Edge, 0.75f),
+    };
 
-        // Ochre on paper is 1.7:1 on its own. The dark halo outside it is what carries the band there;
-        // over the night the ochre carries it by itself (8.7:1).
-        style.ShadowColor = new Color(Night, 0.9f);
-        style.ShadowSize = 3;
-        return style;
-    }
-
-    /// <summary>Paints a button: a ground, a word, and an edge when it is the way out.</summary>
-    private static void Dress(Button button, Color ground, Color word, Color? border, int borderWidth = 2, int shadow = 4)
+    /// <summary>Puts a button into its papers: at rest, under the hand, pressed, and refused.</summary>
+    private static void Dress(
+        Button button,
+        Color word,
+        PaperBox rest,
+        PaperBox over,
+        PaperBox down,
+        PaperBox? off = null,
+        Color? offWord = null)
     {
-        StyleBoxFlat normal = FlatStyle(ground, border, borderWidth);
-        normal.ShadowColor = new Color(0.04f, 0.03f, 0.02f, 0.45f);
-        normal.ShadowSize = shadow;
-        normal.ShadowOffset = new Vector2(shadow, shadow);
-        normal.ContentMarginLeft = normal.ContentMarginRight = 18;
-        normal.ContentMarginTop = normal.ContentMarginBottom = 11;
-
-        StyleBoxFlat hover = (StyleBoxFlat)normal.Duplicate();
-        hover.BgColor = ground.Lightened(0.08f);
-
-        // Pressed means pressed: the paper goes down onto the table and the shadow it was casting goes
-        // with it, which is the whole of the click's feedback.
-        StyleBoxFlat down = (StyleBoxFlat)normal.Duplicate();
-        down.BgColor = ground.Darkened(0.08f);
-        down.ShadowSize = 0;
-
-        button.AddThemeStyleboxOverride("normal", normal);
-        button.AddThemeStyleboxOverride("hover", hover);
-        button.AddThemeStyleboxOverride("pressed", down);
-
-        // Refused means pressed flat: the same paper with no shadow under it, so an act that cannot be
-        // given does not look like one that can.
-        StyleBoxFlat off = (StyleBoxFlat)normal.Duplicate();
-        off.BgColor = ground == Night ? NightEdge : Pressed;
-        off.ShadowSize = 0;
-        off.SetBorderWidthAll(0);
-        button.AddThemeStyleboxOverride("disabled", off);
-        button.AddThemeStyleboxOverride("focus", FocusStyle());
+        button.AddThemeStyleboxOverride("normal", rest.RoomMoved(18, 11));
+        button.AddThemeStyleboxOverride("hover", over.RoomMoved(18, 11));
+        button.AddThemeStyleboxOverride("pressed", down.RoomMoved(18, 11));
+        button.AddThemeStyleboxOverride("disabled", (off ?? Flat()).RoomMoved(18, 11));
+        button.AddThemeStyleboxOverride("focus", Hold());
         button.AddThemeColorOverride("font_focus_color", word);
         button.AddThemeColorOverride("font_hover_pressed_color", word);
         button.AddThemeColorOverride("font_color", word);
         button.AddThemeColorOverride("font_hover_color", word);
         button.AddThemeColorOverride("font_pressed_color", word);
-        button.AddThemeColorOverride("font_disabled_color", ground == Night ? NightMuted : Muted);
+        button.AddThemeColorOverride("font_disabled_color", offWord ?? Muted);
 
         if (Display is Font face)
         {
@@ -1322,7 +1490,7 @@ public static class UiKit
 
     /// <summary>A hairline standing up between two runs of the strip.</summary>
     private static Control StripRule() =>
-        new ColorRect { Color = NightEdge, CustomMinimumSize = new Vector2(1, 0) };
+        new ColorRect { Color = new Color(NightMuted, 0.35f), CustomMinimumSize = new Vector2(1, 0) };
 
     /// <summary>
     /// Loads one of the bundled faces, or gives back nothing and lets the engine's own font stand in.
@@ -1363,26 +1531,21 @@ public static class UiKit
             theme.SetFont("font", "Button", display);
         }
 
-        StyleBoxFlat rest = PaperStyle(Raised, shadow: 4);
-        rest.ContentMarginLeft = rest.ContentMarginRight = 18;
-        rest.ContentMarginTop = rest.ContentMarginBottom = 11;
+        PaperBox Slip(Color paper, float width, float shadow, Vector2 moved) => new PaperBox
+        {
+            Paper = paper,
+            Line = Muted,
+            Width = width,
+            Fibre = 0.16f,
+            Shadow = shadow,
+            Moved = moved,
+        }.RoomMoved(18, 11);
 
-        StyleBoxFlat over = (StyleBoxFlat)rest.Duplicate();
-        over.BgColor = Surface;
-
-        StyleBoxFlat down = (StyleBoxFlat)rest.Duplicate();
-        down.BgColor = Pressed;
-        down.ShadowSize = 0;
-
-        StyleBoxFlat off = (StyleBoxFlat)rest.Duplicate();
-        off.BgColor = Pressed;
-        off.ShadowSize = 0;
-
-        theme.SetStylebox("normal", "Button", rest);
-        theme.SetStylebox("hover", "Button", over);
-        theme.SetStylebox("pressed", "Button", down);
-        theme.SetStylebox("disabled", "Button", off);
-        theme.SetStylebox("focus", "Button", FocusStyle());
+        theme.SetStylebox("normal", "Button", Slip(Fresh, 1.4f, 4, Vector2.Zero));
+        theme.SetStylebox("hover", "Button", Slip(Colors.White.Lerp(Fresh, 0.4f), 2.4f, 6, Lifted));
+        theme.SetStylebox("pressed", "Button", Slip(Raised, 1.4f, 0, Sunk));
+        theme.SetStylebox("disabled", "Button", Flat().RoomMoved(18, 11));
+        theme.SetStylebox("focus", "Button", Hold());
 
         // A list cuts whatever is drawn past its own edge, and the band round the card the hand is on is
         // drawn past the card's. Every list therefore keeps the band's width clear on its four sides.
@@ -1392,11 +1555,11 @@ public static class UiKit
         theme.SetColor("font_focus_color", "Button", Ink);
         theme.SetColor("font_hover_pressed_color", "Button", Ink);
 
-        theme.SetStylebox("panel", "PanelContainer", PaperStyle(Surface));
+        theme.SetStylebox("panel", "PanelContainer", Leaf(shadow: 6));
         theme.SetStylebox("background", "ProgressBar", FlatStyle(Pressed));
         theme.SetStylebox("fill", "ProgressBar", FlatStyle(Indigo));
 
-        theme.SetStylebox("focus", "OptionButton", FocusStyle());
+        theme.SetStylebox("focus", "OptionButton", Hold());
         theme.SetColor("font_color", "OptionButton", Ink);
         theme.SetColor("font_focus_color", "OptionButton", Ink);
         theme.SetColor("font_hover_color", "OptionButton", Ink);
@@ -1406,11 +1569,12 @@ public static class UiKit
 
         // A field is a line ruled on the paper, not a slab of the engine's default grey: the one place
         // the player writes on a sheet has to be made of the same stuff as the sheet.
-        StyleBoxFlat field = FlatStyle(Pressed, Edge);
+        StyleBoxFlat field = FlatStyle(Fresh, Muted, 0);
+        field.BorderWidthBottom = 2;
         field.ContentMarginLeft = field.ContentMarginRight = 12;
         field.ContentMarginTop = field.ContentMarginBottom = 8;
         theme.SetStylebox("normal", "LineEdit", field);
-        theme.SetStylebox("focus", "LineEdit", FocusStyle());
+        theme.SetStylebox("focus", "LineEdit", Hold());
         theme.SetStylebox("read_only", "LineEdit", FlatStyle(Pressed, Edge));
         theme.SetColor("font_color", "LineEdit", Ink);
         theme.SetColor("font_placeholder_color", "LineEdit", Muted);
