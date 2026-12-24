@@ -900,7 +900,9 @@ public sealed partial class RosterScreen : DojoScreen
 
         foreach (PostRow open in SchoolModel.Posts(_dojo))
         {
-            if (!open.Standing || !open.MastersMayHold || (open.Filled && open.Role != row.Post))
+            // One man, one post: while he holds one, the only thing to offer him is the way out of it.
+            if (!open.Standing || !open.MastersMayHold
+                || (row.Post is null ? open.Filled : open.Role != row.Post))
             {
                 continue;
             }

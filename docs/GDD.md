@@ -2219,6 +2219,10 @@ job:
 > stand empty, staff wages would be pulled out of the economy and the "cut the staff, keep the
 > building" gear would spin free. The three banned roles keep wage pressure permanently on.
 
+**One man, one post (2026-12-24).** The rule above assumed it and the code did not hold it: one retired warrior could stand in
+every building he was allowed into, all of them free. He now holds one post at a time and has to leave it to take another. A term
+saved with him in several keeps the first, and the load says which stand empty.
+
 ### Leaving the roster — only honourable paths
 
 - **Retirement (in the core since 2026-09-12):** a warrior with **12 victories** behind him, or one the

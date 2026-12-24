@@ -232,6 +232,20 @@ public sealed class Staff
     /// <summary>Is this post held by a master of the house rather than by a hire?</summary>
     public bool HeldByMaster(StaffRole role) => MasterIn(role) is not null;
 
+    /// <summary>The post this master of the house holds; <c>null</c> if he holds none. He holds one at a time.</summary>
+    public StaffRole? PostOf(Model.WarriorId master)
+    {
+        foreach ((StaffRole role, Model.WarriorId? held) in _posts)
+        {
+            if (held == master)
+            {
+                return role;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>The day's payroll — a retired man costs nothing.</summary>
     public int DailyWage(StaffTuning tuning)
     {

@@ -150,4 +150,49 @@ public class RetirementTests
 
         Assert.False(DojoSaveFile.Restore(tampered).State!.Staff.Has(StaffRole.DrillMaster));
     }
+
+    /// <summary>One master, one post: a second is refused until he has left the first.</summary>
+    [Fact]
+    public void AMasterHoldsOnePostAtATime()
+    {
+        DojoState dojo = Dojo();
+        RosterEntry veteran = Veteran(dojo);
+        dojo.BuySchoolNode(SchoolNodeId.TrainingGround);
+        dojo.BuySchoolNode(SchoolNodeId.Armoury);
+        dojo.Retire(veteran.Id);
+
+        Assert.True(dojo.Appoint(veteran.Id, StaffRole.DrillMaster));
+        Assert.False(dojo.Appoint(veteran.Id, StaffRole.WeaponMaster));
+        Assert.False(dojo.Staff.Has(StaffRole.WeaponMaster));
+
+        dojo.Dismiss(StaffRole.DrillMaster);
+
+        Assert.True(dojo.Appoint(veteran.Id, StaffRole.WeaponMaster));
+    }
+
+    /// <summary>A term saved while one master could stand in several posts loads with him in the first of them.</summary>
+    [Fact]
+    public void AMasterSavedInTwoPostsKeepsTheFirst()
+    {
+        DojoState dojo = Dojo();
+        RosterEntry veteran = Veteran(dojo);
+        dojo.BuySchoolNode(SchoolNodeId.TrainingGround);
+        dojo.BuySchoolNode(SchoolNodeId.Armoury);
+        dojo.Retire(veteran.Id);
+
+        DojoSnapshot doubled = DojoSaveFile.Capture(dojo) with
+        {
+            Staff =
+            [
+                new PostSnapshot(StaffRole.WeaponMaster, veteran.Id.Value),
+                new PostSnapshot(StaffRole.DrillMaster, veteran.Id.Value),
+            ],
+        };
+
+        LoadResult loaded = DojoSaveFile.Restore(doubled);
+
+        Assert.True(loaded.State!.Staff.HeldByMaster(StaffRole.WeaponMaster));
+        Assert.False(loaded.State!.Staff.Has(StaffRole.DrillMaster));
+        Assert.Contains(loaded.Warnings, line => line.Contains("one post", StringComparison.Ordinal));
+    }
 }

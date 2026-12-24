@@ -314,7 +314,7 @@ public static class DojoSaveFile
 
         ForgetTheMissing(state, warnings);
 
-        state.VerifyPosts();
+        state.VerifyPosts(warnings);
 
         return new LoadResult(state, warnings);
     }

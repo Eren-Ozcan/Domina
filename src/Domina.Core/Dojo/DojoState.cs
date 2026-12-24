@@ -2054,7 +2054,8 @@ public sealed class DojoState
     /// <remarks>
     /// The three barred roles refuse him outright — a physician, a cook and a diviner are trades, not
     /// things a swordsman picks up — and that bar is what keeps wages a real pressure: if free
-    /// retirees could fill every building, no building would ever stand empty.
+    /// retirees could fill every building, no building would ever stand empty. One man holds one post for
+    /// the same reason: a single retiree in five of them was that same free school.
     /// </remarks>
     /// <returns><c>true</c> if he took the post.</returns>
     public bool Appoint(WarriorId id, StaffRole role)
@@ -2065,6 +2066,7 @@ public sealed class DojoState
             || !entry.Warrior.IsAlive
             || !School.HasPostFor(role)
             || !StaffTuning.MasterMayHold(role)
+            || Staff.PostOf(id) is not null
             || !Staff.Add(role, id))
         {
             Note(
@@ -2777,10 +2779,13 @@ public sealed class DojoState
     /// <remarks>
     /// The save restores the posts before the roster, so a corrupted or hand-edited file could leave a
     /// post held by somebody who is dead, gone, or never existed. Merge-on-load's rule applies: what
-    /// cannot hold is dropped in silence rather than throwing.
+    /// cannot hold is dropped in silence rather than throwing. A man standing in several posts, which a term
+    /// from before 2026-12-24 could have, keeps the first of them, and the player is told which he lost.
     /// </remarks>
-    internal void VerifyPosts()
+    /// <param name="warnings">Where the loader tells the player what was dropped.</param>
+    internal void VerifyPosts(ICollection<string> warnings)
     {
+        HashSet<WarriorId> placed = [];
         foreach ((StaffRole role, WarriorId? master) in Staff.Posts.ToList())
         {
             if (master is not WarriorId id)
@@ -2792,6 +2797,11 @@ public sealed class DojoState
             if (entry is null || !entry.Retired || !entry.Warrior.IsAlive)
             {
                 Staff.Remove(role);
+            }
+            else if (!placed.Add(id))
+            {
+                Staff.Remove(role);
+                warnings.Add($"{entry.Name} can hold only one post now; one of his others ({role}) stands empty.");
             }
         }
 

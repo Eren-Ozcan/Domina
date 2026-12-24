@@ -335,23 +335,8 @@ public static class RosterModel
     }
 
     /// <summary>The post this master holds, if he holds one.</summary>
-    private static StaffRole? PostOf(DojoState dojo, RosterEntry entry)
-    {
-        if (!entry.Retired)
-        {
-            return null;
-        }
-
-        foreach ((StaffRole role, WarriorId? master) in dojo.Staff.Posts)
-        {
-            if (master == entry.Id)
-            {
-                return role;
-            }
-        }
-
-        return null;
-    }
+    private static StaffRole? PostOf(DojoState dojo, RosterEntry entry) =>
+        entry.Retired ? dojo.Staff.PostOf(entry.Id) : null;
 
     private static RosterStatus StatusOf(RosterEntry entry)
     {
