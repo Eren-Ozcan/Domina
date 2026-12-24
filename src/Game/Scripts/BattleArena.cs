@@ -60,6 +60,12 @@ public sealed partial class BattleArena : Node2D
     /// </summary>
     private const int UnderTheLiving = 1700;
 
+    /// <summary>The draw order of what is in the air: over every man, under the name plates.</summary>
+    private const int OverTheMen = 3900;
+
+    /// <summary>Where a missile left the hand, kept on its own node.</summary>
+    private static readonly StringName LeftFrom = "left_from";
+
     /// <summary>Where the HUD's cards end, two rows deep: nothing of the field is drawn above it.</summary>
     private const float UnderTheCards = 335f;
 
@@ -87,6 +93,11 @@ public sealed partial class BattleArena : Node2D
 
     /// <summary>What lies on the ground, by the thing the fight keeps for it.</summary>
     private readonly Dictionary<GroundWeapon, Node2D> _fallen = [];
+
+    /// <summary>What is in the air, by the fight's own events.</summary>
+    private readonly ProjectileTracker _air = new();
+
+    private readonly Dictionary<ProjectileView, Node2D> _missiles = [];
 
     private int _eventsRead;
 
@@ -206,6 +217,7 @@ public sealed partial class BattleArena : Node2D
             AdvanceBattle(delta);
             PlayReactions();
             DriveRigs(delta);
+            FlyMissiles(delta * SpeedMultiplier);
         }
 
         _hud.Refresh(_battle);
@@ -378,6 +390,54 @@ public sealed partial class BattleArena : Node2D
         _plates.QueueRedraw();
     }
 
+    /// <summary>Draws every arrow, star and spear on its way from the hand that let it go to the man it was sent at.</summary>
+    /// <remarks>
+    /// The fight says when it leaves and how long it flies and no more, so the line between the two figures as they are
+    /// painted is the whole path. It ends on the step the fight resolves it.
+    /// </remarks>
+    private void FlyMissiles(double delta)
+    {
+        _air.Advance(_battle.Events, delta);
+        foreach (ProjectileView gone in _missiles.Keys.Except(_air.InFlight).ToArray())
+        {
+            _missiles[gone].QueueFree();
+            _missiles.Remove(gone);
+        }
+
+        foreach (ProjectileView flying in _air.InFlight)
+        {
+            if (Rig(flying.Attacker) is not { } from || Rig(flying.Defender) is not { } at)
+            {
+                continue;
+            }
+
+            ItemArtKind kind = ItemArtKinds.OfWeapon(flying.Weapon);
+            if (!_missiles.TryGetValue(flying, out Node2D? drawn))
+            {
+                if (MissileArt.Of(kind) is not { } made)
+                {
+                    continue;
+                }
+
+                // It leaves the spot he stood on when he let it go, however he moves after that.
+                drawn = made;
+                drawn.ZIndex = OverTheMen;
+                drawn.SetMeta(LeftFrom, from.Position + new Vector2(from.Scale.X * 60, from.Scale.Y * -184));
+                drawn.Scale = Vector2.One * from.Scale.Y;
+                AddChild(drawn);
+                _missiles[flying] = drawn;
+            }
+
+            Vector2 start = drawn.GetMeta(LeftFrom).AsVector2();
+            Vector2 end = at.Position + new Vector2(0, at.Scale.Y * -165);
+
+            // It is the point that arrives, not the tail; from up close there is hardly a way to go.
+            Vector2 way = (end - start).LimitLength(Mathf.Max(0, start.DistanceTo(end) - (MissileArt.PointOf(kind) * drawn.Scale.Y)));
+            drawn.Position = start + (way * (float)flying.Progress);
+            drawn.Rotation = MissileArt.Spins(kind) ? (float)(flying.Elapsed * 30) : (end - start).Angle();
+        }
+    }
+
     private WarriorRig? Rig(WarriorId id) => _rigs.GetValueOrDefault(id);
 
     // --------------------------------------------------------------- kurulum
@@ -414,6 +474,7 @@ public sealed partial class BattleArena : Node2D
             _held[warrior.Id] = ItemArtKinds.Of(warrior.UsableWeapon);
             FaceArt.Dress(rig, WarriorLook.Of(warrior.Id, face), kit.Head, lost.Has(BodyPart.Eye), _held[warrior.Id]);
 
+            rig.Throws = ItemArtKinds.Of(warrior.Thrown);
             _rigs[warrior.Id] = rig;
 
             // Ours are known by name. Theirs are known by the number on their card: four men of one
