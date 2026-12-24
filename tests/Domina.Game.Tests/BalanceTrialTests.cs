@@ -482,8 +482,8 @@ public class BalanceTrialTests
         return offer;
     }
 
-    /// <summary>Everything the user has approved; the board's fields are the one rule still waiting for his word.</summary>
+    /// <summary>Everything the user has approved, which is every rule there is.</summary>
     [Fact]
-    public void TheGameIsPlayedUnderEveryRuleButTheBoardsFields() =>
-        Assert.Equal(TrialRules.All & ~TrialRules.BoardFields, BalanceTrial.Played);
+    public void TheGameIsPlayedUnderEveryRule() =>
+        Assert.Equal(TrialRules.All, BalanceTrial.Played);
 }
