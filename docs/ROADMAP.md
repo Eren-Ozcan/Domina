@@ -449,8 +449,8 @@ that runs, four things hold in every phase:
       **What is left of it (2026-12-24, the user's call):** one real fight, three against three on the open field, with
       **sound and hit effects**. Hair, beard and sash wait, and so does the new look. Done when that fight is watched
       from start to end with blows, place and music heard, blood, sparks and dust seen, and two volumes on the settings
-      sheet. The recordings are CC0 for now and are **not** kept in the open repository (`docs/AUDIO.md`). The effects and
-      the player are in; the recordings are not.
+      sheet. The recordings are CC0 for now and are **not** kept in the open repository (`docs/AUDIO.md`). The effects,
+      the player and the recordings are in; the user kept the music, but has not yet watched the whole fight.
 - [ ] Hanging the real art assets on the bones
 - [ ] Cut-surface assets: the shoulder stump, the hip stump, the severed limb's cut end
 - [ ] The camera, the arena scene, hit effects, sound

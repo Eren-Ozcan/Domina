@@ -61,8 +61,10 @@ The Godot project builds separately: `dotnet build src/Game/Domina.Game.csproj`.
   charge is gathered low. None of it was drawn before: a bowman swung his sword and somebody bled.
 - **A blow is felt** (the vertical slice, `docs/ROADMAP.md` 2.2). Blood, sparks, dust and splinters fly off a blow by what struck
   and what it struck. The fight can be heard: fifteen cues, wind, fire, crowd and music, with two volumes on the settings
-  sheet. **No recording is in yet**, so the game is still silent (`docs/AUDIO.md`).
-- **Next:** the recordings, then the slice watched whole; what is left of Phase F is a weapon's own share of windup, a balance change to be asked for.
+  sheet. Sixty-two files cut from CC0 recordings are in on the machine that builds the game, not in the repository
+  (`docs/AUDIO.md`). The crowd has none and is silent. Levels were set by measuring; the
+  user kept the music after a recording of one fight.
+- **Next:** the slice watched and listened to whole; what is left of Phase F is a weapon's own share of windup, a balance change to be asked for.
 - **Not tried:** Apprentice and Legend with the fields on, a season played by hand on the new numbers, a weak graphics card, a physical pad, a live Twitch channel.
 
 ## 2026-12-23 — the engine fight, the new screens and the chat
