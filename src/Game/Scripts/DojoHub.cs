@@ -95,6 +95,7 @@ public sealed partial class DojoHub : Node
     private DojoState? _dojo;
     private TitleScreen? _title;
     private DojoScreen? _screen;
+    private ItemArtWarm? _warm;
     private NewTermScreen? _opening;
     private SavesScreen? _saves;
     private GateScreen? _gate;
@@ -240,6 +241,9 @@ public sealed partial class DojoHub : Node
     private Control? _stripPage;
     private HBoxContainer? _stripRow;
     private Control? _hourRun;
+
+    /// <summary>The underline of each speed on the strip.</summary>
+    private readonly List<(ColorRect Mark, ClockSpeed Speed)> _speedMarks = [];
     private Label? _hourLabel;
 
     public override void _Ready()
@@ -362,8 +366,10 @@ public sealed partial class DojoHub : Node
         if (_chatLabel is Label label && IsInstanceValid(label))
         {
             ChatMark? mark = MarkChat();
+
+            // In the yard the vote has a slip of its own under the strip, with the same count on it.
             label.Text = _chat.Vote is ChatVote vote
-                ? TribunalModel.Strip(vote)
+                ? InTheYard ? string.Empty : VoteThatFits(label, vote)
                 : mark?.Text ?? string.Empty;
             label.AddThemeColorOverride(
                 "font_color", _chat.Vote is not null ? UiKit.PaperInk : UiKit.ChatColour(mark?.Mood));
@@ -401,6 +407,14 @@ public sealed partial class DojoHub : Node
         }
 
         ShowGateIfAnyoneIsAsking();
+    }
+
+    /// <summary>The vote for the strip, whole or as its two figures: never the first half of a sentence.</summary>
+    private static string VoteThatFits(Label label, ChatVote vote)
+    {
+        string whole = TribunalModel.Strip(vote);
+        Vector2 room = label.GetThemeFont("font").GetStringSize(whole, fontSize: label.GetThemeFontSize("font_size"));
+        return room.X <= label.Size.X ? whole : TribunalModel.StripShort(vote);
     }
 
     /// <summary>
@@ -929,6 +943,14 @@ public sealed partial class DojoHub : Node
 
         RefreshStrip();
         RefreshYardMen();
+
+        if (_warm is null)
+        {
+            _warm = new ItemArtWarm();
+            AddChild(_warm);
+        }
+
+        _warm.Begin(dojo);
     }
 
     /// <summary>Writes the dojo as it now stands into the slot.</summary>
@@ -1217,6 +1239,10 @@ public sealed partial class DojoHub : Node
 
         _arena = arena;
         AddChild(arena);
+        if (_yard is not null)
+        {
+            _yard.Covered = true;
+        }
 
         // The day's strip belongs to the yard. Over the field it covered the fight's own strip, and its
         // clock looked like four live buttons that did nothing.
@@ -1356,6 +1382,10 @@ public sealed partial class DojoHub : Node
     private void CloseArena()
     {
         _clock.Release(ArenaHold);
+        if (_yard is not null)
+        {
+            _yard.Covered = false;
+        }
 
         // Only a fight that was open moved the day; a sheet opened over the yard must not wind the
         // morning back, or a player who reads sheets often never sees a day turn.
@@ -1624,7 +1654,7 @@ public sealed partial class DojoHub : Node
         _stripPage = page;
 
         PanelContainer band = new() { AnchorRight = 1 };
-        band.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(new Color(UiKit.Ground, 0.82f)));
+        band.AddThemeStyleboxOverride("panel", new PaperEave());
         page.AddChild(band);
 
         HBoxContainer row = new();
@@ -1668,19 +1698,35 @@ public sealed partial class DojoHub : Node
 
         StripLine line = StripModel.Describe(dojo);
 
-        row.AddChild(UiKit.Figure(line.Day, line.Term, UiKit.TitleSize));
+        row.AddChild(UiKit.Figure(line.Day, line.Term, UiKit.TitleSize + 2));
         row.AddChild(Divider());
 
         HBoxContainer stores = new();
-        stores.AddThemeConstantOverride("separation", 22);
+
+        // How the chat stands has to be said whole with the large letters too.
+        stores.AddThemeConstantOverride("separation", GameSettings.LargeText ? 16 : 26);
         row.AddChild(stores);
 
         foreach (StripStore store in line.Stores)
         {
-            stores.AddChild(UiKit.Figure(
+            HBoxContainer kept = new();
+            kept.AddThemeConstantOverride("separation", 8);
+            stores.AddChild(kept);
+
+            // The mark is the first thing to go when the large letters need the room.
+            if (GetViewport().GetVisibleRect().Size.X >= 1800)
+            {
+                string what = store.Name;
+                kept.AddChild(new PaperPicture(new Vector2(30, 30), (pen, room) => PaperPictures.StoreMark(pen, room, what))
+                {
+                    SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+                });
+            }
+
+            kept.AddChild(UiKit.Figure(
                 store.Figure,
                 store.Name,
-                UiKit.FigureSize,
+                UiKit.TitleSize + 2,
                 store.Pressing ? UiKit.BrickLit : null));
         }
 
@@ -1701,15 +1747,15 @@ public sealed partial class DojoHub : Node
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 10);
 
-        _hourLabel = UiKit.OnNight(string.Empty, UiKit.NightMuted, UiKit.NoteSize + 2);
+        _hourLabel = UiKit.OnNight(string.Empty, UiKit.NightUnit, UiKit.NoteSize + 2);
         row.AddChild(_hourLabel);
 
         PanelContainer trough = new()
         {
-            CustomMinimumSize = new Vector2(116, 10),
+            CustomMinimumSize = new Vector2(GameSettings.LargeText ? 72 : 116, 14),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
         };
-        trough.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.NightEdge));
+        trough.AddThemeStyleboxOverride("panel", new PaperBox { Paper = UiKit.Night, Line = new Color(UiKit.NightMuted, 0.6f), Width = 1.2f }.Room(3, 3));
         row.AddChild(trough);
 
         // The run is laid out by ratio inside the trough, so the hour keeps its place whatever the
@@ -1717,12 +1763,13 @@ public sealed partial class DojoHub : Node
         HBoxContainer split = new();
         trough.AddChild(split);
 
-        ColorRect run = new() { Color = new Color(0.44f, 0.40f, 0.34f), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        ColorRect run = new() { Color = UiKit.Heading, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         Control rest = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
         split.AddChild(run);
         split.AddChild(rest);
         _hourRun = run;
 
+        _speedMarks.Clear();
         foreach ((string text, ClockSpeed speed) in Speeds)
         {
             Button button = new() { Text = text };
@@ -1730,6 +1777,22 @@ public sealed partial class DojoHub : Node
             ClockSpeed chosen = speed;
             button.Pressed += () => Choose(chosen);
             row.AddChild(UiKit.WayOut(button));
+
+            // The speed the day runs at is underlined in brick, like the page a tab is open on.
+            ColorRect mark = new()
+            {
+                Color = UiKit.Brick,
+                AnchorTop = 1,
+                AnchorRight = 1,
+                AnchorBottom = 1,
+                OffsetLeft = 6,
+                OffsetRight = -6,
+                OffsetTop = -9,
+                OffsetBottom = -4,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            button.AddChild(mark);
+            _speedMarks.Add((mark, speed));
         }
 
         UpdateHour();
@@ -1788,6 +1851,14 @@ public sealed partial class DojoHub : Node
                 ClockSpeed.Fastest => "the hour turns · 4x",
                 _ => "the hour is held",
             };
+
+        foreach ((ColorRect mark, ClockSpeed speed) in _speedMarks)
+        {
+            if (IsInstanceValid(mark))
+            {
+                mark.Visible = speed == _clock.Speed;
+            }
+        }
 
         if (_hourRun is Control run && IsInstanceValid(run))
         {
