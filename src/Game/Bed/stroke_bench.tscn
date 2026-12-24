@@ -1,14 +1,19 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://Bed/StrokeBench.cs" id="1_bench"]
 [ext_resource type="Animation" path="res://Art/Strokes/cut.tres" id="2_cut"]
 [ext_resource type="Animation" path="res://Art/Strokes/heavy.tres" id="3_heavy"]
 [ext_resource type="Animation" path="res://Art/Strokes/thrust.tres" id="4_thrust"]
 
+[ext_resource type="Animation" path="res://Art/Strokes/throw.tres" id="5_throw"]
+[ext_resource type="Animation" path="res://Art/Strokes/shoot.tres" id="6_shoot"]
+
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_strokes"]
 _data = {
 &"cut": ExtResource("2_cut"),
 &"heavy": ExtResource("3_heavy"),
+&"shoot": ExtResource("6_shoot"),
+&"throw": ExtResource("5_throw"),
 &"thrust": ExtResource("4_thrust")
 }
 

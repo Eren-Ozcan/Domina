@@ -34,9 +34,6 @@ public sealed record ArenaLayout
     /// <summary>The scale of the rearmost warrior; the front one is 1.0.</summary>
     public float BackScale { get; init; } = 0.78f;
 
-    /// <summary>The lean-back distance while gathering the sword — purely visual.</summary>
-    public float WindupDrawBack { get; init; } = 16f;
-
     /// <summary>Converts an arena point to a screen point.</summary>
     public ScenePoint Project(ArenaPoint point) =>
         new((float)point.X, FrontGroundY - (DepthFraction(point.Y) * (FrontGroundY - BackGroundY)));

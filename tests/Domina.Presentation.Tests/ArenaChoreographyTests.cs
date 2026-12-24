@@ -63,36 +63,6 @@ public class ArenaChoreographyTests
     }
 
     /// <summary>
-    /// A slight lean back while gathering a throw — the only position decoration with no counterpart in
-    /// the core. The direction depends on the way the warrior faces.
-    /// </summary>
-    [Fact]
-    public void AThrowsWindupLeansBackFromTheFacing()
-    {
-        ArenaChoreography arena = Arena();
-        var spot = new ArenaPoint(640, 0);
-
-        ScenePoint idle = arena.PositionFor(TestSnapshots.Of(1, position: spot));
-        ScenePoint winding = arena.PositionFor(TestSnapshots.Of(
-            1,
-            state: CombatState.ThrowWindup,
-            progress: 1,
-            position: spot,
-            facing: 1));
-
-        Assert.True(winding.X < idle.X, "A warrior facing right must lean back (left).");
-
-        ScenePoint mirrored = arena.PositionFor(TestSnapshots.Of(
-            1,
-            state: CombatState.ThrowWindup,
-            progress: 1,
-            position: spot,
-            facing: -1));
-
-        Assert.True(mirrored.X > idle.X, "A warrior facing left must lean the opposite way.");
-    }
-
-    /// <summary>
     /// A dead warrior stays where he fell. This used to require memory in the choreography; now that the
     /// core does not move the dead, it comes free.
     /// </summary>

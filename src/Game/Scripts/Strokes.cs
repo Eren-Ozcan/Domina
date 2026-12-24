@@ -7,7 +7,7 @@ namespace Domina.Game;
 /// The authored strokes, read off the animations in <c>Art/Strokes</c>.
 /// </summary>
 /// <remarks>
-/// Open <c>Bed/stroke_bench.tscn</c> in the editor to change one: its animation player holds the three clips and moves
+/// Open <c>Bed/stroke_bench.tscn</c> in the editor to change one: its animation player holds every clip and moves
 /// a real figure. Each track is one field of <see cref="RigPose"/> by its name, and the method key
 /// <see cref="LandKey"/> is the moment the blade connects.
 /// </remarks>

@@ -111,6 +111,19 @@ public sealed partial class WarriorRig : Node2D
     private ItemArtKind _carried;
     private ItemArtKind _drawn;
 
+    /// <summary>His hand is empty: <see cref="Carry"/> put nothing in it.</summary>
+    private bool _emptyHanded;
+
+    private ItemArtKind _throws;
+
+    /// <summary>What he throws or the arrow on his string, in the near hand; made the first time it is needed.</summary>
+    private Node2D? _missile;
+
+    /// <summary>The far hand, where the bow is held; gone with the arm.</summary>
+    private Node2D? _offPalm;
+
+    private HeldBow? _bow;
+
     private Color _tint = Colors.White;
 
     /// <summary>The name the elbow and the knee are hung under, so <see cref="Bend"/> can find them.</summary>
@@ -140,6 +153,18 @@ public sealed partial class WarriorRig : Node2D
     /// variety are the stand-in's and are not drawn here yet.
     /// </remarks>
     public CutoutArt? Art { get; set; }
+
+    /// <summary>What is in his throwing slot, or <see cref="ItemArtKind.None"/>.</summary>
+    /// <remarks>While he throws it takes the place of the weapon in his hand; the bow goes in the other one.</remarks>
+    public ItemArtKind Throws
+    {
+        get => _throws;
+        set
+        {
+            _throws = value;
+            _animator.Throw = value == ItemArtKind.None ? null : Strokes.Of(StrokeClip.ThrowOf(value));
+        }
+    }
 
     public WarriorId WarriorId { get; private set; }
 
@@ -216,7 +241,7 @@ public sealed partial class WarriorRig : Node2D
         }
 
         // The far side is drawn first; the z order is separate so the near side stays on top.
-        _armFar = BuildArm(_torso, Shade(-0.22f), z: -1, out _, _kit.OffArm);
+        _armFar = BuildArm(_torso, Shade(-0.22f), z: -1, out _offPalm, _kit.OffArm);
         _legFar = BuildLeg(_hip, Shade(-0.22f), z: -1, _kit.LeftLeg);
         _legNear = BuildLeg(_hip, Shade(0.06f), z: 1, _kit.RightLeg);
         _armNear = BuildArm(_torso, Shade(0.06f), z: 2, out Node2D hand, _kit.SwordArm);
@@ -253,6 +278,7 @@ public sealed partial class WarriorRig : Node2D
         }
 
         _carried = kind;
+        _emptyHanded = kind == ItemArtKind.Fists;
         _animator.Stroke = Strokes.Of(StrokeClip.KindOf(kind));
         if (kind == ItemArtKind.Fists)
         {
@@ -327,11 +353,14 @@ public sealed partial class WarriorRig : Node2D
                 _armNear = null;
                 _weapon = null;
                 _palm = null;
+                _missile = null;
                 Reveal(_stumpArmNear);
                 break;
             case BodyPart.OffArm:
                 Discard(_armFar);
                 _armFar = null;
+                _offPalm = null;
+                _bow = null;
                 Reveal(_stumpArmFar);
                 break;
             case BodyPart.RightLeg:
@@ -387,8 +416,50 @@ public sealed partial class WarriorRig : Node2D
     /// <param name="state">The state reported by the core.</param>
     /// <param name="phase">How far the state has progressed (0-1).</param>
     /// <param name="delta">The time elapsed.</param>
-    public void Advance(CombatState state, double phase, double delta) =>
-        Apply(_animator.Advance(state, phase, delta));
+    public void Advance(CombatState state, double phase, double delta)
+    {
+        RigPose pose = _animator.Advance(state, phase, delta);
+        Apply(pose);
+        HoldThrow(state, pose);
+    }
+
+    /// <summary>Puts what he throws in his hands for as long as the throw lasts, and his weapon back after it.</summary>
+    private void HoldThrow(CombatState state, in RigPose pose)
+    {
+        bool throwing = _throws != ItemArtKind.None && state is CombatState.ThrowWindup or CombatState.ThrowRecovery;
+        if (_weapon is not null)
+        {
+            _weapon.Visible = !throwing && !_emptyHanded;
+        }
+
+        if (throwing && _missile is null && _palm is not null && MissileArt.Of(_throws) is { } made)
+        {
+            _missile = made;
+            _missile.Position = new Vector2(0, _hand / 2);
+            _palm.AddChild(_missile);
+        }
+
+        if (throwing && _bow is null && _throws == ItemArtKind.Yumi && _offPalm is not null)
+        {
+            _bow = new HeldBow { Position = new Vector2(0, _hand / 2) };
+            _offPalm.AddChild(_bow);
+        }
+
+        // Both are held level whatever the arm does: the turn of every bone above them is taken back.
+        float body = pose.RootRotation + pose.Torso;
+        if (_missile is not null)
+        {
+            _missile.Visible = throwing && state == CombatState.ThrowWindup;
+            _missile.Rotation = -(body + pose.NearShoulder + pose.NearElbow);
+        }
+
+        if (_bow is not null)
+        {
+            _bow.Visible = throwing;
+            _bow.Rotation = -(body + pose.FarShoulder + pose.FarElbow);
+            _bow.Pull(_missile is { Visible: true } ? _bow.ToLocal(_missile.GlobalPosition) : null);
+        }
+    }
 
     /// <summary>
     /// Puts the body into a pose that did not come from the fight's animator.
@@ -450,12 +521,15 @@ public sealed partial class WarriorRig : Node2D
             _armNear = null;
             _weapon = null;
             _palm = null;
+            _missile = null;
             Reveal(_stumpArmNear);
         }
         else if (part == BodyPart.OffArm)
         {
             DropLimb(_armFar, 0.9f);
             _armFar = null;
+            _offPalm = null;
+            _bow = null;
             Reveal(_stumpArmFar);
         }
         else if (part == BodyPart.RightLeg)

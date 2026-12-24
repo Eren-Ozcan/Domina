@@ -16,6 +16,8 @@ public class StrokeFilesTests
     [InlineData(StrokeKind.Cut)]
     [InlineData(StrokeKind.Heavy)]
     [InlineData(StrokeKind.Thrust)]
+    [InlineData(StrokeKind.Throw)]
+    [InlineData(StrokeKind.Shoot)]
     public void TheBlowIsMarkedWhereTheFightResolvesIt(StrokeKind kind)
     {
         string text = File.ReadAllText(PathOf(kind));
@@ -31,6 +33,8 @@ public class StrokeFilesTests
     [InlineData(StrokeKind.Cut)]
     [InlineData(StrokeKind.Heavy)]
     [InlineData(StrokeKind.Thrust)]
+    [InlineData(StrokeKind.Throw)]
+    [InlineData(StrokeKind.Shoot)]
     public void EveryTrackMovesABoneOfThePose(StrokeKind kind)
     {
         string[] bones = [.. Regex.Matches(File.ReadAllText(PathOf(kind)), @"NodePath\("".:(\w+)""\)").Select(m => m.Groups[1].Value)];
