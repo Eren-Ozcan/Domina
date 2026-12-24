@@ -61,6 +61,9 @@ public sealed partial class ProvinceScreen : DojoScreen
     /// <summary>How wide a card on the map is allowed to be.</summary>
     private const int CardWidth = 250;
 
+    /// <summary>Where the coast runs behind a headland: off the top of the sheet.</summary>
+    private const float Headland = -60f;
+
     private DojoState _dojo = null!;
     private Control _map = null!;
 
@@ -109,82 +112,69 @@ public sealed partial class ProvinceScreen : DojoScreen
     /// <summary>The sheet itself: the coast, the river and the roads, drawn once.</summary>
     private void DrawSheet()
     {
-        Control drawn = new()
+        PaperPicture drawn = new(DrawnOn, (pen, _) => PaperMap.Land(pen, DrawnOn, Beyond, Coast, Roads()))
         {
             AnchorRight = 1,
             AnchorBottom = 1,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-
-        drawn.Draw += () =>
-        {
-            Color sea = new(0.78f, 0.74f, 0.64f);
-            Color land = new(0.847f, 0.796f, 0.690f);
-            Color drawnIn = new(0.70f, 0.65f, 0.55f);
-
-            // The land and the coast go on past the twelve villages for as far as the window does: a map
-            // that stops in a straight edge inside the screen reads as a picture that failed to load.
-            drawn.DrawRect(new Rect2(-Beyond, 0, DrawnOn.X + (2 * Beyond), DrawnOn.Y + Beyond), land);
-
-            // The coast along the top: the sea above one drawn line.
-            drawn.DrawColoredPolygon(
-                [new Vector2(-Beyond, 0), new Vector2(DrawnOn.X + Beyond, 0),
-                 new Vector2(DrawnOn.X + Beyond, Coast(DrawnOn.X + Beyond)), new Vector2(-Beyond, Coast(-Beyond))],
-                sea);
-
-            // The river, and the roads out of the yard.
-            drawn.DrawPolyline(
-                [new Vector2(940, 860), new Vector2(900, 700), new Vector2(980, 500), new Vector2(930, 300),
-                 new Vector2(1000, 110)],
-                drawnIn,
-                6f);
-
-            foreach (Vector2[] road in Roads())
-            {
-                drawn.DrawPolyline(road, drawnIn, 3f);
-            }
+            ClipContents = false,
         };
 
         _map.AddChild(drawn);
     }
 
     /// <summary>How far down the sheet the coast runs, at one place along it.</summary>
-    private static float Coast(float x) => 130f - (x * 40f / 1860f);
+    /// <remarks>
+    /// The three villages along the top stand on headlands that run off the sheet, with the sea in the bays between.
+    /// </remarks>
+    private static float Coast(float x)
+    {
+        float shore = 130f - (x * 40f / 1860f);
+        foreach (float left in new[] { Places[0].X, Places[1].X, Places[2].X })
+        {
+            float outside = Mathf.Max(left - 4 - x, x - (left + CardWidth + 4));
+            shore = Mathf.Lerp(Headland, shore, Mathf.SmoothStep(0f, 34f, outside));
+        }
+
+        return shore;
+    }
 
     /// <summary>The roads, as the sheet draws them — from the dojo outward.</summary>
     private static Vector2[][] Roads() =>
     [
         [new Vector2(860, 380), new Vector2(560, 300), new Vector2(240, 190)],
-        [new Vector2(860, 380), new Vector2(1240, 300), new Vector2(1560, 200)],
+        [new Vector2(860, 380), new Vector2(1240, 300), new Vector2(1590, 192)],
         [new Vector2(860, 380), new Vector2(560, 560), new Vector2(240, 620)],
-        [new Vector2(860, 380), new Vector2(1240, 560), new Vector2(1560, 620)],
+        [new Vector2(860, 380), new Vector2(1240, 560), new Vector2(1590, 626)],
         [new Vector2(860, 380), new Vector2(870, 480), new Vector2(880, 565)],
     ];
 
     /// <summary>One village, where it stands, with who it pays written under it.</summary>
     private void Pin(SettlementTile tile, Vector2 at)
     {
-        VBoxContainer column = new() { Position = at };
-        column.AddThemeConstantOverride("separation", 5);
+        VBoxContainer column = new() { Position = at - new Vector2(0, 17) };
+        column.AddThemeConstantOverride("separation", -1);
         _map.AddChild(column);
 
         Color colour = Tint(tile);
 
-        Control mark = new() { CustomMinimumSize = new Vector2(18, 18) };
-        mark.Draw += () => mark.DrawColoredPolygon(
-            [new Vector2(9, 0), new Vector2(18, 9), new Vector2(9, 18), new Vector2(0, 9)],
-            colour);
-        column.AddChild(mark);
+        // The village itself stands on the edge of its card, under the flag of whoever it pays.
+        column.AddChild(new PaperPicture(new Vector2(CardWidth, 40), (pen, room) =>
+            PaperMap.Village(pen, room, colour, held: tile.Held != Allegiance.None, (int)(at.X + at.Y))));
 
         PanelContainer card = new() { CustomMinimumSize = new Vector2(CardWidth, 0) };
         card.AddThemeStyleboxOverride(
             "panel",
-            UiKit.FlatStyle(tile.Pressed ? UiKit.Surface : UiKit.Raised, colour, tile.Pressed ? 2 : 1));
+            UiKit.Leaf(
+                tile.Pressed ? Colors.White.Lerp(UiKit.Fresh, 0.4f) : UiKit.Fresh,
+                line: tile.Pressed ? UiKit.Brick : UiKit.Ink,
+                strip: colour,
+                shadow: tile.Pressed ? 6 : 4,
+                width: tile.Pressed ? 2.6f : 1.4f));
         column.AddChild(card);
 
         VBoxContainer said = UiKit.Padded(card, 11, 7);
         said.AddThemeConstantOverride("separation", 1);
-        said.AddChild(UiKit.OnPaper(tile.Name, UiKit.Ink, UiKit.NoteSize, display: true));
+        said.AddChild(UiKit.OnPaper(tile.Name, UiKit.Ink, UiKit.BodySize + 1, display: true));
         said.AddChild(UiKit.Body(Held(tile), UiKit.Muted, UiKit.NoteSize, wrap: false));
 
         if (tile.Pressed)
@@ -196,18 +186,14 @@ public sealed partial class ProvinceScreen : DojoScreen
     /// <summary>The dojo itself, in the middle of everything it can reach.</summary>
     private void Dojo()
     {
-        VBoxContainer column = new() { Position = new Vector2(820, 350) };
-        column.AddThemeConstantOverride("separation", 5);
+        VBoxContainer column = new() { Position = new Vector2(790, 288) };
+        column.AddThemeConstantOverride("separation", -4);
         _map.AddChild(column);
 
-        Control mark = new() { CustomMinimumSize = new Vector2(40, 26) };
-        mark.Draw += () => mark.DrawColoredPolygon(
-            [new Vector2(0, 26), new Vector2(20, 0), new Vector2(40, 26)],
-            UiKit.Ink);
-        column.AddChild(mark);
+        column.AddChild(new PaperPicture(new Vector2(250, 96), PaperMap.Compound));
 
         PanelContainer card = new();
-        card.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.Ink));
+        card.AddThemeStyleboxOverride("panel", new PaperBox { Paper = UiKit.Ink, Line = UiKit.Ink, Inner = UiKit.OchreLit, Inset = 4, Fibre = 0.08f, Shadow = 5 });
         UiKit.Padded(card, 14, 8).AddChild(
             UiKit.OnNight($"{_dojo.Name} · yours", UiKit.PaperInk, UiKit.HeadSize - 3, display: true));
         column.AddChild(card);
@@ -229,15 +215,23 @@ public sealed partial class ProvinceScreen : DojoScreen
             double worth = _dojo.Standing.Of(who);
 
             PanelContainer card = new() { Position = at, CustomMinimumSize = new Vector2(CardWidth, 0) };
-            card.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.Raised, UiKit.Indigo));
+            card.AddThemeStyleboxOverride("panel", UiKit.Leaf(line: UiKit.Indigo, shadow: 4, width: 1.8f));
             _map.AddChild(card);
 
-            VBoxContainer said = UiKit.Padded(card, 11, 7);
+            HBoxContainer row = new();
+            row.AddThemeConstantOverride("separation", 10);
+            UiKit.Padded(card, 10, 7).AddChild(row);
+            row.AddChild(new PaperPicture(new Vector2(46, 46), (pen, room) => PaperPictures.PatronMark(pen, room, who))
+            {
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            });
+            VBoxContainer said = new();
+            row.AddChild(said);
             said.AddThemeConstantOverride("separation", 1);
             said.AddChild(UiKit.OnPaper(
                 $"{who.ToString()} · {tier.ToString().ToLowerInvariant()}",
                 UiKit.Ink,
-                UiKit.NoteSize,
+                UiKit.BodySize,
                 display: true));
             said.AddChild(UiKit.Body(what, UiKit.Muted, UiKit.NoteSize, wrap: false));
             said.AddChild(UiKit.Body(
@@ -255,15 +249,15 @@ public sealed partial class ProvinceScreen : DojoScreen
         int wanted = _dojo.Season.Tuning.BountyGate;
 
         PanelContainer panel = new();
-        AtTheFoot(panel, 1180);
-        panel.AddThemeStyleboxOverride("panel", UiKit.PaperStyle(UiKit.Surface, shadow: 10));
+        AtTheFoot(panel, 1160);
+        panel.AddThemeStyleboxOverride("panel", UiKit.Leaf(line: UiKit.Ink, shadow: 8));
         _map.AddChild(panel);
 
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 20);
         UiKit.Padded(panel, 20, 16).AddChild(row);
 
-        VBoxContainer said = new();
+        VBoxContainer said = new() { CustomMinimumSize = new Vector2(410, 0) };
         said.AddThemeConstantOverride("separation", 3);
         said.AddChild(UiKit.SectionLabel("The bounty gate"));
         said.AddChild(UiKit.OnPaper(
@@ -275,22 +269,18 @@ public sealed partial class ProvinceScreen : DojoScreen
         said.AddChild(UiKit.Note(
             taken >= wanted
                 ? "The gate is open; the last night will be called when the term runs out."
-                : "The term closes without a last night unless the rest are brought in.",
-            wrap: false));
+                : "The term closes without a last night unless the rest are brought in."));
         row.AddChild(said);
 
-        // The heads as squares: a filled one is taken, an outlined one is still on its owner.
+        // The heads as tags on a cord: an inked one is taken, a bare one is still on its owner.
         HBoxContainer heads = new() { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
         heads.AddThemeConstantOverride("separation", 4);
         row.AddChild(heads);
 
         for (int i = 0; i < wanted; i++)
         {
-            PanelContainer head = new() { CustomMinimumSize = new Vector2(22, 44) };
-            head.AddThemeStyleboxOverride(
-                "panel",
-                i < taken ? UiKit.FlatStyle(UiKit.Ink) : UiKit.FlatStyle(UiKit.Pressed, UiKit.Ink, 2));
-            heads.AddChild(head);
+            bool cut = i < taken;
+            heads.AddChild(new PaperPicture(new Vector2(46, 62), (pen, room) => PaperMap.Tag(pen, room, cut)));
         }
 
         _ = board;
@@ -304,7 +294,7 @@ public sealed partial class ProvinceScreen : DojoScreen
 
         PanelContainer panel = new();
         AtTheFoot(panel, 20);
-        panel.AddThemeStyleboxOverride("panel", UiKit.PaperStyle(UiKit.Surface, shadow: 10));
+        panel.AddThemeStyleboxOverride("panel", UiKit.Leaf(line: UiKit.Ink, shadow: 8));
         _map.AddChild(panel);
 
         // Two columns and not one: the map's lowest villages leave this panel a band to stand in, and
@@ -362,20 +352,7 @@ public sealed partial class ProvinceScreen : DojoScreen
     }
 
     /// <summary>A line with its figure set against the right edge.</summary>
-    private static Control Reading(string what, string figure)
-    {
-        HBoxContainer row = new();
-        row.AddThemeConstantOverride("separation", 12);
-
-        Label label = UiKit.Body(what, UiKit.Ink, UiKit.BodySize, wrap: false);
-        label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        row.AddChild(label);
-
-        Label read = UiKit.OnPaper(figure, UiKit.Ink, UiKit.BodySize + 1, display: true);
-        read.HorizontalAlignment = HorizontalAlignment.Right;
-        row.AddChild(read);
-        return row;
-    }
+    private static Control Reading(string what, string figure) => UiKit.Reading(what, figure);
 
     private static string Days(int stock, int draw) =>
         draw <= 0

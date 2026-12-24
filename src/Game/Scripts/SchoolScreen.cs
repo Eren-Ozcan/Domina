@@ -29,8 +29,13 @@ public sealed partial class SchoolScreen : DojoScreen
 
     private DojoState _dojo = null!;
     private GridContainer _columns = null!;
-    private Label _summary = null!;
+    private HFlowContainer _summary = null!;
+    private Label _named = null!;
+    private Label _branch = null!;
     private Label _detail = null!;
+    private Label _stands = null!;
+    private PaperPicture _drawn = null!;
+    private SchoolBranch _shown;
     private Button _buyButton = null!;
     private Label _notice = null!;
     private VBoxContainer _posts = null!;
@@ -44,14 +49,20 @@ public sealed partial class SchoolScreen : DojoScreen
 
         VBoxContainer page = BuildPage();
 
-        _summary = new Label();
+        _summary = new HFlowContainer();
+        _summary.AddThemeConstantOverride("h_separation", 26);
         page.AddChild(_summary);
 
         // The tree and the payroll stand side by side: a building is bought once and a person is paid
         // every day, and the decision the screen exists for is which of the two the purse can carry
         // (docs/GDD.md §10). Reading them on separate screens would hide the trade.
         HBoxContainer body = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
-        body.AddThemeConstantOverride("separation", 24);
+        bool tight = GameSettings.LargeText;
+        body.AddThemeConstantOverride("separation", tight ? 12 : 18);
+        if (tight)
+        {
+            page.AddThemeConstantOverride("separation", 7);
+        }
         page.AddChild(body);
 
         // Seven branches in one row are 2100 wide on a sheet of 1744, and the sheet itself was pushed off
@@ -60,10 +71,9 @@ public sealed partial class SchoolScreen : DojoScreen
         {
             Columns = 4,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
         };
-        _columns.AddThemeConstantOverride("h_separation", 18);
-        _columns.AddThemeConstantOverride("v_separation", 14);
+        _columns.AddThemeConstantOverride("h_separation", tight ? 9 : 14);
+        _columns.AddThemeConstantOverride("v_separation", tight ? 8 : 14);
         body.AddChild(_columns);
 
         body.AddChild(BuildStaffColumn());
@@ -75,18 +85,22 @@ public sealed partial class SchoolScreen : DojoScreen
 
     private Control BuildStaffColumn()
     {
-        VBoxContainer column = new() { CustomMinimumSize = new Vector2(400, 0) };
-        column.AddThemeConstantOverride("separation", 8);
+        HBoxContainer room = new() { CustomMinimumSize = new Vector2(GameSettings.LargeText ? 420 : 430, 0) };
+        VBoxContainer column = UiKit.Section(room, "the payroll", fill: true);
 
-        column.AddChild(UiKit.SectionLabel("the payroll"));
-
-        ScrollContainer scroll = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        ScrollContainer scroll = new()
+        {
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
         column.AddChild(scroll);
 
         _posts = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _posts.AddThemeConstantOverride("separation", 7);
         scroll.AddChild(_posts);
+        PaperFold.On(scroll, UiKit.Surface);
 
-        return column;
+        return room;
     }
 
     /// <summary>Prints the eleven posts and the one button each of them has.</summary>
@@ -101,21 +115,23 @@ public sealed partial class SchoolScreen : DojoScreen
 
         foreach (PostRow post in SchoolModel.Posts(_dojo))
         {
-            Label line = new()
-            {
-                Text = post.Standing
+            HBoxContainer row = new();
+            row.AddThemeConstantOverride("separation", 10);
+            _posts.AddChild(row);
+
+            VBoxContainer told = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            told.AddThemeConstantOverride("separation", -1);
+            row.AddChild(told);
+            told.AddChild(UiKit.OnPaper(post.Name, post.Standing ? InkColor : MutedColor, UiKit.BodySize + 1, display: true));
+            told.AddChild(UiKit.Note(
+                post.Standing
                     ? post.Filled
                         ? post.HeldByMaster
-                            ? $"{post.Name}  —  a master of the house, no wage"
-                            : $"{post.Name}  —  {post.Wage} gold/day  ·  in post"
-                        : $"{post.Name}  —  {post.Wage} gold/day  ·  empty"
-                    : $"{post.Name}  —  waits for the {post.Building.ToLowerInvariant()}",
-                AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            };
-            line.AddThemeColorOverride(
-                "font_color",
-                !post.Standing ? MutedColor : post.Filled ? GoodColor : InkColor);
-            _posts.AddChild(line);
+                            ? "a master of the house, no wage"
+                            : $"{post.Wage} gold/day  ·  in post"
+                        : $"{post.Wage} gold/day  ·  empty"
+                    : $"waits for the {post.Building.ToLowerInvariant()}",
+                post.Filled ? GoodColor : MutedColor));
 
             if (!post.Standing)
             {
@@ -124,7 +140,11 @@ public sealed partial class SchoolScreen : DojoScreen
 
             StaffRole role = post.Role;
             bool filled = post.Filled;
-            Button button = new() { Text = filled ? "Let him go" : $"Hire ({post.Wage} a day)" };
+            Button button = new()
+            {
+                Text = filled ? "Let him go" : $"Hire ({post.Wage} a day)",
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            };
             button.Pressed += Guarded(_dojo, () =>
             {
                 if (filled)
@@ -140,27 +160,48 @@ public sealed partial class SchoolScreen : DojoScreen
                 Refresh();
             });
 
-            _posts.AddChild(button);
+            row.AddChild(button);
         }
     }
 
     private Control BuildDetailPanel()
     {
         PanelContainer panel = new();
-        panel.AddThemeStyleboxOverride("panel", UiKit.PaperStyle(UiKit.Raised, shadow: 5));
+        panel.AddThemeStyleboxOverride("panel", UiKit.Leaf(line: UiKit.Ink, strip: UiKit.Brick, shadow: 7));
 
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 24);
-        UiKit.Padded(panel, 18, 12).AddChild(row);
+        UiKit.Padded(panel, 22, 12).AddChild(row);
 
-        VBoxContainer said = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _drawn = new PaperPicture(new Vector2(78, 78), (pen, room) => PaperPictures.BranchMark(pen, room, _shown))
+        {
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
+        row.AddChild(_drawn);
+
+        VBoxContainer said = new()
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
+        said.AddThemeConstantOverride("separation", 1);
         row.AddChild(said);
 
-        _detail = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        said.AddChild(_detail);
+        HBoxContainer head = new();
+        head.AddThemeConstantOverride("separation", 14);
+        said.AddChild(head);
+        _named = UiKit.OnPaper(string.Empty, UiKit.Ink, UiKit.TitleSize, display: true);
+        head.AddChild(_named);
+        _branch = UiKit.Note(wrap: false);
+        _branch.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
+        head.AddChild(_branch);
 
-        _notice = new Label();
-        _notice.AddThemeColorOverride("font_color", WarningColor);
+        _detail = UiKit.Body(size: UiKit.BodySize + 1);
+        said.AddChild(_detail);
+        _stands = UiKit.Note();
+        said.AddChild(_stands);
+
+        _notice = UiKit.Body(color: WarningColor);
         said.AddChild(_notice);
 
         _buyButton = new Button
@@ -185,29 +226,59 @@ public sealed partial class SchoolScreen : DojoScreen
 
         foreach (SchoolBranchColumn column in columns)
         {
-            VBoxContainer box = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-            box.AddThemeConstantOverride("separation", 4);
+            VBoxContainer box = UiKit.Section(_columns, null);
+            box.AddThemeConstantOverride("separation", 0);
 
-            box.AddChild(new Label
-            {
-                Text = $"{BranchName(column.Branch)}  ({column.Owned}/{column.Nodes.Count})",
-            });
+            HBoxContainer head = new();
+            head.AddThemeConstantOverride("separation", 10);
+            box.AddChild(head);
+            SchoolBranch branch = column.Branch;
+            head.AddChild(new PaperPicture(new Vector2(42, 42), (pen, room) => PaperPictures.BranchMark(pen, room, branch)));
+
+            VBoxContainer named = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            named.AddThemeConstantOverride("separation", -2);
+            head.AddChild(named);
+            Label title = UiKit.OnPaper(BranchName(branch), InkColor, UiKit.HeadSize - 1, display: true);
+            title.ClipText = true;
+            title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            named.AddChild(title);
+            named.AddChild(UiKit.Note($"{column.Owned} of {column.Nodes.Count}", wrap: false));
 
             foreach (SchoolNodeRow node in column.Nodes)
             {
+                // What has to stand first is above, and the post between the two carries it.
+                bool reached = node.State is not SchoolNodeState.Locked;
+                box.AddChild(new PaperPicture(new Vector2(0, 6), (pen, room) =>
+                    pen.Line(reached ? UiKit.Ink : UiKit.Edge, reached ? 4 : 2.5f, 20, 0, 20, room.Y, 0.2f)));
+
                 Button button = new()
                 {
-                    Text = NodeText(node),
+                    Text = node.Name,
                     Alignment = HorizontalAlignment.Left,
                     ToggleMode = true,
                     ButtonPressed = node.Id == _selected,
                     ClipText = true,
+                    TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
                 };
                 button.AddThemeFontSizeOverride("font_size", UiKit.NoteSize);
-                button.AddThemeStyleboxOverride("normal", Tile(node.State, node.Id == _selected));
-                button.AddThemeStyleboxOverride("hover", Tile(node.State, node.Id == _selected));
-                button.AddThemeStyleboxOverride("pressed", Tile(node.State, node.Id == _selected));
-                button.AddThemeColorOverride("font_color", StateColor(node.State));
+
+                // The name gives way to the figure when the row is too short for both.
+                Label price = UiKit.Body(NodeText(node), StateColor(node.State), UiKit.NoteSize, wrap: false);
+                float figure = price.GetCombinedMinimumSize().X + 12;
+                button.AddThemeStyleboxOverride("normal", Tile(node.State, node.Id == _selected, over: false, figure));
+                button.AddThemeStyleboxOverride("hover", Tile(node.State, node.Id == _selected, over: true, figure));
+                button.AddThemeStyleboxOverride("pressed", Tile(node.State, node.Id == _selected, over: false, figure));
+
+                foreach (string state in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color" })
+                {
+                    button.AddThemeColorOverride(state, StateColor(node.State));
+                }
+
+                price.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+                price.OffsetRight = -9;
+                price.HorizontalAlignment = HorizontalAlignment.Right;
+                price.VerticalAlignment = VerticalAlignment.Center;
+                button.AddChild(price);
 
                 SchoolNodeId id = node.Id;
                 button.Pressed += Guarded(_dojo, () =>
@@ -218,31 +289,40 @@ public sealed partial class SchoolScreen : DojoScreen
 
                 box.AddChild(button);
             }
-
-            _columns.AddChild(box);
         }
+
+        // Seven branches in rows of four leave one place, and the post itself is printed in it as it stands in the yard.
+        _columns.AddChild(YardScreen.Mounted(
+            new Rect2(330, 478, 290, 300),
+            (SceneryBlock.Once("Post", YardArt.Post), new Vector2(378, 470))));
 
         BuildPosts();
 
         SchoolSummary summary = SchoolModel.Summarize(_dojo);
-        _summary.Text =
-            $"Day {_dojo.Day}  ·  Purse {summary.Gold} gold" +
-            $"  ·  Facilities {summary.Owned}/{summary.Total}" +
-            (summary.Building > 0 ? $"  ·  Going up {summary.Building}" : string.Empty) +
-            $"  ·  Posts {summary.Staffed} at {summary.DailyWage} gold/day" +
-            $"  ·  Affordable today {summary.Affordable}" +
-            (summary.NextCost is int next ? $"  ·  Next cost {next} gold" : "  ·  The tree is complete");
+        Clear(_summary);
+        Tell("purse", $"{summary.Gold} gold");
+        Tell("facilities", $"{summary.Owned} of {summary.Total}");
+
+        if (summary.Building > 0)
+        {
+            Tell("going up", $"{summary.Building}");
+        }
+
+        Tell("posts", $"{summary.Staffed} at {summary.DailyWage} gold/day");
+        Tell("affordable today", $"{summary.Affordable}");
+        Tell("next cost", summary.NextCost is int next ? $"{next} gold" : "the tree is complete");
 
         ShowDetail(columns.SelectMany(c => c.Nodes).Single(n => n.Id == _selected));
     }
 
     private void ShowDetail(SchoolNodeRow node)
     {
-        _detail.Text = string.Join(
-            '\n',
-            $"{node.Name}  —  {node.Cost} gold  ·  {BranchName(node.Branch)} branch, tier {node.Tier}",
-            Effect(node.Id),
-            StateText(node));
+        _shown = node.Branch;
+        _drawn.QueueRedraw();
+        _named.Text = node.Name;
+        _branch.Text = $"{node.Cost} gold  ·  {BranchName(node.Branch)} branch, tier {node.Tier}";
+        _detail.Text = Effect(node.Id);
+        _stands.Text = StateText(node);
 
         Shut(_buyButton, node.State switch
         {
@@ -258,6 +338,7 @@ public sealed partial class SchoolScreen : DojoScreen
         _notice.Text = node.State == SchoolNodeState.TooExpensive
             ? $"The purse is short: {node.GoldShort} gold missing."
             : string.Empty;
+        _notice.Visible = _notice.Text.Length > 0;
     }
 
     private void Buy()
@@ -265,6 +346,7 @@ public sealed partial class SchoolScreen : DojoScreen
         if (_selected is SchoolNodeId id && !_dojo.BuySchoolNode(id))
         {
             _notice.Text = "This facility cannot be bought now.";
+            _notice.Visible = true;
             return;
         }
 
@@ -276,32 +358,50 @@ public sealed partial class SchoolScreen : DojoScreen
     /// A building's tile. What is standing is filled, what can be bought lies raised on the paper with an
     /// edge, and what is locked is flat: the three are told apart without reading the word after the dash.
     /// </summary>
-    private static StyleBoxFlat Tile(SchoolNodeState state, bool selected)
+    private static PaperBox Tile(SchoolNodeState state, bool selected, bool over, float figure)
     {
-        StyleBoxFlat tile = state switch
+        (Color paper, float shadow, Color line) = state switch
         {
-            SchoolNodeState.Owned => UiKit.FlatStyle(new Color(UiKit.Good, 0.22f)),
-            SchoolNodeState.Affordable => UiKit.PaperStyle(UiKit.Raised, shadow: 4, border: UiKit.Muted),
-            _ => UiKit.FlatStyle(UiKit.Pressed),
+            SchoolNodeState.Owned => (Stands, 0f, UiKit.Good),
+            SchoolNodeState.Building => (Stands.Lerp(UiKit.Fresh, 0.5f), 0f, UiKit.Good),
+            SchoolNodeState.Affordable => (UiKit.Fresh, 4f, UiKit.Ink),
+            SchoolNodeState.TooExpensive => (UiKit.Raised, 0f, UiKit.Pending),
+            _ => (UiKit.Pressed, 0f, UiKit.Edge),
         };
 
-        if (selected)
+        PaperBox tile = new PaperBox
         {
-            tile.BorderColor = UiKit.Ink;
-            tile.SetBorderWidthAll(3);
-        }
-
-        tile.ContentMarginLeft = tile.ContentMarginRight = 12;
-        tile.ContentMarginTop = tile.ContentMarginBottom = 7;
+            Paper = over ? paper.Lerp(Colors.White, 0.4f) : paper,
+            Line = selected || over ? UiKit.Ink : line,
+            Width = selected ? 3 : over ? 2.4f : 1.3f,
+            Strip = selected ? UiKit.Brick : state == SchoolNodeState.Owned ? UiKit.Good : null,
+            Carved = state == SchoolNodeState.Locked ? new Color(UiKit.Edge, 0.6f) : null,
+            Fibre = 0.14f,
+            Shadow = shadow,
+        }.Room(11, 3);
+        tile.ContentMarginRight = figure;
         return tile;
+    }
+
+    /// <summary>The paper of a thing that stands: the moss of <see cref="UiKit.Good"/>, washed out.</summary>
+    private static readonly Color Stands = new(0.784f, 0.788f, 0.651f);
+
+    /// <summary>One figure of the line over the tree, its name before it.</summary>
+    private void Tell(string what, string figure)
+    {
+        HBoxContainer pair = new();
+        pair.AddThemeConstantOverride("separation", 8);
+        pair.AddChild(UiKit.Note(what, wrap: false));
+        pair.AddChild(UiKit.OnPaper(figure, UiKit.Ink, UiKit.BodySize + 1, display: true));
+        _summary.AddChild(pair);
     }
 
     private static string NodeText(SchoolNodeRow node) => node.State switch
     {
-        SchoolNodeState.Owned => $"{node.Name}  —  bought",
-        SchoolNodeState.Locked => $"{node.Name}  —  locked",
-        SchoolNodeState.TooExpensive => $"{node.Name}  —  {node.Cost} gold (not enough)",
-        _ => $"{node.Name}  —  {node.Cost} gold",
+        SchoolNodeState.Owned => "bought",
+        SchoolNodeState.Building => $"up in {Words.Days(node.DaysLeft)}",
+        SchoolNodeState.Locked => "locked",
+        _ => $"{node.Cost} gold",
     };
 
     private static string StateText(SchoolNodeRow node) => node.State switch

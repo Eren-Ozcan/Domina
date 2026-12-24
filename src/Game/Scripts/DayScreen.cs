@@ -54,11 +54,12 @@ public sealed partial class DayScreen : DojoScreen
     private readonly BoardChoice _choice = new();
 
     private DojoState _dojo = null!;
-    private Label _seasonLabel = null!;
+    private HFlowContainer _season = null!;
     private VBoxContainer _postings = null!;
     private Label _offerLabel = null!;
     private VBoxContainer _offerTerms = null!;
     private VBoxContainer _bountyTerms = null!;
+    private Control _hunted = null!;
     private Label _readingLabel = null!;
     private VBoxContainer _patronRows = null!;
     private Label _bountyLabel = null!;
@@ -105,24 +106,42 @@ public sealed partial class DayScreen : DojoScreen
 
         VBoxContainer page = BuildPage();
 
+        // The large letters leave the sheet a tenth less room, and the acts at its foot have to stay on it.
+        bool tight = GameSettings.LargeText;
+        Vector2 act = new(0, tight ? 48 : 60);
+        if (tight)
+        {
+            page.AddThemeConstantOverride("separation", 7);
+        }
+
         // The season's line stands above everything: the countdown, the rival's next move, this week's
         // compulsory fight and the head gate are the four things every other decision on this screen is
         // made against (docs/GDD.md §10).
-        _seasonLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        page.AddChild(_seasonLabel);
+        _season = new HFlowContainer();
+        _season.AddThemeConstantOverride("h_separation", 10);
+        _season.AddThemeConstantOverride("v_separation", 6);
+        page.AddChild(_season);
 
         // The board is read the way the reference game's contract sheet is read: the terms of the work
         // stand in one column and our own side stands in the other, so what a job pays and who would
         // walk it are compared without scrolling between them (docs/REFERENCE-DOMINA-UI.md §7).
-        HBoxContainer columns = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
-        columns.AddThemeConstantOverride("separation", 14);
-        page.AddChild(columns);
+        PanelContainer board = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        board.AddThemeStyleboxOverride("panel", new PaperPlanks { ContentMarginBottom = tight ? 16 : 26 });
+        page.AddChild(board);
+
+        HBoxContainer columns = new();
+        columns.AddThemeConstantOverride("separation", 20);
+        board.AddChild(columns);
 
         // Three things are on the board and each has its own act at its own foot: the day's work, the
         // contract, and the houses. What a button does is said by the column it stands in. The work's column is
         // the widest because it has the most to say: narrower, the line about the ground and the hut's reading
         // ran to a second row each and the sheet grew past the page at 1600x900.
-        VBoxContainer work = UiKit.Section(columns, "the work on the board", fill: true, ratio: 1.5f);
+        VBoxContainer work = UiKit.Section(columns, "the work on the board", Posted(-3), fill: true, ratio: 1.5f);
+        if (tight)
+        {
+            work.AddThemeConstantOverride("separation", 4);
+        }
 
         // Every job still standing, the newest first; it is empty while there is only one.
         _postings = new VBoxContainer();
@@ -138,23 +157,27 @@ public sealed partial class DayScreen : DojoScreen
 
         // The diviner's reading sits directly under the offer it reads, and hides itself when the dojo
         // has no hut: an empty panel would advertise the information it is withholding.
-        _readingLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
+        _readingLabel = UiKit.Body();
+        _readingLabel.Visible = false;
         work.AddChild(_readingLabel);
-        work.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
+        work.AddChild(Picture(PaperPictures.Road));
 
-        _verdictLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _verdictLabel = UiKit.Note();
         work.AddChild(_verdictLabel);
 
         HBoxContainer acts = new();
         acts.AddThemeConstantOverride("separation", 12);
-        work.AddChild(acts);
+        MarginContainer clear = new();
+        clear.AddThemeConstantOverride("margin_top", 6);
+        clear.AddChild(acts);
+        work.AddChild(clear);
 
         // Only while the chat is voting. It stands beside the act it holds up, so that the way on is where the
         // player was going.
         _endVoteButton = new Button
         {
             Text = TribunalModel.EndVote,
-            CustomMinimumSize = new Vector2(0, 60),
+            CustomMinimumSize = act,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             Visible = false,
         };
@@ -165,13 +188,13 @@ public sealed partial class DayScreen : DojoScreen
         _sendButton = new Button
         {
             Text = "Choose who walks it",
-            CustomMinimumSize = new Vector2(0, 60),
+            CustomMinimumSize = act,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
         };
         _sendButton.Pressed += Guarded(_dojo, SendToOffer);
         acts.AddChild(UiKit.Act(_sendButton));
 
-        VBoxContainer contract = UiKit.Section(columns, "the contract", fill: true, ratio: 1.15f);
+        VBoxContainer contract = UiKit.Section(columns, "the contract", Posted(3.5f), fill: true, ratio: 1.15f);
 
         _bountyLabel = UiKit.OnPaper(string.Empty, UiKit.Ink, UiKit.TitleSize, display: true);
         _bountyLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -179,45 +202,90 @@ public sealed partial class DayScreen : DojoScreen
 
         _bountyTerms = new VBoxContainer();
         contract.AddChild(_bountyTerms);
-        contract.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
+        contract.AddChild(_hunted = Picture(PaperPictures.HatAndSword));
 
         _acceptButton = new Button { Text = "Give the promise, go later" };
         _acceptButton.Pressed += Guarded(_dojo, AcceptBounty);
         contract.AddChild(UiKit.WayOut(_acceptButton));
 
-        _bountyButton = new Button { Text = "Choose who goes for the head", CustomMinimumSize = new Vector2(0, 60) };
+        _bountyButton = new Button { Text = "Choose who goes for the head", CustomMinimumSize = act };
         _bountyButton.Pressed += Guarded(_dojo, SendToBounty);
         contract.AddChild(UiKit.WayOut(_bountyButton));
 
-        VBoxContainer houses = UiKit.Section(columns, "the parties", fill: true);
+        VBoxContainer houses = UiKit.Section(columns, "the parties", Posted(-2.5f), fill: true);
 
         _patronRows = new VBoxContainer();
-        _patronRows.AddThemeConstantOverride("separation", 12);
+        _patronRows.AddThemeConstantOverride("separation", tight ? 7 : 12);
         houses.AddChild(_patronRows);
         houses.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
 
         _standingLabel = UiKit.Note();
         houses.AddChild(_standingLabel);
 
-        _restButton = new Button { Text = "Send nobody, skip to tomorrow", CustomMinimumSize = new Vector2(0, 60) };
+        _restButton = new Button { Text = "Send nobody, skip to tomorrow", CustomMinimumSize = act };
         _restButton.Pressed += Guarded(_dojo, Rest);
         houses.AddChild(UiKit.WayOut(_restButton));
 
-        _log = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _log = UiKit.Body();
         Tell(Report ?? string.Empty);
         page.AddChild(_log);
 
         Refresh();
     }
 
+    /// <summary>A paper held to the board by one nail, a little out of true. The words on it are level.</summary>
+    private static PaperBox Posted(float askew)
+    {
+        PaperBox paper = new()
+        {
+            Paper = UiKit.Surface,
+            Torn = 2.5f,
+            Fibre = 0.22f,
+            Aged = 0.07f,
+            Shadow = 8,
+            Nailed = true,
+            Askew = askew,
+        };
+        paper.ContentMarginTop = 12;
+        return paper;
+    }
+
+    /// <summary>A drawing in whatever room the words leave: none on a full day, a whole road on a quiet one.</summary>
+    private static PaperPicture Picture(Action<PaperPen, Vector2> drawn) =>
+        new(Vector2.Zero, drawn) { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+
+    /// <summary>
+    /// The season's line, a slip to each thing it says; the one that presses is in the pending ink.
+    /// </summary>
+    private void ShowSeason()
+    {
+        Clear(_season);
+        SeasonBanner banner = SeasonModel.Describe(_dojo);
+        string[] said = SeasonModel.Line(banner).Split("  ·  ");
+
+        for (int i = 0; i < said.Length; i++)
+        {
+            Color ink = i switch
+            {
+                2 when banner.AtRisk => PendingColor,
+                2 when banner.FiledThisWeek => GoodColor,
+                3 when banner.GateOpen => GoodColor,
+                4 when banner.UnderRaid => WarningColor,
+                _ => InkColor,
+            };
+            PanelContainer slip = new();
+            slip.AddThemeStyleboxOverride("panel", UiKit.Leaf(UiKit.Surface, strip: ink == InkColor ? UiKit.Muted : ink, shadow: 3));
+            MarginContainer room = UiKit.Padded(slip, 13, 3).GetParent<MarginContainer>();
+            room.AddThemeConstantOverride("margin_left", 17);
+            room.GetChild(0).AddChild(UiKit.Body(said[i], ink, UiKit.NoteSize, wrap: false));
+            _season.AddChild(slip);
+        }
+    }
+
     /// <summary>Reprints the day, the party and the buttons.</summary>
     public override void Refresh()
     {
-        SeasonBanner banner = SeasonModel.Describe(_dojo);
-        _seasonLabel.Text = SeasonModel.Line(banner);
-        _seasonLabel.AddThemeColorOverride(
-            "font_color",
-            banner.AtRisk ? PendingColor : banner.GateOpen ? GoodColor : InkColor);
+        ShowSeason();
 
         // The strip above the sheet already carries the purse and the three stores with their days; the
         // board prints only what the strip does not have.
@@ -396,15 +464,20 @@ public sealed partial class DayScreen : DojoScreen
         foreach (PatronCard card in OfferModel.Patrons(_dojo))
         {
             VBoxContainer line = new();
-            line.AddThemeConstantOverride("separation", 6);
+            line.AddThemeConstantOverride("separation", 7);
 
-            Label name = new()
-            {
-                Text = $"{card.Name}\n{OfferModel.TierName(card.Tier)} · {card.Effect}",
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            };
-            name.AddThemeColorOverride("font_color", TierColor(card.Tier));
-            line.AddChild(name);
+            HBoxContainer head = new();
+            head.AddThemeConstantOverride("separation", 12);
+            line.AddChild(head);
+            head.AddChild(new PaperPicture(new Vector2(48, 48), (pen, room) => PaperPictures.PatronMark(pen, room, card.Patron)));
+
+            VBoxContainer told = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            told.AddThemeConstantOverride("separation", 0);
+            head.AddChild(told);
+            told.AddChild(UiKit.OnPaper(card.Name, UiKit.Ink, UiKit.HeadSize, display: true));
+            Label name = UiKit.Body($"{OfferModel.TierName(card.Tier)} · {card.Effect}", size: UiKit.NoteSize);
+            name.AddThemeColorOverride("font_color", card.Tier == StandingTier.Neutral ? MutedColor : TierColor(card.Tier));
+            told.AddChild(name);
 
             Patron patron = card.Patron;
             Button gift = new() { Text = $"Send a gift ({card.GiftPrice})" };
@@ -435,6 +508,7 @@ public sealed partial class DayScreen : DojoScreen
     private void ShowBounty(BountyCard? card)
     {
         Clear(_bountyTerms);
+        _hunted.Modulate = card is null ? Colors.Transparent : Colors.White;
 
         if (card is not BountyCard bounty)
         {

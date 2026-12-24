@@ -38,6 +38,10 @@ public sealed partial class SortieScreen : CanvasLayer
     private static readonly Color PaidColor = UiKit.Good;
     private static readonly Color CostColor = UiKit.Brick;
 
+    /// <summary>The least a man stands on this sheet. Whatever the paper has over goes to the figures.</summary>
+    private const int CardWidth = 104;
+    private const int CardHeight = 138;
+
     private readonly HashSet<WarriorId> _party = [];
 
     private VBoxContainer _bargain = null!;
@@ -161,7 +165,14 @@ public sealed partial class SortieScreen : CanvasLayer
 
         if (sheet.Party.Count == 0)
         {
-            _figures.AddChild(UiKit.Body("Nobody is ticked yet.", UiKit.Muted, wrap: false));
+            // The gate and the road beyond it, until there is somebody to go through it.
+            VBoxContainer empty = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            empty.AddThemeConstantOverride("separation", 12);
+            empty.AddChild(UiKit.Body("Nobody is ticked yet.", UiKit.Muted, wrap: false));
+            empty.AddChild(YardScreen.Mounted(
+                new Rect2(1566, 440, 300, 262),
+                (SceneryBlock.Once("Gate", YardArt.Gate), new Vector2(1612, 432))));
+            _figures.AddChild(empty);
         }
 
         foreach (RosterRow man in sheet.Party)
@@ -234,14 +245,14 @@ public sealed partial class SortieScreen : CanvasLayer
     /// <summary>The two sides, standing on the two edges of the sheet with the road between them.</summary>
     private void Facing(Control parent, SortieSheet sheet)
     {
-        // The two columns take the height their cards need and no more: the roster underneath is what
-        // the rest of the sheet belongs to, and an expanding pair of columns pushed it off the paper.
-        HBoxContainer sides = new();
+        // The bargain under them takes the height it needs and the men take the rest, so a small window
+        // shortens the figures instead of pushing the terms off the paper.
+        HBoxContainer sides = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         sides.AddThemeConstantOverride("separation", 20);
         parent.AddChild(sides);
 
-        VBoxContainer ours = UiKit.Section(sides, "The men going");
-        _figures = new HBoxContainer();
+        VBoxContainer ours = UiKit.Section(sides, "The men going", fill: true, ratio: 1.7f);
+        _figures = new HBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         _figures.AddThemeConstantOverride("separation", 12);
         ours.AddChild(_figures);
 
@@ -249,9 +260,9 @@ public sealed partial class SortieScreen : CanvasLayer
         sides.AddChild(between);
         between.AddChild(UiKit.OnPaper("against", UiKit.Muted, UiKit.NoteSize, display: true));
 
-        VBoxContainer theirs = UiKit.Section(sides, "What is on the road");
+        VBoxContainer theirs = UiKit.Section(sides, "What is on the road", fill: true);
 
-        HBoxContainer road = new();
+        HBoxContainer road = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         road.AddThemeConstantOverride("separation", 12);
         theirs.AddChild(road);
 
@@ -267,9 +278,10 @@ public sealed partial class SortieScreen : CanvasLayer
             return;
         }
 
-        foreach (EnemyLine line in sheet.Enemies)
+        IReadOnlyList<string> faces = WarriorLook.Apart([.. sheet.Enemies.Select(line => line.Name)]);
+        foreach ((EnemyLine line, string face) in sheet.Enemies.Zip(faces))
         {
-            road.AddChild(Theirs(line));
+            road.AddChild(Theirs(line, face));
         }
     }
 
@@ -295,6 +307,7 @@ public sealed partial class SortieScreen : CanvasLayer
         MarginContainer room = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         room.AddThemeConstantOverride("margin_right", 10);
         scroll.AddChild(room);
+        PaperFold.On(scroll, UiKit.Surface);
 
         _list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _list.AddThemeConstantOverride("separation", 6);
@@ -363,21 +376,24 @@ public sealed partial class SortieScreen : CanvasLayer
     /// <summary>One of ours: his whole figure, his name, the spirits he walks out with, his blade.</summary>
     private static Control Ours(RosterRow man)
     {
-        PanelContainer card = new();
-        card.AddThemeStyleboxOverride("panel", UiKit.PaperStyle(UiKit.Raised, shadow: 4, border: UiKit.Indigo));
+        PanelContainer card = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        card.AddThemeStyleboxOverride("panel", UiKit.Leaf(UiKit.Fresh, line: UiKit.Indigo, shadow: 4));
 
         VBoxContainer column = UiKit.Padded(card, 10, 10);
         column.AddThemeConstantOverride("separation", 5);
 
         // The whole man, not a bust: what is being weighed is whether to put a body on a road, and a
         // man missing a leg has to be visible as one.
-        WarriorPortrait figure = new(PortraitCrop.Full, new Vector2(104, 150));
+        WarriorPortrait figure = new(PortraitCrop.Full, new Vector2(CardWidth, CardHeight));
         figure.Print(man);
+        figure.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+        figure.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         column.AddChild(figure);
 
         column.AddChild(Named(man.Name));
         column.AddChild(UiKit.Bar(MoraleScale.Clamp(man.Morale) / MoraleScale.Max, UiKit.Indigo, height: 5));
 
+        column.AddChild(Drawn(ItemArtKinds.OfWeapon(man.WeaponName)));
         Label note = UiKit.Note(man.WeaponName, wrap: false);
         note.HorizontalAlignment = HorizontalAlignment.Center;
         column.AddChild(note);
@@ -386,24 +402,28 @@ public sealed partial class SortieScreen : CanvasLayer
     }
 
     /// <summary>One of theirs, as the hut read him.</summary>
-    private static Control Theirs(EnemyLine line)
+    private static Control Theirs(EnemyLine line, string face)
     {
-        PanelContainer card = new();
-        card.AddThemeStyleboxOverride("panel", UiKit.PaperStyle(UiKit.Raised, shadow: 4, border: UiKit.Brick));
+        PanelContainer card = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        card.AddThemeStyleboxOverride("panel", UiKit.Leaf(UiKit.Fresh, line: UiKit.Brick, shadow: 4));
 
         VBoxContainer column = UiKit.Padded(card, 10, 10);
         column.AddThemeConstantOverride("separation", 5);
 
         WarriorPortrait figure = new(
             PortraitCrop.Full,
-            new Vector2(104, 150),
+            new Vector2(CardWidth, CardHeight),
             ink: new Color(0.46f, 0.24f, 0.20f),
             enemy: true);
-        figure.Print(default, line.Name);
+        ItemArtKind weapon = ItemArtKinds.OfWeapon(line.Weapon);
+        figure.Print(default, face, kit: Holding(weapon), weapon: line.Weapon);
+        figure.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+        figure.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         column.AddChild(figure);
 
         column.AddChild(Named(line.Name));
 
+        column.AddChild(Drawn(weapon));
         Label carried = UiKit.Note(line.Weapon, wrap: false);
         carried.HorizontalAlignment = HorizontalAlignment.Center;
         column.AddChild(carried);
@@ -411,17 +431,40 @@ public sealed partial class SortieScreen : CanvasLayer
         if (line.Stats is string stats)
         {
             Label numbers = UiKit.Note(stats);
-            numbers.CustomMinimumSize = new Vector2(104, 0);
+            numbers.CustomMinimumSize = new Vector2(CardWidth, 0);
             column.AddChild(numbers);
         }
 
         return card;
     }
 
+    /// <summary>His weapon on a strip as wide as his card.</summary>
+    private static Control Drawn(ItemArtKind weapon)
+    {
+        ItemArtIcon art = ItemArtIcon.Of(weapon, CardWidth, 32);
+        art.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        return art;
+    }
+
+    /// <summary>What the hut read in his hand, as the figure needs it.</summary>
+    private static WarriorKit Holding(ItemArtKind weapon) => WarriorKit.Default with
+    {
+        Weapon = weapon switch
+        {
+            ItemArtKind.Nodachi => WeaponShape.LongBlade,
+            ItemArtKind.Yari => WeaponShape.Spear,
+            ItemArtKind.Tetsubo => WeaponShape.Club,
+            ItemArtKind.Jitte or ItemArtKind.Sai => WeaponShape.Hook,
+            ItemArtKind.Tanto or ItemArtKind.PoisonedTanto => WeaponShape.ShortBlade,
+            ItemArtKind.Fists => WeaponShape.Unarmed,
+            _ => WeaponShape.Blade,
+        },
+    };
+
     /// <summary>The road nobody read: a card with a man-shaped hole where the figure would be.</summary>
     private static Control Unread()
     {
-        PanelContainer card = new();
+        PanelContainer card = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         card.AddThemeStyleboxOverride("panel", UiKit.PaperStyle(UiKit.Pressed, shadow: 0, border: UiKit.Edge));
 
         VBoxContainer column = UiKit.Padded(card, 10, 10);
@@ -430,7 +473,8 @@ public sealed partial class SortieScreen : CanvasLayer
         Label mark = UiKit.OnPaper("?", UiKit.Muted, UiKit.DisplaySize, display: true);
         mark.HorizontalAlignment = HorizontalAlignment.Center;
         mark.VerticalAlignment = VerticalAlignment.Center;
-        mark.CustomMinimumSize = new Vector2(104, 150);
+        mark.CustomMinimumSize = new Vector2(CardWidth, CardHeight);
+        mark.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
         column.AddChild(mark);
 
         Label named = UiKit.Note("unread", wrap: false);
@@ -447,7 +491,7 @@ public sealed partial class SortieScreen : CanvasLayer
         named.ClipText = true;
         named.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         named.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        named.CustomMinimumSize = new Vector2(104, 0);
+        named.CustomMinimumSize = new Vector2(CardWidth, 0);
         return named;
     }
 
