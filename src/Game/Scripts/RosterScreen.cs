@@ -41,7 +41,10 @@ public sealed partial class RosterScreen : DojoScreen
     private DojoState _dojo = null!;
     private VBoxContainer _list = null!;
     private Label _summary = null!;
-    private Label _detail = null!;
+    private Label _name = null!;
+    private Label _status = null!;
+    private Label _record = null!;
+    private VBoxContainer _condition = null!;
     private LineEdit _nameEdit = null!;
     private Button _renameButton = null!;
     private Button _strikeButton = null!;
@@ -87,13 +90,14 @@ public sealed partial class RosterScreen : DojoScreen
         // wraps. A page that has to be pushed left and right hides the button at the end of every row.
         ScrollContainer scroll = new()
         {
-            CustomMinimumSize = new Vector2(320, 0),
+            CustomMinimumSize = new Vector2(344, 0),
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
         split.AddChild(scroll);
 
         _list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         scroll.AddChild(_list);
+        PaperFold.On(scroll, UiKit.Mount);
 
         // The detail column scrolls on its own: it now carries the rack as well as the path, the charms
         // and the two irreversible buttons, and on a short window the bottom of it was going off the
@@ -106,6 +110,7 @@ public sealed partial class RosterScreen : DojoScreen
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
         detail.AddChild(BuildDetailPanel());
+        PaperFold.On(detail, UiKit.Mount);
         split.AddChild(detail);
 
         Refresh();
@@ -149,22 +154,22 @@ public sealed partial class RosterScreen : DojoScreen
         body.AddThemeConstantOverride("separation", 14);
         panel.AddChild(body);
 
-        VBoxContainer man = UiKit.Section(body, "the man", fill: true);
-        VBoxContainer kit = UiKit.Section(body, "what he carries", fill: true);
+        VBoxContainer man = UiKit.Section(body, "the man");
+        VBoxContainer kit = UiKit.Section(body, "what he carries", fill: true, ratio: 1.12f);
 
         // The reference puts the man's own figure beside his numbers and names his class under it; a
         // page of nothing but figures gives the player no one to look at (docs/UI-PAPER-THEATRE.md).
         // The portrait is the arena's rig posed standing, so what a fight took off him is missing here
         // too, and the path is the line under it — it is what our men have in place of a class.
         HBoxContainer face = new();
-        face.AddThemeConstantOverride("separation", 14);
+        face.AddThemeConstantOverride("separation", 18);
         man.AddChild(face);
 
         VBoxContainer plate = new();
         plate.AddThemeConstantOverride("separation", 6);
         face.AddChild(plate);
 
-        _portrait = new WarriorPortrait();
+        _portrait = new WarriorPortrait(PortraitCrop.Full, new Vector2(212, 352));
         plate.AddChild(_portrait);
 
         _portraitCaption = UiKit.Note(string.Empty, wrap: false);
@@ -175,11 +180,21 @@ public sealed partial class RosterScreen : DojoScreen
         beside.AddThemeConstantOverride("separation", 9);
         face.AddChild(beside);
 
-        _detail = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        beside.AddChild(_detail);
+        _name = UiKit.OnPaper(string.Empty, UiKit.Ink, UiKit.TitleSize, display: true);
+        _name.ClipText = true;
+        _name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        beside.AddChild(_name);
+        _status = UiKit.Body();
+        beside.AddChild(_status);
 
-        // The numbers were printed as a block of padded text, which only lines up while the face is
-        // monospaced. An aligned pair of columns says the same thing and cannot drift.
+        // What he feels and what he is thought of move by the day; the numbers under them by the season.
+        _condition = new VBoxContainer();
+        beside.AddChild(_condition);
+        _record = UiKit.Note();
+        beside.AddChild(_record);
+        beside.AddChild(UiKit.Rule());
+
+        // A name, a run and a figure on its right edge: the run is compared and the figure is read.
         _statTerms = new VBoxContainer();
         beside.AddChild(_statTerms);
 
@@ -389,7 +404,12 @@ public sealed partial class RosterScreen : DojoScreen
     {
         if (row.Name is null)
         {
-            _detail.Text = "The roster is empty.";
+            _name.Text = string.Empty;
+            _status.Text = "The roster is empty.";
+            _record.Text = string.Empty;
+            Clear(_condition);
+            Clear(_statTerms);
+            Clear(_gearTerms);
             _nameEdit.Editable = false;
             Shut(_drillPicker, "There is nobody to drill.");
             Shut(_renameButton, "There is nobody to name.");
@@ -406,16 +426,27 @@ public sealed partial class RosterScreen : DojoScreen
         WarriorStats raw = row.BaseStats;
         WarriorStats live = row.EffectiveStats;
 
-        _detail.Text = string.Join(
-            '\n',
-            $"{row.Name}  ({StatusName(row.Status)})",
-            row.IsAlive
-                ? $"Honour {row.Honor:0}  ·  Spirits {BandName(RosterModel.Band(row.Morale))}"
-                  + $" ({row.Morale:0})  ·  Training days {row.TrainingDays}"
-                : "This warrior died — the record stays on the roster.",
-            row.RecoveryDaysRemaining > 0
-                ? $"Infirmary: {Words.Days(row.RecoveryDaysRemaining)}"
-                : "Ready");
+        _name.Text = row.Name;
+        _status.Text = row.RecoveryDaysRemaining > 0
+            ? $"{StatusName(row.Status)}, {Words.Days(row.RecoveryDaysRemaining)}"
+            : StatusName(row.Status);
+        _status.AddThemeColorOverride("font_color", StatusColor(row.Status));
+        _record.Text = row.IsAlive
+            ? $"Training days {row.TrainingDays}"
+            : "This warrior died — the record stays on the roster.";
+
+        Clear(_condition);
+        if (row.IsAlive)
+        {
+            GridContainer grid = Runs(_condition);
+            Run(grid, "honour", $"{row.Honor:0}", row.Honor / 100, UiKit.Indigo);
+            Run(
+                grid,
+                "spirits",
+                $"{BandName(RosterModel.Band(row.Morale))} ({row.Morale:0})",
+                MoraleScale.Clamp(row.Morale) / MoraleScale.Max,
+                UiKit.Good);
+        }
 
         _portrait.Print(row);
         _portraitCaption.Text = row.IsAlive ? PathName(row.Path) : "fallen";
@@ -445,32 +476,78 @@ public sealed partial class RosterScreen : DojoScreen
     private void ShowStats(WarriorStats raw, WarriorStats live)
     {
         Clear(_statTerms);
-        GridContainer grid = UiKit.Terms(_statTerms);
+        GridContainer grid = Runs(_statTerms);
 
-        UiKit.Term(grid, "health", Pair(raw.MaxHealth, live.MaxHealth));
-        UiKit.Term(grid, "aggression", Pair(raw.Aggression, live.Aggression));
-        UiKit.Term(grid, "defence", Pair(raw.Defense, live.Defense));
-        UiKit.Term(grid, "evasion", Pair(raw.Evasion, live.Evasion));
-        UiKit.Term(grid, "strength", Pair(raw.Strength, live.Strength));
-        UiKit.Term(grid, "accuracy", Pair(raw.Accuracy, live.Accuracy));
-        UiKit.Term(grid, "stamina", Pair(raw.MaxStamina, live.MaxStamina));
-        UiKit.Term(grid, "speed", Pair(raw.Speed, live.Speed));
+        // Health and wind run past a hundred and the rest do not, so those two are measured on a longer rule.
+        Stat(grid, "health", raw.MaxHealth, live.MaxHealth, 180);
+        Stat(grid, "stamina", raw.MaxStamina, live.MaxStamina, 180);
+        Stat(grid, "aggression", raw.Aggression, live.Aggression);
+        Stat(grid, "strength", raw.Strength, live.Strength);
+        Stat(grid, "accuracy", raw.Accuracy, live.Accuracy);
+        Stat(grid, "speed", raw.Speed, live.Speed);
+        Stat(grid, "defence", raw.Defense, live.Defense);
+        Stat(grid, "evasion", raw.Evasion, live.Evasion);
     }
+
+    /// <summary>A block of measured lines: the name, the run, the figure.</summary>
+    private static GridContainer Runs(Control parent)
+    {
+        GridContainer grid = new() { Columns = 3, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        grid.AddThemeConstantOverride("h_separation", 12);
+        grid.AddThemeConstantOverride("v_separation", 1);
+        parent.AddChild(grid);
+        return grid;
+    }
+
+    private static void Run(GridContainer grid, string name, string figure, double share, Color ink, double? built = null)
+    {
+        grid.AddChild(UiKit.Note(name, wrap: false));
+        grid.AddChild(ItemArtGauge.Of(share, ink, built));
+        Label read = UiKit.Body(figure, UiKit.Ink, UiKit.BodySize, wrap: false);
+        read.HorizontalAlignment = HorizontalAlignment.Right;
+        grid.AddChild(read);
+    }
+
+    private static void Stat(GridContainer grid, string name, double raw, double live, double most = 100) =>
+        Run(grid, name, Pair(raw, live), live / most, UiKit.Muted, raw / most);
 
     /// <summary>What he is holding, printed above the rack he would change it at.</summary>
     private void ShowGear(RosterRow row)
     {
         Clear(_gearTerms);
-        GridContainer grid = UiKit.Terms(_gearTerms);
 
-        UiKit.Term(
-            grid,
-            "weapon",
-            row.WeaponSkill > 0 ? $"{row.WeaponName} — mastery {row.WeaponSkill * 100:0}%" : row.WeaponName,
-            Mark.Blade);
-        UiKit.Term(grid, "armour", $"{row.ArmorName} — wear {row.ArmorWear:0.0}", Mark.Shield);
-        UiKit.Term(grid, "limbs", LostText(row.Lost), Mark.None, MutedColor);
+        HBoxContainer carried = new();
+        carried.AddThemeConstantOverride("separation", 14);
+        _gearTerms.AddChild(carried);
+        VBoxContainer hand = Carried(carried, ItemArtKinds.OfWeapon(row.WeaponName), ItemArtIcon.CarriedPlate, "weapon", row.WeaponName);
+        hand.AddChild(UiKit.Note(row.WeaponSkill > 0 ? $"mastery {row.WeaponSkill * 100:0}%" : "no mastery yet", wrap: false));
+        hand.AddChild(ItemArtGauge.Of(row.WeaponSkill, UiKit.Good));
+
+        VBoxContainer worn = Carried(carried, ItemArtKinds.OfArmour(row.ArmorName), ItemArtIcon.CoatPlate, "armour", row.ArmorName);
+        worn.AddChild(UiKit.Note($"wear {row.ArmorWear:0.0}", wrap: false));
+
+        GridContainer grid = UiKit.Terms(_gearTerms);
+        UiKit.Term(grid, "limbs", LostText(row.Lost), Mark.None, row.Lost == BodyPartSet.None ? MutedColor : WarningColor);
         UiKit.Term(grid, "path", PathName(row.Path), Mark.None);
+    }
+
+    /// <summary>One thing he has on him, drawn, with its name beside it.</summary>
+    private static VBoxContainer Carried(Control parent, ItemArtKind kind, Vector2 size, string what, string name)
+    {
+        parent.AddChild(ItemArtIcon.Of(kind, size));
+        VBoxContainer said = new()
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
+        said.AddThemeConstantOverride("separation", 1);
+        parent.AddChild(said);
+        said.AddChild(UiKit.Note(what, wrap: false));
+        Label named = UiKit.OnPaper(name, UiKit.Ink, UiKit.BodySize + 1, display: true);
+        named.ClipText = true;
+        named.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        said.AddChild(named);
+        return said;
     }
 
     /// <summary>
@@ -509,23 +586,22 @@ public sealed partial class RosterScreen : DojoScreen
         foreach (WeaponOffer offer in rack.Offers)
         {
             HBoxContainer line = new();
-            line.AddThemeConstantOverride("separation", 6);
+            line.AddThemeConstantOverride("separation", 10);
 
             Weapon weapon = offer.Weapon;
-            Label name = new()
-            {
-                Text = $"{weapon.Name}  ·  {weapon.Damage:0} damage every {weapon.AttackSeconds:0.00}s"
+            line.AddChild(ItemArtIcon.Of(ItemArtKinds.Of(weapon), ItemArtIcon.RackPlate, grey: !offer.CanBuy && offer.Refusal != CounterRefusal.AlreadyCarried));
+            line.AddChild(Told(
+                weapon.Name,
+                $"{weapon.Damage:0} damage every {weapon.AttackSeconds:0.00}s"
                     + (weapon.TwoHanded ? "  ·  two-handed" : string.Empty)
                     + (offer.Wasted ? "  ·  wasted in an untrained hand" : string.Empty),
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            };
-            name.AddThemeColorOverride("font_color", offer.Wasted ? PendingColor : InkColor);
-            line.AddChild(name);
+                offer.Wasted ? PendingColor : InkColor));
 
             Button buy = new()
             {
                 Text = $"Arm him ({offer.Price})",
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+                CustomMinimumSize = new Vector2(140, 0),
             };
             Shut(buy, !armable
                 ? "He has left the roster; nothing is put in his hand."
@@ -537,6 +613,20 @@ public sealed partial class RosterScreen : DojoScreen
 
             _rackRows.AddChild(line);
         }
+    }
+
+    /// <summary>A thing for sale: its name, and under it what it does.</summary>
+    private static Control Told(string name, string what, Color colour)
+    {
+        VBoxContainer said = new()
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
+        said.AddThemeConstantOverride("separation", 0);
+        said.AddChild(UiKit.OnPaper(name, colour, UiKit.BodySize + 1, display: true));
+        said.AddChild(UiKit.Note(what, colour == InkColor ? MutedColor : colour));
+        return said;
     }
 
     /// <summary>Buys one weapon off the rack for this man; what he carried is gone.</summary>
@@ -613,19 +703,16 @@ public sealed partial class RosterScreen : DojoScreen
         {
             int held = _dojo.CharmStore.GetValueOrDefault(charm.Kind);
             HBoxContainer line = new();
-            line.AddThemeConstantOverride("separation", 6);
+            line.AddThemeConstantOverride("separation", 8);
+            line.AddChild(ItemArtIcon.Of(ItemArtKinds.Of(charm.Kind), ItemArtIcon.CharmPlate, grey: held == 0 && _dojo.Resources.Gold < charm.Price));
 
-            Label name = new()
-            {
-                // The blessing is on the row because the five are no longer the same size: the charms
-                // cost the same and give 4 to 40 points, so a row without it would hide the whole
-                // decision behind five identical price tags.
-                Text = $"{charm.Name}  ·  +{charm.Bonus:0.#} {StatOf(charm.Kind)}  ·  in store {held}",
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            };
-            name.AddThemeColorOverride("font_color", held > 0 ? InkColor : MutedColor);
-            line.AddChild(name);
+            // The blessing is on the row because the five are no longer the same size: the charms
+            // cost the same and give 4 to 40 points, so a row without it would hide the whole
+            // decision behind five identical price tags.
+            line.AddChild(Told(
+                charm.Name,
+                $"+{charm.Bonus:0.#} {StatOf(charm.Kind)}  ·  in store {held}",
+                held > 0 ? InkColor : MutedColor));
 
             OmamoriKind kind = charm.Kind;
 

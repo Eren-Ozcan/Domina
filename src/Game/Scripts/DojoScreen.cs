@@ -143,14 +143,24 @@ public abstract partial class DojoScreen : CanvasLayer
         {
             // Nothing is behind a place you have walked to, so the ground itself is painted rather than
             // the yard dimmed — and the way back is the screen's own, not a sheet's corner.
-            ColorRect ground = new() { Color = StageGround, AnchorRight = 1, AnchorBottom = 1 };
-            page.AddChild(ground);
+            bool onPaper = StageGround.Luminance > 0.4f;
+            if (onPaper)
+            {
+                Panel sheetOfPaper = new() { AnchorRight = 1, AnchorBottom = 1 };
+                sheetOfPaper.AddThemeStyleboxOverride("panel", new PaperBox { Paper = StageGround, Fibre = 0.22f });
+                page.AddChild(sheetOfPaper);
+            }
+            else
+            {
+                YardScreen.Set(NightStage.On(page));
+                page.AddChild(UiKit.Dim(0.92f));
+            }
 
             MarginContainer margin = new() { AnchorRight = 1, AnchorBottom = 1 };
             margin.AddThemeConstantOverride("margin_left", 60);
             margin.AddThemeConstantOverride("margin_right", 60);
             margin.AddThemeConstantOverride("margin_top", 96);
-            margin.AddThemeConstantOverride("margin_bottom", 48);
+            margin.AddThemeConstantOverride("margin_bottom", GameSettings.LargeText ? 22 : 48);
             page.AddChild(margin);
 
             VBoxContainer stage = new();
@@ -160,18 +170,18 @@ public abstract partial class DojoScreen : CanvasLayer
             HBoxContainer head = new();
             head.AddThemeConstantOverride("separation", 16);
             stage.AddChild(head);
+            head.AddChild(new PaperSeal());
 
             VBoxContainer named = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             named.AddThemeConstantOverride("separation", 3);
-            bool onPaper = StageGround.Luminance > 0.4f;
             named.AddChild(UiKit.OnPaper(
                 title,
                 onPaper ? UiKit.Ink : UiKit.PaperInk,
-                UiKit.TitleSize,
+                UiKit.SheetTitleSize,
                 display: true));
             named.AddChild(UiKit.Body(
                 purpose,
-                onPaper ? UiKit.Muted : UiKit.NightMuted,
+                onPaper ? UiKit.Purpose : UiKit.NightMuted,
                 UiKit.NoteSize));
             head.AddChild(named);
 
@@ -179,11 +189,12 @@ public abstract partial class DojoScreen : CanvasLayer
             {
                 Button back = new() { Text = "back to the yard" };
                 back.Pressed += away;
+                back.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
                 SheetHold.MarkCorner(back);
                 head.AddChild(UiKit.WayOut(back));
             }
 
-            stage.AddChild(UiKit.Rule(onNight: true));
+            stage.AddChild(new PaperRule(onNight: !onPaper));
             return stage;
         }
 
@@ -229,6 +240,7 @@ public abstract partial class DojoScreen : CanvasLayer
         };
         body.AddThemeConstantOverride("separation", 12);
         scroll.AddChild(body);
+        PaperFold.On(scroll, UiKit.Mount);
         return body;
     }
 
@@ -253,7 +265,8 @@ public abstract partial class DojoScreen : CanvasLayer
     /// <param name="notCost">What it did not cost — usually the money, and the day.</param>
     protected void Returned(string ordered, string struckBy, string cost, string notCost)
     {
-        Control page = new() { AnchorRight = 1, AnchorBottom = 1, Theme = UiKit.Theme };
+        // Raised, because a figure's own parts are: without it a man's arm lay over the slip from the sheet below.
+        Control page = new() { AnchorRight = 1, AnchorBottom = 1, Theme = UiKit.Theme, ZIndex = 20 };
         AddChild(page);
         page.AddChild(UiKit.Dim(0.5f));
         SheetHold.On(page, cancel: page.QueueFree);
@@ -262,7 +275,7 @@ public abstract partial class DojoScreen : CanvasLayer
         page.AddChild(centre);
 
         PanelContainer sheet = new() { CustomMinimumSize = new Vector2(1180, 0) };
-        sheet.AddThemeStyleboxOverride("panel", UiKit.PaperStyle(UiKit.Surface, shadow: 12));
+        sheet.AddThemeStyleboxOverride("panel", UiKit.Leaf(line: UiKit.Ink, shadow: 12));
         centre.AddChild(sheet);
 
         VBoxContainer column = UiKit.Padded(sheet, 28, 24);
@@ -297,11 +310,11 @@ public abstract partial class DojoScreen : CanvasLayer
     private static Control Told(string label, string what, Color colour)
     {
         PanelContainer card = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        card.AddThemeStyleboxOverride("panel", UiKit.PaperStyle(UiKit.Raised, shadow: 5));
+        card.AddThemeStyleboxOverride("panel", UiKit.Leaf(UiKit.Fresh, strip: colour));
 
         VBoxContainer said = UiKit.Padded(card, 15, 13);
         said.AddThemeConstantOverride("separation", 4);
-        said.AddChild(UiKit.Body(string.Join(" ", label.ToCharArray()), UiKit.Muted, UiKit.NoteSize));
+        said.AddChild(UiKit.SectionLabel(label));
         said.AddChild(UiKit.Body(what, colour, UiKit.BodySize));
         return card;
     }

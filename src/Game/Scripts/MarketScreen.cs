@@ -47,6 +47,8 @@ public sealed partial class MarketScreen : DojoScreen
     private Label _summary = null!;
     private Label _name = null!;
     private Label _talent = null!;
+    private Label _price = null!;
+    private Control _asked = null!;
     private Label _standing = null!;
     private GridContainer _against = null!;
     private WarriorPortrait _face = null!;
@@ -63,6 +65,10 @@ public sealed partial class MarketScreen : DojoScreen
         _dojo = dojo;
 
         VBoxContainer page = BuildPage();
+        if (GameSettings.LargeText)
+        {
+            page.AddThemeConstantOverride("separation", 7);
+        }
 
         _summary = new Label();
         page.AddChild(_summary);
@@ -82,6 +88,7 @@ public sealed partial class MarketScreen : DojoScreen
 
         _list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         scroll.AddChild(_list);
+        PaperFold.On(scroll, UiKit.Mount);
 
         BuildMan(split);
         BuildSake(split);
@@ -92,7 +99,7 @@ public sealed partial class MarketScreen : DojoScreen
     /// <summary>The man under the hand: his face, his price, his figures against the best the dojo has.</summary>
     private void BuildMan(Control split)
     {
-        VBoxContainer panel = UiKit.Section(split, "The man on the cart", ratio: 2f);
+        VBoxContainer panel = UiKit.Section(split, "The man on the cart", fill: true, ratio: 2.6f);
 
         // The candidate stands beside his own numbers. His look is keyed on his name, so the man weighed
         // at the stall is the man who walks into the yard when he is bought — the face does not change
@@ -101,7 +108,7 @@ public sealed partial class MarketScreen : DojoScreen
         weighed.AddThemeConstantOverride("separation", 16);
         panel.AddChild(weighed);
 
-        _face = new WarriorPortrait(PortraitCrop.Bust, new Vector2(132, 150));
+        _face = new WarriorPortrait(PortraitCrop.Bust, new Vector2(196, 216));
         weighed.AddChild(_face);
 
         VBoxContainer named = new()
@@ -115,6 +122,13 @@ public sealed partial class MarketScreen : DojoScreen
         _name = UiKit.OnPaper(string.Empty, UiKit.Ink, UiKit.TitleSize, display: true);
         _name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         named.AddChild(_name);
+        HBoxContainer asked = new();
+        asked.AddThemeConstantOverride("separation", 8);
+        asked.AddChild(ItemArtIcon.Of(ItemArtKind.Gold, ItemArtIcon.PurseSize, plate: false));
+        _price = UiKit.OnPaper(string.Empty, UiKit.Ink, UiKit.FigureSize, display: true);
+        asked.AddChild(_price);
+        _asked = asked;
+        named.AddChild(asked);
         _talent = UiKit.Body();
         named.AddChild(_talent);
         _standing = UiKit.Body();
@@ -134,11 +148,11 @@ public sealed partial class MarketScreen : DojoScreen
         _buyButton.Pressed += Guarded(_dojo, Buy);
         weighed.AddChild(_buyButton);
 
-        _against = new GridContainer { Columns = 4, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        _against.AddThemeConstantOverride("h_separation", 28);
-        _against.AddThemeConstantOverride("v_separation", 5);
+        panel.AddChild(UiKit.Rule());
+        _against = new GridContainer { Columns = 5, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _against.AddThemeConstantOverride("h_separation", 20);
+        _against.AddThemeConstantOverride("v_separation", GameSettings.LargeText ? 0 : 14);
         panel.AddChild(_against);
-
     }
 
     /// <summary>
@@ -147,7 +161,18 @@ public sealed partial class MarketScreen : DojoScreen
     /// </summary>
     private void BuildSake(Control split)
     {
-        VBoxContainer panel = UiKit.Section(split, "Sake");
+        VBoxContainer side = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        side.AddThemeConstantOverride("separation", 14);
+        split.AddChild(side);
+        VBoxContainer panel = UiKit.Section(side, "Sake");
+
+        // Under it, the cart itself as it stands in the yard.
+        side.AddChild(YardScreen.Mounted(
+            new Rect2(1404, 590, 370, 290),
+            (SceneryBlock.Once("Cart", YardArt.Cart), new Vector2(1424, 618))));
+        ItemArtIcon flask = ItemArtIcon.Of(ItemArtKind.Sake, ItemArtIcon.FlaskPlate);
+        flask.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        panel.AddChild(flask);
         _sakeLabel = UiKit.Body();
         panel.AddChild(_sakeLabel);
 
@@ -237,6 +262,7 @@ public sealed partial class MarketScreen : DojoScreen
         if (row.Name is null)
         {
             _name.Text = "Nobody at the stall today.";
+            _asked.Visible = false;
             _talent.Text = string.Empty;
             _standing.Text = string.Empty;
             _face.Clear();
@@ -249,7 +275,10 @@ public sealed partial class MarketScreen : DojoScreen
 
         _face.Print(default, row.Name);
         _name.Text = row.Name;
-        _talent.Text = $"{row.Price} gold  ·  {BandName(row.Band)} talent, which multiplies what training gains";
+        _asked.Visible = true;
+        _price.Text = $"{row.Price} gold";
+        _price.AddThemeColorOverride("font_color", row.Affordable || row.Bought ? UiKit.Ink : UiKit.Warning);
+        _talent.Text = $"{BandName(row.Band)} talent, which multiplies what training gains";
         _standing.Text = best is null
             ? "The roster is empty. There is nobody to hold him against."
             : row.BetterInRoster == 0
@@ -327,6 +356,7 @@ public sealed partial class MarketScreen : DojoScreen
     /// </remarks>
     private void Compare(IReadOnlyList<StatAgainst> lines, string? best)
     {
+        _against.AddChild(new Control());
         _against.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
         _against.AddChild(Cell("he has", UiKit.Muted, UiKit.NoteSize));
         _against.AddChild(Cell(best is null ? string.Empty : "your best has", UiKit.Muted, UiKit.NoteSize));
@@ -335,8 +365,11 @@ public sealed partial class MarketScreen : DojoScreen
         foreach (StatAgainst line in lines)
         {
             Label name = UiKit.Body(line.Name, UiKit.Ink, UiKit.BodySize, wrap: false);
-            name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             _against.AddChild(name);
+
+            // His run, with the best man's mark across it. Health and wind go past a hundred and the rest do not.
+            double most = line.Name is "health" or "stamina" ? 180 : 100;
+            _against.AddChild(ItemArtGauge.Of(line.His / most, UiKit.Muted, mark: line.Best is int held ? held / most : -1));
             _against.AddChild(Cell(Figure(line.His), UiKit.Ink, UiKit.BodySize + 1));
             _against.AddChild(Cell(line.Best is int other ? Figure(other) : string.Empty, UiKit.Muted, UiKit.BodySize + 1));
             _against.AddChild(Cell(
@@ -360,7 +393,7 @@ public sealed partial class MarketScreen : DojoScreen
     {
         Label cell = UiKit.Body(text, colour, size, wrap: false);
         cell.HorizontalAlignment = HorizontalAlignment.Right;
-        cell.CustomMinimumSize = new Vector2(130, 0);
+        cell.CustomMinimumSize = new Vector2(text.Length > 6 ? 0 : 64, 0);
         return cell;
     }
 

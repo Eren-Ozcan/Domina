@@ -46,9 +46,22 @@ public sealed partial class ArmouryScreen : DojoScreen
             "One man at a time: what he wears on each of his six parts, what his kit costs to mend, "
             + "and what he carries to throw. Pick a man on the left, buy on the right. Nothing is bought back.");
 
-        VBoxContainer purse = UiKit.Section(page, "The counter");
+        // One line and no panel: a purse and a headcount are read once, and the height is the kit's.
         _summaryRow = UiKit.ChipRow();
-        purse.AddChild(_summaryRow);
+        _summaryRow.AddThemeConstantOverride("h_separation", 26);
+        _summaryRow.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+
+        // What a purchase came to is said beside the purse it came out of. Under the sheets it kept a line of the
+        // kit's height empty for as long as nothing had been bought.
+        _notice = UiKit.Note();
+        _notice.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _notice.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        _notice.HorizontalAlignment = HorizontalAlignment.Right;
+        HBoxContainer head = new();
+        head.AddThemeConstantOverride("separation", 26);
+        head.AddChild(_summaryRow);
+        head.AddChild(_notice);
+        page.AddChild(head);
 
         HBoxContainer split = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         split.AddThemeConstantOverride("separation", 12);
@@ -59,34 +72,35 @@ public sealed partial class ArmouryScreen : DojoScreen
         ScrollContainer names = new()
         {
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
-            CustomMinimumSize = new Vector2(280, 0),
+            CustomMinimumSize = new Vector2(340, 0),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
         men.AddChild(names);
 
         _list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _list.AddThemeConstantOverride("separation", 4);
         names.AddChild(_list);
+        PaperFold.On(names, UiKit.Surface);
 
-        VBoxContainer kit = UiKit.Section(split, "His kit", fill: true, ratio: 1.25f);
+        VBoxContainer kit = UiKit.Section(split, "His kit", fill: true, ratio: 2.4f);
 
         ScrollContainer counter = new()
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
         kit.AddChild(counter);
 
         // The cards are held off the scrollbar by a margin of their own: stretched to the scroll's
         // full width they run under it, and the right edge of every card in the kit is clipped.
         _counter = UiKit.Padded(counter, 0, 0);
+        PaperFold.On(counter, UiKit.Surface);
         MarginContainer counterMargin = _counter.GetParent<MarginContainer>();
         counterMargin.AddThemeConstantOverride("margin_right", 12);
         counterMargin.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _counter.AddThemeConstantOverride("separation", 8);
         _counter.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-
-        _notice = UiKit.Note();
-        page.AddChild(_notice);
 
         Refresh();
     }
@@ -100,12 +114,8 @@ public sealed partial class ArmouryScreen : DojoScreen
         IReadOnlyList<RosterRow> rows = [.. RosterModel.Describe(_dojo).Where(r => r.IsAlive)];
 
         Clear(_summaryRow);
-        _summaryRow.AddChild(UiKit.Chip(
-            $"{_dojo.Resources.Gold}",
-            "gold",
-            _dojo.Resources.Gold > 0 ? UiKit.Ink : UiKit.Warning,
-            Mark.Coin));
-        _summaryRow.AddChild(UiKit.Chip($"{rows.Count}", "men to equip", mark: Mark.Shield));
+        _summaryRow.AddChild(Counted(ItemArtIcon.Of(ItemArtKind.Gold, ItemArtIcon.PurseSize, plate: false), $"{_dojo.Resources.Gold}", "gold", _dojo.Resources.Gold > 0));
+        _summaryRow.AddChild(Counted(UiKit.Emblem(Mark.Person, UiKit.Muted, 24), $"{rows.Count}", "men to equip", true));
 
         if (rows.Count == 0)
         {
@@ -120,9 +130,19 @@ public sealed partial class ArmouryScreen : DojoScreen
 
         foreach (RosterRow row in rows)
         {
-            Button button = UiKit.ListRow(
-                $"{row.Name}  ·  {row.ArmorName}  ·  {ThrownName(row.Id)}",
-                row.Id == _selected);
+            // The same card the roster prints. Its bar is how much of him is covered.
+            int covered = Covered(row.Id);
+            Button button = UiKit.UnitButton(
+                row.Name,
+                row.ArmorName,
+                covered / 6.0,
+                ThrownName(row.Id),
+                bar: covered >= 5 ? UiKit.Good : covered >= 2 ? PendingColor : WarningColor,
+                ours: true,
+                selected: row.Id == _selected,
+                lost: row.Lost,
+                kit: row.Kit,
+                face: row.Face);
 
             WarriorId id = row.Id;
             button.Pressed += Guarded(_dojo, () =>
@@ -147,22 +167,30 @@ public sealed partial class ArmouryScreen : DojoScreen
         // armour to a name. The man himself is at the head of it now — his own figure, with what he has
         // already lost missing from it, which is the same thing the slot map says in words.
         HBoxContainer standing = new();
-        standing.AddThemeConstantOverride("separation", 12);
+        standing.AddThemeConstantOverride("separation", 18);
         _counter.AddChild(standing);
 
-        WarriorPortrait fitted = new(PortraitCrop.Bust, new Vector2(110, 124));
+        WarriorPortrait fitted = new(PortraitCrop.Full, new Vector2(138, 196));
         fitted.Print(man);
         standing.AddChild(fitted);
 
-        VBoxContainer beside = new() { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        beside.AddThemeConstantOverride("separation", 4);
+        VBoxContainer beside = new()
+        {
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
+        beside.AddThemeConstantOverride("separation", 6);
         standing.AddChild(beside);
-        beside.AddChild(UiKit.OnPaper(man.Name, UiKit.Ink, UiKit.HeadSize, display: true));
-        beside.AddChild(UiKit.Note($"{man.ArmorName}  ·  {man.WeaponName}", wrap: false));
+        Label named = UiKit.OnPaper(man.Name, UiKit.Ink, UiKit.TitleSize, display: true);
+        named.ClipText = true;
+        named.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        beside.AddChild(named);
+        beside.AddChild(UiKit.Note(man.ArmorName, wrap: false));
+        beside.AddChild(ItemArtIcon.Of(ItemArtKinds.OfWeapon(man.WeaponName), ItemArtIcon.HeldPlate));
+        beside.AddChild(UiKit.Note(man.WeaponName, wrap: false));
 
         // The rows below say what is on each part; the figure says where he is bare, which is the question
         // that is actually asked before a man is sent out, so it stands beside the man it is about.
-        standing.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
         VBoxContainer covered = new() { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
         covered.AddThemeConstantOverride("separation", 6);
         covered.AddChild(UiKit.SectionLabel("Where he is covered"));
@@ -172,9 +200,14 @@ public sealed partial class ArmouryScreen : DojoScreen
         _counter.AddChild(UiKit.Rule());
         _counter.AddChild(UiKit.SectionLabel("Armour — six parts, each hit on its own"));
 
+        // Two to a line, so an arm stands beside an arm and a leg beside a leg.
+        GridContainer parts = new() { Columns = 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        parts.AddThemeConstantOverride("h_separation", 14);
+        parts.AddThemeConstantOverride("v_separation", 12);
+        _counter.AddChild(parts);
         foreach (ArmorSlotRow slot in card.Slots)
         {
-            _counter.AddChild(SlotRow(slot));
+            parts.AddChild(SlotRow(slot));
         }
 
         _counter.AddChild(UiKit.Rule());
@@ -196,27 +229,65 @@ public sealed partial class ArmouryScreen : DojoScreen
         }
     }
 
+    /// <summary>A figure and what it counts, on the page's own paper.</summary>
+    private static Control Counted(Control emblem, string figure, string name, bool well)
+    {
+        HBoxContainer row = new();
+        row.AddThemeConstantOverride("separation", 8);
+        row.AddChild(emblem);
+        row.AddChild(UiKit.OnPaper(figure, well ? UiKit.Ink : UiKit.Warning, UiKit.FigureSize, display: true));
+        row.AddChild(UiKit.Note(name, wrap: false));
+        return row;
+    }
+
+    /// <summary>How many of his six parts have something on them.</summary>
+    private int Covered(WarriorId id)
+    {
+        if (_dojo.Roster.Find(id)?.Warrior.Armor is not Armor worn)
+        {
+            return 0;
+        }
+
+        return Enum.GetValues<HitLocation>().Count(part => worn.At(part).IsWorn);
+    }
+
     private Control SlotRow(ArmorSlotRow slot)
     {
         // Each part gets a card of its own: worn on the top line, everything the counter will sell for
         // it on the bottom. Six parts printed as loose labels ran together into one grey block, and
         // the player could not see where one part's buttons ended and the next part's began.
         PanelContainer panel = new();
-        panel.AddThemeStyleboxOverride("panel", UiKit.PanelStyle(UiKit.Raised, radius: 3));
-        VBoxContainer box = UiKit.Padded(panel, 10, 8);
-        box.AddThemeConstantOverride("separation", 4);
-        box.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+        panel.AddThemeStyleboxOverride("panel", UiKit.Leaf(UiKit.Fresh, line: new Color(UiKit.Ink, 0.28f), shadow: 3, width: 1.2f));
+        panel.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+        panel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        VBoxContainer box = UiKit.Padded(panel, 12, 10);
+        box.AddThemeConstantOverride("separation", 8);
 
-        Label worn = UiKit.Body(
-            slot.Worn.IsWorn
-                ? $"{SlotName(slot.Slot)}: {slot.Worn.Name}  ·  worn {slot.Wear:0.0} of {slot.Worn.Durability:0}"
-                : $"{SlotName(slot.Slot)}: bare",
-            !slot.Worn.IsWorn ? MutedColor : slot.WornShare >= 0.75 ? WarningColor : InkColor);
+        HBoxContainer worn = new();
+        worn.AddThemeConstantOverride("separation", 12);
         box.AddChild(worn);
+        worn.AddChild(ItemArtIcon.Of(slot.Worn.IsWorn ? ItemArtKinds.OfArmour(slot.Worn.Name) : ItemArtKind.None, ItemArtIcon.WornPlate));
+
+        VBoxContainer said = new()
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
+        said.AddThemeConstantOverride("separation", 2);
+        worn.AddChild(said);
+        said.AddChild(UiKit.Note(SlotName(slot.Slot), wrap: false));
+        Label piece = UiKit.OnPaper(slot.Worn.IsWorn ? slot.Worn.Name : "bare", slot.Worn.IsWorn ? InkColor : MutedColor, UiKit.BodySize + 1, display: true);
+        said.AddChild(piece);
+        if (slot.Worn.IsWorn)
+        {
+            Color state = slot.WornShare >= 0.75 ? WarningColor : MutedColor;
+            said.AddChild(UiKit.Note($"worn {slot.Wear:0.0} of {slot.Worn.Durability:0}", state, wrap: false));
+            said.AddChild(ItemArtGauge.Of(1 - slot.WornShare, slot.WornShare >= 0.75 ? WarningColor : UiKit.Good, built: 1));
+        }
 
         HFlowContainer buttons = new();
-        buttons.AddThemeConstantOverride("h_separation", 6);
-        buttons.AddThemeConstantOverride("v_separation", 4);
+        buttons.AddThemeConstantOverride("h_separation", 12);
+        buttons.AddThemeConstantOverride("v_separation", 8);
         box.AddChild(buttons);
 
         Button repair = new()
@@ -238,7 +309,12 @@ public sealed partial class ArmouryScreen : DojoScreen
 
             ArmorOffer chosen = offer;
             buy.Pressed += Guarded(_dojo, () => Fit(chosen));
-            buttons.AddChild(buy);
+
+            HBoxContainer sold = new();
+            sold.AddThemeConstantOverride("separation", 4);
+            sold.AddChild(ItemArtIcon.Of(ItemArtKinds.OfArmour(offer.Piece.Name), ItemArtIcon.OfferSize, plate: false, grey: !offer.CanBuy));
+            sold.AddChild(buy);
+            buttons.AddChild(sold);
         }
 
         return panel;
@@ -247,15 +323,18 @@ public sealed partial class ArmouryScreen : DojoScreen
     private Control ForgeRow(CounterCard card)
     {
         HBoxContainer row = new();
-        row.AddThemeConstantOverride("separation", 6);
+        row.AddThemeConstantOverride("separation", 14);
+        row.AddChild(ItemArtIcon.Of(ItemArtKinds.OfWeapon(card.WeaponName), ItemArtIcon.HeldPlate));
 
         Label label = UiKit.Body($"{card.WeaponName}  ·  mending the whole kit costs {card.FullRepairPrice} gold");
         label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        label.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         row.AddChild(label);
 
         Button forge = new()
         {
             Text = $"Reforge ({card.ForgePrice})",
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
         };
         Shut(forge, card.CanForge ? null : Reason(card.ForgeRefusal));
         forge.Pressed += Guarded(_dojo, AskForge);
@@ -267,19 +346,22 @@ public sealed partial class ArmouryScreen : DojoScreen
     private Control ThrownRow(CounterCard card, ThrownOffer offer)
     {
         HBoxContainer row = new();
-        row.AddThemeConstantOverride("separation", 6);
+        row.AddThemeConstantOverride("separation", 14);
 
         ThrownWeapon thrown = offer.Thrown;
+        row.AddChild(ItemArtIcon.Of(ItemArtKinds.Of(thrown), ItemArtIcon.ThrownPlate, grey: !offer.CanBuy && offer.Refusal != CounterRefusal.AlreadyCarried));
         Label label = UiKit.Body(
             $"{thrown.Name}  ·  {thrown.Ammo} × {thrown.Damage:0} damage  ·  range {thrown.Range:0}"
             + (offer.ClassGated ? "  ·  wasted in an untrained hand" : string.Empty),
             offer.ClassGated ? PendingColor : InkColor);
         label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        label.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         row.AddChild(label);
 
         Button buy = new()
         {
             Text = $"Buy ({offer.Price})",
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
         };
         Shut(buy, offer.CanBuy ? null : Reason(offer.Refusal));
 
