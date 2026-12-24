@@ -56,8 +56,12 @@ public sealed record EncounterTuning
     /// night is won 28.0 / 27.1 / 26.0%, against the 3.60% and 29.1% #24 left. <b>0.0092 is the rung that
     /// gives both back</b>; the user's call, over adding a ×0.97 on the night's power. What it does not give
     /// back is the rich bed's net per fight (38.6 against 41.9: a weaker enemy pays less).
+    ///
+    /// <b>0.0088 since 2026-12-24</b>, with <see cref="SeasonTuning.FinalRoundPowers"/> ×0.95: the plate, the hook
+    /// and the drop were re-locked under the binding pool, and the ordinary season had come out 5.5 nights harder
+    /// (docs/GDD.md §5, docs/engine-bed/2026-12-phase-e-kit-2/).
     /// </remarks>
-    public double PowerPerDay { get; init; } = 0.0092;
+    public double PowerPerDay { get; init; } = 0.0088;
 
     /// <summary>The curve's ceiling — it does not harden forever.</summary>
     /// <remarks>

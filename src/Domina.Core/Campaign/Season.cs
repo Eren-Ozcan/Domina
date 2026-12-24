@@ -141,8 +141,12 @@ public sealed record SeasonTuning
     /// better board, never times a build and never picks the node it needs. Tuning the floor onto the
     /// design's own number would put the ceiling out of reach of losing.
     /// </para>
+    /// <para>
+    /// <b>×0.95 since 2026-12-24</b>, from 2.34 / 2.6 / 2.86 / 3.12 / 3.64, to answer the re-locked kit together with
+    /// <see cref="EncounterTuning.PowerPerDay"/> (docs/GDD.md §5).
+    /// </para>
     /// </remarks>
-    public IReadOnlyList<double> FinalRoundPowers { get; init; } = [2.34, 2.6, 2.86, 3.12, 3.64];
+    public IReadOnlyList<double> FinalRoundPowers { get; init; } = [2.22, 2.47, 2.72, 2.96, 3.46];
 
     /// <summary>How many men each bout puts on the field.</summary>
     /// <remarks>

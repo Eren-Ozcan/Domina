@@ -656,8 +656,9 @@ public sealed record CombatTuning
     /// It is more expensive than evasion (<see cref="DodgeStaminaCost"/>): evasion pulls the
     /// warrior out of where he was, a catch holds the other man's entire weight. If it were not
     /// expensive, a catching implement would be a free second layer of defence.
+    /// <b>16 until 2026-12-24:</b> once the pool began to bind, that price ate what the hook earned.
     /// </remarks>
-    public double CatchStaminaCost { get; init; } = 16;
+    public double CatchStaminaCost { get; init; } = 8;
 
     /// <summary>How long the attacker whose weapon is caught stays exposed.</summary>
     /// <remarks>
@@ -792,8 +793,9 @@ public sealed record CombatTuning
     /// stops the plate from being only a damage number: the warrior who strikes steel spends
     /// <b>his weapon</b>. Not breakage but dropping: the weapon comes back when the fight ends,
     /// the cost is the rest of the fight.
+    /// <b>0.05 until 2026-12-24:</b> at that rate cutting had come to lead blunt against plate.
     /// </remarks>
-    public double BaseDisarmChance { get; init; } = 0.05;
+    public double BaseDisarmChance { get; init; } = 0.08;
 
     /// <summary>
     /// The chance that a stunned warrior lets go of his weapon; his <b>own</b> weapon's tendency to

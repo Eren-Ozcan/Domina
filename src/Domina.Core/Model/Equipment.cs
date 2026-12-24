@@ -546,24 +546,24 @@ public sealed record ArmorPiece(
     public static ArmorPiece DoMaru { get; } = new("Dō-maru cuirass", 9, 0.45, 4, Durability: 110);
 
     public static ArmorPiece OYoroiCuirass { get; } =
-        new("Ō-yoroi cuirass", 14, 0.65, 7, Durability: 180) { NeedsSmith = true };
+        new("Ō-yoroi cuirass", 12, 0.65, 7, Durability: 180) { NeedsSmith = true };
 
     /// <summary>Arm armour — it covers <b>one</b> arm; two arms need two pieces.</summary>
     public static ArmorPiece Kote { get; } = new("Kote", 4, 0.30, 0.75, Durability: 45);
 
     /// <inheritdoc cref="Kote"/>
     public static ArmorPiece HeavyKote { get; } =
-        new("Heavy kote", 6, 0.45, 1.5, Durability: 75) { NeedsSmith = true };
+        new("Heavy kote", 5, 0.45, 1.5, Durability: 75) { NeedsSmith = true };
 
     /// <summary>Shin armour — it covers <b>one</b> leg.</summary>
     public static ArmorPiece Suneate { get; } = new("Suneate", 4, 0.25, 0.75, Durability: 45);
 
     /// <inheritdoc cref="Suneate"/>
     public static ArmorPiece HeavySuneate { get; } =
-        new("Heavy suneate", 6, 0.40, 1.5, Durability: 75) { NeedsSmith = true };
+        new("Heavy suneate", 5, 0.40, 1.5, Durability: 75) { NeedsSmith = true };
 
     public static ArmorPiece Kabuto { get; } =
-        new("Kabuto", 8, 0.55, 3, Durability: 90) { NeedsSmith = true };
+        new("Kabuto", 7, 0.55, 3, Durability: 90) { NeedsSmith = true };
 
     /// <summary>What the stall offers for one region, lightest first.</summary>
     /// <remarks>

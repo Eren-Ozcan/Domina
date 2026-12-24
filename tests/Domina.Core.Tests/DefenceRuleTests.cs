@@ -19,11 +19,11 @@ public class DefenceRuleTests
     public void AnEvasionIsPaidForInStamina() =>
         Assert.Equal(12, StaminaSpentOn<AttackDodged>(RuleFixtures.Raised, WarriorClass.None), precision: 6);
 
-    /// <summary>§7: a catch costs 16.</summary>
+    /// <summary>§7: a catch costs 8.</summary>
     [Fact]
     public void ACatchIsPaidForInStamina() =>
         Assert.Equal(
-            16,
+            8,
             StaminaSpentOn<AttackCaught>(RuleFixtures.Raised with { CatchSkill = 1.0 }, WarriorClass.Torite),
             precision: 6);
 
