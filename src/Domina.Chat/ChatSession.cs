@@ -353,8 +353,14 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
             {
                 Season.Phase: SeasonPhase.Running,
                 Tribunal.Standing.Vote: SummonsVote.NotAsked,
-            } dojo
-            || !dojo.OpenVote())
+            } dojo)
+        {
+            return false;
+        }
+
+        // Typed before he was asked about, though no frame has read it yet: it is not a voice on him.
+        Read();
+        if (!dojo.OpenVote())
         {
             return false;
         }

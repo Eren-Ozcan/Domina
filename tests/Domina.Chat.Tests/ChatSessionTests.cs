@@ -621,6 +621,21 @@ public class ChatSessionTests
         AssertReplays(dojo);
     }
 
+    /// <summary>Typed before the vote opened and not read by any frame yet: it was not said about this man.</summary>
+    [Fact]
+    public void ALineWaitingWhenTheVoteOpensIsNotAVote()
+    {
+        DojoState dojo = Dojo();
+        ChatSession session = Session(dojo);
+        Disgrace(dojo);
+        _chat!.Say("early", "!ronin");
+
+        Assert.True(session.OpenVote());
+
+        Assert.Equal(IgnoredReason.OutsideWindow, Assert.IsType<CommandIgnored>(Assert.Single(Frame(session))).Reason);
+        Assert.Equal(0, session.Vote!.Tally.Total);
+    }
+
     /// <summary>With no chat there is no vote, and the tribunal gives the verdict it always gave.</summary>
     [Theory]
     [InlineData(false)]
