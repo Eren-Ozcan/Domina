@@ -675,7 +675,11 @@ multipliers**, they do not open a separate rule set:
 | **Tate (pavise)** | A fixed wooden shield planted in the ground: the warrior behind it is protected from ranged attack. There is **no** hand-carried shield; the tate is not equipment, it is part of the field |
 
 The contract says which field it takes place on; the team and the equipment decision follow
-from that. The arena draws all five since 2026-12-23; the rule itself is still switched off in the game.
+from that. The arena draws all five since 2026-12-23, and **the game deals them
+out since 2026-12-24, at the user's word**: a third of the board's ordinary jobs are fought on one of the five, equal shares,
+fixed by the term's seed and the day of the posting (`Campaign/FieldDraw.cs`). The ground is named on the board and on the
+terms sheet before anyone leaves. Bounties, raids and the last night stay on open ground. The difficulty they cost is given
+back in §5, "The fields on the board".
 
 ### Weapon proficiency
 
@@ -927,8 +931,8 @@ own axis:
 
 | | Was | Now | What it was measured against |
 |---|---|---|---|
-| `EncounterTuning.PowerPerDay` | 0.0072 | **0.011** | Deaths per warrior-fight back on the locked 4.7% (swept 0.0072-0.016: 2.6 / 4.2 / **4.9** / 5.3 / 6.0 / 7.0%). *It went to 0.010 on 2026-09-13 with the offer queue and came back to 0.011 on 2026-09-15 — see §11's queue block.* **0.0092 since 2026-10-02** — real collision (#25) cost the dojo the season, and this rung gives the death rate and the night back (§11's queue block). **0.0088 since 2026-12-24**, with the kit (below) |
-| `SeasonTuning.FinalRoundPowers` | 1.8-2.8 | **×1.30 → 2.34-3.64** | The five bouts are where a pool that binds pays most; swept ×1.15 / ×1.30 / ×1.45, nights won 14.2 / **9.7** / 6.0% with closures and deaths unmoved. **×0.95 of these since 2026-12-24: 2.22 / 2.47 / 2.72 / 2.96 / 3.46** (below) |
+| `EncounterTuning.PowerPerDay` | 0.0072 | **0.011** | Deaths per warrior-fight back on the locked 4.7% (swept 0.0072-0.016: 2.6 / 4.2 / **4.9** / 5.3 / 6.0 / 7.0%). *It went to 0.010 on 2026-09-13 with the offer queue and came back to 0.011 on 2026-09-15 — see §11's queue block.* **0.0092 since 2026-10-02** — real collision (#25) cost the dojo the season, and this rung gives the death rate and the night back (§11's queue block). **0.0088 on 2026-12-24**, with the kit, and **0.0084** the same day, with the fields (both below) |
+| `SeasonTuning.FinalRoundPowers` | 1.8-2.8 | **×1.30 → 2.34-3.64** | The five bouts are where a pool that binds pays most; swept ×1.15 / ×1.30 / ×1.45, nights won 14.2 / **9.7** / 6.0% with closures and deaths unmoved. **×0.95 of these on 2026-12-24** with the kit, and **2.17 / 2.41 / 2.65 / 2.89 / 3.37** the same day, with the fields (both below) |
 
 **The kit under the pool — re-locked 2026-12-24, at the user's word.** The plate, blunt and hook numbers were locked in
 September before the pool bound, and it undid them: when damage a swing is what is rationed, plate was an easy choice, cutting
@@ -949,6 +953,20 @@ out up to a point harder. Plate at its price is worth 4 nights and no longer 10,
 hooks are worth 2 (all three read before the last two numbers moved; `docs/engine-bed/2026-12-phase-e-kit/`, `2026-12-phase-e-kit-2/`). **Left out on purpose:** armour on the
 season's enemies, which costs six nights more, and a stamina price by weapon, which makes the jitte the answer to a two-hander.
 **Still open:** a nodachi for everybody is the strongest purchase in the game.
+
+**The fields on the board — 2026-12-24, at the user's word.** Dealing the fields out (§4) made the season harder, and the
+two difficulty numbers of the table above moved once more to give it back:
+
+| | With the kit | Now |
+|---|---|---|
+| `EncounterTuning.PowerPerDay` | 0.0088 | **0.0084** |
+| `SeasonTuning.FinalRoundPowers` | 2.22 / 2.47 / 2.72 / 2.96 / 3.46 | **2.17 / 2.41 / 2.65 / 2.89 / 3.37** |
+
+Six seeds of 1,600 dojos × 180 days, last nights won: the ordinary bed 26.65%, **23.07%** with the fields alone, **26.55%** with
+the new numbers; the rich bed 29.42 / 25.58 / **29.75%**. Closures and deaths come back with it. Two things do not: a fight pays
+about two gold less, and one or two dojos in a hundred more see a man cross the seppuku threshold. The measured dojo does not
+read the ground; a player who does should lose less. Apprentice and Legend have not been read with the fields on
+(`docs/engine-bed/2026-12-board-fields/`).
 
 The re-locked Master profile on the measuring bed: **30.4% of dojos closed, 10.1% of last nights won,
 net 30.1 a fight** (against the old 27.7% / 9.4% / 24.4). The season is a little harsher on the dojos
@@ -1912,7 +1930,7 @@ books, `Campaign/FinalNight.cs` the five bouts. What the code fixes about the de
   charm left to sell. A wounded man heals only on a day he eats, so nothing in the yard can change it. While the gate is
   open and somebody's wound is short enough for the last night, the doors stay open. A warrior a viewer might send is not
   waited for
-- **The five bouts** come at powers **2.22 / 2.47 / 2.72 / 2.96 / 3.46** against **2 / 3 / 3 / 4 / 1** men.
+- **The five bouts** come at powers **2.17 / 2.41 / 2.65 / 2.89 / 3.37** against **2 / 3 / 3 / 4 / 1** men.
   The fifth is `Adversaries.KuroganeHead`, deliberately kept **out of** the encounter pool: he is met
   once, at the end, or not at all
 - **A wound is carried onto the field as health, not as a refusal (2026-09-10).** "No healing between
@@ -2755,6 +2773,7 @@ on the field. The measurement is in §11.
       easier than before (27.5% of last nights against 24.0%). The figures: `docs/baselines/2026-10-slide/`.
     - **0.0092 → 0.0088 on 2026-12-24**, together with the night's powers ×0.95: the re-locked kit had made the ordinary
       season 5.5 nights harder. Neither dial does it alone; the curve moves closures and the powers move the night (§5).
+    - **0.0088 → 0.0084 the same day**, with the night's powers about 2.5% lower, to answer the fields on the board (§5).
   - **Decided 2026-09-13, and the other way round: a standing job pays less, not more**
     (`EncounterTuning.StaleFeePerDay` 0.25 a day, floored at 0.4 of the posting-day fee). The open
     proposal had been that the clerk sweetens work nobody takes; it was **rejected**, because a posting
