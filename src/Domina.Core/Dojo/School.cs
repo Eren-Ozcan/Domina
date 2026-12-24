@@ -489,6 +489,11 @@ public sealed class School
         // the same rule the owned list follows: a corrupted save may not open a door the tree closes.
         foreach ((SchoolNodeId id, int days) in sites ?? [])
         {
+            if (!Enum.IsDefined(id))
+            {
+                continue;
+            }
+
             SchoolNode node = SchoolTree.Find(id);
             if (Has(id) || (node.Requires is not null && !Has(node.Requires.Value)))
             {

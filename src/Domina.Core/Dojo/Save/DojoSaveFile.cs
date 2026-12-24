@@ -150,9 +150,20 @@ public static class DojoSaveFile
             return LoadResult.Failed($"The save could not be read: {e.Message}");
         }
 
-        return snapshot is null
-            ? LoadResult.Failed("The save resolved to an empty object.")
-            : Restore(snapshot, tuning);
+        if (snapshot is null)
+        {
+            return LoadResult.Failed("The save resolved to an empty object.");
+        }
+
+        try
+        {
+            return Restore(snapshot, tuning);
+        }
+        catch (Exception e)
+        {
+            // Whole as JSON and impossible in what it says. Thrown on, it would keep the backup from being tried.
+            return LoadResult.Failed($"The save could not be restored: {e.Message}");
+        }
     }
 
     /// <summary>
@@ -197,6 +208,7 @@ public static class DojoSaveFile
             older.State,
             [
                 "The last save could not be read; the day before it was loaded instead.",
+                .. current.Warnings,
                 .. older.Warnings,
             ]);
     }
@@ -282,8 +294,14 @@ public static class DojoSaveFile
             state.Goal.Restore(goal.Bits, goal.Came, goal.LastDay, goal.Man);
         }
 
-        foreach (WarriorSnapshot record in snapshot.Warriors ?? [])
+        foreach (WarriorSnapshot? record in snapshot.Warriors ?? [])
         {
+            if (record is null)
+            {
+                warnings.Add("An empty warrior record was skipped.");
+                continue;
+            }
+
             try
             {
                 RestoreWarrior(state, record, warnings);
@@ -294,9 +312,27 @@ public static class DojoSaveFile
             }
         }
 
+        ForgetTheMissing(state, warnings);
+
         state.VerifyPosts();
 
         return new LoadResult(state, warnings);
+    }
+
+    /// <summary>Takes a man who did not load off the tribunal's books: a day with a verdict on him cannot close.</summary>
+    private static void ForgetTheMissing(DojoState state, List<string> warnings)
+    {
+        List<Summons> called = [.. state.Tribunal.Queue];
+        if (state.Tribunal.Standing is Summons standing)
+        {
+            called.Add(standing);
+        }
+
+        foreach (Summons summons in called.Where(s => state.Roster.Find(s.Warrior) is null))
+        {
+            state.Tribunal.Forget(summons.Warrior);
+            warnings.Add($"The summons of '{summons.Name}' was dropped: he is not on the roster.");
+        }
     }
 
     /// <summary>The trial's rules the file names; an unreadable set loads as none, and says so.</summary>
@@ -318,6 +354,13 @@ public static class DojoSaveFile
 
     private static void RestoreWarrior(DojoState state, WarriorSnapshot record, List<string> warnings)
     {
+        if (record.Armor is { } worn
+            && (worn.Head is null || worn.Torso is null || worn.SwordArm is null
+                || worn.OffArm is null || worn.RightLeg is null || worn.LeftLeg is null))
+        {
+            throw new ArgumentException("a piece of his armour is missing.");
+        }
+
         string name = record.Name;
         if (string.IsNullOrWhiteSpace(name))
         {
