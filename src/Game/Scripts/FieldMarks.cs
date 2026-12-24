@@ -71,8 +71,10 @@ public sealed partial class FieldMarks : Node2D
 
         if (stands.DistanceTo(drawn) > 26)
         {
-            DrawLine(stands, drawn, new Color(ink, 0.42f), 2f);
-            DrawCircle(stands, 5f, new Color(ink, 0.7f));
+            DrawLine(stands, drawn, new Color(SceneryInk.Sumi, 0.55f), 4.5f, antialiased: true);
+            DrawLine(stands, drawn, new Color(ink, 0.7f), 2f, antialiased: true);
+            DrawCircle(stands, 7f, new Color(SceneryInk.Sumi, 0.7f), antialiased: true);
+            DrawCircle(stands, 5f, new Color(ink, 0.9f), antialiased: true);
         }
 
         Vector2[] ring = new Vector2[25];
@@ -85,8 +87,10 @@ public sealed partial class FieldMarks : Node2D
 
         // Ours stand on a filled disc and theirs inside an empty ring: the two sides differ in shape
         // and in value, so a player who does not see indigo against ochre still counts them.
-        DrawColoredPolygon(ring[..^1], mark.Ours ? new Color(UiKit.IndigoInk, 0.34f) : new Color(0, 0, 0, 0.35f));
-        DrawPolyline(ring, new Color(ink, 0.95f), mark.Ours ? 2f : 3f);
+        // Both rings are laid on a wider one of ink, because the ground under them may be pale.
+        DrawColoredPolygon(ring[..^1], mark.Ours ? new Color(UiKit.IndigoInk, 0.42f) : new Color(SceneryInk.Sumi, 0.46f));
+        DrawPolyline(ring, new Color(SceneryInk.Sumi, 0.85f), mark.Ours ? 6f : 7f, antialiased: true);
+        DrawPolyline(ring, ink, mark.Ours ? 2.5f : 3f, antialiased: true);
     }
 
     private void Plate(in FieldMark mark, List<Rect2> taken)

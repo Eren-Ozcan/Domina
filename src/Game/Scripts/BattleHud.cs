@@ -56,6 +56,7 @@ public sealed partial class BattleHud : CanvasLayer
 
     private VBoxContainer _stream = null!;
     private Label _place = null!;
+    private Label _seedLabel = null!;
     private Label _notice = null!;
     private CrowdStrip? _crowd;
     private Label _order = null!;
@@ -147,7 +148,7 @@ public sealed partial class BattleHud : CanvasLayer
         page.Resized += () => KeepInside(page, safe);
         KeepInside(page, safe);
 
-        BuildSides(safe, battle);
+        BuildSides(safe, battle, setup);
         BuildFoot(safe, onRetreat);
         BuildStill(safe);
 
@@ -172,11 +173,13 @@ public sealed partial class BattleHud : CanvasLayer
     /// <remarks>
     /// It lies on the near edge of the ground, over the two bands at the foot: a fight that has stopped with
     /// nothing said about it looks like a game that has hung, and anywhere higher it would lie over a man's name.
+    /// To the side and not in the middle, because the middle is where the men stand.
     /// </remarks>
     private void BuildStill(Control page)
     {
-        CenterContainer middle = new()
+        HBoxContainer middle = new()
         {
+            OffsetLeft = 60,
             AnchorRight = 1,
             AnchorTop = 1,
             AnchorBottom = 1,
@@ -186,9 +189,10 @@ public sealed partial class BattleHud : CanvasLayer
             Visible = false,
         };
         page.AddChild(middle);
+        _foot.Resized += () => middle.OffsetBottom = -(_foot.Size.Y + 28);
 
         _still = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        _still.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.Night, UiKit.OchreLit, 2));
+        _still.AddThemeStyleboxOverride("panel", UiKit.NightSlip(UiKit.OchreLit, solid: 1, shadow: 7));
         middle.AddChild(_still);
 
         HBoxContainer row = new();
@@ -238,7 +242,7 @@ public sealed partial class BattleHud : CanvasLayer
     private Control BuildStrip(FightCrowd? crowd)
     {
         PanelContainer band = new() { AnchorRight = 1 };
-        band.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(new Color(UiKit.Ground, 0.9f)));
+        band.AddThemeStyleboxOverride("panel", new PaperEave());
 
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 26);
@@ -246,6 +250,8 @@ public sealed partial class BattleHud : CanvasLayer
 
         _place = UiKit.OnNight("The field", UiKit.PaperInk, UiKit.FigureSize, display: true);
         row.AddChild(_place);
+        _seedLabel = UiKit.OnNight(string.Empty, UiKit.NightMuted, UiKit.NoteSize);
+        row.AddChild(_seedLabel);
 
         _stop = new Button { CustomMinimumSize = new Vector2(150, 0), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
         _stop.Pressed += _pace.Toggle;
@@ -279,14 +285,14 @@ public sealed partial class BattleHud : CanvasLayer
     /// The cards used to stand in two columns down the edges, and the fight walked behind them. A band
     /// two cards deep keeps the whole of the field clear: the highest raised blade is below it.
     /// </remarks>
-    private void BuildSides(Control page, ILiveFight battle)
+    private void BuildSides(Control page, ILiveFight battle, BattleSetup setup)
     {
         HBoxContainer sides = new()
         {
             AnchorRight = 1,
             OffsetLeft = 60,
             OffsetRight = -60,
-            OffsetTop = 84,
+            OffsetTop = 90,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         sides.AddThemeConstantOverride("separation", 60);
@@ -296,13 +302,17 @@ public sealed partial class BattleHud : CanvasLayer
         (_theirsHeading, GridContainer theirs) = Side(sides, "Theirs", UiKit.OchreLit);
 
         int number = 0;
+        Dictionary<WarriorId, Warrior> men = setup.PlayerSide.Concat(setup.EnemySide).ToDictionary(man => man.Id);
+
+        IReadOnlyDictionary<WarriorId, string> ourFaces = FightArt.Faces(setup.PlayerSide, enemy: false);
+        IReadOnlyDictionary<WarriorId, string> theirFaces = FightArt.Faces(setup.EnemySide, enemy: true);
 
         foreach (CombatantSnapshot snapshot in battle.Snapshots())
         {
             bool mine = snapshot.Team == EngineFight.PlayerTeam;
             string name = _names.GetValueOrDefault(snapshot.Id, snapshot.Id.ToString());
 
-            WarriorPanel panel = new(name, mine, mine ? null : $"{++number}");
+            WarriorPanel panel = new(name, mine, mine ? null : $"{++number}", men[snapshot.Id], (mine ? ourFaces : theirFaces)[snapshot.Id]);
             (mine ? ours : theirs).AddChild(panel.Root);
             _panels[snapshot.Id] = panel;
         }
@@ -344,6 +354,9 @@ public sealed partial class BattleHud : CanvasLayer
             AnchorRight = 1,
             OffsetTop = -194,
             OffsetBottom = -24,
+
+            // With the large letters the question is deeper than the band; it grows up and not off the screen.
+            GrowVertical = Control.GrowDirection.Begin,
             OffsetLeft = 60,
             OffsetRight = -60,
         };
@@ -362,27 +375,27 @@ public sealed partial class BattleHud : CanvasLayer
     private void BuildStream(Control parent)
     {
         PanelContainer panel = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
-        panel.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(new Color(UiKit.Night, 0.92f)));
+        panel.AddThemeStyleboxOverride("panel", UiKit.NightSlip(new Color(UiKit.NightMuted, 0.35f)));
         parent.AddChild(panel);
 
-        VBoxContainer column = UiKit.Padded(panel, 20, 12);
-        column.AddThemeConstantOverride("separation", 4);
-        column.AddChild(UiKit.OnNight(
-            string.Join(" ", "WHAT IS HAPPENING".ToCharArray()),
-            UiKit.NightMuted,
-            UiKit.SectionSize,
-            display: true));
+        // Four lines and a heading fill the band to its edge: a point more between them and the slip grows up onto
+        // the feet of the men in front.
+        VBoxContainer column = UiKit.Padded(panel, 20, 10);
+        column.AddThemeConstantOverride("separation", 3);
+        column.AddChild(UiKit.Headed("What is happening", onNight: true));
 
         _stream = new VBoxContainer();
-        _stream.AddThemeConstantOverride("separation", 2);
+        _stream.AddThemeConstantOverride("separation", 0);
         column.AddChild(_stream);
     }
 
     /// <summary>The only order that may be given, with what it costs beside it.</summary>
     private void BuildOrder(Control parent, Action onRetreat)
     {
-        PanelContainer panel = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        panel.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(new Color(UiKit.Night, 0.92f)));
+        // Wider than the stream beside it: with the large letters its two sentences would otherwise be five lines,
+        // and the slip would grow up over the feet of the men in front.
+        PanelContainer panel = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.4f };
+        panel.AddThemeStyleboxOverride("panel", UiKit.NightSlip(new Color(UiKit.NightMuted, 0.35f)));
         parent.AddChild(panel);
 
         HBoxContainer row = new();
@@ -391,11 +404,7 @@ public sealed partial class BattleHud : CanvasLayer
 
         VBoxContainer said = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         said.AddThemeConstantOverride("separation", 4);
-        said.AddChild(UiKit.OnNight(
-            string.Join(" ", "THE ONLY ORDER".ToCharArray()),
-            UiKit.NightMuted,
-            UiKit.SectionSize,
-            display: true));
+        said.AddChild(UiKit.Headed("The only order", onNight: true));
         said.AddChild(UiKit.Body(
             "They fight it themselves. You can pull the whole party off the field, and nothing else.",
             UiKit.PaperInk,
@@ -451,7 +460,7 @@ public sealed partial class BattleHud : CanvasLayer
         }
 
         PanelContainer sheet = new();
-        sheet.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.Night, UiKit.Brick, 3));
+        sheet.AddThemeStyleboxOverride("panel", new PaperBox { Paper = UiKit.Night, Line = UiKit.Brick, Width = 3, Cut = 16, Fibre = 0.08f });
         _foot.AddChild(sheet);
         _confirm = sheet;
         _pace.Ask();
@@ -511,9 +520,9 @@ public sealed partial class BattleHud : CanvasLayer
         PanelContainer card = new()
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            SizeFlagsStretchRatio = cost.Clause.Length,
+            SizeFlagsStretchRatio = cost.Clause.Length + 24,
         };
-        card.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.Ink));
+        card.AddThemeStyleboxOverride("panel", UiKit.NightSlip(solid: 1));
 
         VBoxContainer column = UiKit.Padded(card, 10, 6);
         column.AddThemeConstantOverride("separation", 2);
@@ -546,7 +555,7 @@ public sealed partial class BattleHud : CanvasLayer
         {
             if (_panels.TryGetValue(snapshot.Id, out WarriorPanel? panel))
             {
-                panel.Refresh(snapshot);
+                panel.Refresh(snapshot, battle.IsFinished);
             }
         }
 
@@ -580,7 +589,7 @@ public sealed partial class BattleHud : CanvasLayer
                 : string.Empty;
         TellWhatHappened(battle);
 
-        _place.Text = HudModel.DescribeStatus(_seed, battle.ElapsedSeconds, battle.Result, _field);
+        TellPlace(HudModel.DescribeStatus(_seed, battle.ElapsedSeconds, battle.Result, _field));
         _crowd?.Refresh(battle.Events, over: battle.Result is not null, stalled: battle.Result?.Outcome == BattleOutcome.Stalled);
 
         if (battle.Result is not null)
@@ -591,6 +600,18 @@ public sealed partial class BattleHud : CanvasLayer
             _notice.Text = "the field is clear — the way back is at the foot of the screen";
             _notice.AddThemeColorOverride("font_color", UiKit.NightMuted);
         }
+    }
+
+    /// <summary>
+    /// The status line, with the seed set apart in the small letters: it is there to reopen the fight by, and
+    /// not to be read during it.
+    /// </summary>
+    private void TellPlace(string status)
+    {
+        string[] said = status.Split("  ·  ");
+        string seed = Array.Find(said, part => part.StartsWith("seed ", StringComparison.Ordinal)) ?? string.Empty;
+        _place.Text = string.Join("  ·  ", said.Where(part => part != seed));
+        _seedLabel.Text = seed;
     }
 
     /// <summary>Prints whatever the fight has said since the last frame (see <see cref="FightTelling"/>).</summary>
@@ -621,9 +642,10 @@ public sealed partial class BattleHud : CanvasLayer
 
         foreach (FightLine line in _telling.Lines)
         {
+            // The red of the page is for what the dojo has lost. In every line it would stand out from nothing.
             Color colour = line.Voice switch
             {
-                FightVoice.Ours => UiKit.BrickLit,
+                _ when line.Lost => UiKit.BrickLit,
                 FightVoice.Quiet => UiKit.NightMuted,
                 _ => UiKit.PaperInk,
             };
@@ -766,41 +788,67 @@ public sealed partial class BattleHud : CanvasLayer
     /// </remarks>
     private sealed class WarriorPanel
     {
+        private const float Head = FightArt.CardHead;
+
         private readonly Label _name;
         private readonly Label _figure;
         private readonly Label _state;
-        private readonly HBoxContainer _pips;
+        private readonly PaperPips _pips;
         private readonly Color _colour;
         private readonly string _warriorName;
+        private readonly bool _ours;
+        private float _room = -1;
         private readonly Control _root;
 
-        public WarriorPanel(string name, bool ours, string? number)
+        public WarriorPanel(string name, bool ours, string? number, Warrior man, string drawnFrom)
         {
             _warriorName = name;
+            _ours = ours;
             _colour = ours ? new Color(0.42f, 0.55f, 0.80f) : UiKit.Heading;
 
             PanelContainer panel = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-            panel.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(new Color(UiKit.Night, 0.92f)));
+            panel.AddThemeStyleboxOverride("panel", UiKit.NightSlip(solid: 0.94f, strip: _colour));
 
-            VBoxContainer column = UiKit.Padded(panel, 14, 8);
-            column.AddThemeConstantOverride("separation", 5);
+            HBoxContainer row = new();
+            row.AddThemeConstantOverride("separation", 12);
+            UiKit.Padded(panel, 14, 8).AddChild(row);
 
-            HBoxContainer heading = new();
-            heading.AddThemeConstantOverride("separation", 8);
-            column.AddChild(heading);
+            // His head is shorter than the three lines beside it, so the card is as tall as it was without it.
+            WarriorPortrait face = new(PortraitCrop.Head, new Vector2(Head, Head), framed: false, enemy: !ours)
+            {
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            };
+            face.Print(
+                man.Id, drawnFrom, man.HasDisability(BodyPart.Eye) ? BodyPartSet.Eye : default, kit: WarriorKit.Of(man));
+            Control bust = new() { CustomMinimumSize = new Vector2(Head, Head), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+            bust.AddChild(face);
+            row.AddChild(bust);
 
             // Four men of one school carry one name. The number is the same number the mark over his
-            // head carries, and it is the only thing that ties the card to the man.
+            // head carries, and it is the only thing that ties the card to the man. It is pinned over the
+            // corner of his picture, where it takes nothing from the line his name is on.
             if (number is not null)
             {
                 Label mark = UiKit.OnNight(number, UiKit.Night, UiKit.HeadSize, display: true);
                 mark.HorizontalAlignment = HorizontalAlignment.Center;
-                mark.CustomMinimumSize = new Vector2(30, 0);
-                PanelContainer square = new();
-                square.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.OchreLit));
+                mark.CustomMinimumSize = new Vector2(24, 0);
+                PanelContainer square = new() { Position = new Vector2(-5, -5) };
+                square.AddThemeStyleboxOverride("panel", new PaperBox { Paper = UiKit.OchreLit, Torn = 1.5f, Fibre = 0.15f });
                 square.AddChild(mark);
-                heading.AddChild(square);
+                bust.AddChild(square);
             }
+
+            VBoxContainer column = new()
+            {
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            };
+            column.AddThemeConstantOverride("separation", 5);
+            row.AddChild(column);
+
+            HBoxContainer heading = new();
+            heading.AddThemeConstantOverride("separation", 8);
+            column.AddChild(heading);
 
             _name = UiKit.OnNight(name, UiKit.PaperInk, UiKit.HeadSize, display: true);
             _name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -812,19 +860,8 @@ public sealed partial class BattleHud : CanvasLayer
             _figure.HorizontalAlignment = HorizontalAlignment.Right;
             heading.AddChild(_figure);
 
-            _pips = new HBoxContainer();
-            _pips.AddThemeConstantOverride("separation", 3);
+            _pips = new PaperPips(Pips, 13);
             column.AddChild(_pips);
-
-            for (int i = 0; i < Pips; i++)
-            {
-                _pips.AddChild(new ColorRect
-                {
-                    Color = _colour,
-                    CustomMinimumSize = new Vector2(0, 12),
-                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                });
-            }
 
             _state = UiKit.Body(string.Empty, UiKit.NightMuted, UiKit.BodySize, wrap: false);
             _root = panel;
@@ -833,7 +870,7 @@ public sealed partial class BattleHud : CanvasLayer
 
         public Control Root => _root;
 
-        public void Refresh(in CombatantSnapshot snapshot)
+        public void Refresh(in CombatantSnapshot snapshot, bool over)
         {
             // Rounded up, so a man on his last sliver reads 1 and not 0: a living warrior printed as
             // dead is the one lie the interface must never tell.
@@ -845,19 +882,20 @@ public sealed partial class BattleHud : CanvasLayer
 
             int lit = (int)Math.Ceiling(Math.Clamp(snapshot.HealthFraction, 0, 1) * Pips);
 
-            for (int i = 0; i < _pips.GetChildCount(); i++)
+            _pips.Left(lit, spent ? UiKit.Brick.Lightened(0.12f) : _colour);
+
+            // Ours are called by the first word, over their heads too, so a long name may lose its end. Theirs
+            // are told apart by the last.
+            if (!_ours && !Mathf.IsEqualApprox(_room, _name.Size.X))
             {
-                if (_pips.GetChild(i) is ColorRect pip)
-                {
-                    pip.Color = i < lit
-                        ? (spent ? UiKit.Brick : _colour)
-                        : new Color(0.169f, 0.141f, 0.110f);
-                }
+                _room = _name.Size.X;
+                Font face = _name.GetThemeFont("font");
+                _name.Text = HudModel.NameThatFits(
+                    _warriorName, text => face.GetStringSize(text, fontSize: UiKit.HeadSize).X <= _room);
             }
 
-            _name.Text = _warriorName;
             _root.Modulate = snapshot.IsActive ? Colors.White : new Color(1, 1, 1, 0.55f);
-            _state.Text = HudModel.DescribeState(snapshot);
+            _state.Text = over && snapshot.IsActive ? "standing" : HudModel.DescribeState(snapshot);
             _state.AddThemeColorOverride("font_color", spent ? UiKit.BrickLit : UiKit.NightMuted);
         }
     }

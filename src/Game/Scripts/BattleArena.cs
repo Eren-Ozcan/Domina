@@ -82,12 +82,23 @@ public sealed partial class BattleArena : Node2D
 
     private readonly Dictionary<WarriorId, string> _marks = [];
 
+    /// <summary>What each man has in his hand while it is not empty: his own weapon, or one he took up.</summary>
+    private readonly Dictionary<WarriorId, ItemArtKind> _held = [];
+
+    /// <summary>What lies on the ground, by the thing the fight keeps for it.</summary>
+    private readonly Dictionary<GroundWeapon, Node2D> _fallen = [];
+
+    private int _eventsRead;
+
     private ArenaChoreography _choreography = null!;
     private FieldSpread _spread = null!;
     private BattleSetup _setup = null!;
     private ILiveFight _battle = null!;
     private BattleHud _hud = null!;
     private bool _reported;
+
+    /// <summary>Seconds since the last blow.</summary>
+    private double _over;
 
     /// <summary>The fight's seed. The same seed gives the same fight — watching it again is free.</summary>
     [Export]
@@ -237,11 +248,58 @@ public sealed partial class BattleArena : Node2D
             Rig(reaction.Warrior)?.React(reaction);
         }
 
+        for (; _eventsRead < _battle.Events.Count; _eventsRead++)
+        {
+            if (_battle.Events[_eventsRead] is WeaponPickedUp found)
+            {
+                _held[found.Warrior] = ItemArtKinds.OfWeapon(found.Weapon);
+            }
+        }
+
+        LayWeapons();
+
         if (_battle.IsFinished && !_reported)
         {
             _reported = true;
             GD.Print($"Fight ended: {_battle.Result!.Outcome} ({_battle.Result.ElapsedSeconds:F1} s)");
             Finished?.Invoke(_battle.Result);
+        }
+    }
+
+    /// <summary>Puts what fell where the fight says it lies, and takes away what was picked up.</summary>
+    /// <remarks>
+    /// The fight decides the spot and the men walk to it, so it is read from there and nowhere else. It lies on the
+    /// ground, under every man's feet and over the rings.
+    /// </remarks>
+    private void LayWeapons()
+    {
+        if (_battle is not EngineFight fight || CutoutArt.ForSide(player: true) is not { } art)
+        {
+            return;
+        }
+
+        foreach (GroundWeapon gone in _fallen.Keys.Except(fight.OnTheGround).ToArray())
+        {
+            _fallen[gone].QueueFree();
+            _fallen.Remove(gone);
+        }
+
+        foreach (GroundWeapon lying in fight.OnTheGround)
+        {
+            if (_fallen.ContainsKey(lying))
+            {
+                continue;
+            }
+
+            // The ground is seen from low down: a thing flat on it is as wide as it is long and a third as deep.
+            ScenePoint at = _choreography.Layout.Project(lying.Position);
+            float scale = _choreography.Layout.ScaleAt(lying.Position.Y);
+            Node2D spot = new() { Position = new Vector2(at.X, at.Y), Scale = new Vector2(scale, scale * 0.45f), ZIndex = SetZ + 3 };
+            Node2D thing = new() { Rotation = -Mathf.Pi / 2 + 0.5f, Position = new Vector2(-40, 0) };
+            FaceArt.Hang(thing, art, ItemArtKinds.Of(lying.Weapon), 1f);
+            spot.AddChild(thing);
+            AddChild(spot);
+            _fallen[lying] = spot;
         }
     }
 
@@ -251,6 +309,7 @@ public sealed partial class BattleArena : Node2D
 
         IReadOnlyDictionary<WarriorId, FieldSpot> spots = _spread.Place(snapshots, _choreography, delta);
         List<FieldMark> marks = [];
+        _over += _battle.IsFinished ? delta : 0;
 
         foreach (CombatantSnapshot snapshot in snapshots)
         {
@@ -259,7 +318,11 @@ public sealed partial class BattleArena : Node2D
                 continue;
             }
 
-            rig.Advance(snapshot.State, snapshot.StateProgress, delta);
+            (CombatState state, double progress) = _battle.IsFinished
+                ? RigAnimator.Settled(snapshot.State, snapshot.StateProgress, _over)
+                : (snapshot.State, snapshot.StateProgress);
+            rig.Advance(state, progress, delta);
+            rig.Carry(snapshot.Disarmed ? ItemArtKind.Fists : _held[snapshot.Id]);
 
             // The figure is painted beside the ground the simulation puts it on when that ground is
             // crowded. That is drawing and nothing else: the fight, its events and its record never hear
@@ -283,7 +346,8 @@ public sealed partial class BattleArena : Node2D
 
             if (down)
             {
-                rig.Modulate = new Color(0.42f, 0.40f, 0.40f);
+                // Spent, and not in the shade: dark enough to stand back from the living, light enough to be a man.
+                rig.Modulate = new Color(0.62f, 0.59f, 0.58f);
             }
 
             marks.Add(new FieldMark(
@@ -307,6 +371,11 @@ public sealed partial class BattleArena : Node2D
 
     private void SpawnRigs()
     {
+        Vector2 window = GetViewport().GetScreenTransform().Scale;
+        Vector2I Pixels(float width, float height) => ItemArtIcon.PixelsOf(window, new Vector2(width, height));
+        ItemArtJob.MakeAll(
+            FightArt.Needed(_setup.PlayerSide, enemy: false, Pixels).Concat(FightArt.Needed(_setup.EnemySide, enemy: true, Pixels)));
+
         Spawn(_setup.PlayerSide, EngineFight.PlayerTeam);
         Spawn(_setup.EnemySide, EngineFight.EnemyTeam);
     }
@@ -314,6 +383,7 @@ public sealed partial class BattleArena : Node2D
     private void Spawn(IReadOnlyList<Warrior> side, int team)
     {
         bool isPlayer = team == EngineFight.PlayerTeam;
+        IReadOnlyDictionary<WarriorId, string> faces = FightArt.Faces(side, enemy: !isPlayer);
 
         for (int i = 0; i < side.Count; i++)
         {
@@ -322,7 +392,14 @@ public sealed partial class BattleArena : Node2D
             // The starting position is given by the core; only the node is built here.
             var rig = new WarriorRig { Art = CutoutArt.ForSide(isPlayer) };
             AddChild(rig);
-            rig.Build(warrior, isPlayer ? PlayerTint : EnemyTint, isPlayer ? 1f : -1f);
+            string face = faces[warrior.Id];
+            WarriorKit kit = WarriorKit.Of(warrior);
+            rig.Build(warrior.Id, face, isPlayer ? PlayerTint : EnemyTint, isPlayer ? 1f : -1f, kit);
+
+            BodyPartSet lost = FightArt.LostBy(warrior);
+            rig.Stand(lost);
+            _held[warrior.Id] = ItemArtKinds.Of(warrior.UsableWeapon);
+            FaceArt.Dress(rig, WarriorLook.Of(warrior.Id, face), kit.Head, lost.Has(BodyPart.Eye), _held[warrior.Id]);
 
             _rigs[warrior.Id] = rig;
 
@@ -339,34 +416,24 @@ public sealed partial class BattleArena : Node2D
         // The set is drawn from the same layout the men are stood on, so the far edge on the paper is
         // the far edge the choreography walks them to (see ArenaArt). The hills, the rope and the dirt go
         // on past both ends of the field, so a wide window shows more of the same place.
-        const float Beyond = 2400f;
+        const float Beyond = 1400f;
 
-        foreach ((Color fill, Vector2[] points) in ArenaArt.Ground(
+        AddChild(new SceneryStand
+        {
+            Block = ArenaArt.Ground(
+                layout, _setup.Field, _setup.Tuning, height: 1800f, beyond: Beyond, watched: Crowd is not null, lastNight: LastNight),
+            ZIndex = SetZ,
+        });
+
+        foreach (Vector2 root in ArenaArt.Flames(layout, _setup.Field, _setup.Tuning))
+        {
+            AddChild(new SceneryFlame { Position = root, ZIndex = SetZ + 1 });
+        }
+
+        foreach ((SceneryBlock block, int order) in ArenaArt.Among(
             layout, _setup.Field, _setup.Tuning, height: 1800f, beyond: Beyond))
         {
-            AddChild(new Polygon2D { Polygon = points, Color = fill, ZIndex = SetZ });
+            AddChild(new SceneryStand { Block = block, ZIndex = order });
         }
-
-        foreach ((Color fill, Vector2[] points, int order) in ArenaArt.Among(
-            layout, _setup.Field, _setup.Tuning, height: 1800f, beyond: Beyond))
-        {
-            AddChild(new Polygon2D { Polygon = points, Color = fill, ZIndex = order });
-        }
-
-        if (_setup.Field == FieldFeature.Bridge)
-        {
-            // The field's near edge is out over the water there; the deck has an edge of its own.
-            return;
-        }
-
-        var ground = new Line2D
-        {
-            Points = [new Vector2(-Beyond, layout.FrontGroundY), new Vector2(layout.Width + Beyond, layout.FrontGroundY)],
-            Width = 4f,
-            DefaultColor = new Color(0.32f, 0.30f, 0.28f),
-            ZIndex = SetZ + 1,
-        };
-
-        AddChild(ground);
     }
 }

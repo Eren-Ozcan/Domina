@@ -93,6 +93,9 @@ internal sealed class EngineFight : ILiveFight
     /// </remarks>
     private readonly List<GroundWeapon> _dropped = [];
 
+    /// <summary>The same weapons, for whoever draws the field. Nothing in the fight reads it.</summary>
+    internal IReadOnlyList<GroundWeapon> OnTheGround => _dropped;
+
     /// <summary>
     /// Has the first hit landed? This is the threshold that unlocks the flee key.
     /// </summary>
