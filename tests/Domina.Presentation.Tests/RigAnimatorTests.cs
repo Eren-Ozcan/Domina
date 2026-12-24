@@ -285,4 +285,26 @@ public class RigAnimatorTests
         Assert.True(fleeing.Torso > waiting.Torso);
         Assert.True(fleeing.Head < waiting.Head);
     }
+
+    /// <summary>When the fight is over nobody is left in the middle of a stroke: he ends it and stands.</summary>
+    [Theory]
+    [InlineData(CombatState.AttackRecovery)]
+    [InlineData(CombatState.AttackWindup)]
+    [InlineData(CombatState.Charging)]
+    [InlineData(CombatState.Stunned)]
+    public void TheLivingStandOnceTheFightIsOver(CombatState state)
+    {
+        Assert.Equal((CombatState.Idle, 0), RigAnimator.Settled(state, 0.5, since: 1));
+    }
+
+    /// <summary>The stroke is finished from where it was, and the dead are left as they lie.</summary>
+    [Fact]
+    public void TheLastStrokeIsFinishedAndTheDeadStayDown()
+    {
+        (CombatState state, double progress) = RigAnimator.Settled(CombatState.AttackRecovery, 0.2, since: 0.1);
+
+        Assert.Equal(CombatState.AttackRecovery, state);
+        Assert.Equal(0.4, progress, 6);
+        Assert.Equal((CombatState.Dead, 1), RigAnimator.Settled(CombatState.Dead, 1, since: 5));
+    }
 }

@@ -54,6 +54,9 @@ public sealed class RigAnimator
     /// </summary>
     public bool CanRoll { get; set; } = true;
 
+    /// <summary>Which way this man comes to lie when he falls; any number, the same one always falls the same way.</summary>
+    public int Lies { get; set; }
+
     /// <summary>Lost limbs are permanent — they are not put back.</summary>
     public bool HasLost(BodyPart part) => _lost.Contains(part);
 
@@ -149,6 +152,24 @@ public sealed class RigAnimator
 
         return null;
     }
+
+    /// <summary>What a man is drawn doing once the fight is over: he finishes the stroke he was in and stands.</summary>
+    /// <remarks>
+    /// The fight stops on the last blow, and whoever was in the middle of a swing stayed there, arms over his head,
+    /// for as long as the field was looked at. This is the drawing only: the record keeps the state he ended in.
+    /// </remarks>
+    /// <param name="state">The state the fight stopped in.</param>
+    /// <param name="progress">How far that state had come.</param>
+    /// <param name="since">Seconds since the fight ended.</param>
+    public static (CombatState State, double Progress) Settled(CombatState state, double progress, double since) => state switch
+    {
+        CombatState.Dead or CombatState.Yielded or CombatState.Escaped => (state, progress),
+        CombatState.AttackRecovery or CombatState.ThrowRecovery when progress + (since / 0.5) < 1 =>
+            (state, progress + (since / 0.5)),
+        CombatState.AttackWindup or CombatState.ThrowWindup or CombatState.ChargeWindup when progress - (since / 0.35) > 0 =>
+            (state, progress - (since / 0.35)),
+        _ => (CombatState.Idle, 0),
+    };
 
     /// <summary>Advances the timers and produces this frame's pose.</summary>
     /// <param name="state">The state reported by the core.</param>
@@ -489,8 +510,7 @@ public sealed class RigAnimator
         float t = Curves.Smooth(_deathLean);
 
         // He goes down on his face: the sword arm ends along the ground past his head, the other by his side.
-
-        return new RigPose
+        RigPose onHisFace = new()
         {
             Visible = true,
             RootRotation = t * 1.45f,
@@ -503,6 +523,46 @@ public sealed class RigAnimator
             NearHip = 0.4f * t,
             FarHip = -0.25f * t,
             Weapon = -0.45f + (0.40f * t),
+        };
+
+        return (Lies % 4) switch
+        {
+            // The same way down, one knee drawn up under him and the arm fallen short.
+            1 => onHisFace with
+            {
+                NearShoulder = -0.55f - (1.55f * t),
+                NearElbow = -0.80f - (0.55f * t),
+                NearHip = -0.75f * t,
+                NearKnee = 1.45f * t,
+            },
+
+            // On his back, the sword arm thrown out behind his head.
+            2 => onHisFace with
+            {
+                RootRotation = t * -1.50f,
+                Torso = -0.12f * t,
+                Head = -0.20f * t,
+                NearShoulder = -0.55f - (2.10f * t),
+                NearElbow = -0.80f + (0.50f * t),
+                FarShoulder = -0.75f + (1.00f * t),
+                NearHip = -0.45f * t,
+                NearKnee = 0.75f * t,
+                FarHip = 0.10f * t,
+            },
+
+            // Folded over himself.
+            3 => onHisFace with
+            {
+                Torso = 0.55f * t,
+                Head = 0.75f * t,
+                NearShoulder = -0.55f - (0.75f * t),
+                NearElbow = -0.80f - (0.50f * t),
+                NearHip = -0.95f * t,
+                NearKnee = 1.30f * t,
+                FarHip = -0.60f * t,
+                FarKnee = 1.05f * t,
+            },
+            _ => onHisFace,
         };
     }
 
