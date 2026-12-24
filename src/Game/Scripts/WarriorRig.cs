@@ -181,6 +181,7 @@ public sealed partial class WarriorRig : Node2D
         _kit = kit ?? WarriorKit.Default;
         _animator.Lies = Math.Abs(id.Value);
         _animator.CanRoll = _kit.Torso != PlateWeight.Heavy;
+        _animator.Stroke = Strokes.Of(StrokeClip.KindOf(_kit.Weapon));
 
         // The man's own shade is a nudge on the team tint, not a colour of his own: the side must stay
         // readable across a room, and six men on one side still have to be told apart on a sheet.
@@ -252,6 +253,7 @@ public sealed partial class WarriorRig : Node2D
         }
 
         _carried = kind;
+        _animator.Stroke = Strokes.Of(StrokeClip.KindOf(kind));
         if (kind == ItemArtKind.Fists)
         {
             if (_weapon is not null)

@@ -9,7 +9,7 @@ namespace Domina.Presentation;
 /// <para>
 /// <b>Position is no longer produced here, it is read from the core.</b> The warriors really walk on
 /// the arena plane; this class only projects that plane onto the screen and adds purely visual
-/// decoration on top (such as leaning back while gathering the sword).
+/// decoration on top (such as leaning back while gathering a throw).
 /// </para>
 /// <para>
 /// There used to be a fake space here: the move distance, the escape distance and the death position
@@ -27,12 +27,13 @@ public sealed class ArenaChoreography(ArenaLayout layout)
     {
         ScenePoint ground = Layout.Project(snapshot.Position);
 
-        if (snapshot.State is not (CombatState.AttackWindup or CombatState.ThrowWindup))
+        if (snapshot.State is not CombatState.ThrowWindup)
         {
             return ground;
         }
 
-        // A slight lean back while gathering the sword — purely visual, with no counterpart in the core.
+        // A slight lean back while gathering a throw — purely visual, with no counterpart in the core. A blow's
+        // step back and forward is in its clip (StrokeClip).
         float drawBack = Layout.WindupDrawBack * Curves.Smooth((float)snapshot.StateProgress);
         return ground with { X = ground.X - (snapshot.Facing * drawBack) };
     }

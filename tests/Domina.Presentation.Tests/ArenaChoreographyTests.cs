@@ -63,11 +63,11 @@ public class ArenaChoreographyTests
     }
 
     /// <summary>
-    /// A slight lean back while gathering the sword — the only position decoration with no counterpart in
+    /// A slight lean back while gathering a throw — the only position decoration with no counterpart in
     /// the core. The direction depends on the way the warrior faces.
     /// </summary>
     [Fact]
-    public void TheWindupLeansBackFromTheFacing()
+    public void AThrowsWindupLeansBackFromTheFacing()
     {
         ArenaChoreography arena = Arena();
         var spot = new ArenaPoint(640, 0);
@@ -75,7 +75,7 @@ public class ArenaChoreographyTests
         ScenePoint idle = arena.PositionFor(TestSnapshots.Of(1, position: spot));
         ScenePoint winding = arena.PositionFor(TestSnapshots.Of(
             1,
-            state: CombatState.AttackWindup,
+            state: CombatState.ThrowWindup,
             progress: 1,
             position: spot,
             facing: 1));
@@ -84,7 +84,7 @@ public class ArenaChoreographyTests
 
         ScenePoint mirrored = arena.PositionFor(TestSnapshots.Of(
             1,
-            state: CombatState.AttackWindup,
+            state: CombatState.ThrowWindup,
             progress: 1,
             position: spot,
             facing: -1));
