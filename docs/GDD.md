@@ -1745,6 +1745,10 @@ damage and showiness and go through the chat's own formula and band. One real vo
 nothing, and bounties and the last night have no fee effect. The reading rolls no die and is journaled, so a replay never
 asks again. Its numbers are candidates (`AudienceTuning`, `docs/engine-bed/2026-12-ai-crowd/`).
 
+**A bounty's reward stays the sum it was promised at (the user's decision, 2026-12-24).** Neither the crowd nor the clerk's
+standing moves it, though both move the fee of the board's work. It is a price on a head, named when the word is given. This is
+on purpose and not a gap to be closed.
+
 **The seppuku vote also opens when the fight ends in real time.** The time model moved to pausable
 real time (§10) but the queue mechanics were kept: a warrior who falls below the threshold waits, the
 vote opens when the fight ends and runs until the player ends it (§6), and there are never two votes at once. Stopping the
