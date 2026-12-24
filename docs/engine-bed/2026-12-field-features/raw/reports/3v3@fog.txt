@@ -1,0 +1,42 @@
+Scenario        : 3v3 — dojo team vs enemy team (3v3)
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : never pull out
+Kit             : from the scenario
+Field           : fog
+Wall clock      : 7.31 s (2737 fights/s)
+Fight duration  : 20.1 s on average (in game)
+Longest fight   : 59.6 s (seed 3573)
+
+Outcome
+  Victory                    14026  70.13%
+  Withdrawal                  1907  9.54%
+  Rout                        4067  20.34%
+  Stalled (anomaly)              0  0.00%
+
+Player side (60000 warrior-fights)
+  Deaths                     28439  47.40%
+  Escapes                     2510  4.18%
+  Limb losses                 2456  4.09%
+    · arm                      862  1.44%
+    · leg                     1052  1.75%
+    · eye                      612  1.02%
+  Hit rate                  62.2%
+  Damage dealt/taken        6722515 / 4736452
+  Stuns (per warrior)       taken 0.40 / inflicted 0.11
+  Catches (per warrior)     made 0.00 / suffered 0.00
+  Blocks (per warrior)      0.19 blows met
+  Armour wear               10.7 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 5.36% (picked up 14.9%) / inflicted (per warrior) 0.01
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       1.25  arrival 95.2%  free hits/charge 0.20
+    · scattered in windup  0.0%
+    · launch moment        average 1.04 s, latest 38.90 s
+
+Enemy side (60000 warrior-fights)
+  Deaths                     50200  83.67%
+  Weapon dropped              1851  3.08%
+
+CSV written: C:\Users\ereno\AppData\Local\Temp\claude\s\333273519635\scratchpad\field\z\3v3@fog.csv

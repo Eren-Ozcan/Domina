@@ -1,0 +1,42 @@
+Scenario        : katana — one-handed master vs oni (1v1) — the control for sword catching
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : never pull out
+Kit             : from the scenario
+Field           : night
+Wall clock      : 3.43 s (5836 fights/s)
+Fight duration  : 24.5 s on average (in game)
+Longest fight   : 82.0 s (seed 8344)
+
+Outcome
+  Victory                    13239  66.20%
+  Withdrawal                  3770  18.85%
+  Rout                        2991  14.95%
+  Stalled (anomaly)              0  0.00%
+
+Player side (20000 warrior-fights)
+  Deaths                      2991  14.95%
+  Escapes                     3770  18.85%
+  Limb losses                  615  3.08%
+    · arm                      202  1.01%
+    · leg                      290  1.45%
+    · eye                      126  0.63%
+  Hit rate                  55.3%
+  Damage dealt/taken        2866627 / 1897474
+  Stuns (per warrior)       taken 0.07 / inflicted 0.09
+  Catches (per warrior)     made 0.00 / suffered 0.00
+  Blocks (per warrior)      0.41 blows met
+  Armour wear               32.4 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 1.09% (picked up 6.8%) / inflicted (per warrior) 0.01
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       0.44  arrival 97.4%  free hits/charge 0.61
+    · scattered in windup  0.0%
+    · launch moment        average 0.75 s, latest 18.40 s
+
+Enemy side (20000 warrior-fights)
+  Deaths                     13239  66.20%
+  Weapon dropped              1931  9.65%
+
+CSV written: C:\Users\ereno\AppData\Local\Temp\claude\s\333273519635\scratchpad\field\z\katana@night.csv

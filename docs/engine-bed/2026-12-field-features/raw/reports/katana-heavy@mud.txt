@@ -1,0 +1,42 @@
+Scenario        : katana — one-handed master vs oni (1v1) — the control for sword catching
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : never pull out
+Kit             : Ō-yoroi
+Field           : mud
+Wall clock      : 3.46 s (5785 fights/s)
+Fight duration  : 37.6 s on average (in game)
+Longest fight   : 104.0 s (seed 16813)
+
+Outcome
+  Victory                    16009  80.05%
+  Withdrawal                   647  3.23%
+  Rout                        3344  16.72%
+  Stalled (anomaly)              0  0.00%
+
+Player side (20000 warrior-fights)
+  Deaths                      3344  16.72%
+  Escapes                      647  3.23%
+  Limb losses                   12  0.06%
+    · arm                        5  0.03%
+    · leg                        7  0.03%
+    · eye                        0  0.00%
+  Hit rate                  65.5%
+  Damage dealt/taken        3068819 / 1711311
+  Stuns (per warrior)       taken 0.00 / inflicted 0.01
+  Catches (per warrior)     made 0.00 / suffered 0.00
+  Blocks (per warrior)      0.36 blows met
+  Armour wear               85.4 damage (per warrior-fight)
+  Armour loss               warrior 0.10% / pieces (per warrior) 0.00
+  Weapon drops              own 0.01% (picked up 50.0%) / inflicted (per warrior) 0.00
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       0.22  arrival 100.0%  free hits/charge 0.61
+    · scattered in windup  0.0%
+    · launch moment        average 0.75 s, latest 0.75 s
+
+Enemy side (20000 warrior-fights)
+  Deaths                     16009  80.05%
+  Weapon dropped              4454  22.27%
+
+CSV written: C:\Users\ereno\AppData\Local\Temp\claude\s\333273519635\scratchpad\field\z\katana-heavy@mud.csv

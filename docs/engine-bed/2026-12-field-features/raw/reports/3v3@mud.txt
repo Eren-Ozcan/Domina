@@ -1,0 +1,42 @@
+Scenario        : 3v3 — dojo team vs enemy team (3v3)
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : never pull out
+Kit             : from the scenario
+Field           : mud
+Wall clock      : 8.56 s (2336 fights/s)
+Fight duration  : 22.9 s on average (in game)
+Longest fight   : 66.7 s (seed 1019)
+
+Outcome
+  Victory                    11234  56.17%
+  Withdrawal                  1965  9.83%
+  Rout                        6801  34.01%
+  Stalled (anomaly)              0  0.00%
+
+Player side (60000 warrior-fights)
+  Deaths                     35424  59.04%
+  Escapes                     2404  4.01%
+  Limb losses                 2834  4.72%
+    · arm                      984  1.64%
+    · leg                     1234  2.06%
+    · eye                      715  1.19%
+  Hit rate                  63.3%
+  Damage dealt/taken        6178708 / 5307094
+  Stuns (per warrior)       taken 0.39 / inflicted 0.11
+  Catches (per warrior)     made 0.00 / suffered 0.00
+  Blocks (per warrior)      0.24 blows met
+  Armour wear               13.6 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 5.18% (picked up 8.6%) / inflicted (per warrior) 0.01
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       0.63  arrival 85.1%  free hits/charge 0.20
+    · scattered in windup  10.0%
+    · launch moment        average 1.08 s, latest 31.55 s
+
+Enemy side (60000 warrior-fights)
+  Deaths                     44186  73.64%
+  Weapon dropped              2243  3.74%
+
+CSV written: C:\Users\ereno\AppData\Local\Temp\claude\s\333273519635\scratchpad\field\z\3v3@mud.csv

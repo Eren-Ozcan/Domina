@@ -1,0 +1,42 @@
+Scenario        : 3v3 — dojo team vs enemy team (3v3)
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : never pull out
+Kit             : from the scenario
+Field           : tate
+Wall clock      : 7.71 s (2594 fights/s)
+Fight duration  : 20.7 s on average (in game)
+Longest fight   : 61.2 s (seed 4792)
+
+Outcome
+  Victory                    13542  67.71%
+  Withdrawal                  1970  9.85%
+  Rout                        4488  22.44%
+  Stalled (anomaly)              0  0.00%
+
+Player side (60000 warrior-fights)
+  Deaths                     29459  49.10%
+  Escapes                     2570  4.28%
+  Limb losses                 2645  4.41%
+    · arm                      929  1.55%
+    · leg                     1137  1.90%
+    · eye                      666  1.11%
+  Hit rate                  62.0%
+  Damage dealt/taken        6590709 / 4866866
+  Stuns (per warrior)       taken 0.41 / inflicted 0.10
+  Catches (per warrior)     made 0.00 / suffered 0.00
+  Blocks (per warrior)      0.21 blows met
+  Armour wear               11.2 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 5.52% (picked up 14.4%) / inflicted (per warrior) 0.01
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       1.25  arrival 84.2%  free hits/charge 0.20
+    · scattered in windup  10.9%
+    · launch moment        average 1.04 s, latest 30.50 s
+
+Enemy side (60000 warrior-fights)
+  Deaths                     49045  81.74%
+  Weapon dropped              1899  3.16%
+
+CSV written: C:\Users\ereno\AppData\Local\Temp\claude\s\333273519635\scratchpad\field\z\3v3@tate.csv

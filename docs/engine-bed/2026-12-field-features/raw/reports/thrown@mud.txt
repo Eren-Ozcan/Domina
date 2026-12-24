@@ -1,0 +1,42 @@
+Scenario        : thrown — master with a throwing slot, no class — the control for the range class
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : never pull out
+Kit             : from the scenario
+Field           : mud
+Wall clock      : 3.61 s (5535 fights/s)
+Fight duration  : 27.7 s on average (in game)
+Longest fight   : 75.7 s (seed 5000)
+
+Outcome
+  Victory                    13890  69.45%
+  Withdrawal                  1261  6.30%
+  Rout                        4849  24.25%
+  Stalled (anomaly)              0  0.00%
+
+Player side (20000 warrior-fights)
+  Deaths                      4849  24.25%
+  Escapes                     1261  6.30%
+  Limb losses                   15  0.07%
+    · arm                        7  0.03%
+    · leg                        3  0.01%
+    · eye                        5  0.03%
+  Hit rate                  60.5%
+  Damage dealt/taken        2955156 / 1950549
+  Stuns (per warrior)       taken 0.00 / inflicted 0.01
+  Catches (per warrior)     made 0.00 / suffered 0.00
+  Blocks (per warrior)      0.43 blows met
+  Armour wear               39.9 damage (per warrior-fight)
+  Armour loss               warrior 0.00% / pieces (per warrior) 0.00
+  Weapon drops              own 0.03% (picked up 0.0%) / inflicted (per warrior) 0.00
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       0.22  arrival 100.0%  free hits/charge 0.61
+    · scattered in windup  0.0%
+    · launch moment        average 0.75 s, latest 0.75 s
+
+Enemy side (20000 warrior-fights)
+  Deaths                     13890  69.45%
+  Weapon dropped              2129  10.64%
+
+CSV written: C:\Users\ereno\AppData\Local\Temp\claude\s\333273519635\scratchpad\field\z\thrown@mud.csv

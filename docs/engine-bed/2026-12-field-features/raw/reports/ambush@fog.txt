@@ -1,0 +1,42 @@
+Scenario        : ambush — a veteran is ambushed (1v3)
+Fights          : 20000 (seed 1..20000)
+Retreat policy  : never pull out
+Kit             : from the scenario
+Field           : fog
+Wall clock      : 4.96 s (4029 fights/s)
+Fight duration  : 17.3 s on average (in game)
+Longest fight   : 80.7 s (seed 3531)
+
+Outcome
+  Victory                     2030  10.15%
+  Withdrawal                 13279  66.40%
+  Rout                        4691  23.46%
+  Stalled (anomaly)              0  0.00%
+
+Player side (20000 warrior-fights)
+  Deaths                      4691  23.46%
+  Escapes                    13279  66.40%
+  Limb losses                   76  0.38%
+    · arm                       22  0.11%
+    · leg                       45  0.22%
+    · eye                        9  0.04%
+  Hit rate                  64.4%
+  Damage dealt/taken        2525340 / 1828720
+  Stuns (per warrior)       taken 0.01 / inflicted 0.17
+  Catches (per warrior)     made 0.00 / suffered 0.00
+  Blocks (per warrior)      0.23 blows met
+  Armour wear               91.4 damage (per warrior-fight)
+  Armour loss               warrior 0.28% / pieces (per warrior) 0.00
+  Weapon drops              own 0.17% (picked up 29.4%) / inflicted (per warrior) 0.03
+  Poisonings (per warrior)  taken 0.00 / inflicted 0.00
+  Poison damage             dealt 0 (0.0%) / taken 0
+  Poison deaths             0 (0.0% of deaths)
+  Charges (per fight)       0.40  arrival 91.8%  free hits/charge 0.62
+    · scattered in windup  0.0%
+    · launch moment        average 0.75 s, latest 0.75 s
+
+Enemy side (60000 warrior-fights)
+  Deaths                     17272  28.79%
+  Weapon dropped              5295  8.82%
+
+CSV written: C:\Users\ereno\AppData\Local\Temp\claude\s\333273519635\scratchpad\field\z\ambush@fog.csv
