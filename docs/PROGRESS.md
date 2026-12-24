@@ -17,7 +17,7 @@ decisions in `GDD.md`; here there is only a snapshot of **what has been done and
 | Phase 2.2 — Art and polish | ⬜ The style is locked (2026-08-13); the vertical slice is next |
 | Phase 3 — Dojo / meta layer | ✅ Done |
 | Phase 4 — Expedition and adversaries | ✅ Done |
-| Engine move (`docs/PLAN-ENGINE-RESOLUTION.md`) | 🟨 Phases A-D done, every fight a player meets runs on it; Phase E read once, waiting on open decisions; Phase F not started |
+| Engine move (`docs/PLAN-ENGINE-RESOLUTION.md`) | 🟨 Phases A-D done, every fight a player meets runs on it; Phase E: the kit re-locked and the fields on the board, the charm and honour figures not re-dated; Phase F not started |
 | Phase 5 — Chat | 🟨 Twitch is wired into the game, off by default; no game played on a live channel yet; Kick (5.4) and the streamer demo (5.5) not started |
 | Phase 6 — AI crowd | ✅ Done (2026-12-23); its numbers are candidates until a playtest |
 | Phase 7+ | ⬜ Not started — the order is in ROADMAP → "Path to 1.0" |
@@ -50,7 +50,12 @@ The Godot project builds separately: `dotnet build src/Game/Domina.Game.csproj`.
 - **The gate is a one-way door.** The term is saved as a party leaves and at every press of the pull-out key; a term loaded with
   men out fights that fight to its end first (`Departure`, `RoadFight`, GDD §10). Tried by killing the game in the middle of a fight.
 - **A retired master holds one post at a time.** He could stand in every one of them for no wage.
-- **Not tried:** a season played by hand on the new numbers, a weak graphics card, a physical pad, a live Twitch channel.
+- **The fields are on the board, at the user's word:** a third of the ordinary jobs are fought in fog, in mud, on a bridge, at
+  night or round a planted shield. `PowerPerDay` went on to 0.0084 and the last night's powers to 2.17 / 2.41 / 2.65 / 2.89 / 3.37
+  to give the difficulty back (GDD §5, `docs/engine-bed/2026-12-board-fields/`). One season on the game's own code repeats the
+  measured report, and all five were opened in the running game.
+- **Next:** Phase F, animation timing and editor content (`docs/PLAN-ENGINE-RESOLUTION.md`), beside the vertical slice.
+- **Not tried:** Apprentice and Legend with the fields on, a season played by hand on the new numbers, a weak graphics card, a physical pad, a live Twitch channel.
 
 ## 2026-12-23 — the engine fight, the new screens and the chat
 
@@ -87,8 +92,8 @@ The Godot project builds separately: `dotnet build src/Game/Domina.Game.csproj`.
   stays in the term's journal and in the save's face field; only the screens forget it.
 - **The Bits goal** (150 Bits, one ordinary recruit, once in 7 days, six a term) is built and off: `BitsGoal.IsOn`. It waits
   for Twitch's written answer, which the user asks for.
-- **Next:** Phase E's re-read with plate, blunt, jitte and poison together, then the fields on the board, Phase F and the
-  official Twitch sign-in before release. Kick is not being done now (`docs/SPIKE-KICK.md`).
+- **Next (as it stood then):** Phase E's re-read with plate, blunt, jitte and poison together, then the fields on the board,
+  Phase F and the official Twitch sign-in before release. Kick is not being done now (`docs/SPIKE-KICK.md`).
 
 ---
 

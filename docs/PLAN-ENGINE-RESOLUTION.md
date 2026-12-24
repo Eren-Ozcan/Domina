@@ -255,6 +255,8 @@ with them as much as the engine does; two conclusions fell with them, the charms
 **Phase E is not closed:** the user's answers on stamina for free hits and throws, lost limbs, the ō-sode, the fields and
 a broke dojo's closure would each force a repeat, so the four groups are re-read once after them, and only then re-dated
 in the GDD. The sim's own command line still offers only the core.
+*Since then, 2026-12-24:* the answers are in, the kit was re-read and re-locked, and the fields are dealt out by the board
+(GDD §5). The charm and honour figures have not been re-dated yet.
 
 ---
 

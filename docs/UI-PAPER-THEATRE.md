@@ -224,7 +224,7 @@ about a term.
   in pale banks, the far men behind more of them; mud has ruts and pools; the bridge is a deck as wide as
   `BridgeWidth` over water, with the figures kept on the planks; night is a veil with the torches low; the
   tate stands in the middle and the patch it covers is as wide as `TateCover`. Names, rings and cards stay
-  above all of it. No job carries a ground yet: the rule is switched off.
+  above all of it. A third of the board's jobs carry a ground since 2026-12-24.
 
 ### Size of the letters
 
