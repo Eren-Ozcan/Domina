@@ -8,9 +8,9 @@ namespace Domina.Presentation;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Poses are generated <b>procedurally</b> (state + phase → bone angle). When real art arrives an
-/// AnimationPlayer can take its place; the caller does not change, because the only interface is
-/// <see cref="Advance"/>.
+/// Poses are generated <b>procedurally</b> (state + phase → bone angle), except a blow with the weapon in the
+/// hand, which is an authored clip (<see cref="Stroke"/>). The rest can go the same way; the caller does not
+/// change, because the only interface is <see cref="Advance"/>.
 /// </para>
 /// <para>
 /// The class's memory is only <b>visual</b> memory: timers and lost limbs. It cannot affect the course
@@ -47,6 +47,16 @@ public sealed class RigAnimator
     private double _stumble;
     private double _catch;
     private double _deathLean;
+
+    // The phase as it is drawn between two steps of the fight (Between).
+    private CombatState _phaseOf;
+    private double _phaseSeen;
+    private double _phaseAge;
+    private double _phaseRate;
+    private double _phaseStep;
+
+    /// <summary>The motion his weapon is swung with; <c>null</c> falls back on the procedural swing.</summary>
+    public StrokeClip? Stroke { get; set; }
 
     /// <summary>
     /// Can he roll clear of a blade? Not in the smith's plate: an o-yoroi's weight keeps a man on his feet,
@@ -191,7 +201,34 @@ public sealed class RigAnimator
             _deathLean = Math.Min(1, _deathLean + (delta * _deathFallPerSecond));
         }
 
-        return Compose(state, stateProgress);
+        return Compose(state, Between(state, stateProgress, delta));
+    }
+
+    /// <summary>
+    /// The phase carried on at its own speed until the fight reports the next one.
+    /// </summary>
+    /// <remarks>
+    /// The fight steps 20 times a second and a cut comes down in about three of them, so the reported phase alone is
+    /// three pictures of a blade. The speed is the last one seen in this same state, and the phase never runs further
+    /// ahead than one step of the fight.
+    /// </remarks>
+    private double Between(CombatState state, double phase, double delta)
+    {
+        if (state != _phaseOf || phase < _phaseSeen)
+        {
+            (_phaseOf, _phaseSeen, _phaseAge, _phaseRate, _phaseStep) = (state, phase, 0, 0, 0);
+            return phase;
+        }
+
+        _phaseAge += delta;
+        if (phase > _phaseSeen)
+        {
+            _phaseStep = phase - _phaseSeen;
+            _phaseRate = _phaseAge > 0 ? _phaseStep / _phaseAge : 0;
+            (_phaseSeen, _phaseAge) = (phase, 0);
+        }
+
+        return Math.Min(1, phase + Math.Min(_phaseRate * _phaseAge, _phaseStep));
     }
 
     private static double Decay(double value, double delta, double rate) =>
@@ -224,6 +261,8 @@ public sealed class RigAnimator
             // melee. This is the place that will split when real art arrives.
             // A charge's windup is a gathering too — until it earns its own pose
             // (see docs/ROADMAP.md 2.2) it borrows the attack windup's curves.
+            CombatState.AttackWindup when Stroke is not null => Stroke.Windup(phase),
+            CombatState.AttackRecovery when Stroke is not null => Stroke.Recovery(phase),
             CombatState.AttackWindup or CombatState.ThrowWindup or CombatState.ChargeWindup =>
                 Windup(phase),
             CombatState.AttackRecovery or CombatState.ThrowRecovery =>
@@ -241,7 +280,7 @@ public sealed class RigAnimator
         // free hit came from.
         if (_opportunity > 0 && state == CombatState.Idle)
         {
-            pose = Swing(Curves.Smooth(1 - _opportunity));
+            pose = Stroke?.Recovery(1 - _opportunity) ?? Swing(Curves.Smooth(1 - _opportunity));
         }
 
         if (_overswing > 0

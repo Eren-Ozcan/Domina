@@ -79,4 +79,27 @@ public readonly record struct RigPose
 
     /// <summary>Is the warrior visible in the scene? It switches off when he leaves the arena.</summary>
     public bool Visible { get; init; }
+
+    /// <summary>The pose this share of the way from one to the other, bone by bone.</summary>
+    public static RigPose Between(in RigPose from, in RigPose to, float share) => new()
+    {
+        Visible = from.Visible,
+        RootRotation = float.Lerp(from.RootRotation, to.RootRotation, share),
+        RootOffsetX = float.Lerp(from.RootOffsetX, to.RootOffsetX, share),
+        RootOffsetY = float.Lerp(from.RootOffsetY, to.RootOffsetY, share),
+        HipOffsetX = float.Lerp(from.HipOffsetX, to.HipOffsetX, share),
+        HipOffsetY = float.Lerp(from.HipOffsetY, to.HipOffsetY, share),
+        Torso = float.Lerp(from.Torso, to.Torso, share),
+        Head = float.Lerp(from.Head, to.Head, share),
+        NearShoulder = float.Lerp(from.NearShoulder, to.NearShoulder, share),
+        NearElbow = float.Lerp(from.NearElbow, to.NearElbow, share),
+        FarShoulder = float.Lerp(from.FarShoulder, to.FarShoulder, share),
+        FarElbow = float.Lerp(from.FarElbow, to.FarElbow, share),
+        NearHip = float.Lerp(from.NearHip, to.NearHip, share),
+        NearKnee = float.Lerp(from.NearKnee, to.NearKnee, share),
+        FarHip = float.Lerp(from.FarHip, to.FarHip, share),
+        FarKnee = float.Lerp(from.FarKnee, to.FarKnee, share),
+        Weapon = float.Lerp(from.Weapon, to.Weapon, share),
+        HurtBlend = float.Lerp(from.HurtBlend, to.HurtBlend, share),
+    };
 }
