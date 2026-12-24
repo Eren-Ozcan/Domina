@@ -22,7 +22,11 @@ public enum FightVoice
 /// <param name="Fold">
 /// How it reads when it happens again and again; <c>null</c> for a line that is always told on its own.
 /// </param>
-public readonly record struct FightLine(string Text, FightVoice Voice, FightFold? Fold = null);
+public readonly record struct FightLine(string Text, FightVoice Voice, FightFold? Fold = null)
+{
+    /// <summary>Has the dojo lost something it will not have back in this fight: a man, a limb, a weapon, a plate?</summary>
+    public bool Lost { get; init; }
+}
 
 /// <summary>A sentence with a hole for a count: two lines with the same one are the same news.</summary>
 /// <param name="Before">What stands before the count.</param>
@@ -77,15 +81,15 @@ public static class FightLog
                 died.Cause == DeathCause.GrievousBlow
                     ? $"{Name(died.Warrior)} is cut down where he stands."
                     : $"{Name(died.Warrior)} is killed.",
-                Voice(died.Warrior)),
+                Voice(died.Warrior)) { Lost = ours.Contains(died.Warrior) },
 
             WarriorDismembered lost => new FightLine(
                 $"{Name(lost.Warrior)} loses {Part(lost.Part)}.",
-                Voice(lost.Warrior)),
+                Voice(lost.Warrior)) { Lost = ours.Contains(lost.Warrior) },
 
             WarriorYielded yielded => new FightLine(
                 $"{Name(yielded.Warrior)} throws his weapon down and yields.",
-                Voice(yielded.Warrior)),
+                Voice(yielded.Warrior)) { Lost = ours.Contains(yielded.Warrior) },
 
             RetreatStarted leaving => new FightLine(
                 $"{Name(leaving.Warrior)} is coming off the field.",
@@ -103,7 +107,7 @@ public static class FightLog
                 dropped.Disarmer is WarriorId taker
                     ? $"{Name(taker)} strikes the {dropped.Weapon} out of {Name(dropped.Warrior)}'s hands."
                     : $"{Name(dropped.Warrior)} loses his {dropped.Weapon}.",
-                Voice(dropped.Warrior)),
+                Voice(dropped.Warrior)) { Lost = ours.Contains(dropped.Warrior) },
 
             WeaponPickedUp found => new FightLine(
                 $"{Name(found.Warrior)} takes up a {found.Weapon} from the ground.",
@@ -111,7 +115,7 @@ public static class FightLog
 
             ArmorDestroyed broken => new FightLine(
                 $"{Name(broken.Warrior)}'s {broken.Piece} gives way.",
-                Voice(broken.Warrior)),
+                Voice(broken.Warrior)) { Lost = ours.Contains(broken.Warrior) },
 
             AttackLanded landed when landed.DefenderHealthRemaining <= 0 => null,
 
