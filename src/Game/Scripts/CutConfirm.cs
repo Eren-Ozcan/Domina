@@ -42,16 +42,21 @@ public static class CutConfirm
         veil.AddChild(centre);
 
         PanelContainer sheet = new() { CustomMinimumSize = new Vector2(980, 0) };
-        sheet.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.Night, UiKit.Brick, 3));
+        sheet.AddThemeStyleboxOverride("panel", new PaperBox
+        {
+            Paper = UiKit.Night, Line = UiKit.Brick, Width = 3.5f, Inner = new Color(UiKit.Brick, 0.7f), Inset = 7, Cut = 26, Fibre = 0.08f, Shadow = 12,
+        });
         centre.AddChild(sheet);
 
-        VBoxContainer column = UiKit.Padded(sheet, 28, 24);
-        column.AddThemeConstantOverride("separation", 10);
+        VBoxContainer column = UiKit.Padded(sheet, 38, 30);
+        column.AddThemeConstantOverride("separation", 18);
 
-        Label named = UiKit.OnNight(heading, UiKit.PaperInk, UiKit.TitleSize, display: true);
+        Label named = UiKit.OnNight(heading, UiKit.PaperInk, UiKit.SheetTitleSize, display: true);
         named.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         column.AddChild(named);
         column.AddChild(UiKit.Body(lost, UiKit.NightMuted, UiKit.BodySize + 1));
+
+        column.AddChild(new PaperRule(thin: true, onNight: true));
 
         HBoxContainer acts = new() { Alignment = BoxContainer.AlignmentMode.End };
         acts.AddThemeConstantOverride("separation", 14);

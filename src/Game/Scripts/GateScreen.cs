@@ -103,7 +103,7 @@ public sealed partial class GateScreen : CanvasLayer
     private void Standing(Control parent, GateSheet sheet)
     {
         PanelContainer panel = new() { CustomMinimumSize = new Vector2(452, 0) };
-        panel.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.Ink));
+        panel.AddThemeStyleboxOverride("panel", UiKit.NightSlip(solid: 1, shadow: 5));
         parent.AddChild(panel);
 
         VBoxContainer said = UiKit.Padded(panel, 26, 24);
@@ -118,12 +118,14 @@ public sealed partial class GateScreen : CanvasLayer
         // through the gate. The yard's cut-out said "a man"; it could not say "this man".
         WarriorPortrait man = new(
             PortraitCrop.Full,
-            new Vector2(120, 216),
+            new Vector2(196, 190),
             framed: false,
             ink: new Color(0.74f, 0.70f, 0.62f));
         man.Print(default, sheet.Name);
 
-        HBoxContainer shown = new();
+        // He takes whatever height the words round him leave, and gives it up first when the letters are large.
+        man.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+        HBoxContainer shown = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         shown.AddThemeConstantOverride("separation", 18);
         shown.AddChild(man);
         said.AddChild(shown);
@@ -161,14 +163,23 @@ public sealed partial class GateScreen : CanvasLayer
 
         column.AddChild(UiKit.SectionLabel("What taking him in costs, and buys"));
 
+        // The model's four, in its order: the store, his worth, the weeks, the stone.
+        Mark[] marks = [Mark.Grain, Mark.Blade, Mark.Sun, Mark.Grave];
+        int at = 0;
         foreach (GateCard card in sheet.Cards)
         {
             PanelContainer panel = new();
-            panel.AddThemeStyleboxOverride("panel", UiKit.PaperStyle(UiKit.Raised, shadow: 5));
+            panel.AddThemeStyleboxOverride("panel", UiKit.Leaf(UiKit.Fresh, line: new Color(UiKit.Ink, 0.28f), shadow: 4, width: 1.2f));
             column.AddChild(panel);
 
-            VBoxContainer said = UiKit.Padded(panel, 15, 13);
+            HBoxContainer line = new();
+            line.AddThemeConstantOverride("separation", 18);
+            UiKit.Padded(panel, 15, 13).AddChild(line);
+            line.AddChild(UiKit.Emblem(marks[at++ % marks.Length], card.Grave ? UiKit.Brick : UiKit.Muted, 44));
+
+            VBoxContainer said = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             said.AddThemeConstantOverride("separation", 4);
+            line.AddChild(said);
             said.AddChild(UiKit.Body(
                 string.Join(" ", card.Label.ToUpperInvariant().ToCharArray()),
                 UiKit.Muted,

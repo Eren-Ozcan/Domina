@@ -73,9 +73,9 @@ public sealed partial class AftermathScreen : CanvasLayer
         if (Returned.Count > 0)
         {
             VBoxContainer men = UiKit.Section(sheet, "Who walked out, and what came back");
-            HFlowContainer faces = new();
-            faces.AddThemeConstantOverride("h_separation", 12);
-            faces.AddThemeConstantOverride("v_separation", 10);
+            GridContainer faces = new() { Columns = Returned.Count switch { 1 => 1, 2 or 4 => 2, _ => 3 } };
+            faces.AddThemeConstantOverride("h_separation", 16);
+            faces.AddThemeConstantOverride("v_separation", 14);
             men.AddChild(faces);
 
             // The dead stand first and the hurt after them: the sheet is read from the left, and those are
@@ -83,21 +83,8 @@ public sealed partial class AftermathScreen : CanvasLayer
             List<HomecomingMan> order = [.. Told.Men];
             foreach (RosterRow man in Returned.OrderBy(row => order.FindIndex(told => told.Id == row.Id)))
             {
-                Control card = UiKit.UnitCard(
-                    man.Name,
-                    Trade(man),
-                    MoraleScale.Clamp(man.Morale) / MoraleScale.Max,
-                    order.Where(told => told.Id == man.Id).Select(told => told.Says).FirstOrDefault() ?? string.Empty,
-                    bar: Tint(man),
-                    ours: true,
-                    nameColor: man.IsAlive ? null : Tint(man),
-                    lost: man.Lost,
-                    alive: man.IsAlive,
-                    kit: man.Kit,
-                    face: man.Face);
-
-                card.CustomMinimumSize = new Vector2(300, 0);
-                faces.AddChild(card);
+                faces.AddChild(Plate(
+                    man, order.Where(told => told.Id == man.Id).Select(told => told.Says).FirstOrDefault() ?? string.Empty));
             }
         }
         else
@@ -105,8 +92,14 @@ public sealed partial class AftermathScreen : CanvasLayer
             Tell(sheet, "Who walked out, and what came back", Told.MenLines);
         }
 
-        Tell(sheet, OfTheNight ? "What the bout came to" : "What the day came to", Told.Day);
-        Tell(sheet, CrowdHeading, Crowd);
+        // The day and the crowd stand side by side: both are the day's money, read in one look.
+        HBoxContainer books = new();
+        books.AddThemeConstantOverride("separation", 16);
+        sheet.AddChild(books);
+        Tell(books, OfTheNight ? "What the bout came to" : "What the day came to", Told.Day);
+        Tell(books, CrowdHeading, Crowd);
+        books.Visible = books.GetChildCount() > 0;
+        sheet.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
 
         HBoxContainer foot = new() { Alignment = BoxContainer.AlignmentMode.End };
         sheet.AddChild(foot);
@@ -129,12 +122,74 @@ public sealed partial class AftermathScreen : CanvasLayer
             return;
         }
 
-        VBoxContainer told = UiKit.Section(sheet, title);
+        VBoxContainer told = UiKit.Section(sheet, title, fill: true);
 
         foreach (string line in lines)
         {
-            told.AddChild(UiKit.Body(line));
+            told.AddChild(UiKit.Body(line, size: UiKit.BodySize + 1));
         }
+    }
+
+    /// <summary>
+    /// One man as he came back: his figure, his name, and what became of him in the largest words on the plate.
+    /// </summary>
+    /// <remarks>A man who did not come back is printed on the night, in ash, with a brick strip.</remarks>
+    private static PanelContainer Plate(RosterRow man, string fate)
+    {
+        bool here = man.IsAlive;
+        PanelContainer plate = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        plate.AddThemeStyleboxOverride(
+            "panel",
+            here
+                ? UiKit.Leaf(UiKit.Fresh, line: new Color(UiKit.Ink, 0.4f), strip: Tint(man), shadow: 5, width: 1.4f)
+                : UiKit.NightSlip(solid: 1, shadow: 5, strip: UiKit.Brick));
+
+        HBoxContainer row = new();
+        row.AddThemeConstantOverride("separation", 18);
+        UiKit.Padded(plate, 18, 10).AddChild(row);
+
+        WarriorPortrait figure = new(PortraitCrop.Bust, new Vector2(112, 122));
+        figure.Print(man);
+        row.AddChild(figure);
+
+        VBoxContainer said = new()
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
+        said.AddThemeConstantOverride("separation", 5);
+        row.AddChild(said);
+
+        HBoxContainer head = new();
+        head.AddThemeConstantOverride("separation", 12);
+        said.AddChild(head);
+        Label name = UiKit.OnPaper(man.Name, here ? UiKit.Ink : UiKit.PaperInk, UiKit.TitleSize, display: true);
+        name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        name.ClipText = true;
+        name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        head.AddChild(name);
+        Label trade = UiKit.Body(Trade(man), here ? UiKit.Muted : UiKit.BrickLit, UiKit.BodySize, wrap: false);
+        trade.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
+        head.AddChild(trade);
+
+        if (fate.Length > 0)
+        {
+            said.AddChild(UiKit.Body(fate, here ? Tint(man) : UiKit.BrickLit, UiKit.HeadSize - 2));
+        }
+
+        if (here)
+        {
+            HBoxContainer spirit = new();
+            spirit.AddThemeConstantOverride("separation", 10);
+            spirit.AddChild(UiKit.Note("morale", wrap: false));
+            Control bar = UiKit.Bar(MoraleScale.Clamp(man.Morale) / MoraleScale.Max, Tint(man), 7);
+            bar.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            bar.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+            spirit.AddChild(bar);
+            said.AddChild(spirit);
+        }
+
+        return plate;
     }
 
     /// <summary>The colour of his bar — the one thing on the card read from across the sheet.</summary>
@@ -142,7 +197,7 @@ public sealed partial class AftermathScreen : CanvasLayer
     {
         if (!man.IsAlive)
         {
-            return UiKit.Vermilion;
+            return UiKit.Brick;
         }
 
         return man.RecoveryDaysRemaining > 0 ? UiKit.Pending : UiKit.Good;

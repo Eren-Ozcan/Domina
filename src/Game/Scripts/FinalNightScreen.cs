@@ -41,6 +41,9 @@ public sealed partial class FinalNightScreen : DojoScreen
     private Label _log = null!;
     private Label _headline = null!;
     private Label _stake = null!;
+    private PaperPicture _lanterns = null!;
+    private int _bout = 1;
+    private int _bouts = 5;
 
     /// <summary>The side that lets the bout be watched; <c>null</c> resolves it in the background.</summary>
     public Func<PendingBattle, bool>? Watcher { get; set; }
@@ -61,15 +64,39 @@ public sealed partial class FinalNightScreen : DojoScreen
             "Bouts one after another, and the only decision left is who goes out for each. "
             + "Nothing heals in between and there is no way back to the dojo.");
 
+        // The large letters: all six men have to be in sight at once, so everything round them gives a little.
+        bool tight = GameSettings.LargeText;
+        if (tight)
+        {
+            page.AddThemeConstantOverride("separation", 8);
+        }
+
         // The night is framed as the last thing the term does, so it is announced rather than listed:
         // an eyebrow, one line the size of a headline, and then the business (design canvas → 6g).
-        page.AddChild(UiKit.SectionLabel("The final night · the last seat", onNight: true));
+        HBoxContainer called = new();
+        called.AddThemeConstantOverride("separation", 30);
+        page.AddChild(called);
+
+        VBoxContainer said = new()
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
+        said.AddThemeConstantOverride("separation", tight ? 0 : 8);
+        called.AddChild(said);
+        said.AddChild(UiKit.SectionLabel("The final night · the last seat", onNight: true));
 
         _headline = UiKit.OnNight(string.Empty, UiKit.PaperInk, UiKit.DisplaySize, display: true);
-        page.AddChild(_headline);
+        _headline.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        said.AddChild(_headline);
 
         _stake = UiKit.Body(string.Empty, UiKit.NightMuted, UiKit.NoteSize + 1);
-        page.AddChild(_stake);
+        said.AddChild(_stake);
+
+        // The bell, and a lantern to every bout: how far the night has gone, before a word of it is read.
+        _lanterns = new PaperPicture(new Vector2(560, tight ? 104 : 142), (pen, room) =>
+            PaperPictures.BellAndLanterns(pen, room, _bout, _bouts));
+        called.AddChild(_lanterns);
 
         VBoxContainer bout = UiKit.Section(page, "The bout in front of you");
         _boutLabel = UiKit.Body();
@@ -88,16 +115,18 @@ public sealed partial class FinalNightScreen : DojoScreen
         MarginContainer room = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         room.AddThemeConstantOverride("margin_right", 10);
         scroll.AddChild(room);
+        PaperFold.On(scroll, UiKit.Surface);
 
         _partyList = new GridContainer { Columns = 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _partyList.AddThemeConstantOverride("h_separation", 16);
-        _partyList.AddThemeConstantOverride("v_separation", 12);
+        _partyList.AddThemeConstantOverride("v_separation", tight ? 4 : 8);
         room.AddChild(_partyList);
 
-        VBoxContainer orders = UiKit.Section(page, "Orders");
+        VBoxContainer orders = UiKit.Section(page, tight ? null : "Orders", UiKit.Leaf(strip: UiKit.Indigo));
 
         _verdictLabel = UiKit.Body();
-        orders.AddChild(_verdictLabel);
+        _verdictLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _verdictLabel.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
 
         _sendButton = UiKit.Act(new Button
         {
@@ -105,9 +134,16 @@ public sealed partial class FinalNightScreen : DojoScreen
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
         });
         _sendButton.Pressed += Guarded(_dojo, Send);
-        orders.AddChild(_sendButton);
+        HBoxContainer order = new();
+        order.AddThemeConstantOverride("separation", 22);
+        orders.AddChild(order);
+        order.AddChild(_sendButton);
+        order.AddChild(_verdictLabel);
 
         _log = UiKit.Note(Report ?? string.Empty);
+
+        // An empty line under the order is a man fewer in sight above it.
+        _log.Visible = _log.Text.Length > 0;
         orders.AddChild(_log);
 
         Refresh();
@@ -121,6 +157,9 @@ public sealed partial class FinalNightScreen : DojoScreen
             Ended?.Invoke();
             return;
         }
+
+        (_bout, _bouts) = (card.Round, card.Rounds);
+        _lanterns.QueueRedraw();
 
         _boutLabel.Text = string.Join(
             '\n',
