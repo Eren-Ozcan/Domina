@@ -34,7 +34,8 @@ public sealed partial class NewTermScreen : CanvasLayer
         Control page = new() { AnchorRight = 1, AnchorBottom = 1, Theme = UiKit.Theme };
         AddChild(page);
 
-        page.AddChild(new ColorRect { Color = UiKit.Night, AnchorRight = 1, AnchorBottom = 1 });
+        YardScreen.Set(NightStage.On(page));
+        page.AddChild(UiKit.Dim(0.8f));
 
         // The hand starts on the act: every choice on this sheet is already made, and may be changed.
         Button open = new() { Text = "Open the gates on day 1" };
@@ -63,7 +64,7 @@ public sealed partial class NewTermScreen : CanvasLayer
         left.AddThemeConstantOverride("separation", 14);
         sheet.AddChild(left);
 
-        _provinces = UiKit.Section(left, "How hard the province is");
+        _provinces = UiKit.Section(left, "How hard the province is", fill: true);
         BuildProvinces();
 
         BuildNames(left);
@@ -84,9 +85,10 @@ public sealed partial class NewTermScreen : CanvasLayer
             }
         }
 
-        HBoxContainer row = new();
-        row.AddThemeConstantOverride("separation", 8);
+        HBoxContainer row = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        row.AddThemeConstantOverride("separation", 16);
         _provinces.AddChild(row);
+        int trouble = 0;
 
         foreach (ProvinceChoice choice in NewTermModel.Provinces)
         {
@@ -95,7 +97,8 @@ public sealed partial class NewTermScreen : CanvasLayer
             Button button = new()
             {
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                CustomMinimumSize = new Vector2(0, 150),
+                CustomMinimumSize = new Vector2(0, 190),
+                SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             };
 
             DifficultyTier tier = choice.Tier;
@@ -109,33 +112,37 @@ public sealed partial class NewTermScreen : CanvasLayer
             // control anchored to the button's full rect would otherwise print flush against its edge.
             MarginContainer pad = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
             pad.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-            pad.AddThemeConstantOverride("margin_left", 13);
-            pad.AddThemeConstantOverride("margin_right", 13);
-            pad.AddThemeConstantOverride("margin_top", 11);
-            pad.AddThemeConstantOverride("margin_bottom", 11);
+            pad.AddThemeConstantOverride("margin_left", 12);
+            pad.AddThemeConstantOverride("margin_right", 12);
+            pad.AddThemeConstantOverride("margin_top", 12);
+            pad.AddThemeConstantOverride("margin_bottom", 10);
             button.AddChild(pad);
 
             VBoxContainer inside = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
             inside.AddThemeConstantOverride("separation", 3);
             pad.AddChild(inside);
+
+            // The province itself, by the weather over it; the words under it say what that costs.
+            int weather = trouble++;
+            Control seen = NightStage.Print(Vector2.Zero, SceneryProvince.Seen,
+                (SceneryBlock.Once(("province", weather), () => SceneryProvince.Print(weather)), Vector2.Zero));
+            Panel edge = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+            edge.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+            edge.AddThemeStyleboxOverride("panel", new PaperBox { Paper = new Color(0, 0, 0, 0), Line = UiKit.Ink, Width = 5 });
+            seen.AddChild(edge);
+            inside.AddChild(seen);
             inside.AddChild(chosen
-                ? UiKit.OnNight(choice.Name, UiKit.PaperInk, UiKit.HeadSize - 3, display: true)
-                : UiKit.OnPaper(choice.Name, UiKit.Ink, UiKit.HeadSize - 3, display: true));
+                ? UiKit.OnNight(choice.Name, UiKit.PaperInk, UiKit.HeadSize + 2, display: true)
+                : UiKit.OnPaper(choice.Name, UiKit.Ink, UiKit.HeadSize + 2, display: true));
             inside.AddChild(UiKit.Body(choice.Cost, chosen ? UiKit.NightMuted : UiKit.Muted, UiKit.NoteSize));
 
-            if (chosen)
+            PaperBox chosenPaper = new()
             {
-                button.AddThemeStyleboxOverride("normal", UiKit.FlatStyle(UiKit.Ink));
-                button.AddThemeStyleboxOverride("hover", UiKit.FlatStyle(UiKit.Ink));
-                button.AddThemeStyleboxOverride("pressed", UiKit.FlatStyle(UiKit.Ink));
-            }
-            else
-            {
-                // Paper that stands off the sheet, with the ink edge every other thing to press has.
-                button.AddThemeStyleboxOverride("normal", UiKit.PaperStyle(UiKit.Surface, shadow: 5, UiKit.Ink));
-                button.AddThemeStyleboxOverride("hover", UiKit.PaperStyle(UiKit.Raised, shadow: 5, UiKit.Ink));
-                button.AddThemeStyleboxOverride("pressed", UiKit.PaperStyle(UiKit.Pressed, shadow: 0, UiKit.Ink));
-            }
+                Paper = UiKit.Ink, Line = UiKit.Ink, Width = 3, Inner = UiKit.OchreLit, Inset = 5, Fibre = 0.08f, Shadow = 7,
+            };
+            button.AddThemeStyleboxOverride("normal", chosen ? chosenPaper : UiKit.Leaf(UiKit.Fresh, line: UiKit.Muted, shadow: 4, width: 1.6f));
+            button.AddThemeStyleboxOverride("hover", chosen ? chosenPaper : UiKit.Leaf(Colors.White.Lerp(UiKit.Fresh, 0.3f), line: UiKit.Ink, shadow: 7, width: 3));
+            button.AddThemeStyleboxOverride("pressed", chosen ? chosenPaper : UiKit.Leaf(UiKit.Raised, line: UiKit.Ink, shadow: 0));
 
             row.AddChild(button);
         }
@@ -146,40 +153,29 @@ public sealed partial class NewTermScreen : CanvasLayer
     {
         VBoxContainer section = UiKit.Section(parent, "Names");
 
-        section.AddChild(Field("The dojo", "the province will call it this in every letter"));
-
         _name = new LineEdit
         {
             Text = "The Ashigara dojo",
             PlaceholderText = "the dojo",
         };
-        _name.AddThemeFontSizeOverride("font_size", UiKit.HeadSize);
-        _name.AddThemeColorOverride("font_color", UiKit.Ink);
-        _name.AddThemeStyleboxOverride("normal", UiKit.FlatStyle(UiKit.Pressed));
-        section.AddChild(_name);
-
-        section.AddChild(Field("The instructor", "the province writes to him by name when the term closes"));
+        Written(_name);
+        section.AddChild(Field("The dojo", _name, "the province will call it this in every letter"));
 
         _instructor = new LineEdit
         {
             Text = "Master Ashigara",
             PlaceholderText = "the instructor",
         };
-        _instructor.AddThemeFontSizeOverride("font_size", UiKit.HeadSize);
-        _instructor.AddThemeColorOverride("font_color", UiKit.Ink);
-        _instructor.AddThemeStyleboxOverride("normal", UiKit.FlatStyle(UiKit.Pressed));
-        section.AddChild(_instructor);
-
-        section.AddChild(Field("The seed", "the same seed gives the same province and the same men"));
+        Written(_instructor);
+        section.AddChild(Field("The instructor", _instructor, "the province writes to him by name when the term closes"));
 
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 12);
-        section.AddChild(row);
 
         PanelContainer written = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        written.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.Pressed));
+        written.AddThemeStyleboxOverride("panel", UiKit.Well());
         _seedLabel = UiKit.OnPaper(NewTermModel.Spell(_seed), UiKit.Ink, UiKit.HeadSize, display: true);
-        UiKit.Padded(written, 12, 10).AddChild(_seedLabel);
+        UiKit.Padded(written, 12, 6).AddChild(_seedLabel);
         row.AddChild(written);
 
         Button again = new() { Text = "Draw another" };
@@ -189,18 +185,37 @@ public sealed partial class NewTermScreen : CanvasLayer
             _seedLabel.Text = NewTermModel.Spell(_seed);
         };
         row.AddChild(UiKit.WayOut(again));
+        section.AddChild(Field("The seed", row, "the same seed gives the same province and the same men"));
     }
 
-    /// <summary>A field's own two lines: what it is, and what writing in it does.</summary>
-    private static Control Field(string what, string does)
+    /// <summary>A name is written large, in the face the province will print it in.</summary>
+    private static void Written(LineEdit field)
+    {
+        field.AddThemeFontSizeOverride("font_size", UiKit.HeadSize);
+
+        if (UiKit.Display is Font face)
+        {
+            field.AddThemeFontOverride("font", face);
+        }
+    }
+
+    /// <summary>A field: what it is, the field itself, and what writing in it does, in three even columns.</summary>
+    private static Control Field(string what, Control field, string does)
     {
         HBoxContainer row = new();
-        row.AddThemeConstantOverride("separation", 12);
+        row.AddThemeConstantOverride("separation", 18);
 
-        Label label = UiKit.Body(what, UiKit.Muted, UiKit.BodySize, wrap: false);
-        label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        Label label = UiKit.OnPaper(what, UiKit.Ink, UiKit.HeadSize - 2, display: true);
+        label.CustomMinimumSize = new Vector2(150, 0);
         row.AddChild(label);
-        row.AddChild(UiKit.Note(does, wrap: false));
+
+        field.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        row.AddChild(field);
+
+        Label note = UiKit.Note(does);
+        note.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        note.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        row.AddChild(note);
         return row;
     }
 
@@ -208,7 +223,7 @@ public sealed partial class NewTermScreen : CanvasLayer
     private static Control Foot(Button act, string clause)
     {
         VBoxContainer column = new();
-        column.AddThemeConstantOverride("separation", 3);
+        column.AddThemeConstantOverride("separation", 12);
         act.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
         column.AddChild(act);
 

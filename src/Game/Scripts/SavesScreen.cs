@@ -42,7 +42,8 @@ public sealed partial class SavesScreen : CanvasLayer
     {
         _page = new Control { AnchorRight = 1, AnchorBottom = 1, Theme = UiKit.Theme };
         AddChild(_page);
-        _page.AddChild(new ColorRect { Color = UiKit.Night, AnchorRight = 1, AnchorBottom = 1 });
+        YardScreen.Set(NightStage.On(_page));
+        _page.AddChild(UiKit.Dim(0.8f));
         SheetHold.On(_page, cancel: Closed);
 
         Button back = new();
@@ -89,14 +90,19 @@ public sealed partial class SavesScreen : CanvasLayer
     {
         LoadResult read = SaveSlot.Peek(slot);
 
-        PanelContainer card = new();
-        card.AddThemeStyleboxOverride("panel", UiKit.PaperStyle(UiKit.Raised, shadow: 6));
+        PanelContainer card = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        card.AddThemeStyleboxOverride("panel", UiKit.Leaf(shadow: 7));
 
-        HBoxContainer row = new();
-        row.AddThemeConstantOverride("separation", 18);
-        UiKit.Padded(card, 16, 14).AddChild(row);
+        HBoxContainer row = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        row.AddThemeConstantOverride("separation", 26);
+        UiKit.Padded(card, 22, 14).AddChild(row);
+        row.AddChild(Book(slot, written: true));
 
-        VBoxContainer said = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        VBoxContainer said = new()
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
         said.AddThemeConstantOverride("separation", 5);
         row.AddChild(said);
 
@@ -112,7 +118,7 @@ public sealed partial class SavesScreen : CanvasLayer
             return card;
         }
 
-        said.AddChild(UiKit.OnPaper(kept.Name, UiKit.Ink, UiKit.HeadSize + 4, display: true));
+        said.AddChild(UiKit.OnPaper(kept.Name, UiKit.Ink, UiKit.TitleSize + 2, display: true));
 
         // Two terms of the same school are told apart by the man keeping it, so the card names him
         // under the school (design canvas → 6b).
@@ -139,6 +145,9 @@ public sealed partial class SavesScreen : CanvasLayer
             UiKit.BodySize,
             wrap: false));
 
+        // How much of the term is behind it, read before any of the figures is.
+        Control gone = UiKit.Bar(kept.Day / (double)Math.Max(1, kept.Season.Tuning.Days), UiKit.Indigo, 8);
+        said.AddChild(gone);
         said.AddChild(UiKit.Note($"written at dawn on day {Figure(kept.Day)} · slot {Figure(slot)}"));
 
         if (ChoosingRoom)
@@ -150,6 +159,8 @@ public sealed partial class SavesScreen : CanvasLayer
         Button load = new() { Text = "Continue this term" };
         int chosen = slot;
         load.Pressed += () => Loaded?.Invoke(chosen);
+        load.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        load.CustomMinimumSize = new Vector2(260, 64);
         row.AddChild(UiKit.Act(load));
         return card;
     }
@@ -157,27 +168,49 @@ public sealed partial class SavesScreen : CanvasLayer
     /// <summary>A slot with nothing in it.</summary>
     private Control Empty(int slot)
     {
-        PanelContainer card = new();
-        card.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.Pressed, UiKit.Edge, 2));
+        PanelContainer card = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        card.AddThemeStyleboxOverride("panel", UiKit.Well(UiKit.Pressed));
 
-        HBoxContainer row = new();
-        row.AddThemeConstantOverride("separation", 14);
-        UiKit.Padded(card, 16, 20).AddChild(row);
+        HBoxContainer row = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        row.AddThemeConstantOverride("separation", 26);
+        UiKit.Padded(card, 22, 14).AddChild(row);
+        row.AddChild(Book(slot, written: false));
 
         Label named = UiKit.OnPaper($"Slot {Figure(slot)}, empty", UiKit.Muted, UiKit.HeadSize + 2, display: true);
         named.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        named.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         row.AddChild(named);
-        row.AddChild(UiKit.Note("a new term writes itself here without asking", wrap: false));
+        Label waits = UiKit.Note("a new term writes itself here without asking", wrap: false);
+        waits.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        row.AddChild(waits);
 
         if (ChoosingRoom)
         {
             Button take = new() { Text = "Open the term here" };
             int chosen = slot;
             take.Pressed += () => Freed?.Invoke(chosen);
+            take.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
             row.AddChild(UiKit.Act(take));
         }
 
         return card;
+    }
+
+    /// <summary>The slot as the ledger it is: bound in indigo once a term is written in it, blank until then.</summary>
+    private static PaperPicture Book(int slot, bool written)
+    {
+        PaperPicture book = new(new Vector2(126, 158), (pen, room) => PaperPictures.Ledger(pen, room, written))
+        {
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
+
+        Label number = UiKit.OnPaper(Figure(slot), written ? UiKit.Ink : UiKit.Muted, UiKit.TitleSize + 8, display: true);
+        number.Position = new Vector2(43, 18);
+        number.Size = new Vector2(49, 75);
+        number.HorizontalAlignment = HorizontalAlignment.Center;
+        number.VerticalAlignment = VerticalAlignment.Center;
+        book.AddChild(number);
+        return book;
     }
 
     /// <summary>The cut act: writing a new term over a kept one.</summary>
@@ -196,6 +229,8 @@ public sealed partial class SavesScreen : CanvasLayer
                 SaveSlot.Delete(chosen);
                 Freed?.Invoke(chosen);
             });
+        over.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        over.CustomMinimumSize = new Vector2(220, 64);
         return UiKit.Cut(over);
     }
 

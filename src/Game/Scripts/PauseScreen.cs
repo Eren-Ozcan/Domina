@@ -70,16 +70,16 @@ public sealed partial class PauseScreen : CanvasLayer
             AnchorRight = 1,
             OffsetLeft = -136,
             OffsetRight = -136,
-            OffsetTop = 280,
+            OffsetTop = 250,
             GrowHorizontal = Control.GrowDirection.Begin,
             MouseFilter = Control.MouseFilterEnum.Pass,
         };
-        backing.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(new Color(UiKit.Night, 0.8f)));
+        backing.AddThemeStyleboxOverride("panel", new PaperScroll());
         NightStage.On(page).AddChild(backing);
 
-        VBoxContainer stack = UiKit.Padded(backing, 24, 20);
+        VBoxContainer stack = UiKit.Padded(backing, 32, 30);
         stack.CustomMinimumSize = new Vector2(440, 0);
-        stack.AddThemeConstantOverride("separation", 3);
+        stack.AddThemeConstantOverride("separation", 10);
 
         Button on = new() { Text = "Let the day run on" };
         on.Pressed += () => Resumed?.Invoke();

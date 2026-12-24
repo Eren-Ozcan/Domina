@@ -73,15 +73,27 @@ public sealed partial class SeasonEndScreen : DojoScreen
         PanelContainer told = new();
         told.AddThemeStyleboxOverride(
             "panel",
-            won ? UiKit.PaperStyle(UiKit.Surface, shadow: 12) : UiKit.FlatStyle(UiKit.Night, UiKit.Brick, 3));
+            won
+                ? UiKit.Leaf(UiKit.Fresh, line: UiKit.Ink, shadow: 9, width: 2.4f)
+                : new PaperBox { Paper = UiKit.Night, Line = UiKit.Brick, Width = 3, Inner = new Color(UiKit.Brick, 0.6f), Cut = 22, Fibre = 0.08f });
         page.AddChild(told);
 
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 20);
-        UiKit.Padded(told, 24, 20).AddChild(row);
+        UiKit.Padded(told, 28, 14).AddChild(row);
 
-        VBoxContainer said = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        said.AddThemeConstantOverride("separation", 4);
+        // The term is sealed when it was won; when it was not, the lantern over the gate is out.
+        row.AddChild(won
+            ? new PaperSeal(92)
+            : new PaperPicture(new Vector2(74, 92), (pen, room) =>
+                PaperPictures.Lantern(pen, new Vector2(room.X / 2, 0), room.Y, lit: false)));
+
+        VBoxContainer said = new()
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
+        said.AddThemeConstantOverride("separation", 0);
         said.AddChild(UiKit.Body(
             won
                 ? "the last day of the term, and the book is closed on it"
@@ -89,11 +101,11 @@ public sealed partial class SeasonEndScreen : DojoScreen
             won ? UiKit.Muted : UiKit.NightMuted,
             UiKit.NoteSize));
         said.AddChild(won
-            ? UiKit.OnPaper(card.Headline, UiKit.Ink, UiKit.TitleSize + 4, display: true)
-            : UiKit.OnNight(card.Headline, UiKit.BrickLit, UiKit.TitleSize + 4, display: true));
+            ? Headline(UiKit.OnPaper(card.Headline, UiKit.Ink, UiKit.SheetTitleSize + 2, display: true))
+            : Headline(UiKit.OnNight(card.Headline, UiKit.BrickLit, UiKit.SheetTitleSize + 2, display: true)));
         row.AddChild(said);
 
-        VBoxContainer calls = new() { SizeFlagsVertical = Control.SizeFlags.ShrinkEnd };
+        VBoxContainer calls = new() { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
         calls.AddThemeConstantOverride("separation", 2);
         calls.AddChild(UiKit.Body(
             "THE PROVINCE CALLS YOU",
@@ -106,21 +118,28 @@ public sealed partial class SeasonEndScreen : DojoScreen
         row.AddChild(calls);
     }
 
+    private static Label Headline(Label line)
+    {
+        line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        return line;
+    }
+
     /// <summary>What the clerk's office thinks of the term, said as the letter that closes it.</summary>
     private static void Letter(Control page, DojoState dojo)
     {
         StandingTier tier = dojo.Standing.TierOf(Patron.Clerk);
 
         PanelContainer panel = new();
-        panel.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.Ink));
+        panel.AddThemeStyleboxOverride("panel", new PaperLetter());
         page.AddChild(panel);
 
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 22);
-        UiKit.Padded(panel, 24, 20).AddChild(row);
+        UiKit.Padded(panel, 28, 12).AddChild(row);
 
         PanelContainer seal = new() { CustomMinimumSize = new Vector2(64, 64) };
-        seal.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.Indigo));
+        seal.AddThemeStyleboxOverride("panel", new PaperBox { Paper = UiKit.Indigo, Torn = 2, Inner = UiKit.IndigoInk, Inset = 5, Fibre = 0.1f });
+        seal.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         CenterContainer middle = new();
         seal.AddChild(middle);
         middle.AddChild(UiKit.OnNight("侍", UiKit.PaperInk, 30, display: true));
@@ -130,16 +149,18 @@ public sealed partial class SeasonEndScreen : DojoScreen
         said.AddThemeConstantOverride("separation", 4);
         said.AddChild(UiKit.Body(
             "THE CLERK'S OFFICE, BY LETTER, ON THE LAST DAY",
-            UiKit.NightMuted,
+            UiKit.Muted,
             UiKit.NoteSize));
 
         // The letter is addressed, because this is the one place in the term the province speaks to
         // the player rather than about the school (design canvas → 6b).
         said.AddChild(UiKit.Body(
             $"To {dojo.Instructor}, who keeps {dojo.Name}",
-            UiKit.NightMuted,
+            UiKit.Muted,
             UiKit.BodySize));
-        said.AddChild(UiKit.Body(Verdict(tier), UiKit.PaperInk, UiKit.HeadSize - 2));
+        Label verdict = UiKit.OnPaper(Verdict(tier), UiKit.Ink, UiKit.HeadSize, display: true);
+        verdict.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        said.AddChild(verdict);
         row.AddChild(said);
     }
 
@@ -152,7 +173,7 @@ public sealed partial class SeasonEndScreen : DojoScreen
     /// </remarks>
     private static void Turned(Control parent, DojoState dojo)
     {
-        VBoxContainer panel = UiKit.Section(parent, "Where it turned", fill: true);
+        VBoxContainer panel = UiKit.Section(parent, "Where it turned", fill: true, ratio: 1.35f);
 
         IReadOnlyList<TurningPoint> points = TurningPoints.Describe(dojo);
 
@@ -164,24 +185,50 @@ public sealed partial class SeasonEndScreen : DojoScreen
             return;
         }
 
-        foreach (TurningPoint point in points)
+        // The days are as many as they are; the sheet is one window deep and the list turns inside it.
+        ScrollContainer scroll = new()
         {
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
+        panel.AddChild(scroll);
+        VBoxContainer days = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        days.AddThemeConstantOverride("separation", 8);
+        scroll.AddChild(days);
+
+        // The same thing said of several days is said once, with the days beside it.
+        foreach (IGrouping<(string Line, bool Grave), TurningPoint> same in points.GroupBy(point => (point.Line, point.Grave)))
+        {
+            TurningPoint point = same.First();
+            string[] dates = [.. same.Select(one => one.Day.Replace("day ", string.Empty, StringComparison.Ordinal))];
+
             HBoxContainer row = new();
             row.AddThemeConstantOverride("separation", 12);
 
             Label when = UiKit.OnPaper(
-                point.Day,
+                dates.Length == 1 ? point.Day : $"days {string.Join(", ", dates)}",
                 point.Grave ? UiKit.Brick : UiKit.Ink,
                 UiKit.BodySize + 1,
                 display: true);
-            when.CustomMinimumSize = new Vector2(96, 0);
+            when.CustomMinimumSize = new Vector2(76, 0);
+            when.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            when.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
             row.AddChild(when);
 
             Label what = UiKit.Body(point.Line, point.Grave ? UiKit.Brick : UiKit.Ink, UiKit.NoteSize);
             what.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             row.AddChild(what);
 
-            panel.AddChild(row);
+            days.AddChild(row);
+        }
+
+        if (!GameSettings.LargeText)
+        {
+            Control board = YardScreen.Mounted(
+                new Rect2(604, 612, 420, 150),
+                (SceneryBlock.Once("Board", YardArt.Board), new Vector2(706, 596)));
+            board.SizeFlagsStretchRatio = 1.5f;
+            panel.AddChild(board);
         }
 
         panel.AddChild(UiKit.Note("No single day loses a term. These are the ones that compounded."));
@@ -192,18 +239,20 @@ public sealed partial class SeasonEndScreen : DojoScreen
     {
         VBoxContainer panel = UiKit.Section(parent, "The term, counted", fill: true);
 
-        panel.AddChild(Reading("Days played", Figure(card.Days)));
-        panel.AddChild(Reading("Fights", $"{Figure(card.Victories)} won of {Figure(card.Battles)}"));
-        panel.AddChild(Reading(
+        panel.AddChild(Spread("Days played", Figure(card.Days)));
+        panel.AddChild(Spread("Fights", $"{Figure(card.Victories)} won of {Figure(card.Battles)}"));
+        panel.AddChild(Spread(
             "Heads",
             $"{Figure(card.Heads)} of {Figure(dojo.Season.Tuning.BountyGate)} to the gate"));
-        panel.AddChild(Reading("Weeks with nothing filed", Figure(card.MissedWeeks)));
-        panel.AddChild(Reading("In the chest", $"{Figure(dojo.Resources.Gold)} gold"));
-        panel.AddChild(Reading(
+        panel.AddChild(Spread("Weeks with nothing filed", Figure(card.MissedWeeks)));
+        panel.AddChild(Spread(
             "Villages",
             $"{Figure(card.SettlementsHeld)} yours · {Figure(card.SettlementsHis)} his"));
-        panel.AddChild(Reading("Times he stood unanswered", Figure(card.Sacks)));
+        panel.AddChild(Spread("Times he stood unanswered", Figure(card.Sacks)));
     }
+
+    /// <summary>The stone at the shrine, wet and dark.</summary>
+    private static readonly Color Stone = new(0.145f, 0.137f, 0.129f);
 
     /// <summary>Who is not here for the next one, on ink because it is not a figure.</summary>
     private static void Gone(Control parent, SeasonEndCard card)
@@ -213,22 +262,21 @@ public sealed partial class SeasonEndScreen : DojoScreen
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
         };
-        panel.AddThemeStyleboxOverride("panel", UiKit.FlatStyle(UiKit.Ink));
+        panel.AddThemeStyleboxOverride("panel", new PaperBox
+        {
+            Paper = Stone, Line = UiKit.Ink, Width = 2.4f, Inner = new Color(UiKit.NightMuted, 0.5f), Inset = 7, Cut = 9, Fibre = 0.2f, Shadow = 6,
+        });
         parent.AddChild(panel);
 
-        VBoxContainer said = UiKit.Padded(panel, 18, 16);
+        VBoxContainer said = UiKit.Padded(panel, 24, 20);
         said.AddThemeConstantOverride("separation", 10);
-        said.AddChild(UiKit.OnNight(
-            string.Join(" ", "WHO IS NOT HERE".ToCharArray()),
-            UiKit.NightMuted,
-            UiKit.SectionSize,
-            display: true));
+        said.AddChild(UiKit.Headed("Who is not here", onNight: true));
 
         ScrollContainer scroll = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         said.AddChild(scroll);
 
         VBoxContainer names = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        names.AddThemeConstantOverride("separation", 6);
+        names.AddThemeConstantOverride("separation", GameSettings.LargeText ? 2 : 8);
         scroll.AddChild(names);
 
         if (card.Dead.Count == 0)
@@ -244,15 +292,18 @@ public sealed partial class SeasonEndScreen : DojoScreen
 
             // The face over the name on the stone. A dead man is printed in ash, the same grey the
             // roster greys him with, so the list reads as men who were here and not as a column of text.
-            WarriorPortrait head = new(PortraitCrop.Head, new Vector2(30, 30), framed: false);
+            float face = GameSettings.LargeText ? 46 : 68;
+            WarriorPortrait head = new(PortraitCrop.Head, new Vector2(face, face));
             head.Print(default, card.DeadFaces?.ElementAtOrDefault(i) ?? name, alive: false);
             head.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
             row.AddChild(head);
 
-            Label named = UiKit.OnNight(name, UiKit.PaperInk, UiKit.BodySize + 1, display: true);
-            named.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            row.AddChild(named);
-            row.AddChild(UiKit.Body("in the ground", UiKit.NightMuted, UiKit.NoteSize, wrap: false));
+            // Under his name and not across from it: the stone is narrow, and the bar of a long list took the end off it.
+            VBoxContainer cut = new() { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+            cut.AddThemeConstantOverride("separation", -4);
+            cut.AddChild(UiKit.OnNight(name, UiKit.PaperInk, UiKit.BodySize + 1, display: true));
+            cut.AddChild(UiKit.Body("in the ground", UiKit.NightMuted, UiKit.NoteSize, wrap: false));
+            row.AddChild(cut);
             names.AddChild(row);
         }
 
@@ -278,29 +329,34 @@ public sealed partial class SeasonEndScreen : DojoScreen
 
         panel.AddChild(Reading("Men still standing", Figure(card.Freed.Count)));
         panel.AddChild(Reading("The chest", $"{Figure(dojo.Resources.Gold)} gold"));
-        panel.AddChild(Reading("The rack and the buildings", "kept until the book is closed"));
+        panel.AddChild(UiKit.Body("The rack and the buildings", UiKit.Muted, UiKit.BodySize));
+        panel.AddChild(UiKit.OnPaper("kept until the book is closed", UiKit.Ink, UiKit.BodySize + 1, display: true));
+
+        // The large letters leave no room for it.
+        if (!GameSettings.LargeText)
+        {
+            Control hall = YardScreen.Mounted(new Rect2(790, 288, 440, 270));
+            panel.AddChild(hall);
+        }
+
         panel.AddChild(UiKit.Rule());
-        panel.AddChild(UiKit.Body(
-            "The term is the whole game and this is the end of it — there is no term after this one "
-            + "to carry the school into. Closing the book frees the slot, and a new school is opened "
-            + "from the title with a seed of its own.",
+
+        Label last = UiKit.Body(
+            "There is no term after this one. Closing the book frees the slot for a new school.",
             UiKit.Muted,
-            UiKit.NoteSize));
+            UiKit.NoteSize);
+        last.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        panel.AddChild(last);
     }
 
     /// <summary>A line with its figure set against the right edge.</summary>
-    private static Control Reading(string what, string figure)
+    private static Control Reading(string what, string figure) => UiKit.Reading(what, figure);
+
+    /// <summary>One figure of a column that is as deep as the ones beside it: they stand evenly down it.</summary>
+    private static Control Spread(string what, string figure)
     {
-        HBoxContainer row = new();
-        row.AddThemeConstantOverride("separation", 12);
-
-        Label label = UiKit.Body(what, UiKit.Ink, UiKit.BodySize, wrap: false);
-        label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        row.AddChild(label);
-
-        Label read = UiKit.OnPaper(figure, UiKit.Ink, UiKit.BodySize + 1, display: true);
-        read.HorizontalAlignment = HorizontalAlignment.Right;
-        row.AddChild(read);
+        Control row = Reading(what, figure);
+        row.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
         return row;
     }
 
