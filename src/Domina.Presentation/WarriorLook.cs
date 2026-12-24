@@ -96,6 +96,38 @@ public readonly record struct WarriorLook(
         return warrior.Face ?? warrior.Name;
     }
 
+    /// <summary>The names to draw a side's faces from, so that no two men of it look alike.</summary>
+    /// <remarks>
+    /// The men of a school carry one name between them and would come out as one man four times over. The first keeps
+    /// the face of the name; the next is given the first other one that nobody on his side has. The same side always
+    /// gives the same answer, so his card, his figure and the hut's reading of him agree.
+    /// </remarks>
+    /// <param name="names">The side, in the order it is posted.</param>
+    public static IReadOnlyList<string> Apart(IReadOnlyList<string> names)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+
+        HashSet<(HairStyle, BeardStyle, bool, bool)> seen = [];
+        string[] faces = new string[names.Count];
+        for (int i = 0; i < names.Count; i++)
+        {
+            faces[i] = names[i];
+            for (int other = 2; !seen.Add(Features(faces[i])) && other < 60; other++)
+            {
+                faces[i] = $"{names[i]} #{other}";
+            }
+        }
+
+        return faces;
+    }
+
+    /// <summary>What tells one drawn face from another across a field.</summary>
+    private static (HairStyle Hair, BeardStyle Beard, bool Headband, bool Scar) Features(string name)
+    {
+        WarriorLook look = Of(name);
+        return (look.Hair, look.Beard, look.Headband, look.Scar);
+    }
+
     /// <summary>
     /// FNV-1a over the name, or over the id when there is no name.
     /// </summary>

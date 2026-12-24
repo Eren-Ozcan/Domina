@@ -109,4 +109,16 @@ public class WarriorLookTests
         Assert.Contains(looks, l => l.Headband);
         Assert.Contains(looks, l => !l.Headband);
     }
+
+    [Fact]
+    public void MenOfOneSchoolDoNotShareAFace()
+    {
+        string[] side = ["Cutthroat", "Cutthroat", "Collector", "Cutthroat"];
+
+        IReadOnlyList<string> faces = WarriorLook.Apart(side);
+
+        Assert.Equal("Cutthroat", faces[0]);
+        Assert.Equal(faces, WarriorLook.Apart(side));
+        Assert.Equal(4, faces.Select(WarriorLook.Of).Select(look => (look.Hair, look.Beard, look.Headband, look.Scar)).Distinct().Count());
+    }
 }
