@@ -1172,6 +1172,32 @@ public sealed class DojoState
         _board = null;
     }
 
+    /// <summary>The party that is out and whose books are not closed; <c>null</c> while everybody is home.</summary>
+    /// <remarks>
+    /// It is in the save so that closing the game does not take a fight back (docs/GDD.md §10). It decides nothing
+    /// by itself: who loads the term fights it to its end.
+    /// </remarks>
+    public Departure? Departed { get; private set; }
+
+    /// <summary>A party walks out of the gate. Save after it.</summary>
+    public void Depart(Departure departure)
+    {
+        ArgumentNullException.ThrowIfNull(departure);
+        Departed = departure;
+    }
+
+    /// <summary>The pull-out key was pressed at this second of the fight the party is out on. Save after it.</summary>
+    public void PressedAway(double second)
+    {
+        if (Departed is Departure away)
+        {
+            Departed = away with { Presses = [.. away.Presses, second] };
+        }
+    }
+
+    /// <summary>The books of the fight are closed, or it cannot be fought: nobody is out any more.</summary>
+    public void ComeHome() => Departed = null;
+
     /// <summary>The postings already taken — the one thing about the board that is written down.</summary>
     public IReadOnlyCollection<int> TakenOffers => _takenOffers;
 

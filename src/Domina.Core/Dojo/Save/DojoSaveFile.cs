@@ -98,7 +98,8 @@ public static class DojoSaveFile
             state.Trial == TrialRules.None ? null : TrialRulesText.Format(state.Trial),
             state.Goal.IsUntouched
                 ? null
-                : new CommunityGoalSnapshot(state.Goal.Bits, state.Goal.Came, state.Goal.LastDay, state.Goal.Man));
+                : new CommunityGoalSnapshot(state.Goal.Bits, state.Goal.Came, state.Goal.LastDay, state.Goal.Man),
+            state.Departed is null ? null : DepartureSnapshot.From(state.Departed));
     }
 
     private static ProvinceSnapshot CaptureProvince(DojoState state) => new(
@@ -315,6 +316,11 @@ public static class DojoSaveFile
         ForgetTheMissing(state, warnings);
 
         state.VerifyPosts(warnings);
+
+        if (snapshot.Departed is DepartureSnapshot departed)
+        {
+            state.Depart(departed.ToDeparture());
+        }
 
         return new LoadResult(state, warnings);
     }

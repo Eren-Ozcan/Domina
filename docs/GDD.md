@@ -2558,6 +2558,19 @@ always give the same offer. That is why the offer is not written to the save fil
 seed are in the file, and the offer is recomputed on load. Nor can you change an offer you do not
 like by reloading the save.
 
+### The gate is a one-way door (2026-12-24)
+
+Nothing used to be written between the party leaving and the books closing, so a player who saw a fight going wrong
+could close the game and have the morning back, men and all: the retry after losing the vision rules out. Now **the
+term is saved as the party leaves**, with who went, to what, and the fight's seed, and again at every press of the pull-out key.
+
+- A term loaded with a party still out **fights that fight to its end before the yard opens**: the same men, the same seed,
+  the same presses, so it ends the way it would have ended on screen. The aftermath sheet opens and says so.
+- It holds for the board, a raid, a bounty and a bout of the last night, and for leaving to the title as for a crash.
+- What the player had not yet done, he has not done: a pull he never pressed is not pressed for him. The chat is not
+  there any more, so the artificial crowd judges (§9).
+- A departure the dojo cannot put together again (a damaged file) is dropped, and the load says so.
+
 - **Power** is a single curve: on day 1 `StartingPower`, rising by `PowerPerDay` each day, with a
   fluctuation for that day on top. **The slope was re-derived on 2026-09-12: 0.02 → `0.0072`.** The old
   value was calibrated on a **60-day** campaign and was never revisited when the season became 180

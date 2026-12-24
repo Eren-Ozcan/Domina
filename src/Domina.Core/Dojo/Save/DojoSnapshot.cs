@@ -55,6 +55,11 @@ namespace Domina.Core.Dojo.Save;
 /// The balance trial's rules the term is played under, as the journal writes them
 /// (<see cref="Domina.Core.Model.TrialRulesText"/>). A file without it is from before the trial and has none.
 /// </param>
+/// <param name="Goal">What the chat has put towards its shared goal.</param>
+/// <param name="Departed">
+/// The party that was out when the file was written; <c>null</c> if everybody was home. Without it, closing the
+/// game in the middle of a fight would take the fight back (docs/GDD.md §10).
+/// </param>
 public sealed record DojoSnapshot(
     int Version,
     int Day,
@@ -81,7 +86,8 @@ public sealed record DojoSnapshot(
     RecruitStallSnapshot? RecruitStall = null,
     IReadOnlyList<StaffRole>? StaffHiredToday = null,
     string? Trial = null,
-    CommunityGoalSnapshot? Goal = null)
+    CommunityGoalSnapshot? Goal = null,
+    DepartureSnapshot? Departed = null)
 {
     /// <summary>
     /// The version of the files written. It rises when the format changes in a <b>breaking</b> way;
@@ -91,6 +97,29 @@ public sealed record DojoSnapshot(
 
     /// <summary>A new game's empty dojo.</summary>
     public static DojoSnapshot Empty { get; } = new(CurrentVersion, 1, Resources.Empty, []);
+}
+
+/// <summary>A party that was out when the file was written; <see cref="Campaign.Departure"/> as it goes to disk.</summary>
+public sealed record DepartureSnapshot(
+    DepartureKind Kind,
+    int Posted,
+    IReadOnlyList<int>? Party,
+    ulong Seed,
+    IReadOnlyList<double>? Presses = null)
+{
+    public static DepartureSnapshot From(Departure departure)
+    {
+        ArgumentNullException.ThrowIfNull(departure);
+        return new DepartureSnapshot(
+            departure.Kind,
+            departure.Posted,
+            [.. departure.Party.Select(id => id.Value)],
+            departure.Seed,
+            departure.Presses.Count == 0 ? null : departure.Presses);
+    }
+
+    public Departure ToDeparture() =>
+        new(Kind, Posted, [.. (Party ?? []).Select(id => new WarriorId(id))], Seed, Presses ?? []);
 }
 
 /// <summary>

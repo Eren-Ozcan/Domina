@@ -146,6 +146,37 @@ public sealed record Homecoming(string Headline, IReadOnlyList<HomecomingMan> Me
             ]);
     }
 
+    /// <summary>The bout that has been fought. No day closes on it, so what a man is hurt he stays hurt.</summary>
+    public static Homecoming Of(DojoState dojo, FinalRoundResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+
+        IReadOnlyList<HomecomingMan> men = MenOf(dojo, result.Aftermath, ofTheNight: true);
+        List<string> told = [];
+
+        if (result.Phase == SeasonPhase.Triumph)
+        {
+            told.Add("Five bouts, one night. The licensing of the province is yours.");
+        }
+        else if (result.Phase == SeasonPhase.FinalNight && men.Any(man => man.DaysLeft > 0))
+        {
+            told.Add("Nothing heals before the next bout. Whoever is hurt goes into it hurt.");
+        }
+
+        return new Homecoming(
+            result.Won
+                ? $"Bout {result.Round} is won"
+                : result.Battle.PlayerYielded
+                    ? $"Bout {result.Round} is yielded, and the night is over"
+                    : $"Bout {result.Round} is lost, and the night is over",
+            men,
+            told);
+    }
+
+    /// <summary>The same report, told of a fight the game was closed on.</summary>
+    public Homecoming FinishedUnwatched() =>
+        this with { Day = ["The game was closed while they were out. They fought it to its end without you.", .. Day] };
+
     /// <summary>The men of a fight, the ones the player looks for first at the top.</summary>
     /// <param name="ofTheNight">Whether the fight was a bout of the last night.</param>
     public static IReadOnlyList<HomecomingMan> MenOf(
