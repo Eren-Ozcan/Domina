@@ -17,12 +17,12 @@ decisions in `GDD.md`; here there is only a snapshot of **what has been done and
 | Phase 2.2 — Art and polish | ⬜ The style is locked (2026-08-13); the vertical slice is next |
 | Phase 3 — Dojo / meta layer | ✅ Done |
 | Phase 4 — Expedition and adversaries | ✅ Done |
-| Engine move (`docs/PLAN-ENGINE-RESOLUTION.md`) | 🟨 Phases A-D done, every fight a player meets runs on it; Phase E: the kit re-locked and the fields on the board, the charm and honour figures not re-dated; Phase F: the strokes are clips, throws and charges are not |
+| Engine move (`docs/PLAN-ENGINE-RESOLUTION.md`) | 🟨 Phases A-D done, every fight a player meets runs on it; Phase E: the kit re-locked and the fields on the board, the charm and honour figures not re-dated; Phase F: the strokes, the throws and the bow are clips; no weapon has a windup share of its own |
 | Phase 5 — Chat | 🟨 Twitch is wired into the game, off by default; no game played on a live channel yet; Kick (5.4) and the streamer demo (5.5) not started |
 | Phase 6 — AI crowd | ✅ Done (2026-12-23); its numbers are candidates until a playtest |
 | Phase 7+ | ⬜ Not started — the order is in ROADMAP → "Path to 1.0" |
 
-Verification (2026-12-24): Core 748, Presentation 476, Chat 272, Sim 116, Game 437 green; the game's build has 0 warnings.
+Verification (2026-12-24): Core 748, Presentation 477, Chat 272, Sim 116, Game 441 green; the game's build has 0 warnings.
 `ThroughputTests.TenThousandBattlesRunWithinTheBudget` reads the wall clock and can fail while the machine is loaded.
 The Godot project builds separately: `dotnet build src/Game/Domina.Game.csproj`.
 
@@ -57,7 +57,9 @@ The Godot project builds separately: `dotnet build src/Game/Domina.Game.csproj`.
 - **The blow is drawn when it lands** (Phase F's first slice, `docs/PLAN-ENGINE-RESOLUTION.md`). The blade used to come down
   about 0.2 s after the damage. A cut, a heavy blow and the yari's thrust are three clips now, editable in
   `src/Game/Bed/stroke_bench.tscn`, and the figures move between two steps of the fight as well. The fight itself is untouched.
-- **Next:** the rest of Phase F (throws, the bow, the charge), beside the vertical slice.
+- **Throws are seen** (the second slice). Arrows, stars and spears fly from the hand to the man, a bow is drawn and let go, and a
+  charge is gathered low. None of it was drawn before: a bowman swung his sword and somebody bled.
+- **Next:** the vertical slice; what is left of Phase F is a weapon's own share of windup, a balance change to be asked for.
 - **Not tried:** Apprentice and Legend with the fields on, a season played by hand on the new numbers, a weak graphics card, a physical pad, a live Twitch channel.
 
 ## 2026-12-23 — the engine fight, the new screens and the chat

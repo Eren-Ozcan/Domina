@@ -413,8 +413,10 @@ authored clip's timing carries its own bed measurement.*
 animations in `src/Game/Art/Strokes`, edited on a real figure in `src/Game/Bed/stroke_bench.tscn`, with a method key on the
 blow. The windup plays the clip up to the key and the recovery plays the rest, so the blade is on the foe at the step that
 resolves the blow; the drawn blade used to come down about 0.2 s after it. The clip is read into a table of poses and nothing
-in the fight reads it: the key has to sit at `CombatTuning.WindupFraction`, and a test holds it there. **Still to come:** throws and
-the bow, a charge's gathering, the free hit and the reactions, which are drawn by formula; and a windup share of its own for a
+in the fight reads it: the key has to sit at `CombatTuning.WindupFraction`, and a test holds it there. *Second slice, the same day:* a throw and a
+bowshot are clips too, the man has what he throws in his hand and the bow in the other, and what is in the air is drawn: until
+then an arrow or a star was never seen. A charge is gathered low, with the weapon behind, and no longer looks like a raised
+blade. **Still to come:** the reactions and the running, which are drawn by formula; and a windup share of its own for a
 weapon, which is a balance change and is measured.
 
 ---
