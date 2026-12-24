@@ -938,7 +938,7 @@ public sealed partial class RosterScreen : DojoScreen
             return;
         }
 
-        _dojo.RenameWarrior(id, _nameEdit.Text);
+        _dojo.RenameWarrior(id, _nameEdit.Text.Trim());
         _nameEdit.Text = string.Empty;
         Persist();
         Refresh();

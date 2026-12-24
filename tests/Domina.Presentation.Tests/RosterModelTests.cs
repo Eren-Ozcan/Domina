@@ -134,6 +134,10 @@ public class RosterModelTests
         Assert.Equal(RenameVerdict.Taken, RosterModel.JudgeRename(dojo.Roster, kenji.Id, "aiko"));
         Assert.Equal(RenameVerdict.Empty, RosterModel.JudgeRename(dojo.Roster, kenji.Id, "  "));
         Assert.Equal(RenameVerdict.Unchanged, RosterModel.JudgeRename(dojo.Roster, kenji.Id, "kenji"));
+
+        // A space around it does not make it another name: it cannot be seen, and chat could not call him by it.
+        Assert.Equal(RenameVerdict.Taken, RosterModel.JudgeRename(dojo.Roster, kenji.Id, "Aiko "));
+        Assert.Equal(RenameVerdict.Unchanged, RosterModel.JudgeRename(dojo.Roster, kenji.Id, " Kenji"));
     }
 
     [Fact]

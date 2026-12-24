@@ -324,6 +324,7 @@ public static class RosterModel
             return RenameVerdict.Empty;
         }
 
+        newName = newName.Trim();
         RosterEntry? entry = roster.Find(id);
         if (entry is not null && string.Equals(entry.Name, newName, StringComparison.OrdinalIgnoreCase))
         {
