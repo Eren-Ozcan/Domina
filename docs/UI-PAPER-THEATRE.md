@@ -62,13 +62,62 @@ the account of the build.
 | Three terms kept, and an overwrite shaped unlike a load (6c) | `SavesScreen.cs`, `SaveSlot` (three slots) |
 | The man's own figure beside his numbers, and his path named under it | `WarriorPortrait.cs`, `WarriorRig.Stand` |
 | One clause about whatever the hand is over, printed at the foot of a sheet | `UiKit.ChalkLine`, `UiKit.Explains` |
-
 | Keys and pad: which sheet has the hand, where it starts, what Esc and B close | `SheetHold.cs`, `SheetPile` in `Domina.Presentation` |
 | The second act before anything that cannot be taken back | `CutConfirm.cs` |
 | Men drawn apart when the rules let them stand on one spot | `FieldSpread` in `Domina.Presentation`, `FieldMarks.cs` |
 
 The two faces the canvas uses are bundled, subsetted to the glyphs the screens print:
 `src/Game/Fonts/`, listed in `THIRD-PARTY-NOTICES.md`.
+
+### What draws what
+
+Everything on the screen is cut in code but the warriors' bodies, which are the bundled drawings
+(`src/Game/Art/Warrior`). There are four kinds of drawing, and each has one place:
+
+| What | Cut by | Printed from |
+| --- | --- | --- |
+| Paper: sheets, slips, buttons, seals, rules, the focus band | `PaperBox`, `PaperMarks`, over the fibre of `PaperStock` | the style of the panel, so nothing is laid out differently for it |
+| The small pictures on the sheets, and the province's map | `PaperPictures`, `PaperMap`, with `PaperPen` | `PaperPicture`, drawn into the room it is given |
+| Weapons, armour, charms, stores, and the ten-part gauge | `ItemArt`, `ItemArtGauge`, with `ItemArtInk` | a texture at the pixel size it is shown at |
+| The sword in a man's hand | `HeldSword` | shapes on the rig itself |
+| Heads | `FaceArt` on the same `ItemArtInk`; `FaceArtTraits` turns a man's look into features | the same |
+| The yard, the title, the field and its grounds, the three provinces of a new term | `YardArt`, `SceneryYard`, `ArenaArt`, `SceneryProvince`, with the knives of `Scenery` and the pigments of `SceneryInk` | `SceneryBlock`, one run of triangles, carved once and kept |
+
+What holds them together, and why:
+
+- **One contour, two or three flat tones, light from the upper left.** The bodies set the manner; everything beside
+  them is cut to it, or the men look pasted on.
+- **Paper colours stay in `UiKit`, the night's pigments in `SceneryInk`.** The interface's red is brick, and the
+  scenery has no red at all, so blood is the only red on a field.
+- **A thing is printed at the size it is shown at.** A contour scaled down from a large print goes grey, and at
+  1280x720 grey is what makes a list unreadable.
+- **What is printed is kept, and printed ahead.** `ItemArtWarm` works through the men, both sides of the fights on the
+  board and the goods while the yard is open, one print at a time off the main thread. A fight prints whatever is
+  still missing before its first frame. Neither changes what is drawn, only when.
+- **The men are lit like what stands beside them.** `CutoutShade` lays a two-point contour, a lit edge and a shaded
+  side over the drawings, in points of the screen, so a small man in the yard has the line the roof behind him has. It
+  only darkens and lightens, or the two sides would stop being two colours.
+- **A held sword is broader than its bodies' drawing had it.** It has a contour, a lit edge, a guard and a bound grip,
+  and is as long as before: the picture still ends where the fight has the blade end.
+- **When the fight is over the living finish the stroke they were in and stand** (`RigAnimator.Settled`). The record
+  keeps the state each of them ended in; only the drawing goes on.
+- **Scenery is fixed.** Its unevenness comes from `SceneryCarving`, a function of the place on the drawing and not of a
+  random source: two recordings of one seed must show one field.
+- **The hour's wash lies over the yard and under the sheets.** Small writing in the yard is therefore set whiter
+  (`UiKit.UnderTheWash`), and a clause has a strip of ink under it, which keeps it over 4.5:1 at every hour with the
+  large letters. The sheets need neither, and the
+  notices and the chat's slip in the yard lie on a layer over the wash, because they are paper too.
+- **The body face is the medium weight.** The regular one keeps its colour only in large letters: at fifteen points of
+  the screen its strokes are thinner than a pixel and come out at half their contrast.
+- **A list that goes on is wiped out at its foot** (`PaperFold`), so a row cut in two is a page to turn and not a
+  mistake. The wipe is not there at the end of the list, nor over the thing the hand is on.
+- **The screens that take the whole stage stand before the yard** with its light let down (`YardScreen.Set`), and the
+  hut's own picture is a cut of the same scenery with as many men against its window as lie on its mats. The other
+  sheets with room to spare print the thing they are about in the same way (`YardScreen.Mounted`): the post, the cart,
+  the gate before a party is chosen. Such a print is cut to its frame and placed by its middle (`NightStage.Print`),
+  because the engine leaves out a block whose own origin lies above the screen, however much of it would show.
+- **The large letters take a tenth of the room, and the frame gives it back, not the text:** thinner gaps, a lower
+  foot, a smaller picture (`GameSettings.LargeText`). The act at the foot of a sheet has to be on it.
 
 ### Where the build says no to the canvas
 
@@ -140,7 +189,8 @@ about a term.
   kept in the settings file, beside the picture and apart from the terms. A sheet takes the focus when it opens,
   holds it while it is on top and gives it back when it closes. Esc and pad B close the topmost sheet
   and nothing under it.
-- **Focus is one shape everywhere:** an ochre band with a dark halo (`UiKit.FocusStyle`). The seven
+- **Focus is one shape everywhere:** ochre with an ink edge under it (`PaperBand`). On a sheet it is one line round the control; in the yard,
+  where nothing is a rectangle, it is four brushed corners. The seven
   things in the yard take it too, and chalk the same line they chalk under the cursor.
 - **A refused control can still be stood on.** It is pressed flat and answers with its reason on the
   chalk line, by hover or by focus (`DojoScreen.Shut`).
@@ -151,9 +201,16 @@ about a term.
 ### Reading the fight
 
 - **The field is kept clear.** The cards stand in a band under the strip, the log and the order in a
-  band under the near edge. With the large letters the field is drawn smaller, never under a band.
+  band under the near edge. With the large letters the field is drawn smaller, never under a band. The foot band is
+  170 deep at either size of letters: four lines of the log fill it exactly, and a deeper one would cover the feet
+  and the rings of the men in front.
 - **Theirs carry a number, ours a name,** on the card and over the head alike: four men of one school
-  carry one name.
+  carry one name. A shortened name keeps what tells its man apart: ours the number at its end (*Kaede 2*), theirs the
+  last word (*Headman*, *Two-Faced*). Two men on their side never share a face while there is another to give
+  (`WarriorLook.Apart`), and the hut's reading of the road gives them the same ones.
+- **Brick in the log is a loss of ours:** a man, a limb, a weapon, a plate. A blow taken is told in the ordinary ink.
+- **A dropped weapon lies where the fight says it fell,** and the hand that lost it is empty until something is picked
+  up. The picture is read from the fight (`EngineFight.OnTheGround`) and tells it nothing.
 - **The spread is drawing only.** The rules let men share a spot. `FieldSpread` moves the figures
   apart by a bounded step and a ring and a line keep the true spot marked; no position, event or
   result is touched, and the resolver never hears of it.
@@ -176,11 +233,11 @@ against the sheet they lie on; the paper's edge darkening lies under the sheets,
 
 ## The man's own face — where it appears
 
-A warrior is drawn by one rig (`src/Game/Scripts/WarriorRig.cs`) and, until now, every warrior was
-drawn by it identically: six men on the roster were six copies of one figure with different names
-over them. `WarriorLook` (`src/Domina.Presentation/WarriorLook.cs`) is the small set of dials that
-tells them apart — stature, build, head size, a shade on the team tint, hair, beard, a headband, a
-scar, a sash colour.
+A warrior is drawn by one rig (`src/Game/Scripts/WarriorRig.cs`) on every screen. `WarriorLook`
+(`src/Domina.Presentation/WarriorLook.cs`) is the small set of dials that tells one man from another — stature, build,
+head size, a shade on the team tint, hair, beard, a headband, a scar, a sash colour. `FaceArt.Dress` puts the head cut
+from them on his shoulders and the weapon he owns in his hand, and everything that stands a man up goes through it:
+the yard, the field, the plate on his page and the head on his card are one man.
 
 - **It is derived, not stored.** The dials come from the **name he arrived with**, so the same man is the
   same figure in every screen, across a reload. A man who is renamed keeps that first name as his face
@@ -215,14 +272,14 @@ The arena needs no wiring: it builds the same rig, so the man on the field is th
 
 ### The ground they fight on
 
-The arena drew a single line across the screen, so a fight read as two figures in a void.
-`src/Game/Scripts/ArenaArt.cs` gives it the yard's own set — flat polygons in the night palette, listed
-back to front: the night, two ridge lines, the far band the men walk in, a darker near apron, a roped
-far edge, two torches at the near corners and a few scuffs in the dirt. It is drawn from
-`ArenaLayout`, the same record the choreography stands the men on, so the paper and the men cannot
-drift apart, and it is fixed rather than generated — scenery that changed between two runs of one seed
-would make a recorded fight impossible to compare with itself. Like the figures, it is a stand-in:
-what has to survive into real art is the staging, not the shapes.
+`src/Game/Scripts/ArenaArt.cs` cuts the field in the yard's own manner: the night and its hills, the town's men
+watching from among the pines, the roped edge, the trodden ground, a torch at each end and a dark apron at the foot
+for the cards to lie on. It is drawn from `ArenaLayout`, the same record the choreography stands the men on, so the
+ground and the men cannot drift apart.
+
+The ground is a cool grey because the two sides are indigo and ochre, and both have to be read against it. Mud is
+the exception and goes brown, or it reads as stone; it stays lighter than the indigo, and the sky's grey is kept in
+its pools. The last night has its own dressing over the same ground.
 
 ### The work on the board
 
@@ -276,10 +333,8 @@ so the layout can be looked at without playing a day to it — the same arrangem
 
 ### The men on the ground
 
-The yard had one cut-paper figure standing in it that meant "the roster is over here". The roster
-itself stands there now (`src/Game/Scripts/YardMen.cs`): one rig a man, wearing what the player bought
-him, working at whatever he was set to this morning. The destination he walks to is no longer the
-figure but **the trodden ground under them**, which takes the cursor and chalks its name like every
+The roster itself stands in the yard (`src/Game/Scripts/YardMen.cs`): one rig a man, wearing what the player bought
+him, working at whatever he was set to this morning. The destination is **the trodden ground under them**, which takes the cursor and chalks its name like every
 other post in the yard.
 
 The poses come from `DrillAnimator` in the engine-free assembly, the same way the fight's come from
@@ -307,7 +362,7 @@ the look is the man and never changes, the kit is what he happens to have on tod
 **weapon shape** (blade, short blade, long blade, spear, club, hook, empty hands) and a **plate step**
 per region (bare, cloth, plate, the smith's plate), and the rig draws both — a cuirass over the torso,
 sode off the shoulders of an ō-yoroi, a kabuto with its neck guard, sleeves down the arms, suneate on
-the shins, and the right thing in the hand.
+the shins. The shape is for the pose; the weapon itself is drawn by its name (`WarriorRig.Carry`).
 
 - **It is read off the core, never guessed.** The weapon is `Warrior.UsableWeapon`, so a man who lost
   the arm his nodachi needed is drawn with empty hands, the same as he fights.
@@ -325,8 +380,7 @@ the arm stops bending.
 
 ### Who came back
 
-The aftermath sheet was a headline and a paragraph, and the one thing the player wanted from it —
-which of the four did not come back — was a name inside a sentence. The party now travels with the
+What the player wants from the aftermath is which of the four did not come back. The party travels with the
 fight (`PendingBattle.Party`) and the sheet reads those men off the roster **after** the books are
 closed, so each of them gets the same card the roster prints: his face, his wound, his days in the
 hut, or the vermilion bar of a man who did not walk back. The lines of the report are kept underneath,
