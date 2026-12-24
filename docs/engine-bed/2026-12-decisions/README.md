@@ -4,7 +4,8 @@ Items 1, 2, 4, 12, 18, 19, 21, 24 and 29 of the user's report. Every new rule of
 `src/Domina.Core/Model/TrialRules.cs` and can be taken back alone; a journal or a save says which rules it was played
 under, and one that says nothing means the old rule. `src/Game/BalanceTrial.cs` holds the game's set.
 
-**The game now plays with 1, 2, 3, 4, 5, 12a, 12b, 18, 19, 24, 27, 28 and 29.** No. 17 (fields on the board) is still off.
+**The game now plays with 1, 2, 3, 4, 5, 12a, 12b, 18, 19, 24, 27, 28 and 29.** No. 17 (fields on the board) was still off at
+this reading and has been on since 2026-12-24 (`../2026-12-board-fields/`).
 No. 5, 19 and 29 came after the user's answers to this page and are in the section
 ["The user's answers"](#the-users-answers-2026-12-23); everything before it was read without them.
 
