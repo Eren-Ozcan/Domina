@@ -932,11 +932,17 @@ public sealed partial class DojoHub : Node
     }
 
     /// <summary>Writes the dojo as it now stands into the slot.</summary>
-    private void Save()
+    /// <returns>False when the file could not be written; the yard has said so by then.</returns>
+    private bool Save()
     {
+        bool written = true;
         if (_dojo is DojoState dojo)
         {
-            SaveSlot.Write(dojo);
+            written = SaveSlot.Write(dojo);
+            if (!written)
+            {
+                _yard?.Post("The term was not written down", $"Slot {SaveSlot.Current} could not be written. Your last save stands.", "now");
+            }
 
             // A sheet can turn the day and spend from the stores with the strip in sight above it.
             RefreshStrip();
@@ -953,6 +959,8 @@ public sealed partial class DojoHub : Node
                 Callable.From(ShowYard).CallDeferred();
             }
         }
+
+        return written;
     }
 
     private void Show(DojoTab tab)
@@ -1019,7 +1027,7 @@ public sealed partial class DojoHub : Node
         }
 
         screen.Back = ShowYard;
-        screen.Changed = Save;
+        screen.Changed = () => Save();
         _screen = screen;
         AddChild(screen);
         screen.Build(dojo);
@@ -1034,7 +1042,7 @@ public sealed partial class DojoHub : Node
             Report = _report,
 
             // The night has no navigation: there is nowhere else to go until it is decided.
-            Changed = Save,
+            Changed = () => Save(),
             Ended = ShowYard,
         };
 
@@ -1403,18 +1411,25 @@ public sealed partial class DojoHub : Node
             },
             Wrote = () =>
             {
-                Save();
-                _yard?.Post("The term was written down", $"It is kept in slot {SaveSlot.Current}.", "now");
+                if (Save())
+                {
+                    _yard?.Post("The term was written down", $"It is kept in slot {SaveSlot.Current}.", "now");
+                }
+
                 CloseStopped();
                 _clock.Set(ClockSpeed.Normal);
             },
             Settings = ShowSettings,
             Left = () =>
             {
-                Save();
-                _dojo = null;
+                // An unwritten term is not dropped for the title: the yard stays, with the reason in it.
+                bool written = Save();
                 CloseStopped();
-                ShowTitle(null);
+                if (written)
+                {
+                    _dojo = null;
+                    ShowTitle(null);
+                }
             },
             Abandoned = () =>
             {
