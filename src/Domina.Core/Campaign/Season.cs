@@ -142,11 +142,12 @@ public sealed record SeasonTuning
     /// design's own number would put the ceiling out of reach of losing.
     /// </para>
     /// <para>
-    /// <b>×0.95 since 2026-12-24</b>, from 2.34 / 2.6 / 2.86 / 3.12 / 3.64, to answer the re-locked kit together with
-    /// <see cref="EncounterTuning.PowerPerDay"/> (docs/GDD.md §5).
+    /// <b>×0.95 on 2026-12-24</b>, from 2.34 / 2.6 / 2.86 / 3.12 / 3.64, to answer the re-locked kit together with
+    /// <see cref="EncounterTuning.PowerPerDay"/>, and about 2.5% lower again the same day to answer the fields on the
+    /// board (docs/GDD.md §5).
     /// </para>
     /// </remarks>
-    public IReadOnlyList<double> FinalRoundPowers { get; init; } = [2.22, 2.47, 2.72, 2.96, 3.46];
+    public IReadOnlyList<double> FinalRoundPowers { get; init; } = [2.17, 2.41, 2.65, 2.89, 3.37];
 
     /// <summary>How many men each bout puts on the field.</summary>
     /// <remarks>
