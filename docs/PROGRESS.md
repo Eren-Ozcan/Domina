@@ -22,7 +22,7 @@ decisions in `GDD.md`; here there is only a snapshot of **what has been done and
 | Phase 6 — AI crowd | ✅ Done (2026-12-23); its numbers are candidates until a playtest |
 | Phase 7+ | ⬜ Not started — the order is in ROADMAP → "Path to 1.0" |
 
-Verification (2026-12-24): Core 746, Presentation 463, Chat 272, Sim 116, Game 428 green; the game's build has 0 warnings.
+Verification (2026-12-24): Core 748, Presentation 470, Chat 272, Sim 116, Game 431 green; the game's build has 0 warnings.
 `ThroughputTests.TenThousandBattlesRunWithinTheBudget` reads the wall clock and can fail while the machine is loaded.
 The Godot project builds separately: `dotnet build src/Game/Domina.Game.csproj`.
 
@@ -41,7 +41,16 @@ The Godot project builds separately: `dotnet build src/Game/Domina.Game.csproj`.
 - **The chat:** a line typed before the vote opened is no vote, and the name at the gate is not given to a recruit as well.
 - **Still weak:** name tags over each other in a crowd, a heap of men after a fight of eight, a pale province map, a long
   roster page with the large letters, and a broken plate whose fall is not drawn.
-- **Not tried:** a failed write in the running game, a weak graphics card, a physical pad, a live Twitch channel.
+- **Tried in the running game:** a write that fails says so in the yard, keeps the player there and leaves the old save alone.
+  The notice stays up after a later write succeeds.
+- **The kit and the difficulty (set D), at the user's word:** ō-yoroi 12 / 7 / 5, a catch at 8 stamina, the drop on armour at 0.08,
+  `PowerPerDay` 0.0088 and the last night's powers ×0.95. GDD §5, "The kit under the pool"; the record is in
+  `docs/engine-bed/2026-12-phase-e-kit/` and `-kit-2/`. One season on the game's own code repeats the measured report. Plate in a
+  save from before keeps the reduction it was bought with, since a piece is saved with its numbers.
+- **The gate is a one-way door.** The term is saved as a party leaves and at every press of the pull-out key; a term loaded with
+  men out fights that fight to its end first (`Departure`, `RoadFight`, GDD §10). Tried by killing the game in the middle of a fight.
+- **A retired master holds one post at a time.** He could stand in every one of them for no wage.
+- **Not tried:** a season played by hand on the new numbers, a weak graphics card, a physical pad, a live Twitch channel.
 
 ## 2026-12-23 — the engine fight, the new screens and the chat
 
