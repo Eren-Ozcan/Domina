@@ -16,8 +16,8 @@ namespace Domina.Game;
 /// still on the control, because that is what the player came to read.
 /// </para>
 /// <para>
-/// The sheet is still honest about what the build has nothing behind: sound, and the chat of Kick, are
-/// named and said to be unwired, rather than given switches that move and do nothing.
+/// The sheet is still honest about what the build has nothing behind: the chat of Kick is
+/// named and said to be unwired, rather than given a switch that moves and does nothing. A volume is offered only where the build has recordings.
 /// </para>
 /// </remarks>
 public sealed partial class SettingsScreen : CanvasLayer
@@ -90,6 +90,7 @@ public sealed partial class SettingsScreen : CanvasLayer
         last.AddThemeConstantOverride("separation", 12);
         columns.AddChild(last);
         BuildChat(last);
+        BuildSound(last);
         BuildUnwired(last);
         BuildPutBack(foot);
         PrintChat();
@@ -557,8 +558,68 @@ public sealed partial class SettingsScreen : CanvasLayer
     {
         VBoxContainer panel = UiKit.Section(parent, "Not yet wired");
 
-        panel.AddChild(Reading("Sound", "none yet"));
         panel.AddChild(Reading("Kick chat", "not yet"));
+    }
+
+    /// <summary>How loud it is.</summary>
+    private void BuildSound(Control parent)
+    {
+        VBoxContainer panel = UiKit.Section(parent, "Sound");
+        if (!FightSound.HasRecordings)
+        {
+            panel.AddChild(Reading("Sound", "none in this build"));
+            return;
+        }
+
+        panel.AddChild(Volume(
+            "The fight",
+            () => GameSettings.SoundVolume,
+            steps => GameSettings.SoundVolume = steps,
+            "The blows, the wind, the fires and the people watching."));
+        panel.AddChild(Volume(
+            "Music",
+            () => GameSettings.MusicVolume,
+            steps => GameSettings.MusicVolume = steps,
+            "On its own, so a stream can keep the blows and leave the music out."));
+    }
+
+    /// <summary>A volume: a step down, how loud it is, a step up.</summary>
+    private HBoxContainer Volume(string what, Func<int> read, Action<int> write, string clause)
+    {
+        Button less = new() { Text = "−" };
+        Button more = new() { Text = "+" };
+        Label now = UiKit.Body(string.Empty, UiKit.Ink, UiKit.BodySize, wrap: false);
+        now.HorizontalAlignment = HorizontalAlignment.Center;
+        now.CustomMinimumSize = new Vector2(64, 0);
+
+        void Print()
+        {
+            now.Text = read() == 0 ? "off" : $"{read()} of {GameSettings.LoudestVolume}";
+        }
+
+        void Step(int by)
+        {
+            // At either end the button stays: one that went dead under a pad would drop the focus.
+            write(Math.Clamp(read() + by, 0, GameSettings.LoudestVolume));
+            GameSettings.Save();
+            GameSettings.Apply(GetTree().Root);
+            Print();
+            Changed?.Invoke();
+        }
+
+        less.Pressed += () => Step(-1);
+        more.Pressed += () => Step(1);
+        UiKit.Explains(less, _line, clause);
+        UiKit.Explains(more, _line, clause);
+        _reprints.Add(Print);
+        Print();
+
+        HBoxContainer hands = new();
+        hands.AddThemeConstantOverride("separation", 8);
+        hands.AddChild(UiKit.WayOut(less));
+        hands.AddChild(now);
+        hands.AddChild(UiKit.WayOut(more));
+        return Row(what, hands);
     }
 
     /// <summary>

@@ -83,6 +83,19 @@ public static class GameSettings
     /// </remarks>
     public static bool PaperGrain { get; set; } = true;
 
+    /// <summary>The top step of a volume.</summary>
+    public const int LoudestVolume = 10;
+
+    private const int SoundAsItCame = 8;
+
+    private const int MusicAsItCame = 6;
+
+    /// <summary>How loud the fight and the place are, in steps from 0 to <see cref="LoudestVolume"/>.</summary>
+    public static int SoundVolume { get; set; } = SoundAsItCame;
+
+    /// <summary>How loud the music is, apart from the rest: a streamer may want it off and the blows on.</summary>
+    public static int MusicVolume { get; set; } = MusicAsItCame;
+
     /// <summary>
     /// The chat to read. Off until the streamer turns it on; nothing in it is secret, and it needs no account.
     /// </summary>
@@ -110,6 +123,8 @@ public static class GameSettings
         Borderless = (bool)file.GetValue(Section, "borderless", Borderless);
         PaperGrain = (bool)file.GetValue(Section, "paper_grain", PaperGrain);
         VSync = (bool)file.GetValue(Section, "vsync", VSync);
+        SoundVolume = Volume(file, "sound_volume", SoundAsItCame);
+        MusicVolume = Volume(file, "music_volume", MusicAsItCame);
         WindowSize = null;
 
         Variant reads = file.GetValue(ChatSection, "on", false);
@@ -177,6 +192,8 @@ public static class GameSettings
         file.SetValue(Section, "borderless", Borderless);
         file.SetValue(Section, "paper_grain", PaperGrain);
         file.SetValue(Section, "vsync", VSync);
+        file.SetValue(Section, "sound_volume", SoundVolume);
+        file.SetValue(Section, "music_volume", MusicVolume);
 
         if (WindowSize is Vector2I size)
         {
@@ -211,6 +228,8 @@ public static class GameSettings
         Borderless = false;
         PaperGrain = true;
         VSync = true;
+        SoundVolume = SoundAsItCame;
+        MusicVolume = MusicAsItCame;
         WindowSize = null;
         Chat = ChatSettings.Off;
         Hands.Book.PutBack();
@@ -241,6 +260,10 @@ public static class GameSettings
         DisplayServer.WindowSetPosition(corner.Max(room.Position) + bar);
     }
 
+    /// <summary>A volume out of the file, or the one the game came with when the file has none that is one.</summary>
+    private static int Volume(ConfigFile file, string key, int otherwise) =>
+        Number(file, Section, key) is >= 0 and <= LoudestVolume and int steps ? steps : otherwise;
+
     /// <summary>A whole number out of the file, or a number nothing takes when it is not one.</summary>
     private static int Number(ConfigFile file, string section, string key)
     {
@@ -265,6 +288,7 @@ public static class GameSettings
 
         window.ContentScaleFactor = LargeText ? LargeScale : BaseScale;
         Hands.Apply();
+        FightSound.SetVolumes(SoundVolume, MusicVolume);
 
         DisplayServer.VSyncMode wait = VSync ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled;
 

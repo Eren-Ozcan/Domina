@@ -21,3 +21,6 @@ TestResults/
 # Private/local-only store & marketing assets (mirrored to private Eren-Ozcan/pictures repo)
 docs/store-assets-originals/
 design/canvas/domina-game-ui.html
+
+# The recordings: they are on the machine that builds the game and not in the open (docs/AUDIO.md)
+src/Game/Audio/

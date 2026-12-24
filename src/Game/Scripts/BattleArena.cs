@@ -79,6 +79,17 @@ public sealed partial class BattleArena : Node2D
 
     private readonly ReactionReader _reactions = new();
 
+    /// <summary>What is heard, and what flies off a blow.</summary>
+    private FightCueReader _cues = null!;
+
+    private FightSound _sound = null!;
+
+    /// <summary>Who still has plate on his body.</summary>
+    private readonly HashSet<WarriorId> _plated = [];
+
+    /// <summary>What flies off a blow later than its event: the dust under a man who falls.</summary>
+    private readonly List<(double Left, FightCue Cue)> _bursts = [];
+
     /// <summary>What turns real time into the fight's steps, and what makes it stand still.</summary>
     private readonly FightPace _pace = new();
 
@@ -178,6 +189,10 @@ public sealed partial class BattleArena : Node2D
         AddChild(_hud);
         _hud.Build(_battle, _setup, Seed, LastNight, CommandRetreat, _pace, Crowd);
 
+        _cues = new FightCueReader(id => _held.GetValueOrDefault(id), _plated.Contains);
+        _sound = new FightSound { Lit = ArenaArt.Flames(_choreography.Layout, _setup.Field, _setup.Tuning).Any(), Watched = Crowd is not null };
+        AddChild(_sound);
+
         GD.Print($"Fight started: seed {Seed}, {_rigs.Count} warriors on the field.");
     }
 
@@ -217,6 +232,7 @@ public sealed partial class BattleArena : Node2D
             AdvanceBattle(delta);
             PlayReactions();
             DriveRigs(delta);
+            PlayCues(delta * SpeedMultiplier);
             FlyMissiles(delta * SpeedMultiplier);
         }
 
@@ -279,6 +295,10 @@ public sealed partial class BattleArena : Node2D
             {
                 _held[found.Warrior] = ItemArtKinds.OfWeapon(found.Weapon);
             }
+            else if (_battle.Events[_eventsRead] is ArmorDestroyed { Slot: HitLocation.Torso } broken)
+            {
+                _plated.Remove(broken.Warrior);
+            }
         }
 
         LayWeapons();
@@ -286,9 +306,71 @@ public sealed partial class BattleArena : Node2D
         if (_battle.IsFinished && !_reported)
         {
             _reported = true;
+            _sound.Close();
             GD.Print($"Fight ended: {_battle.Result!.Outcome} ({_battle.Result.ElapsedSeconds:F1} s)");
             Finished?.Invoke(_battle.Result);
         }
+    }
+
+    /// <summary>Hears and draws what the blows since the last frame threw up.</summary>
+    /// <remarks>After the figures are placed: a burst belongs to where its man is painted.</remarks>
+    private void PlayCues(double delta)
+    {
+        _sound.Advance(delta);
+        for (int i = _bursts.Count - 1; i >= 0; i--)
+        {
+            (double left, FightCue cue) = _bursts[i];
+            if (left - delta > 0)
+            {
+                _bursts[i] = (left - delta, cue);
+                continue;
+            }
+
+            _bursts.RemoveAt(i);
+            Burst(cue);
+        }
+
+        foreach (FightCue cue in _cues.Drain(_battle.Events))
+        {
+            _sound.Hear(cue);
+            if (cue.Delay > 0)
+            {
+                _bursts.Add((cue.Delay, cue));
+            }
+            else
+            {
+                Burst(cue);
+            }
+        }
+    }
+
+    private void Burst(in FightCue cue)
+    {
+        if (cue.Mark == HitMark.None || cue.At is not { } id || Rig(id) is not { } at)
+        {
+            return;
+        }
+
+        float scale = at.Scale.Y;
+        float way = cue.From is { } from && Rig(from) is { } striker ? Mathf.Sign(at.Position.X - striker.Position.X) : 0;
+
+        // Blood and splinters leave the body; sparks are between the two men, and a fall raises its dust at the feet.
+        Vector2 off = cue.Mark switch
+        {
+            HitMark.Sparks => new Vector2(-34 * way, -175),
+            HitMark.Dust when cue.Sound == SoundCue.Fall => new Vector2(0, -8),
+            HitMark.Dust => new Vector2(-24 * way, -165),
+            _ => new Vector2(-8 * way, -165),
+        };
+        AddChild(new HitBurst
+        {
+            Mark = cue.Mark,
+            Way = cue.Mark == HitMark.Sparks ? -way : way,
+            Strength = (float)cue.Strength,
+            Position = at.Position + (off * scale),
+            Scale = Vector2.One * scale,
+            ZIndex = OverTheMen,
+        });
     }
 
     /// <summary>Puts what fell where the fight says it lies, and takes away what was picked up.</summary>
@@ -473,6 +555,11 @@ public sealed partial class BattleArena : Node2D
             rig.Stand(lost);
             _held[warrior.Id] = ItemArtKinds.Of(warrior.UsableWeapon);
             FaceArt.Dress(rig, WarriorLook.Of(warrior.Id, face), kit.Head, lost.Has(BodyPart.Eye), _held[warrior.Id]);
+
+            if (kit.Torso >= PlateWeight.Plate)
+            {
+                _plated.Add(warrior.Id);
+            }
 
             rig.Throws = ItemArtKinds.Of(warrior.Thrown);
             _rigs[warrior.Id] = rig;
