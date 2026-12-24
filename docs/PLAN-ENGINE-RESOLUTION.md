@@ -409,6 +409,14 @@ world. They are one release.
 parity, as a balance change. *Acceptance: generated clips read the same as the baseline; every
 authored clip's timing carries its own bed measurement.*
 
+*First slice, 2026-12-24: the strokes are clips, and no number of the fight moved.* A cut, a heavy blow and a thrust are
+animations in `src/Game/Art/Strokes`, edited on a real figure in `src/Game/Bed/stroke_bench.tscn`, with a method key on the
+blow. The windup plays the clip up to the key and the recovery plays the rest, so the blade is on the foe at the step that
+resolves the blow; the drawn blade used to come down about 0.2 s after it. The clip is read into a table of poses and nothing
+in the fight reads it: the key has to sit at `CombatTuning.WindupFraction`, and a test holds it there. **Still to come:** throws and
+the bow, a charge's gathering, the free hit and the reactions, which are drawn by formula; and a windup share of its own for a
+weapon, which is a balance change and is measured.
+
 ---
 
 ## 5. What would be lost, and what mitigates it
