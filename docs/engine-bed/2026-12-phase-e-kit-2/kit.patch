@@ -1,0 +1,624 @@
+diff --git a/src/Domina.Core/Campaign/Adversaries.cs b/src/Domina.Core/Campaign/Adversaries.cs
+index b14976d..3c6c14e 100644
+--- a/src/Domina.Core/Campaign/Adversaries.cs
++++ b/src/Domina.Core/Campaign/Adversaries.cs
+@@ -58,7 +58,7 @@ public sealed record EnemyKind(
+             Evasion = Cap(Base.Evasion * soft),
+         };
+ 
+-        return new Warrior(id, Name, stats, Weapon) { Targeting = Targeting ?? TargetProfile.Default };
++        return new Warrior(id, Name, stats, Weapon, Kit.Worn(Name, power)) { Targeting = Targeting ?? TargetProfile.Default };
+     }
+ 
+     /// <summary>The stats are on a 0-100 scale; they must not overflow as the curve grows.</summary>
+diff --git a/src/Domina.Core/Campaign/EncounterGenerator.cs b/src/Domina.Core/Campaign/EncounterGenerator.cs
+index 19681a5..808b74b 100644
+--- a/src/Domina.Core/Campaign/EncounterGenerator.cs
++++ b/src/Domina.Core/Campaign/EncounterGenerator.cs
+@@ -361,7 +361,7 @@ public sealed class EncounterGenerator(EncounterTuning? tuning = null)
+     {
+         string names = string.Join(
+             " and ",
+-            enemies.GroupBy(e => e.Name).Select(g => g.Count() == 1 ? g.Key : $"{g.Count()} {g.Key}"));
++            enemies.GroupBy(e => e.Name).Select(g => (g.Count() == 1 ? g.Key : $"{g.Count()} {g.Key}") + Kit.Seen(g.First())));
+ 
+         return duel ? $"{names} calls you to a duel" : names;
+     }
+diff --git a/src/Domina.Core/Dojo/EconomyTuning.cs b/src/Domina.Core/Dojo/EconomyTuning.cs
+index d629714..fc1baeb 100644
+--- a/src/Domina.Core/Dojo/EconomyTuning.cs
++++ b/src/Domina.Core/Dojo/EconomyTuning.cs
+@@ -94,7 +94,7 @@ public sealed record EconomyTuning
+     /// the sai's better grip costs more than the jitte's hook, which is the only difference between
+     /// them the player can see.
+     /// </remarks>
+-    public double WeaponCatchPremium { get; init; } = 0.5;
++    public double WeaponCatchPremium { get; init; } = Kit.CatchPremium;
+ 
+     /// <summary>What a full dose of poison adds to a melee weapon's price, as a share.</summary>
+     /// <remarks>
+@@ -103,7 +103,7 @@ public sealed record EconomyTuning
+     /// a clean tantō's 13). It is set higher than the catch premium because poison goes <b>around</b>
+     /// armour rather than meeting it.
+     /// </remarks>
+-    public double WeaponPoisonPremium { get; init; } = 1.5;
++    public double WeaponPoisonPremium { get; init; } = Kit.PoisonPremium;
+ 
+     /// <summary>What reforging a weapon costs, per point of the damage it already deals.</summary>
+     /// <remarks>
+diff --git a/src/Domina.Core/Dojo/Quartermaster.cs b/src/Domina.Core/Dojo/Quartermaster.cs
+index 8be2dcd..9ae8cfe 100644
+--- a/src/Domina.Core/Dojo/Quartermaster.cs
++++ b/src/Domina.Core/Dojo/Quartermaster.cs
+@@ -23,7 +23,7 @@ public sealed class Quartermaster(EconomyTuning? economy = null)
+     public int PiecePrice(ArmorPiece piece)
+     {
+         ArgumentNullException.ThrowIfNull(piece);
+-        return (int)Math.Ceiling(piece.Durability * Economy.ArmorGoldPerDurability);
++        return (int)Math.Ceiling(piece.Durability * Economy.ArmorGoldPerDurability * (piece.NeedsSmith ? Kit.PlatePrice : 1));
+     }
+ 
+     /// <summary>The price of erasing the wear in one slot.</summary>
+@@ -42,7 +42,7 @@ public sealed class Quartermaster(EconomyTuning? economy = null)
+         }
+ 
+         double wear = Math.Clamp(warrior.ArmorWear.At(slot), 0, piece.Durability);
+-        return (int)Math.Ceiling(wear * Economy.RepairGoldPerWear);
++        return (int)Math.Ceiling(wear * Economy.RepairGoldPerWear * (piece.NeedsSmith ? Kit.PlatePrice : 1));
+     }
+ 
+     /// <summary>The price of making the whole kit as good as new.</summary>
+@@ -207,7 +207,7 @@ public sealed class Quartermaster(EconomyTuning? economy = null)
+         double grip = 1 + (Math.Max(0, weapon.CatchSkill) * Math.Max(0, Economy.WeaponCatchPremium));
+         double dose = 1 + (Math.Max(0, weapon.Poison) * Math.Max(0, Economy.WeaponPoisonPremium));
+ 
+-        return (int)Math.Ceiling(rate * Economy.WeaponGoldPerDamageRate * grip * dose);
++        return (int)Math.Ceiling(rate * Economy.WeaponGoldPerDamageRate * grip * dose * (weapon.TwoHanded ? Kit.TwoHandPrice : 1));
+     }
+ 
+     /// <summary>
+diff --git a/src/Domina.Core/Kit.cs b/src/Domina.Core/Kit.cs
+new file mode 100644
+index 0000000..1c440d4
+--- /dev/null
++++ b/src/Domina.Core/Kit.cs
+@@ -0,0 +1,129 @@
++using System.Globalization;
++using Domina.Core.Model;
++
++namespace Domina.Core;
++
++/// <summary>
++/// The kit reading's switches, read from the environment. The measuring copy only: with none set, the copy plays
++/// the repo's game to the last digit.
++/// </summary>
++public static class Kit
++{
++    /// <summary>Extra stamina a swing costs under a full load, as a share of its cost (KIT_LOAD_STAMINA).</summary>
++    public static readonly double LoadStamina = Number("KIT_LOAD_STAMINA", 0);
++
++    /// <summary>The share of a piece's damage reduction a two-handed blunt weapon meets (KIT_BLUNT_SOAK).</summary>
++    public static readonly double BluntSoak = Number("KIT_BLUNT_SOAK", 1);
++
++    /// <summary>1: the catching implements, blunt too, meet the same share (KIT_BLUNT_HOOKS).</summary>
++    public static readonly bool BluntHooks = Number("KIT_BLUNT_HOOKS", 0) > 0;
++
++    /// <summary>A factor on the damage reduction of the pieces that need a smith (KIT_PLATE_SOAK).</summary>
++    public static readonly double PlateSoak = Number("KIT_PLATE_SOAK", 1);
++
++    /// <summary>The same pieces' damage reductions written out: cuirass, kabuto, kote and suneate (KIT_PLATE=12,7,5).</summary>
++    public static readonly double[] Plate = [.. Text("KIT_PLATE", "14,8,6").Split(',').Select(v => double.Parse(v, CultureInfo.InvariantCulture))];
++
++    /// <summary>A factor on the price and the repair of the pieces that need a smith (KIT_PLATE_PRICE).</summary>
++    public static readonly double PlatePrice = Number("KIT_PLATE_PRICE", 1);
++
++    /// <summary>The rack's shares for the hook and the dose (KIT_CATCH_PREMIUM, KIT_POISON_PREMIUM).</summary>
++    public static readonly double CatchPremium = Number("KIT_CATCH_PREMIUM", 0.5);
++
++    /// <inheritdoc cref="CatchPremium"/>
++    public static readonly double PoisonPremium = Number("KIT_POISON_PREMIUM", 1.5);
++
++    /// <summary>A weapon's damage, seconds a swing and stamina a swing, by its name, on both sides
++    /// (KIT_STEEL, KIT_PACE, KIT_SWING = Nodachi:20,Tetsubo:18). A forged weapon swings like its kind.</summary>
++    private static readonly Dictionary<string, double> Steels = Table("KIT_STEEL"), Paces = Table("KIT_PACE"), Swings = Table("KIT_SWING");
++
++    /// <inheritdoc cref="Steels"/>
++    public static double Steel(string weapon, double fallback) => Steels.GetValueOrDefault(weapon, fallback);
++
++    /// <inheritdoc cref="Steels"/>
++    public static double Pace(string weapon, double fallback) => Paces.GetValueOrDefault(weapon, fallback);
++
++    /// <inheritdoc cref="Steels"/>
++    public static double Swing(Weapon weapon, double fallback) =>
++        Swings.Count == 0 ? fallback : Swings.GetValueOrDefault(Weapon.BaseName(weapon).Replace("ō", "o").Replace(" ", "_"), fallback);
++
++    /// <summary>A factor on a two-hander's price at the rack (KIT_TWOHAND_PRICE).</summary>
++    public static readonly double TwoHandPrice = Number("KIT_TWOHAND_PRICE", 1);
++
++    /// <summary>What the policy asks the smith for: both, plate, forge, none (KIT_SMITH).</summary>
++    public static readonly string Smith = Text("KIT_SMITH", "both");
++
++    /// <summary>A gift: everybody, hires included, wears or carries this from the first day (KIT_GIFT_ARMOR, KIT_GIFT_WEAPON).</summary>
++    public static readonly string GiftArmor = Text("KIT_GIFT_ARMOR", "");
++
++    /// <inheritdoc cref="GiftArmor"/>
++    public static readonly string GiftWeapon = Text("KIT_GIFT_WEAPON", "");
++
++    /// <summary>Bought: everybody is armed or dressed out of the purse, at the counter's price (KIT_BUY_ARMOR, KIT_BUY_WEAPON).</summary>
++    public static readonly string BuyArmor = Text("KIT_BUY_ARMOR", "");
++
++    /// <inheritdoc cref="BuyArmor"/>
++    public static readonly string BuyWeapon = Text("KIT_BUY_WEAPON", "");
++
++    /// <summary>What a kind wears from which power up, the last rule that fits holding
++    /// (KIT_WEAR = Duelist:light:1.2,Duelist:medium:1.8,Senior_Student:medium:0,Kurogane:heavy:0).</summary>
++    private static readonly (string Kind, string Kit, double Power)[] Wear = [.. Text("KIT_WEAR", "")
++        .Split(',', StringSplitOptions.RemoveEmptyEntries).Select(r => r.Split(':'))
++        .Select(r => (r[0].Replace('_', ' '), r[1], double.Parse(r[2], CultureInfo.InvariantCulture)))];
++
++    /// <summary>The kit by its name on the command line.</summary>
++    public static Armor Dress(string name) => name switch
++    {
++        "none" => Armor.None(),
++        "light" => Armor.Light(),
++        "medium" => Armor.Medium(),
++        "heavy" => Armor.Heavy(),
++        _ => throw new ArgumentException(name),
++    };
++
++    /// <summary>The weapon by its name on the command line.</summary>
++    public static Weapon Arm(string name) => name switch
++    {
++        "katana" => Weapon.Katana(),
++        "nodachi" => Weapon.Nodachi(),
++        "yari" => Weapon.Yari(),
++        "tetsubo" => Weapon.Tetsubo(),
++        "tanto" => Weapon.Tanto(),
++        _ => throw new ArgumentException(name),
++    };
++
++    /// <summary>What is left of a piece's damage reduction against this weapon; null is a projectile.</summary>
++    public static double Soak(ArmorPiece piece, Weapon? weapon)
++    {
++        double soak = !piece.NeedsSmith ? piece.DamageReduction
++            : PlateSoak * (piece == ArmorPiece.OYoroiCuirass ? Plate[0] : piece == ArmorPiece.Kabuto ? Plate[1] : Plate[2]);
++        bool crushes = weapon is { Class: WeaponClass.Blunt, Catchable: true }
++            && (weapon.TwoHanded || (BluntHooks && weapon.CanCatch));
++        return crushes ? soak * BluntSoak : soak;
++    }
++
++    /// <summary>What an adversary of this kind wears at this power.</summary>
++    public static Armor? Worn(string kind, double power) =>
++        Wear.LastOrDefault(r => r.Kind == kind && power >= r.Power) is { Kit: { } kit } ? Dress(kit) : null;
++
++    /// <summary>What the scouting line adds to a kind that wears something: " in dō-maru".</summary>
++    public static string Seen(Warrior man) => Wear.Length == 0 ? "" : man.Armor.Name switch
++    {
++        "Light keikogi" => " in a padded jacket",
++        "Dō-maru" => " in dō-maru",
++        "Ō-yoroi" => " in ō-yoroi",
++        _ => "",
++    };
++
++    private static double Number(string name, double fallback) =>
++        Environment.GetEnvironmentVariable(name) is { Length: > 0 } text
++            ? double.Parse(text, CultureInfo.InvariantCulture)
++            : fallback;
++
++    private static Dictionary<string, double> Table(string name) => Text(name, "")
++        .Split(',', StringSplitOptions.RemoveEmptyEntries).Select(r => r.Split(':'))
++        .ToDictionary(r => r[0], r => double.Parse(r[1], CultureInfo.InvariantCulture), StringComparer.OrdinalIgnoreCase);
++
++    private static string Text(string name, string fallback) =>
++        Environment.GetEnvironmentVariable(name) is { Length: > 0 } text ? text : fallback;
++}
+diff --git a/src/Domina.Core/Model/Equipment.cs b/src/Domina.Core/Model/Equipment.cs
+index 1be6b76..a4b6c06 100644
+--- a/src/Domina.Core/Model/Equipment.cs
++++ b/src/Domina.Core/Model/Equipment.cs
+@@ -163,13 +163,13 @@ public sealed record Weapon(
+         _ => 100,
+     };
+ 
+-    public static Weapon Katana() => new("Katana", WeaponClass.Cutting, 22, false, 1.10);
++    public static Weapon Katana() => new("Katana", WeaponClass.Cutting, Kit.Steel("Katana", 22), false, Kit.Pace("Katana", 1.10));
+ 
+-    public static Weapon Nodachi() => new("Nodachi", WeaponClass.Cutting, 34, true, 1.60);
++    public static Weapon Nodachi() => new("Nodachi", WeaponClass.Cutting, Kit.Steel("Nodachi", 34), true, Kit.Pace("Nodachi", 1.60));
+ 
+-    public static Weapon Yari() => new("Yari", WeaponClass.Piercing, 25, true, 1.35);
++    public static Weapon Yari() => new("Yari", WeaponClass.Piercing, Kit.Steel("Yari", 25), true, Kit.Pace("Yari", 1.35));
+ 
+-    public static Weapon Tetsubo() => new("Tetsubo", WeaponClass.Blunt, 30, true, 1.55);
++    public static Weapon Tetsubo() => new("Tetsubo", WeaponClass.Blunt, Kit.Steel("Tetsubo", 30), true, Kit.Pace("Tetsubo", 1.55));
+ 
+     /// <summary>
+     /// A single-hooked holding implement: low damage, its return is stopping the incoming sword.
+@@ -196,7 +196,7 @@ public sealed record Weapon(
+     /// against a control's 19.1 / 20.2 / 19.2%: the purchase is no longer a punishment.
+     /// </para>
+     /// </remarks>
+-    public static Weapon Jitte() => new("Jitte", WeaponClass.Blunt, 22, false, 1.10)
++    public static Weapon Jitte() => new("Jitte", WeaponClass.Blunt, Kit.Steel("Jitte", 22), false, Kit.Pace("Jitte", 1.10))
+     {
+         CatchSkill = 1.0,
+     };
+@@ -220,7 +220,7 @@ public sealed record Weapon(
+     /// made yet.
+     /// </para>
+     /// </remarks>
+-    public static Weapon Sai() => new("Sai", WeaponClass.Blunt, 22, false, 1.15)
++    public static Weapon Sai() => new("Sai", WeaponClass.Blunt, Kit.Steel("Sai", 22), false, Kit.Pace("Sai", 1.15))
+     {
+         CatchSkill = 1.25,
+     };
+@@ -232,7 +232,7 @@ public sealed record Weapon(
+     /// The poison measurement can only be made with a single difference. The only difference from
+     /// <see cref="PoisonedTanto"/> is the dose on the blade; damage, speed and class are the same.
+     /// </remarks>
+-    public static Weapon Tanto() => new("Tantō", WeaponClass.Cutting, 13, false, 0.85);
++    public static Weapon Tanto() => new("Tantō", WeaponClass.Cutting, Kit.Steel("Tanto", 13), false, Kit.Pace("Tanto", 0.85));
+ 
+     /// <summary>
+     /// A short knife with a poisoned blade — the only weapon that stands up to armour.
+diff --git a/src/Domina.Presentation/Words.cs b/src/Domina.Presentation/Words.cs
+index 79a7bdd..ec382b4 100644
+--- a/src/Domina.Presentation/Words.cs
++++ b/src/Domina.Presentation/Words.cs
+@@ -51,7 +51,7 @@ public static class Words
+ 
+         return string.Join(
+             " and ",
+-            enemies.GroupBy(e => e.Name).Select(g => g.Count() == 1 ? g.Key : Count(g.Count(), g.Key, Several(g.Key))));
++            enemies.GroupBy(e => e.Name).Select(g => (g.Count() == 1 ? g.Key : Count(g.Count(), g.Key, Several(g.Key))) + Domina.Core.Kit.Seen(g.First())));
+     }
+ 
+     /// <summary>An offer's own sighting, with each kind said in the number it comes in.</summary>
+diff --git a/src/Domina.Sim/CampaignRunner.cs b/src/Domina.Sim/CampaignRunner.cs
+index 0c2b784..f81db19 100644
+--- a/src/Domina.Sim/CampaignRunner.cs
++++ b/src/Domina.Sim/CampaignRunner.cs
+@@ -1,3 +1,4 @@
++using Domina.Core;
+ using Domina.Core.Campaign;
+ using Domina.Core.Combat;
+ using Domina.Core.Dojo;
+@@ -295,7 +296,7 @@ internal sealed class CampaignRunner(CampaignOptions options)
+ 
+         // The roster is cloned from the scenario's own roster: while measuring the economy, stepping
+         // outside the roster combat balance was measured on would make the two measurements incomparable.
+-        IReadOnlyList<Warrior> template = _options.Scenario.Build().PlayerSide;
++        IReadOnlyList<Warrior> template = Gifted(_options.Scenario.Build().PlayerSide);
+ 
+         // The starting roster cannot exceed the beds: the quarters are the ceiling, and a measurement
+         // that started over it would be measuring a dojo the game cannot produce.
+@@ -349,6 +350,11 @@ internal sealed class CampaignRunner(CampaignOptions options)
+                 row.GoldSpentOnThrown += FillThrowingSlots(state);
+             }
+ 
++            if (Kit.BuyWeapon.Length > 0 || Kit.BuyArmor.Length > 0)
++            {
++                row.GoldSpentOnArms += BuyKit(state);
++            }
++
+             if (_options.ArmFit != ArmFit.None)
+             {
+                 row.GoldSpentOnArms += ArmTheTaught(state);
+@@ -865,6 +871,11 @@ internal sealed class CampaignRunner(CampaignOptions options)
+     /// </remarks>
+     private static void Upgrade(DojoState state, Warrior warrior, int reserve)
+     {
++        if (Kit.Smith is "forge" or "none")
++        {
++            goto forge;
++        }
++
+         foreach ((HitLocation slot, ArmorPiece plate) in ((HitLocation, ArmorPiece)[])
+         [
+             (HitLocation.Torso, ArmorPiece.OYoroiCuirass),
+@@ -882,12 +893,63 @@ internal sealed class CampaignRunner(CampaignOptions options)
+             }
+         }
+ 
+-        if (Affordable(state, state.Quartermaster.ForgePrice(warrior), reserve))
++        forge:
++        if (Kit.Smith is "both" or "forge" && Affordable(state, state.Quartermaster.ForgePrice(warrior), reserve))
+         {
+             state.Quartermaster.Forge(state, warrior);
+         }
+     }
+ 
++    // The measuring copy's: the kit given away, to the man on the first day and to every man hired after him.
++    private static IReadOnlyList<Warrior> Gifted(IReadOnlyList<Warrior> men)
++    {
++        foreach (Warrior man in men)
++        {
++            man.Armor = Kit.GiftArmor.Length > 0 ? Kit.Dress(Kit.GiftArmor) : man.Armor;
++            man.Weapon = Kit.GiftWeapon.Length > 0 ? Kit.Arm(Kit.GiftWeapon) : man.Weapon;
++        }
++
++        return men;
++    }
++
++    // The measuring copy's: everybody armed and dressed out of the purse. Nothing is bought back.
++    private int BuyKit(DojoState state)
++    {
++        int before = state.Resources.Gold;
++        int reserve = Reserve(state) + _options.Economy.RecruitPrice;
++
++        foreach (RosterEntry entry in state.Roster.Living)
++        {
++            Warrior warrior = entry.Warrior;
++            if (Kit.BuyWeapon.Length > 0
++                && Kit.Arm(Kit.BuyWeapon) is Weapon wanted
++                && !Weapon.SameKind(warrior.Weapon, wanted)
++                && Affordable(state, state.Quartermaster.WeaponPrice(wanted), reserve))
++            {
++                state.Quartermaster.EquipWeapon(state, warrior, wanted);
++            }
++
++            if (Kit.BuyArmor.Length == 0)
++            {
++                continue;
++            }
++
++            Armor kit = Kit.Dress(Kit.BuyArmor);
++            foreach (HitLocation slot in ArmorSlots.All)
++            {
++                ArmorPiece piece = kit.At(slot);
++                if (piece.IsWorn
++                    && warrior.Armor.At(slot).DamageReduction < piece.DamageReduction
++                    && Affordable(state, state.Quartermaster.PiecePrice(piece), reserve))
++                {
++                    state.Quartermaster.Equip(state, warrior, slot, piece);
++                }
++            }
++        }
++
++        return before - state.Resources.Gold;
++    }
++
+     private int Maintain(DojoState state, IReadOnlyList<Warrior> template)
+     {
+         int before = state.Resources.Gold;
+diff --git a/src/Game/Combat/EngineFight.cs b/src/Game/Combat/EngineFight.cs
+index e8a696b..97a8f6b 100644
+--- a/src/Game/Combat/EngineFight.cs
++++ b/src/Game/Combat/EngineFight.cs
+@@ -1240,7 +1240,9 @@ internal sealed class EngineFight : ILiveFight
+         {
+             // The cost and the count are the man's (Striking, Phase C slice 7); the reach is the fight's read.
+             Striking strikes = FighterOf(attacker).Striking;
+-            attacker.Stamina = Math.Max(0, attacker.Stamina - strikes.StaminaCost);
++            attacker.Stamina = Math.Max(
++                0, attacker.Stamina - (Domina.Core.Kit.Swing(WeaponOf(attacker), strikes.StaminaCost) * (1 + (ArmorLoad(attacker) * Domina.Core.Kit.LoadStamina))));
++            Trace.Swing(attacker);
+             strikes.Attack();
+ 
+             // If the target left reach during the move, the sword lands on empty air. The price of
+@@ -2018,12 +2020,14 @@ internal sealed class EngineFight : ILiveFight
+         ArmorPiece struckPiece = armour.At(location);
+ 
+         double afterDefense = taken.AfterDefense(rawDamage, defender.Stats.Defense);
+-        double damage = taken.Through(afterDefense, struckPiece);
++        double damage = taken.Through(
++            afterDefense, struckPiece, source == BlowSource.Melee ? striker.Disarming.Weapon : null);
+ 
+         // A piece wears as much as it stops. No die: every point it absorbs comes off its pool, and
+         // when the pool runs out the piece breaks and is gone PERMANENTLY (docs/GDD.md §7).
+         WearArmor(defender, armour, location, struckPiece, afterDefense - damage);
+ 
++        Trace.Blow(attacker, afterDefense, damage, defender);
+         defender.Health -= damage;
+         striker.Striking.Land(taken, damage);
+ 
+diff --git a/src/Game/Combat/Striking.cs b/src/Game/Combat/Striking.cs
+index edca759..7200962 100644
+--- a/src/Game/Combat/Striking.cs
++++ b/src/Game/Combat/Striking.cs
+@@ -178,8 +178,8 @@ internal sealed class Striking(Warrior warrior, CombatTuning tuning, FieldRules
+     /// <summary>What the struck piece leaves of it: its flat reduction, never under the minimum.</summary>
+     /// <param name="afterDefense">The blow as his Defence leaves it.</param>
+     /// <param name="struckPiece">The piece the blow landed on.</param>
+-    public double Through(double afterDefense, ArmorPiece struckPiece) =>
+-        Math.Max(tuning.MinimumDamage, afterDefense - struckPiece.DamageReduction);
++    public double Through(double afterDefense, ArmorPiece struckPiece, Weapon? weapon = null) =>
++        Math.Max(tuning.MinimumDamage, afterDefense - Domina.Core.Kit.Soak(struckPiece, weapon));
+ 
+     /// <summary>His blow landed on <paramref name="defender"/>: counted on both men.</summary>
+     /// <param name="defender">The struck man's strikes.</param>
+diff --git a/src/Game/Combat/Trace.cs b/src/Game/Combat/Trace.cs
+new file mode 100644
+index 0000000..53c0047
+--- /dev/null
++++ b/src/Game/Combat/Trace.cs
+@@ -0,0 +1,51 @@
++using Domina.Core.Combat;
++
++namespace Domina.Game.Combat;
++
++/// <summary>What the event stream does not carry: stamina at each swing and what the plate stopped. Off unless asked.</summary>
++internal static class Trace
++{
++    public static bool On;
++
++    // per team (0 the player, 1 the enemy)
++    public static readonly long[] Swings = new long[2];
++    public static readonly long[] Tired = new long[2];
++    public static readonly long[] Blows = new long[2];
++    public static readonly long[] Floored = new long[2];
++    public static readonly long[] Heavy = new long[2];
++    public static readonly double[] Before = new double[2];
++    public static readonly double[] After = new double[2];
++
++    public static void Swing(Combatant man)
++    {
++        if (!On)
++        {
++            return;
++        }
++
++        int side = man.Team == Battle.PlayerTeam ? 0 : 1;
++        lock (Swings)
++        {
++            Swings[side]++;
++            Tired[side] += man.Stamina < 0.3 * man.Stats.MaxStamina ? 1 : 0;
++        }
++    }
++
++    public static void Blow(Combatant attacker, double before, double after, Combatant struck)
++    {
++        if (!On)
++        {
++            return;
++        }
++
++        int side = attacker.Team == Battle.PlayerTeam ? 0 : 1;
++        lock (Swings)
++        {
++            Blows[side]++;
++            Before[side] += before;
++            After[side] += after;
++            Floored[side] += after <= 1 ? 1 : 0;
++            Heavy[side] += after / struck.Stats.MaxHealth >= 0.2 ? 1 : 0;
++        }
++    }
++}
+diff --git a/src/KitHost/KitHost.csproj b/src/KitHost/KitHost.csproj
+new file mode 100644
+index 0000000..2e3729e
+--- /dev/null
++++ b/src/KitHost/KitHost.csproj
+@@ -0,0 +1,18 @@
++<Project Sdk="Microsoft.NET.Sdk">
++  <!-- The engine's fight and the sim in one console program, without Godot. Assembly name: the internals door. -->
++  <PropertyGroup>
++    <OutputType>Exe</OutputType>
++    <AssemblyName>Domina.Game</AssemblyName>
++    <RootNamespace>Domina.Game</RootNamespace>
++    <LangVersion>12</LangVersion>
++    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
++    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
++  </PropertyGroup>
++  <ItemGroup>
++    <ProjectReference Include="..\Domina.Core\Domina.Core.csproj" />
++    <ProjectReference Include="..\Domina.Sim\Domina.Sim.csproj" />
++  </ItemGroup>
++  <ItemGroup>
++    <Compile Include="..\Game\Combat\*.cs" Exclude="..\Game\Combat\Godot*.cs" />
++  </ItemGroup>
++</Project>
+diff --git a/src/KitHost/Program.cs b/src/KitHost/Program.cs
+new file mode 100644
+index 0000000..c298473
+--- /dev/null
++++ b/src/KitHost/Program.cs
+@@ -0,0 +1,108 @@
++using System.Diagnostics;
++using Domina.Core.Combat;
++using Domina.Core.Rng;
++using Domina.Game.Combat;
++using Domina.Sim;
++using Trace = Domina.Game.Combat.Trace;
++
++// host [--trace] <the sim's arguments>: the engine's fight on the sim, without Godot. The switches are Kit.cs's.
++using (Process self = Process.GetCurrentProcess())
++{
++    self.PriorityClass = Environment.GetEnvironmentVariable("HOST_NORMAL") is null
++        ? ProcessPriorityClass.BelowNormal // the machine is shared
++        : ProcessPriorityClass.Normal;
++}
++
++bool trace = args.Length > 0 && args[0] == "--trace";
++Trace.On = trace;
++Tally tally = new(EngineFightRunner.Instance);
++int code = SimCli.Run(trace ? args[1..] : args, Console.Out, Console.Error, trace ? tally : EngineFightRunner.Instance);
++if (trace)
++{
++    tally.Write();
++}
++
++Console.WriteLine("KIT " + string.Join(' ', Environment.GetEnvironmentVariables().Keys.Cast<string>()
++    .Where(k => k.StartsWith("KIT_", StringComparison.Ordinal)).Order().Select(k => k + "=" + Environment.GetEnvironmentVariable(k))));
++Console.WriteLine("exit=" + code);
++return code;
++
++/// <summary>Counts a fight's events by side: 0 the player, 1 the enemy.</summary>
++internal sealed class Tally(IFightRunner inner) : IFightRunner
++{
++    private readonly Dictionary<string, double[]> _sums = [];
++    private long _fights;
++    private double _seconds;
++
++    public BattleResult Fight(BattleSetup setup, IRandomSource random)
++    {
++        BattleResult r = inner.Fight(setup with { CollectEvents = true }, random);
++        HashSet<int> ours = [.. setup.PlayerSide.Select(w => w.Id.Value)];
++        lock (_sums)
++        {
++            _fights++;
++            _seconds += r.ElapsedSeconds;
++            foreach (BattleEvent e in r.Events)
++            {
++                (string name, int id) = e switch
++                {
++                    AttackStarted a => ("swings begun", a.Attacker.Value),
++                    AttackMissed a => ("misses", a.Attacker.Value),
++                    AttackDodged a => ("dodged by him", a.Defender.Value),
++                    AttackLanded a => ("hits landed", a.Attacker.Value),
++                    AttackBlocked a => ("blocked by him", a.Defender.Value),
++                    AttackCaught a => ("bound by him", a.Defender.Value),
++                    WeaponDropped a => ("weapons lost", a.Warrior.Value),
++                    WarriorStunned a => ("times stunned", a.Defender.Value),
++                    WarriorPoisoned a => ("doses taken", a.Defender.Value),
++                    PoisonTicked a => ("poison ticks taken", a.Warrior.Value),
++                    WarriorDismembered a => ("limbs lost", a.Warrior.Value),
++                    ArmorDestroyed a => ("pieces broken", a.Warrior.Value),
++                    WarriorPanicked a => ("panics", a.Warrior.Value),
++                    WarriorDied a => ("deaths", a.Warrior.Value),
++                    _ => ("", 0),
++                };
++                if (name.Length > 0)
++                {
++                    Add(name, ours.Contains(id) ? 0 : 1, 1);
++                }
++            }
++
++            foreach (WarriorBattleSummary s in r.Summaries)
++            {
++                Add("damage dealt", s.Team == Battle.PlayerTeam ? 0 : 1, s.DamageDealt);
++                Add("poison damage dealt", s.Team == Battle.PlayerTeam ? 0 : 1, s.PoisonDamageDealt);
++            }
++        }
++
++        return r;
++    }
++
++    public void Write()
++    {
++        Row("swings resolved", Trace.Swings);
++        Row("swings while tired", Trace.Tired);
++        Row("blows on the body", Trace.Blows);
++        Row("blows stopped to 1", Trace.Floored);
++        Row("blows over a fifth", Trace.Heavy);
++        _sums["damage before armour"] = Trace.Before;
++        _sums["damage after armour"] = Trace.After;
++        Console.WriteLine(FormattableString.Invariant($"TRACE fights={_fights} seconds={_seconds / _fights:F2}   (a fight: player / enemy)"));
++        foreach ((string name, double[] v) in _sums.OrderBy(p => p.Key, StringComparer.Ordinal))
++        {
++            Console.WriteLine(FormattableString.Invariant($"TRACE {name,-24}{v[0] / _fights,9:F3} {v[1] / _fights,9:F3}"));
++        }
++
++        void Row(string name, long[] v) => _sums[name] = [v[0], v[1]];
++    }
++
++    private void Add(string name, int side, double amount)
++    {
++        if (!_sums.TryGetValue(name, out double[]? v))
++        {
++            _sums[name] = v = new double[2];
++        }
++
++        v[side] += amount;
++    }
++}
