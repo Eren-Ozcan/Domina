@@ -31,6 +31,25 @@ Subsetting is a modification, and the OFL allows it: the files keep their
 reserved names, are distributed under the same licence, and are never sold on
 their own.
 
+## Sound recordings
+
+- Shipped as: `src/Game/Audio/*.ogg`, packed into the export. They are not in the repository (`docs/AUDIO.md`)
+- Licence: CC0 1.0 Universal — `licenses/cc0-1.0.txt`
+- Changes: cut, layered, and set to one loudness by `scripts/cut-audio.py`
+
+CC0 asks for no credit; the authors are named anyway:
+
+- Fantasy Sound Effects (Tinysized SFX) — Vehicle, https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx
+- 20 Sword Sound Effects (Attacks and Clashes) — StarNinjas, https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+- Swishes Sound Pack — artisticdude, https://opengameart.org/content/swishes-sound-pack
+- 37 hits/punches — Independent.nu, https://opengameart.org/content/37-hitspunches
+- 15 vocal male strain/hurt/pain/jump sounds — qubodup, https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds
+- 75 CC0 breaking / falling / hit sfx — rubberduck, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+- Ripping Into Meat — Eldritch Grim, https://opengameart.org/content/ripping-into-meat
+- Fireplace Sound loop — PagDev, https://opengameart.org/content/fireplace-sound-loop
+- Cinematic percussion loop — Marwan Antonios, https://opengameart.org/content/cinematic-percussion-loop
+- Self Discipline — Tsorthan Grove, https://opengameart.org/content/self-discipline
+
 ## Godot Engine
 
 - Shipped as: the game's executable and `GodotSharp.dll` in every export
