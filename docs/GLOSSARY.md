@@ -101,7 +101,7 @@ The same warrior against an enemy with a two-handed nodachi → ×0.75, so **22.
 
 0.6 s looks short, but a typical strike takes 0.85-1.05 s: the bind effectively eats the
 enemy's next strike. Evasion makes the blow miss and ends there; catching erases the blow **and
-gives free time**. Its price is **16 stamina** — a warrior who catches constantly tires.
+gives free time**. Its price is **8 stamina** — a warrior who catches constantly tires.
 
 How the measurement reads: the jitte/sai does not win more than the katana; what it wins is
 **not coming home maimed** (because the enemy strikes less, limb loss falls).
@@ -173,7 +173,7 @@ brackets.
 | **Evasion** | `Evasion` (35) | The attempt to make a blow miss; it spends stamina |
 | **Strength** | `Strength` (40) | The strike's damage |
 | **Accuracy** | `Accuracy` (55) | The chance to hit **and catching** (catching is tied to Accuracy, not to Evasion — so that two defensive axes do not feed off the same stat) |
-| **Stamina** | `MaxStamina` (100) | Running, evading, attacking and catching (16) spend it; as it falls, damage and accuracy drop |
+| **Stamina** | `MaxStamina` (100) | Running, evading, attacking and catching (8) spend it; as it falls, damage and accuracy drop |
 | **Speed** | `Speed` (50) | Walking/running speed. Added late: while speed was fixed, chaser and fleer moved at the same rate and **escape always succeeded** |
 
 **Honour** (`Honor`, 0-100, starting at 50) is not a combat stat: it is tied to the reward
