@@ -6,14 +6,15 @@ using Godot;
 namespace Domina.Game;
 
 /// <summary>
-/// A warrior's visual counterpart in the scene — for now a stickman of coloured bars.
+/// A warrior's visual counterpart in the scene: the drawings of <see cref="CutoutArt"/>, his own head and his own weapon
+/// (<see cref="FaceArt"/>), hung on one skeleton.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The visuals are temporary, the skeleton is not.</b> The part list and joint points here are
-/// phase 2's locked rig: the animations hang on this structure. When the art changes later, the drawing
-/// hung on each bone changes and the hierarchy stays the same. If the part list changes, all the
-/// animations are redone — which is why adding a new bone is not a cheap job.
+/// The part list and joint points here are phase 2's locked rig: the animations hang on this structure. A drawing
+/// may change on any bone and the hierarchy stays the same. If the part list changes, all the animations are
+/// redone — which is why adding a new bone is not a cheap job. Without the drawings (<c>--stand-in</c>) the same
+/// bones carry a figure of plain bars.
 /// </para>
 /// <para>
 /// The severing points are the <b>shoulder</b> and the <b>hip</b>: when an arm comes off the upper-arm
@@ -42,7 +43,7 @@ public sealed partial class WarriorRig : Node2D
     private const float WeaponLength = 70f;
 
     private static readonly Color HurtColor = new(1f, 0.55f, 0.55f);
-    private static readonly Color BloodColor = new(0.65f, 0.06f, 0.06f);
+    private static readonly Color BloodColor = new(0.42f, 0.055f, 0.05f);
 
     /// <summary>
     /// The sashes a man may be wearing — <see cref="WarriorLook.Accent"/> indexes into this.
@@ -102,6 +103,13 @@ public sealed partial class WarriorRig : Node2D
     private Node2D? _armNear;
     private Node2D? _legNear;
     private Node2D? _weapon;
+
+    /// <summary>The near hand, where a weapon hangs; gone with the arm.</summary>
+    private Node2D? _palm;
+
+    /// <summary>What <see cref="Carry"/> put in the hand last, and what is drawn on the weapon's joint.</summary>
+    private ItemArtKind _carried;
+    private ItemArtKind _drawn;
 
     private Color _tint = Colors.White;
 
@@ -171,6 +179,7 @@ public sealed partial class WarriorRig : Node2D
         WarriorName = name;
         _look = WarriorLook.Of(id, name);
         _kit = kit ?? WarriorKit.Default;
+        _animator.Lies = Math.Abs(id.Value);
         _animator.CanRoll = _kit.Torso != PlateWeight.Heavy;
 
         // The man's own shade is a nudge on the team tint, not a colour of his own: the side must stay
@@ -211,6 +220,7 @@ public sealed partial class WarriorRig : Node2D
         _legNear = BuildLeg(_hip, Shade(0.06f), z: 1, _kit.RightLeg);
         _armNear = BuildArm(_torso, Shade(0.06f), z: 2, out Node2D hand, _kit.SwordArm);
 
+        _palm = hand;
         _weapon = Arm(hand);
 
         Apply(_animator.Advance(CombatState.Idle, 0, 0));
@@ -222,6 +232,60 @@ public sealed partial class WarriorRig : Node2D
         if (_animator.React(reaction) is BodyPart severed)
         {
             Sever(severed);
+        }
+    }
+
+    /// <summary>Puts a weapon in his hand by its own drawing, or takes what he holds out of it.</summary>
+    /// <remarks>
+    /// The joint stays where the pose turns it, so a weapon that was knocked out of the hand and another one picked
+    /// up are swung alike. It may be called every frame: nothing happens until the weapon is another one.
+    /// </remarks>
+    /// <param name="kind">
+    /// The weapon; <see cref="ItemArtKind.Fists"/> for an empty hand, <see cref="ItemArtKind.None"/> to leave what
+    /// the kit's shape already put there.
+    /// </param>
+    public void Carry(ItemArtKind kind)
+    {
+        if (kind == _carried || kind == ItemArtKind.None || Art is null)
+        {
+            return;
+        }
+
+        _carried = kind;
+        if (kind == ItemArtKind.Fists)
+        {
+            if (_weapon is not null)
+            {
+                _weapon.Visible = false;
+            }
+
+            return;
+        }
+
+        // The arm that held it is gone, and with it the hand.
+        if (_armNear is null || _palm is null)
+        {
+            return;
+        }
+
+        _weapon ??= Joint(_palm, new Vector2(0, _hand));
+        _weapon.Visible = true;
+        if (kind == _drawn)
+        {
+            return;
+        }
+
+        Godot.Collections.Array<Node> before = _weapon.GetChildren();
+        if (!FaceArt.Hang(_weapon, Art, kind, _look.Height))
+        {
+            return;
+        }
+
+        _drawn = kind;
+        foreach (Node old in before)
+        {
+            _weapon.RemoveChild(old);
+            old.QueueFree();
         }
     }
 
@@ -260,6 +324,7 @@ public sealed partial class WarriorRig : Node2D
                 Discard(_armNear);
                 _armNear = null;
                 _weapon = null;
+                _palm = null;
                 Reveal(_stumpArmNear);
                 break;
             case BodyPart.OffArm:
@@ -382,6 +447,7 @@ public sealed partial class WarriorRig : Node2D
             DropLimb(_armNear, 0.9f);
             _armNear = null;
             _weapon = null;
+            _palm = null;
             Reveal(_stumpArmNear);
         }
         else if (part == BodyPart.OffArm)
@@ -412,7 +478,19 @@ public sealed partial class WarriorRig : Node2D
             _headShape.Color = new Color(0.75f, 0.15f, 0.15f);
         }
 
-        Splatter(part.IsLeg() ? _hip : _torso);
+        if (part == BodyPart.Eye)
+        {
+            // Down the collar and not over his face: the face is what tells him from the rest.
+            Splatter(_torso, new Vector2(6, -_torsoLength + 4));
+        }
+        else if (part.IsLeg())
+        {
+            Splatter(_hip, Vector2.Zero);
+        }
+        else
+        {
+            Splatter(_torso, new Vector2(0, -_shoulderDrop));
+        }
     }
 
     // ------------------------------------------------------------- this man's own face
@@ -1079,21 +1157,24 @@ public sealed partial class WarriorRig : Node2D
         limb.AddChild(new FallingLimb { GroundY = Position.Y });
     }
 
-    private static void Splatter(Node2D at)
-    {
-        for (int i = 0; i < 7; i++)
-        {
-            float angle = Mathf.Tau * i / 7f;
-            var drop = new Line2D
-            {
-                Points = [Vector2.Zero, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 22f],
-                Width = 5f,
-                DefaultColor = BloodColor,
-                BeginCapMode = Line2D.LineCapMode.Round,
-                EndCapMode = Line2D.LineCapMode.Round,
-            };
+    /// <summary>What a drop's flight looked like: which way, how far, how thick.</summary>
+    private static readonly (float Turn, float Long, float Thick)[] Drops =
+[(1.15f, 30, 2.6f), (1.55f, 20, 2.0f), (0.70f, 17, 2.2f), (1.95f, 13, 1.7f)];
 
-            at.AddChild(drop);
+    /// <summary>Blood from a wound: drops drawn out as they flew, thin at the wound and round at the end.</summary>
+    private static void Splatter(Node2D bone, Vector2 wound)
+    {
+        foreach ((float turn, float far, float thick) in Drops)
+        {
+            Vector2[] outline = new Vector2[10];
+            outline[0] = Vector2.Zero;
+            for (int i = 1; i < outline.Length; i++)
+            {
+                float around = -1.9f + (3.8f * (i - 1) / (outline.Length - 2));
+                outline[i] = new Vector2(far + (Mathf.Cos(around) * thick), Mathf.Sin(around) * thick);
+            }
+
+            bone.AddChild(new Polygon2D { Polygon = outline, Color = BloodColor, Position = wound, Rotation = turn, ZIndex = 3 });
         }
     }
 }

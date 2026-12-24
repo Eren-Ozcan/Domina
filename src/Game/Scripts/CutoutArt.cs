@@ -119,6 +119,13 @@ public sealed class CutoutArt
             TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
         };
 
+        // A blade is thinner than its contour would be, and a cut is not cloth.
+        if (part is not ("weapon" or "cut_end"))
+        {
+            sprite.Material = CutoutShade.Body;
+            CutoutShade.Tie(sprite, part);
+        }
+
         bone.AddChild(sprite);
         return sprite;
     }

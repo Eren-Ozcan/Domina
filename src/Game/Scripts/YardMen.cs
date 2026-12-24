@@ -1,4 +1,5 @@
 using Domina.Core.Dojo;
+using Domina.Core.Model;
 using Domina.Presentation;
 using Godot;
 
@@ -52,10 +53,19 @@ public sealed partial class YardMen : Node2D
     /// </remarks>
     private static readonly Color Ink = new(0.58f, 0.54f, 0.47f);
 
+    /// <summary>
+    /// The shadow a man stands on, thrown down and to the right like every other in the yard, and darkest where his
+    /// feet are: without that he hangs in front of the ground.
+    /// </summary>
+    private static readonly SceneryBlock Underfoot = new SceneryBlock()
+        .Fill(new Color(SceneryInk.Sumi, 0.40f), Scenery.Points(-24, 1, 16, -4, 54, 4, 78, 14, 50, 18, 4, 10))
+        .Fill(new Color(SceneryInk.Sumi, 0.50f), Scenery.Oval(3, 2, 27, 6, sides: 18))
+        .Fill(new Color(SceneryInk.Sumi, 0.62f), Scenery.Oval(4, 1, 17, 3.4f, sides: 16));
+
     private readonly List<Figure> _figures = [];
 
     /// <summary>A man on the ground: his body, what he is at, and his own clock.</summary>
-    private sealed record Figure(WarriorRig Rig, DojoActivity Activity, Drill Drill, double Offset)
+    private sealed record Figure(WarriorRig Rig, SceneryStand Shade, DojoActivity Activity, Drill Drill, double Offset)
     {
         public double Clock { get; set; }
     }
@@ -101,6 +111,8 @@ public sealed partial class YardMen : Node2D
         {
             RemoveChild(figure.Rig);
             figure.Rig.QueueFree();
+            RemoveChild(figure.Shade);
+            figure.Shade.QueueFree();
         }
 
         _figures.Clear();
@@ -126,7 +138,6 @@ public sealed partial class YardMen : Node2D
         bool near = index % 2 == 0;
 
         WarriorRig rig = new() { Art = CutoutArt.ForSide(player: true) };
-        AddChild(rig);
 
         // The men are spread across the whole ground by their place in the roster and put in the near
         // or the far row by turns. Spreading them by row instead would stand a dojo of two men in one
@@ -136,12 +147,19 @@ public sealed partial class YardMen : Node2D
         // He faces the middle of the ground, so the two ends of the line are not all looking off the
         // same edge of the yard.
         float facing = x > Width / 2 ? -1f : 1f;
-        rig.Build(row.Id, row.Face ?? row.Name, Ink, facing, row.Kit);
+        SceneryStand shade = new() { Block = Underfoot, Position = new Vector2(x, near ? NearRow : FarRow), Scale = Vector2.One * (near ? 1f : 0.8f) };
+        AddChild(shade);
+        AddChild(rig);
+        string face = row.Face ?? row.Name;
+        rig.Build(row.Id, face, Ink, facing, row.Kit);
+        rig.Stand(row.Lost);
+        FaceArt.Dress(
+            rig, WarriorLook.Of(row.Id, face), row.Kit.Head, row.Lost.Has(BodyPart.Eye), ItemArtKinds.OfWeapon(row.WeaponName));
         rig.Position = new Vector2(x, near ? NearRow : FarRow);
 
         // The far row stands further off, so it is drawn smaller; the rig's own scale carries the
         // facing, which is why the fit multiplies rather than replaces it.
-        float scale = near ? 0.52f : 0.42f;
+        float scale = near ? 0.64f : 0.53f;
         rig.Scale = new Vector2(scale * facing, scale);
         rig.ZIndex = near ? 1 : 0;
 
@@ -153,7 +171,7 @@ public sealed partial class YardMen : Node2D
 
         // Each man is given his own place in the cycle, or eight men press to the same beat and the
         // ground reads as one drill performed by a chorus.
-        _figures.Add(new Figure(rig, ActivityOf(row), row.Drill, index * 0.47));
+        _figures.Add(new Figure(rig, shade, ActivityOf(row), row.Drill, index * 0.47));
     }
 
     /// <summary>What he is at today, as the ground draws it.</summary>
