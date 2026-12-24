@@ -27,7 +27,7 @@ public class AudienceTests
     private static BattleSetup Brawl() => new(
         [TestBuilders.Warrior(1), TestBuilders.Warrior(2), TestBuilders.Warrior(3)],
         [TestBuilders.Warrior(901), TestBuilders.Warrior(902), TestBuilders.Warrior(903)])
-        { Tuning = TestBuilders.PointBlank, CollectEvents = true };
+    { Tuning = TestBuilders.PointBlank, CollectEvents = true };
 
     private static BattleSetup Duel() => new([Man(_ours)], [Man(_theirs)]);
 

@@ -81,15 +81,18 @@ public static class FightLog
                 died.Cause == DeathCause.GrievousBlow
                     ? $"{Name(died.Warrior)} is cut down where he stands."
                     : $"{Name(died.Warrior)} is killed.",
-                Voice(died.Warrior)) { Lost = ours.Contains(died.Warrior) },
+                Voice(died.Warrior))
+            { Lost = ours.Contains(died.Warrior) },
 
             WarriorDismembered lost => new FightLine(
                 $"{Name(lost.Warrior)} loses {Part(lost.Part)}.",
-                Voice(lost.Warrior)) { Lost = ours.Contains(lost.Warrior) },
+                Voice(lost.Warrior))
+            { Lost = ours.Contains(lost.Warrior) },
 
             WarriorYielded yielded => new FightLine(
                 $"{Name(yielded.Warrior)} throws his weapon down and yields.",
-                Voice(yielded.Warrior)) { Lost = ours.Contains(yielded.Warrior) },
+                Voice(yielded.Warrior))
+            { Lost = ours.Contains(yielded.Warrior) },
 
             RetreatStarted leaving => new FightLine(
                 $"{Name(leaving.Warrior)} is coming off the field.",
@@ -107,7 +110,8 @@ public static class FightLog
                 dropped.Disarmer is WarriorId taker
                     ? $"{Name(taker)} strikes the {dropped.Weapon} out of {Name(dropped.Warrior)}'s hands."
                     : $"{Name(dropped.Warrior)} loses his {dropped.Weapon}.",
-                Voice(dropped.Warrior)) { Lost = ours.Contains(dropped.Warrior) },
+                Voice(dropped.Warrior))
+            { Lost = ours.Contains(dropped.Warrior) },
 
             WeaponPickedUp found => new FightLine(
                 $"{Name(found.Warrior)} takes up a {found.Weapon} from the ground.",
@@ -115,7 +119,8 @@ public static class FightLog
 
             ArmorDestroyed broken => new FightLine(
                 $"{Name(broken.Warrior)}'s {broken.Piece} gives way.",
-                Voice(broken.Warrior)) { Lost = ours.Contains(broken.Warrior) },
+                Voice(broken.Warrior))
+            { Lost = ours.Contains(broken.Warrior) },
 
             AttackLanded landed when landed.DefenderHealthRemaining <= 0 => null,
 
