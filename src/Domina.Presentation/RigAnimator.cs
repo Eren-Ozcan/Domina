@@ -58,6 +58,9 @@ public sealed class RigAnimator
     /// <summary>The motion his weapon is swung with; <c>null</c> falls back on the procedural swing.</summary>
     public StrokeClip? Stroke { get; set; }
 
+    /// <summary>The motion he throws or shoots with; <c>null</c> falls back on the procedural swing.</summary>
+    public StrokeClip? Throw { get; set; }
+
     /// <summary>
     /// Can he roll clear of a blade? Not in the smith's plate: an o-yoroi's weight keeps a man on his feet,
     /// and the steps back are all he has.
@@ -111,8 +114,8 @@ public sealed class RigAnimator
                 break;
 
             case RigReactionKind.Throw:
-                // A throw is a swing too; the arm's return uses the same curve.
-                _overswing = 1;
+                // Without a clip a throw is a swing too; the arm's return uses the same curve.
+                _overswing = Throw is null ? 1 : _overswing;
                 break;
 
             case RigReactionKind.Catch:
@@ -257,14 +260,13 @@ public sealed class RigAnimator
 
         RigPose pose = state switch
         {
-            // A throw is a gathering and a swing too; in the procedural pose it uses the same curves as
-            // melee. This is the place that will split when real art arrives.
-            // A charge's windup is a gathering too — until it earns its own pose
-            // (see docs/ROADMAP.md 2.2) it borrows the attack windup's curves.
+            // Without a clip a throw is a gathering and a swing too, on the same curves as melee.
             CombatState.AttackWindup when Stroke is not null => Stroke.Windup(phase),
             CombatState.AttackRecovery when Stroke is not null => Stroke.Recovery(phase),
-            CombatState.AttackWindup or CombatState.ThrowWindup or CombatState.ChargeWindup =>
-                Windup(phase),
+            CombatState.ThrowWindup when Throw is not null => Throw.Windup(phase),
+            CombatState.ThrowRecovery when Throw is not null => Throw.Recovery(phase),
+            CombatState.AttackWindup or CombatState.ThrowWindup => Windup(phase),
+            CombatState.ChargeWindup => Gather(phase),
             CombatState.AttackRecovery or CombatState.ThrowRecovery =>
                 Swing(Curves.Smooth(Math.Min(1, phase * 2.6))),
             CombatState.Blocking => Guard(),
@@ -451,6 +453,35 @@ public sealed class RigAnimator
             FarHip = -0.10f,
             FarKnee = 0.06f,
             Weapon = -0.45f - (0.10f * t),
+        };
+    }
+
+    /// <summary>The gathering before a charge: he sinks over his legs with the weapon drawn back behind him.</summary>
+    /// <remarks>
+    /// It has to be told from a blow being raised (<see cref="Windup"/>): the blow is answered by standing off, the
+    /// charge by hitting him before he runs. It ends on the first frame of <see cref="Charge"/>'s lean.
+    /// </remarks>
+    private static RigPose Gather(double phase)
+    {
+        float t = Curves.Smooth(Math.Min(1, phase * 1.8));
+        float coil = Curves.Smooth(phase);
+
+        return new RigPose
+        {
+            Visible = true,
+            RootOffsetX = -14f * coil,
+            HipOffsetY = 20f * t,
+            Torso = -0.06f + (0.50f * t),
+            Head = 0.04f - (0.40f * t),
+            NearShoulder = -0.55f + (1.25f * t),
+            NearElbow = -0.80f + (0.40f * t),
+            FarShoulder = -0.75f + (0.10f * t),
+            FarElbow = -0.50f - (0.60f * t),
+            NearHip = 0.10f - (0.90f * t),
+            NearKnee = 0.06f + (1.05f * t),
+            FarHip = -0.10f + (0.55f * t),
+            FarKnee = 0.06f + (0.50f * t),
+            Weapon = -0.45f + (1.05f * t),
         };
     }
 

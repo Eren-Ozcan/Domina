@@ -40,6 +40,31 @@ public class StrokeClipTests
         Assert.NotEqual(0.6, animator.Advance(CombatState.ThrowWindup, 1, 0).Torso, 4);
     }
 
+    [Fact]
+    public void AThrowHasAClipOfItsOwn()
+    {
+        var animator = new RigAnimator { Stroke = Ramp(0.6), Throw = Ramp(0.4) };
+
+        Assert.Equal(0.4, animator.Advance(CombatState.ThrowWindup, 1, 0).Torso, 4);
+
+        // The step that lets it go adds no swing to it.
+        animator.React(new RigReaction(new WarriorId(1), RigReactionKind.Throw));
+        Assert.Equal(0.4, animator.Advance(CombatState.ThrowRecovery, 0, 0).Torso, 4);
+        Assert.Equal(StrokeKind.Shoot, StrokeClip.ThrowOf(ItemArtKinds.Of(ThrownWeapon.Yumi())));
+        Assert.Equal(StrokeKind.Throw, StrokeClip.ThrowOf(ItemArtKinds.Of(ThrownWeapon.Shuriken())));
+    }
+
+    /// <summary>A charge being gathered is answered by hitting him first; it must not read as a raised blade.</summary>
+    [Fact]
+    public void AChargeIsGatheredLowAndABlowHigh()
+    {
+        RigPose charge = new RigAnimator().Advance(CombatState.ChargeWindup, 0.6, 0);
+        RigPose blow = new RigAnimator().Advance(CombatState.AttackWindup, 0.6, 0);
+
+        Assert.True(charge.HipOffsetY > blow.HipOffsetY + 10);
+        Assert.True(charge.NearShoulder > 0 && blow.NearShoulder < -1.5f);
+    }
+
     /// <summary>The fight reports 20 times a second; the frames between two reports carry the stroke on.</summary>
     [Fact]
     public void TheStrokeMovesBetweenTwoStepsOfTheFightAndNeverPastTheNext()

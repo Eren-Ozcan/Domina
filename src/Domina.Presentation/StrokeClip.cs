@@ -1,6 +1,6 @@
 namespace Domina.Presentation;
 
-/// <summary>Which motion a weapon is swung with.</summary>
+/// <summary>The motions a blow or a throw is drawn with, one clip each.</summary>
 public enum StrokeKind
 {
     /// <summary>One hand, over the shoulder and down: the katana, the tantō, the hooks, a fist.</summary>
@@ -11,6 +11,12 @@ public enum StrokeKind
 
     /// <summary>Drawn back along the hip and driven forward: the yari.</summary>
     Thrust,
+
+    /// <summary>Over the shoulder and out of the hand: the stars, the throwing spear.</summary>
+    Throw,
+
+    /// <summary>The string drawn to the shoulder and let go: the yumi.</summary>
+    Shoot,
 }
 
 /// <summary>
@@ -68,6 +74,9 @@ public sealed class StrokeClip
         ItemArtKind.Nodachi or ItemArtKind.Tetsubo => StrokeKind.Heavy,
         _ => StrokeKind.Cut,
     };
+
+    /// <summary>The motion the thing in the throwing slot leaves the hand with.</summary>
+    public static StrokeKind ThrowOf(ItemArtKind thrown) => thrown == ItemArtKind.Yumi ? StrokeKind.Shoot : StrokeKind.Throw;
 
     private RigPose At(double share)
     {

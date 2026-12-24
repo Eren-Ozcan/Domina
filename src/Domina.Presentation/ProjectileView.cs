@@ -1,4 +1,5 @@
 using Domina.Core.Combat;
+using Domina.Core.Model;
 
 namespace Domina.Presentation;
 
@@ -14,7 +15,7 @@ namespace Domina.Presentation;
 /// <para>
 /// The core <b>does not hold</b> where the projectile is — it only knows when it will arrive (see
 /// <c>Projectile</c>). The position in between is pure visualisation; it does not feed back into the
-/// beslenmez.
+/// fight.
 /// </para>
 /// </remarks>
 public sealed class ProjectileView(ProjectileLaunched launched)
@@ -22,6 +23,12 @@ public sealed class ProjectileView(ProjectileLaunched launched)
     private readonly double _flightSeconds = Math.Max(0.0001, launched.FlightSeconds);
 
     public string Weapon { get; } = launched.Weapon;
+
+    /// <summary>Who let it go, and at whom: the drawing goes from the one figure to the other.</summary>
+    public WarriorId Attacker { get; } = launched.Attacker;
+
+    /// <inheritdoc cref="Attacker"/>
+    public WarriorId Defender { get; } = launched.Defender;
 
     public ArenaPoint From { get; } = launched.From;
 
