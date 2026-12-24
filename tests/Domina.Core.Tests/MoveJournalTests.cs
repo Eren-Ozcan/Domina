@@ -146,6 +146,23 @@ public class MoveJournalTests
         Assert.Single(read.Warnings);
     }
 
+    /// <summary>Whole as JSON and wrong in what it says: that costs the line as well, and not the file.</summary>
+    [Theory]
+    [InlineData("{\"day\":3,\"move\":5}")]
+    [InlineData("{\"day\":\"x\",\"move\":\"AdvanceDay\"}")]
+    [InlineData("{\"day\":null,\"move\":\"AdvanceDay\"}")]
+    [InlineData("{\"day\":3,\"move\":{}}")]
+    public void ALineOfTheWrongKindDoesNotCostTheWholeFile(string line)
+    {
+        DojoState dojo = Dojo();
+        dojo.AdvanceDay();
+
+        MoveJournal read = MoveJournal.Parse(line + "\n" + dojo.Journal.ToJsonl());
+
+        Assert.Equal(dojo.Journal.Count, read.Count);
+        Assert.Single(read.Warnings);
+    }
+
     /// <summary>A move a later build wrote is kept under its own name rather than thrown away.</summary>
     [Fact]
     public void AMoveThisBuildDoesNotKnowIsKeptNotDropped()

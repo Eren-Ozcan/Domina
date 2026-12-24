@@ -361,8 +361,9 @@ public sealed record Move(
 
             return new Move(day, known ? kind : MoveKind.Unknown, args, after) { Detail = detail };
         }
-        catch (JsonException broken)
+        catch (Exception broken) when (broken is JsonException or InvalidOperationException)
         {
+            // The second is what a value of the wrong kind throws, in a line that is whole as JSON.
             problem = broken.Message;
             return null;
         }
