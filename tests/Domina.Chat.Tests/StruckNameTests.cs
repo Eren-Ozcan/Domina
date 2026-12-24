@@ -88,6 +88,22 @@ public class StruckNameTests
         AssertReplays(dojo);
     }
 
+    /// <summary>
+    /// A recruit was given the name of the viewer whose man stood in the gateway; that man then came in as
+    /// "Rude_1 2", and striking the recruit left the name on him.
+    /// </summary>
+    [Fact]
+    public void TheViewerAtTheGateIsNotDrawnForARecruit()
+    {
+        DojoState dojo = NewGame.Create(7);
+        ChatSession session = Session(dojo);
+        Hear(session, "Rude_1");
+        Assert.Equal("Rude_1", session.CallToGate());
+
+        Assert.Null(session.NameRecruit(dojo.Roster.Living.First().Id));
+        Assert.Equal("Rude_1", session.LetIn()!.Name);
+    }
+
     /// <summary>The name is on the tribunal's books as well, and it goes from there too.</summary>
     [Fact]
     public void AStruckNameLeavesTheTribunal()

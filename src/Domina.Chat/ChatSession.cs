@@ -798,7 +798,7 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
             ? _engine.Pool.Draw(
                 _random,
                 _clock.Now,
-                name => dojo.Roster.IsNameTaken(name) || isSpent(name) || !CanBeWorn(name))
+                name => dojo.Roster.IsNameTaken(name) || _gate.Any(name) || isSpent(name) || !CanBeWorn(name))
             : null;
 
     private bool CanBeWorn(string name) => ViewerName.Fits(name) && _printable(name);
