@@ -381,7 +381,7 @@ the arm stops bending.
 ### Who came back
 
 What the player wants from the aftermath is which of the four did not come back. The party travels with the
-fight (`PendingBattle.Party`) and the sheet reads those men off the roster **after** the books are
+fight (`RoadFight.Party`) and the sheet reads those men off the roster **after** the books are
 closed, so each of them gets the same card the roster prints: his face, his wound, his days in the
 hut, or the vermilion bar of a man who did not walk back. The lines of the report are kept underneath,
 because the expedition's own accounting is not about the men.

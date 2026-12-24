@@ -1,9 +1,11 @@
 using Domina.Chat;
 using Domina.Core.Campaign;
+using Domina.Core.Combat;
 using Domina.Core.Dojo;
 using Domina.Core.Dojo.Save;
 using Domina.Core.Honor;
 using Domina.Core.Model;
+using Domina.Game.Combat;
 using Domina.Presentation;
 using Godot;
 
@@ -818,15 +820,25 @@ public sealed partial class DojoHub : Node
 
         _opening = null;
 
+        bool home = FinishTheRoad(dojo);
+
         // The strip first: the yard is walked together with it, and asks for it as it opens.
         BuildStrip();
         BuildYard();
-        ShowYard();
+
+        if (home)
+        {
+            ShowAftermath();
+        }
+        else
+        {
+            ShowYard();
+        }
 
         // A term opened on its first day introduces the three things it turns on, once, while the guide is on.
         // A term loaded in the middle of itself does not — the player has been standing in this yard for
         // weeks (design canvas → 8b).
-        if (GameSettings.Guide.On && dojo.Day == 1 && _yard is YardScreen yard)
+        if (GameSettings.Guide.On && dojo.Day == 1 && !home && _yard is YardScreen yard)
         {
             _clock.Hold(IntroductionHold);
             _introducing = true;
@@ -1183,20 +1195,22 @@ public sealed partial class DojoHub : Node
     /// </summary>
     /// <remarks>
     /// The screens close: the arena is a full-screen scene and the dojo interface must not sit on top of
-    /// it. When the fight ends the books are closed by <see cref="PendingBattle.Settle"/> (the expedition
+    /// it. When the fight ends the books are closed by <see cref="RoadFight.Settle"/> (the expedition
     /// layer) and the arena only gives the raw result — the accounting is not split in two.
     /// </remarks>
-    private bool Fight(PendingBattle bout)
+    private bool Fight(RoadFight bout)
     {
         ArgumentNullException.ThrowIfNull(bout);
 
         CloseScreen();
 
-        _party = bout.Party ?? [];
+        _party = bout.Party;
+        _boutOfTheNight = bout.OfTheNight;
 
-        // Asked now and not when it is over: the last ordinary fight of the term can close the day the
-        // night opens on.
-        _boutOfTheNight = _dojo?.Season.Phase == SeasonPhase.FinalNight;
+        // Written before the first blow: from here on, closing the game does not take the fight back
+        // (docs/GDD.md §10, "The gate is a one-way door").
+        _dojo?.Depart(bout.Departure);
+        Save();
 
         // Every fight that is watched has a crowd: the chat's, or the game's own where nobody types.
         WatchedFight? watched = _dojo is DojoState home ? new WatchedFight(_chat, home, bout.Setup) : null;
@@ -1216,21 +1230,15 @@ public sealed partial class DojoHub : Node
         {
             // Before the books: they are closed with what the crowd said, and the day closes with them.
             _crowd = watched?.End(result);
-
-            try
-            {
-                _home = bout.Settle(result);
-            }
-            catch (Exception broken) when (_dojo is DojoState hurt)
-            {
-                // The fight is over and its result is in hand; what failed is the accounting. The run
-                // is left standing and the failure is filed with the fight's own seed beside it.
-                hurt.RecordFault("expedition", broken);
-                _home = Homecoming.Only("The expedition's books could not be closed. It is in the journal.");
-            }
-
+            _home = Settled(bout, result);
             Save();
             ShowReturnButton();
+        };
+
+        arena.Pulled += second =>
+        {
+            _dojo?.PressedAway(second);
+            Save();
         };
 
         // The dojo's day does not run underneath a fight: the expedition already paid for it, and a
@@ -1252,6 +1260,66 @@ public sealed partial class DojoHub : Node
         }
 
         return true;
+    }
+
+    /// <summary>Closes the books of a finished fight. Nobody is out after it, whether they closed or not.</summary>
+    private Homecoming Settled(RoadFight bout, BattleResult result)
+    {
+        try
+        {
+            return bout.Settle(result, EngineFightRunner.Instance);
+        }
+        catch (Exception broken) when (_dojo is DojoState hurt)
+        {
+            // The fight is over and its result is in hand; what failed is the accounting. The run
+            // is left standing and the failure is filed with the fight's own seed beside it.
+            hurt.ComeHome();
+            hurt.RecordFault("expedition", broken);
+            return Homecoming.Only("The expedition's books could not be closed. It is in the journal.");
+        }
+    }
+
+    /// <summary>
+    /// Fights to its end the fight the game was closed on, before the yard opens.
+    /// </summary>
+    /// <remarks>
+    /// The chat that watched it is gone with the last run of the game, so the artificial crowd judges it.
+    /// </remarks>
+    /// <returns>Whether there is an aftermath to show.</returns>
+    private bool FinishTheRoad(DojoState dojo)
+    {
+        if (dojo.Departed is not Departure left)
+        {
+            return false;
+        }
+
+        try
+        {
+            if (RoadFight.Of(dojo, left) is RoadFight bout)
+            {
+                WatchedFight watched = new(_chat, dojo, bout.Setup);
+                BattleResult result = bout.Resolve(EngineFightRunner.Instance);
+
+                _party = bout.Party;
+                _boutOfTheNight = bout.OfTheNight;
+                _crowd = watched.End(result);
+                _home = Settled(bout, result).FinishedUnwatched();
+                Save();
+                return true;
+            }
+
+            dojo.RecordFault("save", "the fight the term was saved on could not be put together again");
+        }
+        catch (Exception broken)
+        {
+            _chat.AbandonFight();
+            dojo.RecordFault("expedition", broken);
+        }
+
+        dojo.ComeHome();
+        _report = string.Join('\n', new[] { _report, "A party was out when the game closed, and its fight could not be finished. The men are home." }.OfType<string>());
+        Save();
+        return false;
     }
 
     /// <summary>

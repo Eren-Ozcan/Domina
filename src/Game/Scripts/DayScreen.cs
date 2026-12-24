@@ -93,7 +93,7 @@ public sealed partial class DayScreen : DojoScreen
     /// gives way to it. The side taking over returns <c>true</c>; if it does not, the screen resolves the
     /// fight itself, so the screen also works on its own.
     /// </remarks>
-    public Func<PendingBattle, bool>? Watcher { get; set; }
+    public Func<RoadFight, bool>? Watcher { get; set; }
 
     /// <summary>The report to print when coming back from the arena; written once when the screen is built.</summary>
     public string? Report { get; set; }
@@ -623,17 +623,7 @@ public sealed partial class DayScreen : DojoScreen
                 return;
             }
 
-            DojoState dojo = _dojo;
-            List<RosterEntry> party = [.. OfferModel.Party(dojo, chosen)];
-            BattleSetup setup = Expedition.Prepare(dojo, offer, party, collectEvents: true);
-            ulong seed = BattleSeed();
-
-            Fight(new PendingBattle(
-                setup,
-                seed,
-                battle => Homecoming.Of(dojo, Books().Settle(dojo, setup, battle, offer, seed)),
-                [.. party.Select(entry => entry.Id)],
-                CrowdMovesFee: true));
+            Send(DepartureKind.Board, offer.Day, chosen);
         });
     }
 
@@ -651,19 +641,18 @@ public sealed partial class DayScreen : DojoScreen
                 return;
             }
 
-            DojoState dojo = _dojo;
-            List<RosterEntry> party = [.. OfferModel.Party(dojo, chosen)];
-            BattleSetup setup = Expedition.PrepareBounty(dojo, contract, party, collectEvents: true);
-            ulong seed = BattleSeed();
-
-            Fight(new PendingBattle(
-                setup,
-                seed,
-                battle => Homecoming.Of(
-                    dojo,
-                    Books().SettleBounty(dojo, contract, party, setup, battle, seed)),
-                [.. party.Select(entry => entry.Id)]));
+            Send(DepartureKind.Bounty, contract.PostedDay, chosen);
         });
+    }
+
+    /// <summary>The ticked men walk out of the gate.</summary>
+    private void Send(DepartureKind kind, int posted, IReadOnlyList<WarriorId> chosen)
+    {
+        IReadOnlyList<WarriorId> party = [.. OfferModel.Party(_dojo, chosen).Select(entry => entry.Id)];
+        if (RoadFight.Of(_dojo, new Departure(kind, posted, party, BattleSeed(), [])) is RoadFight bout)
+        {
+            Fight(bout);
+        }
     }
 
     /// <summary>
@@ -739,19 +728,16 @@ public sealed partial class DayScreen : DojoScreen
     /// arena; that is why the callback that closes the books <b>does not touch this node</b>, it only
     /// produces text.
     /// </remarks>
-    private void Fight(PendingBattle bout)
+    private void Fight(RoadFight bout)
     {
         if (Watcher?.Invoke(bout) == true)
         {
             return;
         }
 
-        Tell(bout.Settle(EngineFightRunner.Instance.Fight(bout.Setup, new SeededRandom(bout.Seed))).Text);
+        Tell(bout.Settle(bout.Resolve(EngineFightRunner.Instance), EngineFightRunner.Instance).Text);
         AfterDay();
     }
-
-    /// <summary>What closes the books, holding the resolver the fight was fought on for a stalled one's re-run.</summary>
-    private static Expedition Books() => new(fighter: EngineFightRunner.Instance);
 
     private void AcceptBounty()
     {
@@ -840,32 +826,3 @@ public sealed partial class DayScreen : DojoScreen
         _ => "a high risk of death",
     };
 }
-
-/// <summary>A fight that has been set up but not yet run.</summary>
-/// <remarks>
-/// The three pieces have to travel together: the fight's inputs, its seed and the call that <b>closes
-/// the books</b>. Given separately, the arena could write a finished fight to the wrong expedition.
-/// </remarks>
-/// <param name="Setup">The fight's inputs — <c>Expedition.Prepare</c> built them.</param>
-/// <param name="Seed">The fight's seed; the same day gives the same fight.</param>
-/// <param name="Settle">
-/// Closes the books of the finished fight and returns the report of it.
-/// </param>
-/// <param name="Party">
-/// The men who walked out of the gate, in the order they were ticked.
-/// </param>
-/// <param name="CrowdMovesFee">
-/// Does the fee follow the crowd? Only the board's own work does: a bounty pays the sum it promised, and a bout
-/// of the last night pays nothing.
-/// </param>
-/// <remarks>
-/// The party travels with the fight so the sheet the men walk back into can print <b>them</b> rather
-/// than a paragraph about them: the ids are read against the roster after the books are closed, which
-/// is what makes a man's line say what the fight did to him.
-/// </remarks>
-public sealed record PendingBattle(
-    BattleSetup Setup,
-    ulong Seed,
-    Func<BattleResult, Homecoming> Settle,
-    IReadOnlyList<WarriorId>? Party = null,
-    bool CrowdMovesFee = false);

@@ -133,6 +133,9 @@ public sealed partial class BattleArena : Node2D
     /// </remarks>
     public Action<BattleResult>? Finished { get; set; }
 
+    /// <summary>Called with the second of the fight the pull-out key was pressed at, refused presses included.</summary>
+    public Action<double>? Pulled { get; set; }
+
     public override void _Ready()
     {
         // The roster is built once: the rigs and the fight must see the same warrior objects.
@@ -236,7 +239,17 @@ public sealed partial class BattleArena : Node2D
     }
 
     /// <summary>The "pull out" key — the command covers the whole party (see docs/GDD.md §5).</summary>
-    private void CommandRetreat() => HudModel.GivePull(_battle);
+    private void CommandRetreat()
+    {
+        if (_battle.IsFinished)
+        {
+            return;
+        }
+
+        double pressed = _battle.ElapsedSeconds;
+        HudModel.GivePull(_battle);
+        Pulled?.Invoke(pressed);
+    }
 
     // ------------------------------------------------------------- event stream
 

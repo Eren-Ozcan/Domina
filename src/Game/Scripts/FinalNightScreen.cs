@@ -31,7 +31,6 @@ public sealed partial class FinalNightScreen : DojoScreen
     protected override bool TakesTheStage => true;
 
     private readonly HashSet<WarriorId> _party = [];
-    private readonly FinalNight _night = new(fighter: EngineFightRunner.Instance);
 
     private DojoState _dojo = null!;
     private Label _boutLabel = null!;
@@ -46,7 +45,7 @@ public sealed partial class FinalNightScreen : DojoScreen
     private int _bouts = 5;
 
     /// <summary>The side that lets the bout be watched; <c>null</c> resolves it in the background.</summary>
-    public Func<PendingBattle, bool>? Watcher { get; set; }
+    public Func<RoadFight, bool>? Watcher { get; set; }
 
     /// <summary>The report to print when coming back from the arena.</summary>
     public string? Report { get; set; }
@@ -260,57 +259,27 @@ public sealed partial class FinalNightScreen : DojoScreen
             return;
         }
 
-        DojoState dojo = _dojo;
-        List<RosterEntry> party = [.. SeasonModel.Party(dojo, chosen)];
-        int round = dojo.Season.FinalRound;
-        BattleSetup setup = FinalNight.Prepare(dojo, party, collectEvents: true);
+        int round = _dojo.Season.FinalRound;
+        IReadOnlyList<WarriorId> party = [.. SeasonModel.Party(_dojo, chosen).Select(entry => entry.Id)];
+        Departure leaving = new(DepartureKind.FinalRound, round, party, BoutSeed(round), []);
 
-        ulong seed = BoutSeed(round);
-
-        Fight(new PendingBattle(
-            setup,
-            seed,
-            battle => Describe(_night.Settle(dojo, setup, battle, seed), dojo),
-            [.. party.Select(entry => entry.Id)]));
+        if (RoadFight.Of(_dojo, leaving) is RoadFight bout)
+        {
+            Fight(bout);
+        }
     }
 
-    private void Fight(PendingBattle bout)
+    private void Fight(RoadFight bout)
     {
         if (Watcher?.Invoke(bout) == true)
         {
             return;
         }
 
-        _log.Text = bout.Settle(EngineFightRunner.Instance.Fight(bout.Setup, new SeededRandom(bout.Seed))).Text;
+        _log.Text = bout.Settle(bout.Resolve(EngineFightRunner.Instance), EngineFightRunner.Instance).Text;
         _party.Clear();
         Persist();
         Refresh();
-    }
-
-    /// <summary>The bout that has been fought. No day closes on it, so what a man is hurt he stays hurt.</summary>
-    private static Homecoming Describe(FinalRoundResult result, DojoState dojo)
-    {
-        IReadOnlyList<HomecomingMan> men = Homecoming.MenOf(dojo, result.Aftermath, ofTheNight: true);
-
-        List<string> told = [];
-
-        if (result.Phase == SeasonPhase.Triumph)
-        {
-            told.Add("Five bouts, one night. The licensing of the province is yours.");
-        }
-        else if (result.Phase == SeasonPhase.FinalNight && men.Any(man => man.DaysLeft > 0))
-        {
-            told.Add("Nothing heals before the next bout. Whoever is hurt goes into it hurt.");
-        }
-
-        return new Homecoming(
-            result.Won
-                ? $"Bout {result.Round} is won"
-                : result.Battle.PlayerYielded
-                    ? $"Bout {result.Round} is yielded, and the night is over"
-                    : $"Bout {result.Round} is lost, and the night is over",
-            men,
-            told);
     }
 
     /// <summary>
