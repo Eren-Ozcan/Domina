@@ -104,7 +104,7 @@ public sealed partial class BattleArena : Node2D
 
     private readonly FieldMarks _rings = new() { Underfoot = true, ZIndex = SetZ + 2 };
 
-    private readonly FieldMarks _plates = new() { ZIndex = 4000 };
+    private readonly FieldMarks _plates = new() { ZIndex = 4000, Top = UnderTheCards };
 
     private readonly Dictionary<WarriorId, string> _marks = [];
 
@@ -472,12 +472,13 @@ public sealed partial class BattleArena : Node2D
                 snapshot.IsActive,
                 (float)snapshot.HealthFraction,
                 spot,
-                rig.StandingHeight * scale));
+                rig.StandingHeight * scale) { Id = snapshot.Id, Face = FaceOf(rig) });
         }
 
         _rings.Marks = marks;
         _rings.QueueRedraw();
         _plates.Marks = marks;
+        _plates.Lay(delta);
         _plates.QueueRedraw();
     }
 
@@ -578,6 +579,12 @@ public sealed partial class BattleArena : Node2D
             drawn.SetMeta(Lies, true);
             drawn.ZIndex = SetZ + 3;
         }
+    }
+
+    private static ScenePoint FaceOf(WarriorRig rig)
+    {
+        Vector2 face = rig.Transform * rig.Face;
+        return new ScenePoint(face.X, face.Y);
     }
 
     private WarriorRig? Rig(WarriorId id) => _rigs.GetValueOrDefault(id);

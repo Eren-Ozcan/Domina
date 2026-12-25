@@ -578,6 +578,9 @@ public sealed partial class WarriorRig : Node2D
     /// </remarks>
     public float StandingHeight => _hipHeight + _torsoLength + (_headRadius * 2);
 
+    /// <summary>The middle of his face as he is posed now, in the figure's own space.</summary>
+    public Vector2 Face => GlobalTransform.AffineInverse() * (_head.GlobalTransform * new Vector2(0, -_headRadius));
+
     /// <summary>How high his hip sits above his feet — where a bust crop cuts him off.</summary>
     public float HipLine => _hipHeight;
 
