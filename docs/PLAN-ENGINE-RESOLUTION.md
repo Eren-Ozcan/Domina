@@ -256,7 +256,10 @@ with them as much as the engine does; two conclusions fell with them, the charms
 a broke dojo's closure would each force a repeat, so the four groups are re-read once after them, and only then re-dated
 in the GDD. The sim's own command line still offers only the core.
 *Since then, 2026-12-24:* the answers are in, the kit was re-read and re-locked, and the fields are dealt out by the board
-(GDD §5). The charm and honour figures have not been re-dated yet.
+(GDD §5). *2026-12-25:* the four groups were read again under all of it, six seeds an arm
+(`docs/engine-bed/2026-12-phase-e-reread/`). Every locked choice stands and the GDD's tier, charm, honour and closure
+figures carry the new date, which is Phase E's acceptance. Not read again: the smaller season numbers that record lists
+under "Not read". The sim's own command line still offers only the core.
 
 ---
 

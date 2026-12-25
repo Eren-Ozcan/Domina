@@ -17,7 +17,7 @@ decisions in `GDD.md`; here there is only a snapshot of **what has been done and
 | Phase 2.2 — Art and polish | 🟨 Every figure, fall and field is drawn; the new look and the difference in build wait |
 | Phase 3 — Dojo / meta layer | ✅ Done |
 | Phase 4 — Expedition and adversaries | ✅ Done |
-| Engine move (`docs/PLAN-ENGINE-RESOLUTION.md`) | 🟨 Phases A-D done, every fight a player meets runs on it; Phase E: the kit re-locked and the fields on the board, the charm and honour figures not re-dated; Phase F: the strokes, the throws and the bow are clips; no weapon has a windup share of its own |
+| Engine move (`docs/PLAN-ENGINE-RESOLUTION.md`) | 🟨 Phases A-D done, every fight a player meets runs on it; Phase E: its acceptance is met, the tier, charm, honour and closure figures re-read and dated 2026-12-25, the smaller season numbers not; Phase F: the strokes, the throws and the bow are clips; no weapon has a windup share of its own |
 | Phase 5 — Chat | 🟨 Twitch is wired into the game, off by default; no game played on a live channel yet; Kick (5.4) and the streamer demo (5.5) not started |
 | Phase 6 — AI crowd | ✅ Done (2026-12-23); its numbers are candidates until a playtest |
 | Phase 7+ | ⬜ Not started — the order is in ROADMAP → "Path to 1.0" |
@@ -29,6 +29,17 @@ The Godot project builds separately: `dotnet build src/Game/Domina.Game.csproj`.
 > `dotnet format --verify-no-changes` is **not clean**: there are 6 IDE1006 (`_` prefix)
 > warnings — `HudModel.cs` and `ArmorWeightTests.cs`. An old debt, not created in this
 > round; the count did not change on 2026-09-03.
+
+## 2026-12-25 — the season's old figures, read again
+
+Measurement only; no number and no rule changed. 270 season reports on the engine's fight with the game's own rules
+(`docs/engine-bed/2026-12-phase-e-reread/`).
+
+- **Every locked choice stands:** the five charm prices, the seppuku threshold, the decay, the retreat and missed-week penalties, the tiers.
+- **The charms** buy 4.6 to 8.4 last nights in a hundred, where September read 2.8 to 3.8. Iron gate leads and is the dearest.
+- **A dojo that hides or always flees closes far more often than in September** (92-100% and 82%). The rule that closes a stranded dojo (No. 27)
+  does it; it costs the ordinary dojo 1.4 points.
+- **Apprentice and Legend are read with the fields on** and hold: 38.4% and 18.1% of last nights, Master 29.8%.
 
 ## 2026-12-25 — the figures, the map, the men's page and the first days
 
@@ -99,7 +110,7 @@ Drawing only: the two fights of eight below end on the same second with the same
   (`docs/AUDIO.md`). The crowd has none and is silent. Levels were set by measuring; the
   user kept the music after a recording of one fight.
 - **Next:** the slice watched and listened to whole; what is left of Phase F is a weapon's own share of windup, a balance change to be asked for.
-- **Not tried:** Apprentice and Legend with the fields on, a season played by hand on the new numbers, a weak graphics card, a physical pad, a live Twitch channel.
+- **Not tried:** *(Apprentice and Legend with the fields on were read on 2026-12-25)* a season played by hand on the new numbers, a weak graphics card, a physical pad, a live Twitch channel.
 
 ## 2026-12-23 — the engine fight, the new screens and the chat
 
