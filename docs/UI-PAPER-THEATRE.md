@@ -168,17 +168,33 @@ What holds them together, and why:
 
 ### The guide to the yard
 
-The guide is two things: the three slips that introduce the board, the rack and the post on the first
-morning, and the names of the seven places standing in chalk all the time. `YardGuide`
+The guide is two things: the slips of a player's first days, and the names of the seven places standing in chalk all the time. `YardGuide`
 (`Domina.Presentation`) holds the rule and `settings.cfg` keeps it, because it is about the player and not
 about a term.
 
+- **What it tells, each thing once.** The first morning opens with four slips: what the term asks for, the board, the
+  rack and the post. Six more come when they first matter: the hour, the first job, the first fight, the first return, a
+  week about to close with no fight in it, and Kurogane's first move. `YardGuide` holds when and `GuideModel` the words,
+  with the term's own figures and the key or button in use; the screens print them on a night slip, or in the fight's foot
+  band. What has been told is kept in `settings.cfg`.
 - **It lasts through the player's first term** and ends by itself when that term reaches its closing sheet,
   won or lost. A term that is only left does not end it.
 - **It can be skipped at any moment.** *Skip the guide* stands on the slips and at the lower left of the
   yard, within reach of the keys and the pad. Settings has the same switch, so it can be turned back on.
 - **Without it a name shows only under the cursor or the focus.** With it the clause is still said by one
   place at a time, the last one reached.
+- **Known:** the slip of the week and the one about Kurogane lie under the day's notices and cover the name of the post
+  and part of the hut while they lie there.
+
+### The province and the men
+
+- **Whose a village is reads by value first:** a pale card under a tall banner is the player's, a black one under a split
+  flag is the rival's, the dun of old paper pays nobody. A diamond beside the name is one push it stands, filled when he has
+  made it; the village he moves on next carries a brick band, which says so when that move takes it
+  (`ProvinceModel.Pressure`). The roads carry no brick, because brick is his.
+- **On a man's page** the man, what he has on him and every order stand on the first screen at either size of letters; the
+  rack and the charms lie side by side under them. The arrows and *Strike this name* stand on the summary's line and do
+  not scroll.
 
 ### Hands: mouse, keys and pad
 

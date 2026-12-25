@@ -439,22 +439,24 @@ that runs, four things hold in every phase:
       wraps; **plate** the boards hung on cord; **heavy** the smith's laced iron, o-sode, long
       kusazuri, haidate and a horned kabuto, the silhouette markedly bigger. The sode follow the
       cuirass, the kote and greaves their own slot, so a mixed kit draws as worn
-      (`CutoutArt.Worn`, `src/Game/Art/Warrior/`). **Still open on the slice:** the arena, and the
-      sash, hair and build variety the stand-in draws but the art does not. **The default since
+      (`CutoutArt.Worn`, `src/Game/Art/Warrior/`). **Still open on the slice:** the
+      difference in build, which the stand-in draws and the art does not (hair, beard and sash are in, 2026-12-25). **The default since
       2026-12-23 (the user's call), as test art:** the arena, the yard and the body plates hang the
       drawings, and exports carry them; the visuals are to be replaced later. `-- --stand-in` brings the
-      code-built figure back. The head chips in the lists keep the stand-in head, because every drawn
-      man has the same face until hair and beard are drawn.
+      code-built figure back.
 
       **What is left of it (2026-12-24, the user's call):** one real fight, three against three on the open field, with
-      **sound and hit effects**. Hair, beard and sash wait, and so does the new look. Done when that fight is watched
+      **sound and hit effects**. The new look waits. Done when that fight is watched
       from start to end with blows, place and music heard, blood, sparks and dust seen, and two volumes on the settings
       sheet. The recordings are CC0 for now and are **not** kept in the open repository (`docs/AUDIO.md`). The effects,
       the player and the recordings are in; the user kept the music, but has not yet watched the whole fight.
 - [ ] Hanging the real art assets on the bones
-- [ ] Cut-surface assets: the shoulder stump, the hip stump, the severed limb's cut end
+- [x] Cut-surface assets: the shoulder stump, the hip stump, the severed limb's cut end — read at the size of a fight on
+      both sides since 2026-12-25; the limb falls and lies where it fell
 - [ ] The camera, the arena scene, hit effects, sound
-- [ ] Death/finisher (gore) animations
+- [x] Death animations — 2026-12-25: a man falls by what killed him (a cut, a blunt blow, a missile, poison, a lost arm or
+      leg) and by the side it came from, read off the event stream with no die thrown (`DeathReader`), down in 0.55 s. A
+      plate that breaks comes off him and lies on the ground. A separate finisher is not made
 - [x] The visual counterpart of the armour tiers (4 tiers × 6 slots: head, torso, two arms,
       two legs — GDD §7) — **drawn 2026-12-10** in the slice above; the default since 2026-12-23
 
@@ -743,8 +745,9 @@ streamer demo; verify prices on the AWS pricing page when the work starts.
 - [ ] Localisation infrastructure (TR/EN) — leave no hardcoded text
 - [ ] Sound design, music
 - [ ] Settings, key binding, accessibility (a gore filter included)
-- [ ] Onboarding/tutorial — because it is an automatic combat game, "what am I controlling"
-      has to be explained clearly
+- [x] Onboarding/tutorial — because it is an automatic combat game, "what am I controlling"
+      has to be explained clearly. Written 2026-12-25 as the guide of the first days (`docs/UI-PAPER-THEATRE.md`); not yet
+      read by a player who does not know the game
 - [ ] The streamer mode settings screen: the channel name, switching commands on and off, the
       gore level
 
