@@ -606,14 +606,16 @@ public sealed partial class YardScreen : CanvasLayer
     /// Whether the thing reported changes the season rather than the day. Those are printed on ink
     /// rather than on paper, so the two are told apart at the edge of the eye without reading either.
     /// </param>
-    public void Post(string title, string line, string hour, bool ofTheSeason = false)
+    /// <returns>The slip, for a caller that has to take it back; <c>null</c> when there is nowhere to lay it.</returns>
+    public Control? Post(string title, string line, string hour, bool ofTheSeason = false)
     {
         if (_notices is not VBoxContainer column || !IsInstanceValid(column))
         {
-            return;
+            return null;
         }
 
-        column.AddChild(UiKit.Notice(title, line, hour, ofTheSeason ? UiKit.Heading : null, ofTheSeason));
+        Control slip = UiKit.Notice(title, line, hour, ofTheSeason ? UiKit.Heading : null, ofTheSeason);
+        column.AddChild(slip);
 
         while (column.GetChildCount() > Notices)
         {
@@ -621,6 +623,8 @@ public sealed partial class YardScreen : CanvasLayer
             column.RemoveChild(oldest);
             oldest.QueueFree();
         }
+
+        return slip;
     }
 
     /// <summary>

@@ -342,7 +342,7 @@ public sealed partial class DojoHub : Node
         {
             _chatUnsaved = false;
             _chatSavedAt = time;
-            SaveSlot.Write(dojo);
+            WriteTerm(dojo);
         }
     }
 
@@ -965,6 +965,26 @@ public sealed partial class DojoHub : Node
         _warm.Begin(dojo);
     }
 
+    /// <summary>The slip that says the term could not be written, while it lies in the yard.</summary>
+    private Control? _unwritten;
+
+    /// <summary>Writes the term, and keeps the yard's word on it true: a good write takes the slip up again.</summary>
+    private bool WriteTerm(DojoState dojo)
+    {
+        bool written = SaveSlot.Write(dojo);
+
+        if (_unwritten is Control said && IsInstanceValid(said) && !said.IsQueuedForDeletion())
+        {
+            said.GetParent()?.RemoveChild(said);
+            said.QueueFree();
+        }
+
+        _unwritten = written || _yard is not YardScreen yard || !IsInstanceValid(yard)
+            ? null
+            : yard.Post("The term was not written down", $"Slot {SaveSlot.Current} could not be written. Your last save stands.", "now");
+        return written;
+    }
+
     /// <summary>Writes the dojo as it now stands into the slot.</summary>
     /// <returns>False when the file could not be written; the yard has said so by then.</returns>
     private bool Save()
@@ -972,11 +992,7 @@ public sealed partial class DojoHub : Node
         bool written = true;
         if (_dojo is DojoState dojo)
         {
-            written = SaveSlot.Write(dojo);
-            if (!written)
-            {
-                _yard?.Post("The term was not written down", $"Slot {SaveSlot.Current} could not be written. Your last save stands.", "now");
-            }
+            written = WriteTerm(dojo);
 
             // A sheet can turn the day and spend from the stores with the strip in sight above it.
             RefreshStrip();
