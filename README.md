@@ -8,6 +8,12 @@ advance phase by phase. You cannot intervene in a fight — the single exception
 the decision to **pull** a warrior out of the arena. Death is permanent; those who
 come back from the brink can lose limbs and keep fighting maimed.
 
+![The yard of the dojo at night with warriors in training](docs/readme/yard.jpg)
+
+| | | |
+|---|---|---|
+| ![A fight by torchlight; the only order is to pull the party out](docs/readme/fight.jpg) | ![The board with work, a contract and rival parties](docs/readme/board.jpg) | ![The map of the province](docs/readme/province.jpg) |
+
 If you are streaming, chat decides your warriors' names, judges fights as
 **Bushi/Ronin** (which affects the bounty economy), and gets a say in the
 **seppuku** vote for a warrior who falls dishonourably. If you are not streaming,
@@ -24,10 +30,11 @@ an AI crowd runs the same systems — single-player mode is mechanically equival
 
 ## Status
 
-**Phase 2 — the visualisation backbone is done.** Given a seed, a fight can be
-watched on screen from start to finish: limbs come off, warriors get pulled out,
-the surrender key works. The art is **deliberately temporary** (stickman) — no real
-art is started before the visual style is decided.
+**In development, no release yet.** The simulation core, the dojo, the expeditions, the rival
+schools and the AI crowd are done, and every fight a player meets runs on the engine with
+drawn characters and sounds. Twitch chat is wired in and off by default; it has not been tried
+on a live channel yet, and Kick has not been started. Balance numbers are candidates until a
+playtest. The phase table is in [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 ## Development
 
@@ -62,7 +69,7 @@ loss only happens in fights where you intervene in time).
 
 ### The engine bed
 
-The fight is moving into Godot (`docs/PLAN-ENGINE-RESOLUTION.md`); the bed is where it is measured,
+The fight runs in Godot (`docs/PLAN-ENGINE-RESOLUTION.md`); the bed is where it is measured,
 headless:
 
 ```bash
