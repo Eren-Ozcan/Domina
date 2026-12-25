@@ -27,6 +27,10 @@ public sealed partial class RosterScreen : DojoScreen
     protected override string SheetTitle => "the men";
 
     /// <inheritdoc/>
+    /// <remarks>On the first man, and not on the arrows, which stand before the list.</remarks>
+    protected override Control? StartsOn => _list.GetChildOrNull<Control>(0);
+
+    /// <inheritdoc/>
     protected override string SheetLine =>
         "Everyone who sleeps in the hut: what he has become, what he is carrying it with, and what the season has taken out of him.";
 
@@ -55,7 +59,7 @@ public sealed partial class RosterScreen : DojoScreen
     private HBoxContainer _pathRow = null!;
     private Button _retireButton = null!;
     private Label _retireNotice = null!;
-    private HBoxContainer _postRow = null!;
+    private HFlowContainer _postRow = null!;
     private Button _previousButton = null!;
     private Button _nextButton = null!;
     private Label _placeLabel = null!;
@@ -79,9 +83,19 @@ public sealed partial class RosterScreen : DojoScreen
         _dojo = dojo;
 
         VBoxContainer page = BuildPage();
+        if (GameSettings.LargeText)
+        {
+            page.AddThemeConstantOverride("separation", 7);
+        }
 
-        _summary = new Label();
-        page.AddChild(_summary);
+        // The arrows and the striking of a name stand on the summary's line and not on the man's page, so no
+        // scrolling takes them away.
+        HBoxContainer top = new();
+        top.AddThemeConstantOverride("separation", 10);
+        page.AddChild(top);
+        _summary = new Label { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        top.AddChild(_summary);
+        BuildBrowse(top);
 
         HSplitContainer split = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         page.AddChild(split);
@@ -99,9 +113,8 @@ public sealed partial class RosterScreen : DojoScreen
         scroll.AddChild(_list);
         PaperFold.On(scroll, UiKit.Mount);
 
-        // The detail column scrolls on its own: it now carries the rack as well as the path, the charms
-        // and the two irreversible buttons, and on a short window the bottom of it was going off the
-        // sheet with no way to reach it.
+        // The detail column scrolls on its own. What can be done with the man is over the fold; only the two
+        // counters, the rack and the charms, go under it.
         ScrollContainer detail = new()
         {
             CustomMinimumSize = new Vector2(580, 0),
@@ -116,6 +129,34 @@ public sealed partial class RosterScreen : DojoScreen
         Refresh();
     }
 
+    /// <summary>Which man of how many is on the page, the way to the next one, and the striking of a viewer's name.</summary>
+    /// <remarks>
+    /// The list is on the left and the detail on the right, and comparing two men meant going back to the list for
+    /// each of them. The arrows walk the roster in place, in the order the list is in.
+    /// </remarks>
+    private void BuildBrowse(Control row)
+    {
+        _previousButton = new Button();
+        _previousButton.Pressed += Guarded(_dojo, () => Step(-1));
+        _nextButton = new Button();
+        _nextButton.Pressed += Guarded(_dojo, () => Step(1));
+
+        _placeLabel = new Label();
+        row.AddChild(_placeLabel);
+
+        // At the head of the page, where no size of letters pushes it out of sight, and only for a man who goes by
+        // a viewer's name: one press, for a name that must be off the stream now.
+        _strikeButton = UiKit.Strike(StrikeName);
+        row.AddChild(UiKit.Explains(_strikeButton, Chalk, UiKit.StrikeClause));
+        row.AddChild(UiKit.Browse(_previousButton, _nextButton, string.Empty));
+    }
+
+    /// <summary>The man's page: himself and what is ordered of him, and under that the two counters.</summary>
+    /// <remarks>
+    /// It ran as two columns with the acts at the foot of the longer one, under every weapon and charm for sale, and
+    /// with the large letters that was three screens down. The man, what he has on him and every order now stand on
+    /// the first screen, and the rack and the charms lie side by side below.
+    /// </remarks>
     private Control BuildDetailPanel()
     {
         // The detail column must not stretch forever on a wide screen: the rows should stay narrow
@@ -125,51 +166,74 @@ public sealed partial class RosterScreen : DojoScreen
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             CustomMinimumSize = new Vector2(560, 0),
         };
-        panel.AddThemeConstantOverride("separation", 10);
-
-        // The list is on the left and the detail on the right, and comparing two men meant going back to
-        // the list for each of them. The arrows walk the roster in place, in the order the list is in.
-        _previousButton = new Button();
-        _previousButton.Pressed += Guarded(_dojo, () => Step(-1));
-        _nextButton = new Button();
-        _nextButton.Pressed += Guarded(_dojo, () => Step(1));
-
-        HBoxContainer browseRow = new();
-        browseRow.AddThemeConstantOverride("separation", 10);
-        _placeLabel = new Label { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        browseRow.AddChild(_placeLabel);
-
-        // At the head of the page, where no size of letters pushes it out of sight, and only for a man who goes by
-        // a viewer's name: one press, for a name that must be off the stream now.
-        _strikeButton = UiKit.Strike(StrikeName);
-        browseRow.AddChild(UiKit.Explains(_strikeButton, Chalk, UiKit.StrikeClause));
-        browseRow.AddChild(UiKit.Browse(_previousButton, _nextButton, string.Empty));
-        panel.AddChild(browseRow);
+        panel.AddThemeConstantOverride("separation", 12);
 
         // The reference game's gladiator panel is the densest screen it has, and it earns the density by
         // putting the man on the left and what he carries on the right rather than running one column
-        // down the middle (docs/REFERENCE-DOMINA-UI.md §3). Ours ran one column and left the other half
-        // of the sheet empty.
-        HBoxContainer body = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
-        body.AddThemeConstantOverride("separation", 14);
-        panel.AddChild(body);
+        // down the middle (docs/REFERENCE-DOMINA-UI.md §3).
+        HBoxContainer body = Pair(panel);
+        BuildMan(UiKit.Section(body, "the man", fill: true));
+        VBoxContainer kit = UiKit.Section(body, "what he carries", fill: true);
+        _gearTerms = new VBoxContainer();
+        kit.AddChild(_gearTerms);
+        if (GameSettings.LargeText)
+        {
+            kit.AddThemeConstantOverride("separation", 6);
+        }
 
-        VBoxContainer man = UiKit.Section(body, "the man");
-        VBoxContainer kit = UiKit.Section(body, "what he carries", fill: true, ratio: 1.12f);
+        kit.AddChild(UiKit.Headed("what is asked of him"));
+        BuildOrders(kit);
 
+        HBoxContainer counters = Pair(panel);
+
+        // The rack hangs on the man's own page rather than at the armoury counter because arming him is
+        // a decision about the man, not about his kit: the weapon he carries and the mastery he built on
+        // it are already printed above, and this is where a player asks "should he be holding
+        // that" (docs/GDD.md §10, Open Decision #21).
+        VBoxContainer rack = UiKit.Section(counters, "the rack", fill: true);
+        _rackLabel = UiKit.Body();
+        rack.AddChild(_rackLabel);
+        _rackRows = new VBoxContainer();
+        _rackRows.AddThemeConstantOverride("separation", 4);
+        rack.AddChild(_rackRows);
+
+        // The charms sit beside the rack because they are the other thing carried onto the field, and
+        // unlike the path they can be moved from one man to another on any day (docs/GDD.md §10).
+        VBoxContainer charms = UiKit.Section(counters, "charms", fill: true);
+        _charmLabel = UiKit.Body();
+        charms.AddChild(_charmLabel);
+        _charmRows = new VBoxContainer();
+        _charmRows.AddThemeConstantOverride("separation", 4);
+        charms.AddChild(_charmRows);
+
+        return panel;
+    }
+
+    private static HBoxContainer Pair(Control parent)
+    {
+        HBoxContainer row = new();
+        row.AddThemeConstantOverride("separation", 14);
+        parent.AddChild(row);
+        return row;
+    }
+
+    /// <summary>The man himself: his figure, his name, how he is, and his numbers.</summary>
+    private void BuildMan(VBoxContainer man)
+    {
         // The reference puts the man's own figure beside his numbers and names his class under it; a
         // page of nothing but figures gives the player no one to look at (docs/UI-PAPER-THEATRE.md).
         // The portrait is the arena's rig posed standing, so what a fight took off him is missing here
         // too, and the path is the line under it — it is what our men have in place of a class.
+        bool tight = GameSettings.LargeText;
         HBoxContainer face = new();
-        face.AddThemeConstantOverride("separation", 18);
+        face.AddThemeConstantOverride("separation", tight ? 14 : 18);
         man.AddChild(face);
 
         VBoxContainer plate = new();
         plate.AddThemeConstantOverride("separation", 6);
         face.AddChild(plate);
 
-        _portrait = new WarriorPortrait(PortraitCrop.Full, new Vector2(212, 352));
+        _portrait = new WarriorPortrait(PortraitCrop.Full, tight ? new Vector2(196, 326) : new Vector2(212, 352));
         plate.AddChild(_portrait);
 
         _portraitCaption = UiKit.Note(string.Empty, wrap: false);
@@ -177,7 +241,7 @@ public sealed partial class RosterScreen : DojoScreen
         plate.AddChild(_portraitCaption);
 
         VBoxContainer beside = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        beside.AddThemeConstantOverride("separation", 9);
+        beside.AddThemeConstantOverride("separation", tight ? 5 : 9);
         face.AddChild(beside);
 
         _name = UiKit.OnPaper(string.Empty, UiKit.Ink, UiKit.TitleSize, display: true);
@@ -215,7 +279,11 @@ public sealed partial class RosterScreen : DojoScreen
 
         _renameNotice = new Label();
         man.AddChild(_renameNotice);
+    }
 
+    /// <summary>Everything the player can tell him to do, from his drill to the gate.</summary>
+    private void BuildOrders(VBoxContainer orders)
+    {
         _drillPicker = new OptionButton();
         foreach (Drill drill in Enum.GetValues<Drill>())
         {
@@ -223,74 +291,61 @@ public sealed partial class RosterScreen : DojoScreen
         }
 
         _drillPicker.ItemSelected += index => AssignDrill((Drill)_drillPicker.GetItemId((int)index));
-        man.AddChild(_drillPicker);
+        orders.AddChild(_drillPicker);
 
         _pathRow = new HBoxContainer();
-        man.AddChild(_pathRow);
+        orders.AddChild(_pathRow);
 
-        // The feast is the roster's lever, not one warrior's, so it sits with the summary's business
-        // rather than in a man's detail: one measure of sake per living head, and then a week's wait.
+        // The feast is the roster's lever, not one warrior's: one measure of sake per living head, and then a
+        // week's wait. What it wants stands beside it.
+        HBoxContainer feast = new();
+        feast.AddThemeConstantOverride("separation", 12);
+        orders.AddChild(feast);
         _feastButton = new Button { Text = "Hold a feast" };
         _feastButton.Pressed += Guarded(_dojo, Feast);
-        man.AddChild(_feastButton);
+        feast.AddChild(_feastButton);
+        _feastNotice = UiKit.Body();
+        _feastNotice.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _feastNotice.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        feast.AddChild(_feastNotice);
 
-        _feastNotice = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        man.AddChild(_feastNotice);
-
-        // The rack hangs on the man's own page rather than at the armoury counter because arming him is
-        // a decision about the man, not about his kit: the weapon he carries and the mastery he built on
-        // it are already printed two lines above, and this is where a player asks "should he be holding
-        // that" (docs/GDD.md §10, Open Decision #21).
-        _gearTerms = new VBoxContainer();
-        kit.AddChild(_gearTerms);
-
-        kit.AddChild(UiKit.Rule());
-
-        _rackLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        kit.AddChild(_rackLabel);
-
-        _rackRows = new VBoxContainer();
-        _rackRows.AddThemeConstantOverride("separation", 4);
-        kit.AddChild(_rackRows);
-
-        // The charms sit under the path because they are the other thing carried onto the field, and
-        // unlike the path they can be moved from one man to another on any day (docs/GDD.md §10).
-        _charmLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        kit.AddChild(_charmLabel);
-
-        _charmRows = new VBoxContainer();
-        _charmRows.AddThemeConstantOverride("separation", 4);
-        kit.AddChild(_charmRows);
-
-        kit.AddChild(UiKit.Rule());
-
-        // Releasing a man cannot be undone and costs nothing to press, so it is asked about on a sheet
-        // that names him and what goes with him (see CutConfirm).
-        _releaseButton = UiKit.Danger(new Button { Text = "End his term" });
-        _releaseButton.Pressed += Guarded(_dojo, Release);
-        kit.AddChild(_releaseButton);
-
-        _releaseNotice = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        kit.AddChild(_releaseNotice);
+        orders.AddChild(UiKit.Rule());
 
         // The two look alike and mean opposite things — one man walks out, the other stays for good — so
         // they do not stand against each other.
-        kit.AddChild(new Control { CustomMinimumSize = new Vector2(0, 28) });
+        HBoxContainer cuts = new();
+        cuts.AddThemeConstantOverride("separation", 32);
+        orders.AddChild(cuts);
+
+        // Releasing a man cannot be undone and costs nothing to press, so it is asked about on a sheet
+        // that names him and what goes with him (see CutConfirm).
+        _releaseButton = UiKit.Danger(new Button { Text = "End his term", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        _releaseButton.Pressed += Guarded(_dojo, Release);
+        cuts.AddChild(_releaseButton);
 
         // Retirement is the other irreversible move: what the dojo gets back is a man who eats nothing
         // and can hold a post, and what it loses is a sword it cannot have back.
-        _retireButton = UiKit.Danger(new Button { Text = "Retire him" });
+        _retireButton = UiKit.Danger(new Button { Text = "Retire him", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
         _retireButton.Pressed += Guarded(_dojo, Retire);
-        kit.AddChild(_retireButton);
+        cuts.AddChild(_retireButton);
 
-        _retireNotice = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        kit.AddChild(_retireNotice);
+        // Under both and as wide as both: in half the width each of them ran to a second and a third line.
+        _releaseNotice = UiKit.Body();
+        orders.AddChild(_releaseNotice);
+        _retireNotice = UiKit.Body();
+        orders.AddChild(_retireNotice);
 
-        _postRow = new HBoxContainer();
-        _postRow.AddThemeConstantOverride("separation", 6);
-        kit.AddChild(_postRow);
+        _postRow = new HFlowContainer();
+        _postRow.AddThemeConstantOverride("h_separation", 6);
+        _postRow.AddThemeConstantOverride("v_separation", 6);
+        orders.AddChild(_postRow);
+    }
 
-        return panel;
+    /// <summary>Prints a notice, and gives its line back to the page when it has nothing to say.</summary>
+    private static void Say(Label notice, string what)
+    {
+        notice.Text = what;
+        notice.Visible = what.Length > 0;
     }
 
     /// <summary>Reprints the roster and the selected warrior's detail.</summary>
@@ -416,7 +471,7 @@ public sealed partial class RosterScreen : DojoScreen
             _strikeButton.Visible = false;
             _releaseButton.Visible = false;
             _retireButton.Visible = false;
-            _releaseNotice.Text = string.Empty;
+            Say(_releaseNotice, string.Empty);
             _pathRow.Visible = false;
             _portrait.Clear();
             _portraitCaption.Text = string.Empty;
@@ -519,7 +574,7 @@ public sealed partial class RosterScreen : DojoScreen
         HBoxContainer carried = new();
         carried.AddThemeConstantOverride("separation", 14);
         _gearTerms.AddChild(carried);
-        VBoxContainer hand = Carried(carried, ItemArtKinds.OfWeapon(row.WeaponName), ItemArtIcon.CarriedPlate, "weapon", row.WeaponName);
+        VBoxContainer hand = Carried(carried, ItemArtKinds.OfWeapon(row.WeaponName), GameSettings.LargeText ? new Vector2(98, 72) : ItemArtIcon.CarriedPlate, "weapon", row.WeaponName);
         hand.AddChild(UiKit.Note(row.WeaponSkill > 0 ? $"mastery {row.WeaponSkill * 100:0}%" : "no mastery yet", wrap: false));
         hand.AddChild(ItemArtGauge.Of(row.WeaponSkill, UiKit.Good));
 
@@ -527,7 +582,8 @@ public sealed partial class RosterScreen : DojoScreen
         worn.AddChild(UiKit.Note($"wear {row.ArmorWear:0.0}", wrap: false));
 
         GridContainer grid = UiKit.Terms(_gearTerms);
-        UiKit.Term(grid, "limbs", LostText(row.Lost), Mark.None, row.Lost == BodyPartSet.None ? MutedColor : WarningColor);
+        grid.Columns = 4;
+        UiKit.Term(grid, "limbs", LostText(row.Lost), Mark.None, row.Lost == BodyPartSet.None ? MutedColor : WarningColor, wrap: true);
         UiKit.Term(grid, "path", PathName(row.Path), Mark.None);
     }
 
@@ -570,32 +626,36 @@ public sealed partial class RosterScreen : DojoScreen
 
         if (QuartermasterModel.Rack(_dojo, row.Id) is not RackCard rack)
         {
-            _rackLabel.Text = "The rack: nothing is put in a dead man's hand.";
+            _rackLabel.Text = "Nothing is put in a dead man's hand.";
             _rackLabel.AddThemeColorOverride("font_color", MutedColor);
             return;
         }
 
         _rackLabel.Text = rack.Mastery > 0
-            ? $"The rack — he carries {rack.Carrying.Name}, {rack.Mastery * 100:0}% mastered."
+            ? $"He carries {rack.Carrying.Name}, {rack.Mastery * 100:0}% mastered."
               + " Changing weapon leaves that behind."
-            : $"The rack — he carries {rack.Carrying.Name}.";
+            : $"He carries {rack.Carrying.Name}.";
         _rackLabel.AddThemeColorOverride("font_color", InkColor);
 
         bool armable = row.IsAlive && row.Status != RosterStatus.Freed;
 
+        // The plate gives way to the letters: with the large ones what the weapon does ran to a second line.
+        Vector2 plate = GameSettings.LargeText ? new Vector2(104, 42) : ItemArtIcon.RackPlate;
+
+        List<Button[]> column = [];
         foreach (WeaponOffer offer in rack.Offers)
         {
             HBoxContainer line = new();
             line.AddThemeConstantOverride("separation", 10);
 
             Weapon weapon = offer.Weapon;
-            line.AddChild(ItemArtIcon.Of(ItemArtKinds.Of(weapon), ItemArtIcon.RackPlate, grey: !offer.CanBuy && offer.Refusal != CounterRefusal.AlreadyCarried));
+            line.AddChild(ItemArtIcon.Of(ItemArtKinds.Of(weapon), plate, grey: !offer.CanBuy && offer.Refusal != CounterRefusal.AlreadyCarried));
             line.AddChild(Told(
                 weapon.Name,
                 $"{weapon.Damage:0} damage every {weapon.AttackSeconds:0.00}s"
-                    + (weapon.TwoHanded ? "  ·  two-handed" : string.Empty)
-                    + (offer.Wasted ? "  ·  wasted in an untrained hand" : string.Empty),
-                offer.Wasted ? PendingColor : InkColor));
+                    + (offer.Wasted ? "\nwasted: untrained hand" : string.Empty),
+                offer.Wasted ? PendingColor : InkColor,
+                weapon.TwoHanded ? "two-handed" : string.Empty));
 
             Button buy = new()
             {
@@ -612,11 +672,39 @@ public sealed partial class RosterScreen : DojoScreen
             line.AddChild(buy);
 
             _rackRows.AddChild(line);
+            column.Add([buy]);
+        }
+
+        KeepToColumn(column);
+    }
+
+    /// <summary>Up and down stay in the counter they are in; left and right cross to the other one.</summary>
+    /// <remarks>
+    /// The rack and the charms lie side by side with rows of different heights, and the nearest button below was as
+    /// often as not in the other counter: the hand went from a spear to a charm and back.
+    /// </remarks>
+    private static void KeepToColumn(List<Button[]> rows)
+    {
+        for (int i = 0; i < rows.Count; i++)
+        {
+            for (int j = 0; j < rows[i].Length; j++)
+            {
+                Button at = rows[i][j];
+                if (i > 0)
+                {
+                    Button[] above = rows[i - 1];
+                    at.FocusNeighborTop = at.GetPathTo(above[Math.Min(j, above.Length - 1)]);
+                }
+
+                Button[] below = rows[Math.Min(i + 1, rows.Count - 1)];
+                at.FocusNeighborBottom = at.GetPathTo(below[Math.Min(j, below.Length - 1)]);
+            }
         }
     }
 
     /// <summary>A thing for sale: its name, and under it what it does.</summary>
-    private static Control Told(string name, string what, Color colour)
+    /// <param name="kind">One word on it that stands beside the name, if it has one.</param>
+    private static Control Told(string name, string what, Color colour, string kind = "")
     {
         VBoxContainer said = new()
         {
@@ -624,7 +712,15 @@ public sealed partial class RosterScreen : DojoScreen
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
         };
         said.AddThemeConstantOverride("separation", 0);
-        said.AddChild(UiKit.OnPaper(name, colour, UiKit.BodySize + 1, display: true));
+        HBoxContainer head = new();
+        head.AddThemeConstantOverride("separation", 10);
+        said.AddChild(head);
+        head.AddChild(UiKit.OnPaper(name, colour, UiKit.BodySize + 1, display: true));
+        if (kind.Length > 0)
+        {
+            head.AddChild(UiKit.Note(kind, wrap: false));
+        }
+
         said.AddChild(UiKit.Note(what, colour == InkColor ? MutedColor : colour));
         return said;
     }
@@ -676,13 +772,14 @@ public sealed partial class RosterScreen : DojoScreen
 
         if (row.CharmSlots <= 0)
         {
-            _charmLabel.Text = "Charms: the shrine is not standing.";
+            _charmLabel.Text = "The shrine is not standing.";
             return;
         }
 
         IReadOnlyList<OmamoriKind> worn = row.Charms ?? [];
-        _charmLabel.Text = $"Charms {worn.Count}/{row.CharmSlots}";
+        _charmLabel.Text = $"He wears {worn.Count} of {row.CharmSlots}.";
 
+        List<Button[]> column = [];
         foreach (OmamoriKind charm in worn)
         {
             OmamoriKind kind = charm;
@@ -695,6 +792,7 @@ public sealed partial class RosterScreen : DojoScreen
             });
 
             _charmRows.AddChild(off);
+            column.Add([off]);
         }
 
         bool room = worn.Count < row.CharmSlots && row.IsAlive && row.Status != RosterStatus.Freed;
@@ -711,7 +809,7 @@ public sealed partial class RosterScreen : DojoScreen
             // decision behind five identical price tags.
             line.AddChild(Told(
                 charm.Name,
-                $"+{charm.Bonus:0.#} {StatOf(charm.Kind)}  ·  in store {held}",
+                $"+{charm.Bonus:0.#} {StatOf(charm.Kind)}\nin store {held}",
                 held > 0 ? InkColor : MutedColor));
 
             OmamoriKind kind = charm.Kind;
@@ -719,6 +817,7 @@ public sealed partial class RosterScreen : DojoScreen
             Button buy = new()
             {
                 Text = $"Buy ({charm.Price})",
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             };
             Shut(buy, _dojo.Resources.Gold < charm.Price ? "The purse will not cover it." : null);
             buy.Pressed += Guarded(_dojo, () =>
@@ -729,7 +828,7 @@ public sealed partial class RosterScreen : DojoScreen
             });
             line.AddChild(buy);
 
-            Button fit = new() { Text = "Fit" };
+            Button fit = new() { Text = "Fit", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
             Shut(fit, held == 0
                 ? "There is none of it in the store."
                 : room ? null : "He has no room for another charm.");
@@ -741,7 +840,7 @@ public sealed partial class RosterScreen : DojoScreen
             });
             line.AddChild(fit);
 
-            Button sell = new() { Text = "Sell back" };
+            Button sell = new() { Text = "Sell", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
             Shut(sell, held == 0 ? "There is none of it in the store." : null);
             sell.Pressed += Guarded(_dojo, () =>
             {
@@ -752,7 +851,10 @@ public sealed partial class RosterScreen : DojoScreen
             line.AddChild(sell);
 
             _charmRows.AddChild(line);
+            column.Add([buy, fit, sell]);
         }
+
+        KeepToColumn(column);
     }
 
     /// <summary>
@@ -766,13 +868,14 @@ public sealed partial class RosterScreen : DojoScreen
     {
         _feastButton.Text = $"Hold a feast ({summary.FeastSake} sake)";
 
-        _feastNotice.Text = summary.CanFeast
-            ? $"Sake in store: {summary.Sake}"
-            : summary.DaysToFeast > 0
-                ? $"The last feast was too recent — {Words.Days(summary.DaysToFeast)}."
-                : $"Sake in store: {summary.Sake}; a feast wants {summary.FeastSake}.";
+        // What it wants is on the button; beside it stands what there is.
+        bool tooSoon = !summary.CanFeast && summary.DaysToFeast > 0;
+        string recent = $"The last feast was too recent — {Words.Days(summary.DaysToFeast)}.";
+        _feastNotice.Text = tooSoon ? recent : $"Sake in store: {summary.Sake}";
 
-        Shut(_feastButton, summary.CanFeast ? null : _feastNotice.Text);
+        Shut(_feastButton, summary.CanFeast
+            ? null
+            : tooSoon ? recent : $"Sake in store: {summary.Sake}; a feast wants {summary.FeastSake}.");
         _feastNotice.AddThemeColorOverride("font_color", summary.CanFeast ? InkColor : MutedColor);
     }
 
@@ -856,12 +959,12 @@ public sealed partial class RosterScreen : DojoScreen
         _releaseButton.Visible = row.IsAlive && row.Status != RosterStatus.Freed;
         Shut(_releaseButton, row.CanBeReleased ? null : "A man in the infirmary is not sent out of the gate.");
 
-        _releaseNotice.Text = row.Status switch
+        Say(_releaseNotice, row.Status switch
         {
             RosterStatus.Freed => "His term is over. He walked out of the gate.",
             RosterStatus.Recovering => "A man in the infirmary is not sent out of the gate.",
             _ => string.Empty,
-        };
+        });
         _releaseNotice.AddThemeColorOverride(
             "font_color",
             row.Status == RosterStatus.Freed ? MutedColor : PendingColor);
@@ -885,7 +988,7 @@ public sealed partial class RosterScreen : DojoScreen
         _retireNotice.Text = master
             ? row.Post is StaffRole post
                 ? $"A master of the house — {SchoolModel.RoleName(post)}, for no wage."
-                : "A master of the house. He eats nothing and can hold a post."
+                : "A master: he eats nothing and can hold a post."
             : row.CanRetire
                 ? $"{row.Victories} fights behind him."
                 : $"{row.Victories} fights behind him — not a career yet.";
@@ -1002,12 +1105,12 @@ public sealed partial class RosterScreen : DojoScreen
                 RenameVerdict.Unchanged => "The name is already this.",
                 _ => "Write the new name first.",
             });
-        _renameNotice.Text = verdict switch
+        Say(_renameNotice, verdict switch
         {
             RenameVerdict.Taken => "A living warrior has this name.",
             RenameVerdict.Unchanged => "The name is already this.",
             _ => string.Empty,
-        };
+        });
         _renameNotice.AddThemeColorOverride("font_color", WarningColor);
     }
 
