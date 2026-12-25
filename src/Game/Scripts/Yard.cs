@@ -257,6 +257,9 @@ public sealed partial class YardScreen : CanvasLayer
     /// <summary>Called when the player wants no guide to the yard: neither the slips nor the names.</summary>
     public Action? Skipped { get; set; }
 
+    /// <summary>The slip of the guide lying among the notices, if one is.</summary>
+    private Control? _guide;
+
     /// <summary>Whether the way out of the guide stands in the corner of the yard.</summary>
     public bool OffersToSkip
     {
@@ -614,7 +617,12 @@ public sealed partial class YardScreen : CanvasLayer
             return null;
         }
 
-        Control slip = UiKit.Notice(title, line, hour, ofTheSeason ? UiKit.Heading : null, ofTheSeason);
+        return Lay(column, UiKit.Notice(title, line, hour, ofTheSeason ? UiKit.Heading : null, ofTheSeason));
+    }
+
+    /// <summary>Lays a slip under the others, and takes the oldest up when there are too many.</summary>
+    private static Control Lay(VBoxContainer column, Control slip)
+    {
         column.AddChild(slip);
 
         while (column.GetChildCount() > Notices)
@@ -628,37 +636,83 @@ public sealed partial class YardScreen : CanvasLayer
     }
 
     /// <summary>
-    /// A term's opening while the guide is on: three things in the yard speak once, in order.
+    /// Lays a slip of the guide among the notices, in the place of the one before it.
+    /// </summary>
+    /// <remarks>
+    /// It is a notice like the others: nothing waits for it, and the days' own news takes it up in time. It is
+    /// printed on the night, like the slips that open the term, so that it is not read as something that happened.
+    /// </remarks>
+    public void PostGuide(string title, string line)
+    {
+        TakeUpGuide();
+
+        if (_notices is VBoxContainer column && IsInstanceValid(column))
+        {
+            _guide = Lay(column, GuideSlip(title, line));
+        }
+    }
+
+    /// <summary>Prints the slip again where it lies, if it still does: the key it names is another one now.</summary>
+    public void RewordGuide(string title, string line)
+    {
+        if (LyingGuide is Control old && _notices is VBoxContainer column)
+        {
+            int at = old.GetIndex();
+            TakeUpGuide();
+            _guide = GuideSlip(title, line);
+            column.AddChild(_guide);
+            column.MoveChild(_guide, at);
+        }
+    }
+
+    /// <summary>Takes the guide's slip up.</summary>
+    public void TakeUpGuide()
+    {
+        if (LyingGuide is Control old)
+        {
+            old.GetParent().RemoveChild(old);
+            old.QueueFree();
+        }
+
+        _guide = null;
+    }
+
+    private Control? LyingGuide =>
+        _guide is Control slip && IsInstanceValid(slip) && !slip.IsQueuedForDeletion() && slip.GetParent() is not null
+            ? slip
+            : null;
+
+    /// <summary>One slip of the guide, as every screen lays it down.</summary>
+    internal static Control GuideSlip(string title, string line) =>
+        UiKit.Notice(title, line, GuideWords.Mark, UiKit.NightMuted, ofTheSeason: true);
+
+    /// <summary>
+    /// A term's opening while the guide is on: the term and three things in the yard speak once, in order.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The board, the rack and the post — the three that decide whether a first term survives its own
-    /// first week. The rest of the yard (the cart, the hut, the hall, the gate) is never introduced; it
+    /// What the term asks for, then the board, the rack and the post — the three that decide whether a first term
+    /// survives its own first week. The rest of the yard (the cart, the hut, the hall, the gate) is never introduced; it
     /// is found (design canvas → 8b).
     /// </para>
     /// <para>
     /// The clock does not run while they speak: the hub holds it, and lets it go when the player has
-    /// heard all three or has skipped the guide. Heard to the end, the names stay up; skipped, they go too.
+    /// heard them all or has skipped the guide. Heard to the end, the names stay up; skipped, they go too.
     /// </para>
     /// </remarks>
-    public void Introduce(Action done)
+    /// <param name="slips">What speaks, in order.</param>
+    /// <param name="heard">Called for each as the player goes on from it.</param>
+    /// <param name="done">Called when the last has been heard, or when the player skips the guide.</param>
+    public void Introduce(IReadOnlyList<(GuideMoment Moment, string Says)> slips, Action<GuideMoment> heard, Action done)
     {
+        ArgumentNullException.ThrowIfNull(slips);
+        ArgumentNullException.ThrowIfNull(heard);
         ArgumentNullException.ThrowIfNull(done);
 
         if (_spoken is not null || _objects.Count == 0)
         {
             return;
         }
-
-        (YardPlace Place, string Says)[] three =
-        [
-            (YardPlace.Board,
-                "Work is posted here each morning. Nothing else in this yard earns you anything."),
-            (YardPlace.Rack,
-                "What a man carries is most of what he is worth on a road."),
-            (YardPlace.Post,
-                "A day given to the post is a day not earning. It is also how a man stops dying."),
-        ];
 
         int at = 0;
         VBoxContainer said = new()
@@ -679,7 +733,7 @@ public sealed partial class YardScreen : CanvasLayer
                 child.QueueFree();
             }
 
-            if (at >= three.Length)
+            if (at >= slips.Count)
             {
                 _goOn = null;
                 _hold.StartOver();
@@ -690,8 +744,7 @@ public sealed partial class YardScreen : CanvasLayer
                 return;
             }
 
-            (YardPlace place, string says) = three[at];
-            YardObject? thing = _objects.Find(one => one.Place == place);
+            (GuideMoment moment, string says) = slips[at];
 
             PanelContainer panel = new();
             panel.AddThemeStyleboxOverride("panel", UiKit.NightSlip(solid: 1, shadow: 7));
@@ -706,12 +759,12 @@ public sealed partial class YardScreen : CanvasLayer
             column.AddChild(head);
 
             Label counted = UiKit.OnNight(
-                at switch { 0 => "一", 1 => "二", _ => "三" },
+                at switch { 0 => "一", 1 => "二", 2 => "三", _ => "四" },
                 UiKit.PaperInk,
                 UiKit.HeadSize,
                 display: true);
             head.AddChild(counted);
-            head.AddChild(UiKit.OnNight(thing?.ChalkName ?? "the yard", UiKit.PaperInk, UiKit.TitleSize, display: true));
+            head.AddChild(UiKit.OnNight(GuideWords.Title(moment), UiKit.PaperInk, UiKit.TitleSize, display: true));
 
             column.AddChild(UiKit.Body(says, UiKit.PaperInk, UiKit.NoteSize + 2));
 
@@ -723,6 +776,7 @@ public sealed partial class YardScreen : CanvasLayer
             on.Pressed += () =>
             {
                 at++;
+                heard(moment);
                 Show();
             };
             acts.AddChild(UiKit.Act(on));
@@ -731,19 +785,20 @@ public sealed partial class YardScreen : CanvasLayer
             Button known = new() { Text = "Skip the guide" };
             known.Pressed += () =>
             {
-                at = three.Length;
-                Show();
+                // Before the last slip goes: what follows the opening asks whether the guide is still on.
                 Skipped?.Invoke();
+                at = slips.Count;
+                Show();
             };
             acts.AddChild(UiKit.WayOut(known));
 
-            // Said on its own line. Beside the two buttons it had no width left to wrap in, stood up one
+            // One line and no more: with the large letters a second one laid the first slip over the name of the
+            // gate. Said on its own line. Beside the two buttons it had no width left to wrap in, stood up one
             // letter to a line, and pushed the buttons off the foot of the screen.
             column.AddChild(UiKit.Body(
                 $"{(at + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)} of "
-                + $"{three.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)} — the names in the "
-                + "yard stay up through your first term. Skipped, they show when you reach a place. "
-                + "Settings brings them back.",
+                + $"{slips.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)} — skipped, the names "
+                + "show only when you reach a place. Settings brings them back.",
                 UiKit.NightMuted,
                 UiKit.NoteSize));
         }

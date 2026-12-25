@@ -104,7 +104,17 @@ public sealed partial class AftermathScreen : CanvasLayer
         HBoxContainer foot = new() { Alignment = BoxContainer.AlignmentMode.End };
         sheet.AddChild(foot);
 
-        Button into = new() { Text = OfTheNight ? "Go on" : "Into the yard" };
+        // Beside the way out, where there is nothing else to read.
+        if (!OfTheNight && GameSettings.Tells(GuideMoment.Return) && GameSettings.Guide.Today is GuideDay today)
+        {
+            Control slip = YardScreen.GuideSlip(
+                GuideWords.Title(GuideMoment.Return), GameSettings.Line(GuideMoment.Return, today));
+            slip.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            foot.AddThemeConstantOverride("separation", 20);
+            foot.AddChild(slip);
+        }
+
+        Button into = new() { Text = OfTheNight ? "Go on" : "Into the yard", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
 
         if (Closed is Action away)
         {

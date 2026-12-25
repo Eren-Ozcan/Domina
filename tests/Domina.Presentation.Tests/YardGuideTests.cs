@@ -54,4 +54,15 @@ public class YardGuideTests
         guide.Restore(on, over);
         Assert.Equal((on, over), (guide.On, guide.FirstTermOver));
     }
+
+    [Fact]
+    public void WhatWasToldComesBackAndAStrangeNameIsPassedOver()
+    {
+        YardGuide guide = new();
+        guide.Restore(true, false, ["Fight", "Term", "Dragon", "3", ""]);
+        Assert.Equal([GuideMoment.Term, GuideMoment.Fight], guide.Told);
+
+        guide.Restore(true, false);
+        Assert.Empty(guide.Told);
+    }
 }

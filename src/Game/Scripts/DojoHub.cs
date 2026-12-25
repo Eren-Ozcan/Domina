@@ -479,6 +479,80 @@ public sealed partial class DojoHub : Node
     /// <summary>Is the yard still introducing itself?</summary>
     private bool _introducing;
 
+    /// <summary>What the guide's slip in the yard is about; it is printed again when the hand changes over.</summary>
+    private GuideMoment? _guideSays;
+
+    /// <summary>Tells the guide how the term stands, before it is asked for anything.</summary>
+    private static void LookAt(DojoState? dojo) =>
+        GameSettings.Guide.Today = dojo is null ? null : GuideDay.Of(dojo);
+
+    /// <summary>The key a slip of the guide names is the one under the hand: a key's, or a pad's.</summary>
+    public override void _Input(InputEvent @event)
+    {
+        if (GameSettings.Notice(@event))
+        {
+            RewordGuide();
+        }
+    }
+
+    /// <summary>
+    /// Opens a term: on its first morning, while the guide is on, the yard speaks before the hour may run.
+    /// </summary>
+    /// <remarks>
+    /// A term loaded in the middle of itself says nothing — the player has been standing in this yard for weeks
+    /// (design canvas → 8b).
+    /// </remarks>
+    private void OpenTheGuide(DojoState dojo)
+    {
+        LookAt(dojo);
+        IReadOnlyList<GuideMoment> opening = GameSettings.Guide.Opening;
+
+        if (opening.Count == 0 || GameSettings.Guide.Today is not GuideDay today || _yard is not YardScreen yard)
+        {
+            return;
+        }
+
+        _clock.Hold(IntroductionHold);
+        _introducing = true;
+        yard.Introduce(
+            [.. opening.Select(moment => (moment, GameSettings.Line(moment, today)))],
+            GameSettings.Told,
+            () =>
+            {
+                _introducing = false;
+                _clock.Release(IntroductionHold);
+                TellTheYard();
+            });
+    }
+
+    /// <summary>Lays down what the guide has to say in the yard today, if it has anything.</summary>
+    private void TellTheYard()
+    {
+        if (_dojo is not DojoState dojo || dojo.Season.Phase != SeasonPhase.Running
+            || _yard is not YardScreen yard || !IsInstanceValid(yard))
+        {
+            return;
+        }
+
+        LookAt(dojo);
+
+        if (GameSettings.Guide.Due is GuideMoment moment && GameSettings.Guide.Today is GuideDay today
+            && GameSettings.Tells(moment))
+        {
+            _guideSays = moment;
+            yard.PostGuide(GuideWords.Title(moment), GameSettings.Line(moment, today));
+        }
+    }
+
+    private void RewordGuide()
+    {
+        if (_guideSays is GuideMoment moment && GameSettings.Guide.Today is GuideDay today
+            && _yard is YardScreen yard && IsInstanceValid(yard))
+        {
+            yard.RewordGuide(GuideWords.Title(moment), GameSettings.Line(moment, today));
+        }
+    }
+
     /// <summary>
     /// Turns real time into the dojo's days.
     /// </summary>
@@ -591,6 +665,9 @@ public sealed partial class DojoHub : Node
                 yard.Post("The day closed", told, hour);
             }
         }
+
+        // After the day's own news, or that would take it up again at once.
+        TellTheYard();
     }
 
     /// <summary>
@@ -628,6 +705,8 @@ public sealed partial class DojoHub : Node
         // slot is never booked onto it.
         WritePlayDay(_playTime.Flush());
         _chat.EndTerm();
+        LookAt(null);
+        _guideSays = null;
         CloseGate();
         CloseArena();
         CloseScreen();
@@ -835,18 +914,9 @@ public sealed partial class DojoHub : Node
             ShowYard();
         }
 
-        // A term opened on its first day introduces the three things it turns on, once, while the guide is on.
-        // A term loaded in the middle of itself does not — the player has been standing in this yard for
-        // weeks (design canvas → 8b).
-        if (GameSettings.Guide.On && dojo.Day == 1 && !home && _yard is YardScreen yard)
+        if (!home)
         {
-            _clock.Hold(IntroductionHold);
-            _introducing = true;
-            yard.Introduce(() =>
-            {
-                _introducing = false;
-                _clock.Release(IntroductionHold);
-            });
+            OpenTheGuide(dojo);
         }
     }
 
@@ -894,6 +964,15 @@ public sealed partial class DojoHub : Node
         {
             yard.AlwaysNamed = GameSettings.Guide.On;
             yard.OffersToSkip = GameSettings.Guide.OffersToSkip;
+
+            if (GameSettings.Guide.On)
+            {
+                RewordGuide();
+            }
+            else
+            {
+                yard.TakeUpGuide();
+            }
         }
     }
 
@@ -963,6 +1042,7 @@ public sealed partial class DojoHub : Node
         }
 
         _warm.Begin(dojo);
+        TellTheYard();
     }
 
     /// <summary>The slip that says the term could not be written, while it lies in the yard.</summary>
@@ -1080,6 +1160,7 @@ public sealed partial class DojoHub : Node
         screen.Changed = () => Save();
         _screen = screen;
         AddChild(screen);
+        LookAt(dojo);
         screen.Build(dojo);
     }
 
@@ -1261,6 +1342,7 @@ public sealed partial class DojoHub : Node
         // player watching the arena cannot answer anything the morning would bring (build step 8).
         _clock.Hold(ArenaHold);
 
+        LookAt(_dojo);
         _arena = arena;
         AddChild(arena);
         if (_yard is not null)
@@ -1424,6 +1506,7 @@ public sealed partial class DojoHub : Node
         };
 
         _aftermath = aftermath;
+        LookAt(_dojo);
         AddChild(aftermath);
     }
 

@@ -60,6 +60,10 @@ public sealed partial class BattleHud : CanvasLayer
     private Label _notice = null!;
     private CrowdStrip? _crowd;
     private Label _order = null!;
+    private Label _rule = null!;
+
+    /// <summary>The term this fight is the first of, while the guide tells it; <c>null</c> in every other fight.</summary>
+    private GuideDay? _first;
     private Button _retreat = null!;
     private Control _foot = null!;
     private Control? _confirm;
@@ -405,10 +409,13 @@ public sealed partial class BattleHud : CanvasLayer
         VBoxContainer said = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         said.AddThemeConstantOverride("separation", 4);
         said.AddChild(UiKit.Headed("The only order", onNight: true));
-        said.AddChild(UiKit.Body(
+        // A man's first fight has the key and the price said in the same place, for as long as it lasts.
+        _first = GameSettings.Tells(GuideMoment.Fight) ? GameSettings.Guide.Today : null;
+        _rule = UiKit.Body(
             "They fight it themselves. You can pull the whole party off the field, and nothing else.",
             UiKit.PaperInk,
-            UiKit.BodySize + 1));
+            UiKit.BodySize + 1);
+        said.AddChild(_rule);
 
         _order = UiKit.Body(string.Empty, UiKit.NightMuted, UiKit.BodySize);
         said.AddChild(_order);
@@ -578,6 +585,12 @@ public sealed partial class BattleHud : CanvasLayer
         }
 
         TellPace();
+
+        if (_first is GuideDay first)
+        {
+            _rule.Text = GameSettings.Line(GuideMoment.Fight, first);
+        }
+
         _retreat.Disabled = !prompt.Enabled;
         _shut = prompt.Shut;
 

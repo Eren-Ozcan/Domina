@@ -162,6 +162,15 @@ public sealed partial class DayScreen : DojoScreen
         work.AddChild(_readingLabel);
         work.AddChild(Picture(PaperPictures.Road));
 
+        // The guide's word lies where a drawing would. With two jobs up the work's column is full, and the slip
+        // would push the sheet into a scroll, so it lies in the contract's: what it says of the threat holds there.
+        bool full = _dojo.Board.Count > 1;
+        Control? guide = GuideSlip(headed: !full);
+        if (guide is not null && !full)
+        {
+            work.AddChild(guide);
+        }
+
         _verdictLabel = UiKit.Note();
         work.AddChild(_verdictLabel);
 
@@ -203,6 +212,13 @@ public sealed partial class DayScreen : DojoScreen
         _bountyTerms = new VBoxContainer();
         contract.AddChild(_bountyTerms);
         contract.AddChild(_hunted = Picture(PaperPictures.HatAndSword));
+        if (guide is not null && full)
+        {
+            // It takes the drawing's place, and holds the two acts down at the foot as the drawing does.
+            _hunted.Visible = false;
+            guide.SizeFlagsVertical = Control.SizeFlags.Expand;
+            contract.AddChild(guide);
+        }
 
         _acceptButton = new Button { Text = "Give the promise, go later" };
         _acceptButton.Pressed += Guarded(_dojo, AcceptBounty);
@@ -231,6 +247,37 @@ public sealed partial class DayScreen : DojoScreen
         page.AddChild(_log);
 
         Refresh();
+    }
+
+    /// <summary>What the guide says before the first job, while it still has it to say.</summary>
+    /// <remarks>
+    /// Not the yard's slip: its hour stands beside the words and takes a line's width from them, and a column of
+    /// the board is narrow. With two jobs up and the large letters there is no room for a heading either.
+    /// </remarks>
+    private static Control? GuideSlip(bool headed)
+    {
+        if (!GameSettings.Tells(GuideMoment.Job) || GameSettings.Guide.Today is not GuideDay today)
+        {
+            return null;
+        }
+
+        PanelContainer slip = new();
+        slip.AddThemeStyleboxOverride("panel", UiKit.NightSlip(shadow: 6, strip: UiKit.NightMuted));
+        VBoxContainer said = UiKit.Padded(slip, 16, 8);
+        said.AddThemeConstantOverride("separation", 2);
+
+        if (headed)
+        {
+            HBoxContainer head = new();
+            Label title = UiKit.OnNight(GuideWords.Title(GuideMoment.Job), UiKit.PaperInk, UiKit.HeadSize - 3, display: true);
+            title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            head.AddChild(title);
+            head.AddChild(UiKit.Body(GuideWords.Mark, UiKit.NightMuted, UiKit.NoteSize, wrap: false));
+            said.AddChild(head);
+        }
+
+        said.AddChild(UiKit.Body(GameSettings.Line(GuideMoment.Job, today), UiKit.NightMuted, UiKit.NoteSize));
+        return slip;
     }
 
     /// <summary>A paper held to the board by one nail, a little out of true. The words on it are level.</summary>

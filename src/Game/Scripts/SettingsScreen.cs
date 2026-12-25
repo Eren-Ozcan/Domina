@@ -393,8 +393,8 @@ public sealed partial class SettingsScreen : CanvasLayer
             "The guide to the yard",
             () => GameSettings.Guide.On ? "on" : "off",
             GameSettings.Guide.Toggle,
-            "On, every place keeps its name up and a new term opens with three short notes. Off, a place says "
-            + "its name when you reach it. It goes off by itself when your first term ends."));
+            "On, every place keeps its name up, and your first days are explained on slips, each once. Off, a place "
+            + "says its name when you reach it. It goes off by itself when your first term ends."));
 
         // "Reduced motion" and "The day log" are not offered: nothing reads them yet, and the sheet
         // offers no switch it cannot honour (docs/VISION.md, Never). They come back with the code that

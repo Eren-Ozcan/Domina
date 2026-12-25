@@ -45,7 +45,7 @@ public static class GameSettings
     public static bool LargeText { get; set; }
 
     /// <summary>
-    /// The guide to the yard: whether every place keeps its name showing, and a new term introduces itself.
+    /// The guide: whether every place in the yard keeps its name showing, and what a new player has been told.
     /// </summary>
     public static YardGuide Guide { get; private set; } = new();
 
@@ -177,7 +177,70 @@ public static class GameSettings
             file.GetValue(Section, key, otherwise) is { VariantType: Variant.Type.Bool } value ? value.AsBool() : otherwise;
 
         bool asked = Read("name_destinations", false);
-        Guide.Restore(Read("yard_guide", true), Read("first_term_over", asked));
+        // A file from before the slips were counted has no list, and then nothing has been told.
+        Variant told = file.GetValue(Section, "guide_told", System.Array.Empty<string>());
+        Guide.Restore(
+            Read("yard_guide", true),
+            Read("first_term_over", asked),
+            told.VariantType == Variant.Type.PackedStringArray ? told.AsStringArray() : []);
+    }
+
+    /// <summary>
+    /// Asks whether the guide has this to tell now, and if so writes down that it has been told.
+    /// </summary>
+    public static bool Tells(GuideMoment moment)
+    {
+        if (!Guide.IsDue(moment))
+        {
+            return false;
+        }
+
+        Told(moment);
+        return true;
+    }
+
+    /// <summary>Writes down that it has been told.</summary>
+    public static void Told(GuideMoment moment)
+    {
+        if (Guide.Tell(moment))
+        {
+            Save();
+        }
+    }
+
+    /// <summary>
+    /// Is the player's hand on a pad? The guide names one key, and it is the one under his thumb.
+    /// </summary>
+    public static bool OnPad { get; private set; }
+
+    /// <summary>Notes what the hand is on, from anything it does.</summary>
+    /// <returns>Whether it has changed over.</returns>
+    public static bool Notice(InputEvent @event)
+    {
+        bool? pad = @event switch
+        {
+            InputEventJoypadButton => true,
+
+            // A stick at rest is never quite still.
+            InputEventJoypadMotion moved => Math.Abs(moved.AxisValue) > 0.5f ? true : null,
+            InputEventKey or InputEventMouseButton => false,
+            _ => null,
+        };
+
+        if (pad is not bool now || now == OnPad)
+        {
+            return false;
+        }
+
+        OnPad = now;
+        return true;
+    }
+
+    /// <summary>The line of the guide, with the key it speaks of as it is set now.</summary>
+    public static string Line(GuideMoment moment, GuideDay today)
+    {
+        HandAct act = moment == GuideMoment.Hour ? HandAct.StopTheWorld : HandAct.Take;
+        return GuideWords.Line(moment, today, OnPad ? Hands.ButtonName(act) : Hands.KeyName(act));
     }
 
     /// <summary>Writes them down. Called whenever one of them is changed, because there is no OK button.</summary>
@@ -187,6 +250,7 @@ public static class GameSettings
         file.SetValue(Section, "large_text", LargeText);
         file.SetValue(Section, "yard_guide", Guide.On);
         file.SetValue(Section, "first_term_over", Guide.FirstTermOver);
+        file.SetValue(Section, "guide_told", Guide.Told.Select(moment => moment.ToString()).ToArray());
         file.SetValue(Section, "reduced_motion", ReducedMotion);
         file.SetValue(Section, "log_hold", LogHold);
         file.SetValue(Section, "borderless", Borderless);
@@ -222,7 +286,7 @@ public static class GameSettings
     public static void PutBack()
     {
         LargeText = false;
-        Guide = new YardGuide();
+        Guide = new YardGuide { Today = Guide.Today };
         ReducedMotion = false;
         LogHold = 6;
         Borderless = false;
