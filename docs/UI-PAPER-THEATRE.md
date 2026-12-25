@@ -214,6 +214,9 @@ about a term.
 - **The spread is drawing only.** The rules let men share a spot. `FieldSpread` moves the figures
   apart by a bounded step and a ring and a line keep the true spot marked; no position, event or
   result is touched, and the resolver never hears of it.
+- **A plate gives way to a face.** `PlateSpread` finds each name plate the nearest place that covers neither another
+  plate nor a head, and ties it to its man by a line while it is away from him. The fallen come to rest clear of one
+  another, and a missile that missed stays in the ground behind its man.
 - **The confirm sits in the foot band,** and the fight stands still while it is open: the field stays in
   sight, so the question is answered by looking at it. It counts the men still standing and promises
   nobody's life. *Let it stand* goes on from the same moment, or back to the player's own pause.
