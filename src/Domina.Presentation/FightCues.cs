@@ -108,7 +108,7 @@ public sealed class FightCueReader(Func<WarriorId, ItemArtKind> held, Func<Warri
     private const double Hurts = 0.6;
 
     /// <summary>How long a dead man takes to reach the ground.</summary>
-    private const double ToTheGround = 0.55;
+    private const double ToTheGround = DeathPoses.Down;
 
     private readonly List<FightCue> _buffer = [];
 
@@ -132,7 +132,7 @@ public sealed class FightCueReader(Func<WarriorId, ItemArtKind> held, Func<Warri
 
     /// <summary>Does it strike with its weight and not with an edge?</summary>
     public static bool IsBlunt(ItemArtKind weapon) =>
-        weapon is ItemArtKind.Tetsubo or ItemArtKind.Jitte or ItemArtKind.Fists or ItemArtKind.None;
+        weapon is ItemArtKind.Tetsubo or ItemArtKind.Jitte or ItemArtKind.Sai or ItemArtKind.Fists or ItemArtKind.None;
 
     private static bool IsHeavy(ItemArtKind weapon) =>
         weapon is ItemArtKind.Tetsubo or ItemArtKind.Nodachi or ItemArtKind.Yari;

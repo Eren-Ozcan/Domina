@@ -85,7 +85,12 @@ public enum RigReactionKind
 }
 
 /// <param name="Part">Filled only for <see cref="RigReactionKind.Dismember"/>.</param>
-public readonly record struct RigReaction(WarriorId Warrior, RigReactionKind Kind, BodyPart? Part = null);
+/// <param name="Slot">Where the piece was worn; filled only for <see cref="RigReactionKind.ArmorShattered"/>.</param>
+public readonly record struct RigReaction(
+    WarriorId Warrior,
+    RigReactionKind Kind,
+    BodyPart? Part = null,
+    HitLocation? Slot = null);
 
 /// <summary>
 /// Translates the event stream into visual reactions.
@@ -185,7 +190,7 @@ public sealed class ReactionReader
                 break;
 
             case ArmorDestroyed destroyed:
-                into.Add(new RigReaction(destroyed.Warrior, RigReactionKind.ArmorShattered));
+                into.Add(new RigReaction(destroyed.Warrior, RigReactionKind.ArmorShattered, Slot: destroyed.Slot));
                 break;
 
             case WeaponPickedUp picked:
@@ -219,7 +224,7 @@ public sealed class ReactionReader
             // persistent state: the state arrives as <see cref="CombatState.Dead"/> and the collapse is
             // driven from there, while where the body ends up is decided by
             // <see cref="ArenaChoreography"/>. Adding a reaction here would do the same job a second
-            // time, and triggered only once at that.
+            // time, and triggered only once at that. How he falls is read beside this, by <see cref="DeathReader"/>.
             default:
                 break;
         }

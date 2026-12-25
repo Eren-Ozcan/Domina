@@ -33,7 +33,6 @@ public sealed class RigAnimator
     private const double _opportunityDecayPerSecond = 2.4;
     private const double _stumbleDecayPerSecond = 1.8;
     private const double _catchDecayPerSecond = 2.8;
-    private const double _deathFallPerSecond = 3.2;
 
     private readonly HashSet<BodyPart> _lost = [];
 
@@ -46,7 +45,11 @@ public sealed class RigAnimator
     private double _opportunity;
     private double _stumble;
     private double _catch;
-    private double _deathLean;
+
+    /// <summary>Seconds since he died, and the pose it caught him in.</summary>
+    private double _dead;
+    private RigPose? _caught;
+    private RigPose _last;
 
     // The phase as it is drawn between two steps of the fight (Between).
     private CombatState _phaseOf;
@@ -69,6 +72,9 @@ public sealed class RigAnimator
 
     /// <summary>Which way this man comes to lie when he falls; any number, the same one always falls the same way.</summary>
     public int Lies { get; set; }
+
+    /// <summary>What brings him down and from which side; read once he is dead (<see cref="DeathReader"/>).</summary>
+    public DeathFall Fall { get; set; }
 
     /// <summary>Lost limbs are permanent — they are not put back.</summary>
     public bool HasLost(BodyPart part) => _lost.Contains(part);
@@ -201,10 +207,12 @@ public sealed class RigAnimator
 
         if (state == CombatState.Dead)
         {
-            _deathLean = Math.Min(1, _deathLean + (delta * _deathFallPerSecond));
+            _caught ??= _last.Visible ? _last : Idle();
+            _dead += delta;
+            return DeathPoses.At(Fall, Lies, _caught.Value, _dead);
         }
 
-        return Compose(state, Between(state, stateProgress, delta));
+        return _last = Compose(state, Between(state, stateProgress, delta));
     }
 
     /// <summary>
@@ -250,12 +258,7 @@ public sealed class RigAnimator
         // — so he is drawn where he stopped rather than removed from the field.
         if (state == CombatState.Yielded)
         {
-            return Death();
-        }
-
-        if (state == CombatState.Dead)
-        {
-            return Death();
+            return Yielded;
         }
 
         RigPose pose = state switch
@@ -575,66 +578,16 @@ public sealed class RigAnimator
         };
     }
 
-    private RigPose Death()
+    /// <summary>He has stopped fighting: he stands where he is with the weapon held off.</summary>
+    private static RigPose Yielded => new()
     {
-        float t = Curves.Smooth(_deathLean);
-
-        // He goes down on his face: the sword arm ends along the ground past his head, the other by his side.
-        RigPose onHisFace = new()
-        {
-            Visible = true,
-            RootRotation = t * 1.45f,
-            Torso = 0.35f * t,
-            Head = 0.5f * t,
-            NearShoulder = -0.55f - (2.60f * t),
-            NearElbow = -0.80f + (0.65f * t),
-            FarShoulder = -0.75f + (0.60f * t),
-            FarElbow = -0.50f + (0.40f * t),
-            NearHip = 0.4f * t,
-            FarHip = -0.25f * t,
-            Weapon = -0.45f + (0.40f * t),
-        };
-
-        return (Lies % 4) switch
-        {
-            // The same way down, one knee drawn up under him and the arm fallen short.
-            1 => onHisFace with
-            {
-                NearShoulder = -0.55f - (1.55f * t),
-                NearElbow = -0.80f - (0.55f * t),
-                NearHip = -0.75f * t,
-                NearKnee = 1.45f * t,
-            },
-
-            // On his back, the sword arm thrown out behind his head.
-            2 => onHisFace with
-            {
-                RootRotation = t * -1.50f,
-                Torso = -0.12f * t,
-                Head = -0.20f * t,
-                NearShoulder = -0.55f - (2.10f * t),
-                NearElbow = -0.80f + (0.50f * t),
-                FarShoulder = -0.75f + (1.00f * t),
-                NearHip = -0.45f * t,
-                NearKnee = 0.75f * t,
-                FarHip = 0.10f * t,
-            },
-
-            // Folded over himself.
-            3 => onHisFace with
-            {
-                Torso = 0.55f * t,
-                Head = 0.75f * t,
-                NearShoulder = -0.55f - (0.75f * t),
-                NearElbow = -0.80f - (0.50f * t),
-                NearHip = -0.95f * t,
-                NearKnee = 1.30f * t,
-                FarHip = -0.60f * t,
-                FarKnee = 1.05f * t,
-            },
-            _ => onHisFace,
-        };
-    }
+        Visible = true,
+        NearShoulder = -0.55f,
+        NearElbow = -0.80f,
+        FarShoulder = -0.75f,
+        FarElbow = -0.50f,
+        Weapon = -0.45f,
+    };
 
     /// <summary>The effect of permanent disabilities on the pose.</summary>
     private RigPose Injuries(RigPose pose, CombatState state)
