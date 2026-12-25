@@ -211,6 +211,34 @@ public class FieldSpreadTests
         Assert.Equal(0, Away(alone), 0.5);
     }
 
+    /// <summary>Four men killed on one spot are four men on the ground, not one heap.</summary>
+    [Fact]
+    public void TheFallenLieClearOfOneAnotherAndThenStay()
+    {
+        FieldSpread spread = new(Layout);
+        List<CombatantSnapshot> men = Heap(8);
+
+        for (int dead = 0; dead < 4; dead++)
+        {
+            men[dead] = TestSnapshots.Of(dead + 1, state: CombatState.Dead, health: 0, position: new ArenaPoint(500, 200));
+            Settle(spread, men, 90);
+        }
+
+        IReadOnlyDictionary<WarriorId, FieldSpot> lie = Settle(spread, men, 60);
+        ScenePoint[] at = [.. Enumerable.Range(1, 4).Select(id => lie[new WarriorId(id)].Drawn)];
+
+        for (int a = 0; a < at.Length; a++)
+        {
+            for (int b = a + 1; b < at.Length; b++)
+            {
+                Assert.True(MathF.Abs(at[a].X - at[b].X) > 120 || MathF.Abs(at[a].Y - at[b].Y) > 45, string.Join(", ", at));
+            }
+        }
+
+        IReadOnlyDictionary<WarriorId, FieldSpot> later = Settle(spread, men);
+        Assert.All(Enumerable.Range(1, 4), id => Assert.Equal(lie[new WarriorId(id)].Drawn.X, later[new WarriorId(id)].Drawn.X, 0.5));
+    }
+
     [Fact]
     public void NobodyOnTheFieldIsNotAnError() =>
         Assert.Empty(new FieldSpread(Layout).Place([], Choreography(), Frame));

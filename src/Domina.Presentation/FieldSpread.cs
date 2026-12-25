@@ -48,6 +48,15 @@ public sealed class FieldSpread(ArenaLayout layout)
     /// <summary>How fast the figures open and close, in e-foldings a second.</summary>
     public float Ease { get; init; } = 5f;
 
+    /// <summary>How fast a falling man reaches the place he will lie in: before he is on the ground.</summary>
+    private const float Drop = 9f;
+
+    /// <summary>The room a man lying down takes, along the ground and into it.</summary>
+    private const float BodyX = 250f;
+
+    /// <inheritdoc cref="BodyX"/>
+    private const float BodyY = 84f;
+
     /// <summary>How fast an offset nobody is asking for any more is let go, in e-foldings a second.</summary>
     private const float LetGo = 6f;
 
@@ -69,6 +78,11 @@ public sealed class FieldSpread(ArenaLayout layout)
 
     /// <summary>The offset the last frame worked out, and the one the eye has been shown so far.</summary>
     private readonly Dictionary<WarriorId, (ScenePoint Aim, ScenePoint Shown)> _offsets = [];
+
+    /// <summary>The offsets the fallen come to rest with, and where that puts them.</summary>
+    private readonly Dictionary<WarriorId, ScenePoint> _rests = [];
+
+    private readonly List<ScenePoint> _lying = [];
 
     /// <summary>Works out the frame's spots. Called once a frame with that frame's snapshots.</summary>
     public IReadOnlyDictionary<WarriorId, FieldSpot> Place(
@@ -106,7 +120,8 @@ public sealed class FieldSpread(ArenaLayout layout)
         {
             ScenePoint shown = _offsets.GetValueOrDefault(man.Id).Shown;
 
-            // A man who is down keeps the offset he fell with: a body does not slide. One who is leaving
+            // A man who is down is let fall clear of those already lying, and then stays: a body does not slide
+            // once it is on the ground. One who is leaving
             // has nothing asked of him, so he closes onto his own ground and is seen to cross the edge
             // where he does cross it.
             if (man.State != CombatState.Dead)
@@ -116,6 +131,21 @@ public sealed class FieldSpread(ArenaLayout layout)
                     shown.X + ((aim.X - shown.X) * step),
                     shown.Y + ((aim.Y - shown.Y) * step));
                 _offsets[man.Id] = (aim, shown);
+            }
+            else
+            {
+                if (!_rests.TryGetValue(man.Id, out ScenePoint rest))
+                {
+                    rest = RestFor(choreography.Layout.Project(man.Position), shown);
+                    _rests[man.Id] = rest;
+                    _lying.Add(new ScenePoint(
+                        choreography.Layout.Project(man.Position).X + rest.X,
+                        choreography.Layout.Project(man.Position).Y + rest.Y));
+                }
+
+                float falling = 1f - MathF.Exp(-Drop * (float)delta);
+                shown = new ScenePoint(shown.X + ((rest.X - shown.X) * falling), shown.Y + ((rest.Y - shown.Y) * falling));
+                _offsets[man.Id] = (rest, shown);
             }
 
             // The lean of a gathered blow is the choreography's own decoration and belongs to the figure,
@@ -129,6 +159,42 @@ public sealed class FieldSpread(ArenaLayout layout)
         }
 
         return spots;
+    }
+
+    /// <summary>The offset a man comes to rest with: the nearest one that leaves the men already down in sight.</summary>
+    private ScenePoint RestFor(ScenePoint ground, ScenePoint shown)
+    {
+        ScenePoint best = shown;
+        float least = float.MaxValue;
+
+        for (int across = -4; across <= 4; across++)
+        {
+            for (int back = -4; back <= 4; back++)
+            {
+                float x = Math.Clamp(ground.X + shown.X + (across * BodyX / 4), EdgeRoom, layout.Width - EdgeRoom);
+                float y = Math.Clamp(ground.Y + shown.Y + (back * BodyY / 2), layout.BackGroundY + RopeRoom, layout.FrontGroundY);
+                ScenePoint to = new(
+                    Math.Clamp(x - ground.X, -LimitX, LimitX),
+                    Math.Clamp(y - ground.Y, -LimitY, LimitY));
+
+                float cost = 0;
+                foreach (ScenePoint one in _lying)
+                {
+                    float dx = (ground.X + to.X - one.X) / BodyX;
+                    float dy = (ground.Y + to.Y - one.Y) / BodyY;
+                    cost += Math.Max(0, 1 - MathF.Sqrt((dx * dx) + (dy * dy))) * 4;
+                }
+
+                // Of two free places the nearer one: he falls where he stood, or as near to it as he can.
+                cost += (MathF.Abs(to.X - shown.X) / BodyX) + (MathF.Abs(to.Y - shown.Y) / BodyY * 0.5f);
+                if (cost < least)
+                {
+                    (best, least) = (to, cost);
+                }
+            }
+        }
+
+        return best;
     }
 
     /// <summary>The depth scale of a drawn spot, read back off the layout's own projection.</summary>
