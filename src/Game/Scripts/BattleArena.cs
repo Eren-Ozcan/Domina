@@ -66,6 +66,15 @@ public sealed partial class BattleArena : Node2D
     /// <summary>Where a missile left the hand, kept on its own node.</summary>
     private static readonly StringName LeftFrom = "left_from";
 
+    /// <summary>The same for one that missed: where it passed its man, where it goes in, how long that takes, and that it has.</summary>
+    private static readonly StringName WentPast = "went_past";
+
+    private static readonly StringName GoesInto = "goes_into";
+
+    private static readonly StringName Takes = "takes";
+
+    private static readonly StringName Lies = "lies";
+
     /// <summary>Where the HUD's cards end, two rows deep: nothing of the field is drawn above it.</summary>
     private const float UnderTheCards = 335f;
 
@@ -480,7 +489,7 @@ public sealed partial class BattleArena : Node2D
     private void FlyMissiles(double delta)
     {
         _air.Advance(_battle.Events, delta);
-        foreach (ProjectileView gone in _missiles.Keys.Except(_air.InFlight).ToArray())
+        foreach (ProjectileView gone in _missiles.Keys.Except(_air.InFlight).Except(_air.Spent).ToArray())
         {
             _missiles[gone].QueueFree();
             _missiles.Remove(gone);
@@ -517,6 +526,57 @@ public sealed partial class BattleArena : Node2D
             Vector2 way = (end - start).LimitLength(Mathf.Max(0, start.DistanceTo(end) - (MissileArt.PointOf(kind) * drawn.Scale.Y)));
             drawn.Position = start + (way * (float)flying.Progress);
             drawn.Rotation = MissileArt.Spins(kind) ? (float)(flying.Elapsed * 30) : (end - start).Angle();
+        }
+
+        foreach (ProjectileView wasted in _air.Spent)
+        {
+            FlyPast(wasted);
+        }
+    }
+
+    /// <summary>Carries one that missed past its man and into the ground behind him, where it stays.</summary>
+    /// <remarks>Drawing only: the fight is done with it, and nobody can pick it up.</remarks>
+    private void FlyPast(ProjectileView wasted)
+    {
+        if (!_missiles.TryGetValue(wasted, out Node2D? drawn) || drawn.HasMeta(Lies) || Rig(wasted.Defender) is not { } man)
+        {
+            return;
+        }
+
+        if (!drawn.HasMeta(WentPast))
+        {
+            // Where it goes is settled as it passes him; he may walk on after that.
+            Vector2 left = drawn.GetMeta(LeftFrom).AsVector2();
+            float side = drawn.Position.X >= left.X ? 1 : -1;
+            float pace = left.DistanceTo(drawn.Position) / (float)wasted.FlightSeconds;
+            Vector2 into = new(drawn.Position.X + (side * 230 * drawn.Scale.X), man.Position.Y - (6 * drawn.Scale.Y));
+            drawn.SetMeta(WentPast, drawn.Position);
+            drawn.SetMeta(GoesInto, into);
+            drawn.SetMeta(Takes, Mathf.Clamp(drawn.Position.DistanceTo(into) / Mathf.Max(pace, 1f), 0.12f, 0.35f));
+
+            // Behind the man it missed: over him it would look like it went in.
+            drawn.ZIndex = man.ZIndex - 5;
+        }
+
+        ItemArtKind kind = ItemArtKinds.OfWeapon(wasted.Weapon);
+        Vector2 from = drawn.GetMeta(WentPast).AsVector2();
+        Vector2 ground = drawn.GetMeta(GoesInto).AsVector2();
+        float way = Mathf.Min(1, (float)wasted.Beyond / drawn.GetMeta(Takes).AsSingle());
+
+        // It drops faster the further it has gone, so it leaves him level and goes into the ground slanting.
+        Vector2 At(float t) => new(Mathf.Lerp(from.X, ground.X, t), Mathf.Lerp(from.Y, ground.Y, t * t));
+        Vector2 point = At(way);
+        float angle = (At(Mathf.Min(1, way + 0.05f)) - At(Mathf.Min(0.95f, way))).Angle();
+        drawn.Rotation = MissileArt.Spins(kind) ? drawn.Rotation + 0.5f : angle;
+
+        // The place is where its point is; it hangs by the hand's place, which is behind that.
+        float reach = MissileArt.Spins(kind) ? 0 : MissileArt.PointOf(kind) * drawn.Scale.Y * way;
+        drawn.Position = point - (Vector2.FromAngle(drawn.Rotation) * reach);
+
+        if (way >= 1)
+        {
+            drawn.SetMeta(Lies, true);
+            drawn.ZIndex = SetZ + 3;
         }
     }
 
