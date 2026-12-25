@@ -47,9 +47,9 @@ public sealed partial class ProvinceScreen : DojoScreen
     private static readonly Vector2[] Places =
     [
         new(420, 10), new(800, 10), new(1180, 10),
-        new(20, 150), new(20, 370), new(20, 560),
-        new(1580, 150), new(1580, 370), new(1580, 560),
-        new(420, 565), new(800, 565), new(1180, 565),
+        new(20, 140), new(20, 336), new(20, 528),
+        new(1580, 140), new(1580, 336), new(1580, 528),
+        new(420, 528), new(800, 528), new(1180, 528),
     ];
 
     /// <summary>The sheet the places above are measured on.</summary>
@@ -74,8 +74,8 @@ public sealed partial class ProvinceScreen : DojoScreen
 
         VBoxContainer page = BuildPage(
             "the province",
-            "Twelve villages, the man taking them, and what a day on the road costs. Nothing here "
-            + "can be pressed — a village changes hands on the work you take at the board.");
+            "Pale villages speak for you, black ones pay him, the rest pay nobody; a filled mark is one push of his. "
+            + "Nothing here is pressed: the board's work moves them.");
 
         Control sheet = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         page.AddChild(sheet);
@@ -143,45 +143,83 @@ public sealed partial class ProvinceScreen : DojoScreen
     [
         [new Vector2(860, 380), new Vector2(560, 300), new Vector2(240, 190)],
         [new Vector2(860, 380), new Vector2(1240, 300), new Vector2(1590, 192)],
-        [new Vector2(860, 380), new Vector2(560, 560), new Vector2(240, 620)],
-        [new Vector2(860, 380), new Vector2(1240, 560), new Vector2(1590, 626)],
-        [new Vector2(860, 380), new Vector2(870, 480), new Vector2(880, 565)],
+        [new Vector2(860, 380), new Vector2(560, 545), new Vector2(240, 588)],
+        [new Vector2(860, 380), new Vector2(1240, 545), new Vector2(1590, 594)],
+        [new Vector2(860, 380), new Vector2(870, 480), new Vector2(880, 540)],
     ];
 
     /// <summary>One village, where it stands, with who it pays written under it.</summary>
+    /// <remarks>
+    /// Whose it is can be told from across the map by the value of its card alone: pale for the dojo's, black for
+    /// his, the dun of old paper for one that pays nobody. The flag over it and the words on it say the same.
+    /// </remarks>
     private void Pin(SettlementTile tile, Vector2 at)
     {
-        VBoxContainer column = new() { Position = at - new Vector2(0, 17) };
+        const int Roofs = 46;
+        VBoxContainer column = new() { Position = at - new Vector2(0, Roofs - 23) };
         column.AddThemeConstantOverride("separation", -1);
         _map.AddChild(column);
 
-        Color colour = Tint(tile);
-
         // The village itself stands on the edge of its card, under the flag of whoever it pays.
-        column.AddChild(new PaperPicture(new Vector2(CardWidth, 40), (pen, room) =>
-            PaperMap.Village(pen, room, colour, held: tile.Held != Allegiance.None, (int)(at.X + at.Y))));
+        column.AddChild(new PaperPicture(new Vector2(CardWidth, Roofs), (pen, room) =>
+            PaperMap.Village(pen, room, tile.Held, (int)(at.X + at.Y))));
 
+        bool his = tile.Held == Allegiance.His;
         PanelContainer card = new() { CustomMinimumSize = new Vector2(CardWidth, 0) };
-        card.AddThemeStyleboxOverride(
-            "panel",
-            UiKit.Leaf(
-                tile.Pressed ? Colors.White.Lerp(UiKit.Fresh, 0.4f) : UiKit.Fresh,
-                line: tile.Pressed ? UiKit.Brick : UiKit.Ink,
-                strip: colour,
-                shadow: tile.Pressed ? 6 : 4,
-                width: tile.Pressed ? 2.6f : 1.4f));
+        card.AddThemeStyleboxOverride("panel", CardOf(tile));
         column.AddChild(card);
 
-        VBoxContainer said = UiKit.Padded(card, 11, 7);
-        said.AddThemeConstantOverride("separation", 1);
-        said.AddChild(UiKit.OnPaper(tile.Name, UiKit.Ink, UiKit.BodySize + 1, display: true));
-        said.AddChild(UiKit.Body(Held(tile), UiKit.Muted, UiKit.NoteSize, wrap: false));
+        VBoxContainer rows = new();
+        rows.AddThemeConstantOverride("separation", 0);
+        card.AddChild(rows);
 
-        if (tile.Pressed)
+        VBoxContainer said = UiKit.Padded(rows, 13, 6);
+        said.AddThemeConstantOverride("separation", 0);
+
+        HBoxContainer head = new();
+        head.AddThemeConstantOverride("separation", 8);
+        said.AddChild(head);
+        Label name = UiKit.OnPaper(tile.Name, his ? UiKit.PaperInk : UiKit.Ink, UiKit.BodySize + 1, display: true);
+        name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        head.AddChild(name);
+
+        // What already pays him is not pressed again, so it is given no marks to fill.
+        if (!his)
         {
-            said.AddChild(UiKit.Note("this is the one he moves on next", UiKit.Brick, wrap: false));
+            head.AddChild(new PaperPicture(new Vector2(20 * tile.WarningLevels, 20), (pen, room) =>
+                PaperMap.Pushes(pen, room, tile.Warning, tile.WarningLevels, onNight: false))
+            {
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            });
         }
+
+        said.AddChild(UiKit.Body(ProvinceModel.Held(tile), his ? UiKit.NightUnit : UiKit.Muted, UiKit.NoteSize, wrap: false));
+
+        if (ProvinceModel.Pressure(tile) is not string pressure)
+        {
+            return;
+        }
+
+        if (!tile.Pressed)
+        {
+            said.AddChild(UiKit.Note(pressure, UiKit.Brick, wrap: false));
+            return;
+        }
+
+        // The one he comes for next has a band of its own across the foot of its card.
+        PanelContainer band = new();
+        band.AddThemeStyleboxOverride("panel", new PaperBox { Paper = UiKit.Brick, Fibre = 0.10f }.Room(13, 3));
+        band.AddChild(UiKit.OnNight(pressure, UiKit.PaperInk, UiKit.NoteSize));
+        rows.AddChild(band);
     }
+
+    /// <summary>The paper a village is written on.</summary>
+    private static PaperBox CardOf(SettlementTile tile) => tile.Held switch
+    {
+        Allegiance.His => UiKit.NightSlip(solid: 1, shadow: 5, strip: UiKit.BrickLit),
+        Allegiance.Yours => UiKit.Leaf(Colors.White.Lerp(UiKit.Fresh, 0.5f), line: UiKit.Ink, strip: UiKit.Indigo, shadow: 5, width: tile.Pressed ? 3 : 2),
+        _ => UiKit.Leaf(UiKit.Pressed, line: UiKit.Ink, shadow: 5, width: tile.Pressed ? 3 : 1.4f),
+    };
 
     /// <summary>The dojo itself, in the middle of everything it can reach.</summary>
     private void Dojo()
@@ -193,7 +231,7 @@ public sealed partial class ProvinceScreen : DojoScreen
         column.AddChild(new PaperPicture(new Vector2(250, 96), PaperMap.Compound));
 
         PanelContainer card = new();
-        card.AddThemeStyleboxOverride("panel", new PaperBox { Paper = UiKit.Ink, Line = UiKit.Ink, Inner = UiKit.OchreLit, Inset = 4, Fibre = 0.08f, Shadow = 5 });
+        card.AddThemeStyleboxOverride("panel", new PaperBox { Paper = UiKit.Indigo, Line = UiKit.Ink, Inner = UiKit.PaperInk, Inset = 4, Fibre = 0.08f, Shadow = 5 });
         UiKit.Padded(card, 14, 8).AddChild(
             UiKit.OnNight($"{_dojo.Name} · yours", UiKit.PaperInk, UiKit.HeadSize - 3, display: true));
         column.AddChild(card);
@@ -204,8 +242,8 @@ public sealed partial class ProvinceScreen : DojoScreen
     {
         (Patron Who, string What, Vector2 At)[] parties =
         [
-            (Patron.Clerk, "the offer queue", new Vector2(1160, 430)),
-            (Patron.Guild, "what the market asks", new Vector2(440, 430)),
+            (Patron.Clerk, "the offer queue", new Vector2(1160, 396)),
+            (Patron.Guild, "what the market asks", new Vector2(440, 396)),
             (Patron.Temple, "charms, and the rite", new Vector2(800, 190)),
         ];
 
@@ -215,7 +253,7 @@ public sealed partial class ProvinceScreen : DojoScreen
             double worth = _dojo.Standing.Of(who);
 
             PanelContainer card = new() { Position = at, CustomMinimumSize = new Vector2(CardWidth, 0) };
-            card.AddThemeStyleboxOverride("panel", UiKit.Leaf(line: UiKit.Indigo, shadow: 4, width: 1.8f));
+            card.AddThemeStyleboxOverride("panel", new PaperBox { Paper = UiKit.Surface, Line = UiKit.Ink, Inner = UiKit.Ink, Inset = 4, Width = 1.6f, Fibre = 0.20f, Shadow = 5 });
             _map.AddChild(card);
 
             HBoxContainer row = new();
@@ -358,25 +396,4 @@ public sealed partial class ProvinceScreen : DojoScreen
         draw <= 0
             ? "nothing drawn"
             : Words.Days(stock / draw);
-
-    /// <summary>Who the village pays, in one short line that fits a card on a map.</summary>
-    private static string Held(SettlementTile tile) => tile.Held switch
-    {
-        Allegiance.Yours => "speaks for you",
-        Allegiance.His => $"pays him · {Count(tile)}",
-        _ => $"pays nobody · {Count(tile)}",
-    };
-
-    /// <summary>How far the dojo has got with winning it over.</summary>
-    private static string Count(SettlementTile tile) =>
-        $"{tile.Contracts.ToString(CultureInfo.InvariantCulture)} of "
-        + Words.Count(tile.ContractsNeeded, "contract");
-
-    /// <summary>Whose the village is, read at a glance.</summary>
-    private static Color Tint(SettlementTile tile) => tile.Held switch
-    {
-        Allegiance.Yours => UiKit.Indigo,
-        Allegiance.His => UiKit.Brick,
-        _ => UiKit.Muted,
-    };
 }

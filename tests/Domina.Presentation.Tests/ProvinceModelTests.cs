@@ -59,6 +59,48 @@ public class ProvinceModelTests
         Assert.Equal(dojo.Province.Tuning.ContractsForHis, tile.ContractsNeeded);
     }
 
+    /// <summary>The map's card says how far he has pressed a village, and which one his next move takes.</summary>
+    [Fact]
+    public void ThePressureIsSaidByHowNearTheVillageIsToFalling()
+    {
+        SettlementTile quiet = new("Ayabe", Allegiance.Yours, 0, 2, 0, 0, Pressed: false);
+
+        Assert.Null(ProvinceModel.Pressure(quiet));
+        Assert.Equal("he has pressed it, 1 of 2", ProvinceModel.Pressure(quiet with { Warning = 1 }));
+        Assert.Equal("this is the one he moves on next", ProvinceModel.Pressure(quiet with { Warning = 1, Pressed = true }));
+        Assert.Equal("his next move takes it", ProvinceModel.Pressure(quiet with { Warning = 2, Pressed = true }));
+
+        // He does not press what already pays him.
+        Assert.Null(ProvinceModel.Pressure(quiet with { Held = Allegiance.His, Warning = 1 }));
+    }
+
+    /// <summary>The words on the map follow the core: the move after the last warning is the one that takes the village.</summary>
+    [Fact]
+    public void TheVillageHisNextMoveTakesDoesFallToIt()
+    {
+        DojoState dojo = Dojo();
+        dojo.Province.Place(0, Allegiance.Yours, warning: dojo.Province.Tuning.WarningToFall);
+        SettlementTile tile = ProvinceModel.Describe(dojo).Settlements[0] with { Pressed = true };
+
+        Assert.Equal("his next move takes it", ProvinceModel.Pressure(tile));
+
+        dojo.Province.Advance(dojo.Province.NextMoveDay);
+
+        Assert.Equal(Allegiance.His, dojo.Province.Settlements[0].Held);
+    }
+
+    /// <summary>A count is printed only where work can move it.</summary>
+    [Fact]
+    public void TheCardCountsTheWorkOnlyWhereItCanBeDone()
+    {
+        SettlementTile his = new("Ayabe", Allegiance.His, 0, 2, 1, 3, Pressed: false);
+
+        Assert.Equal("pays him · 1 of 3 contracts", ProvinceModel.Held(his));
+        Assert.Equal("pays him · his grip holds", ProvinceModel.Held(his with { Warning = 1 }));
+        Assert.Equal("pays nobody · 0 of 2 contracts", ProvinceModel.Held(his with { Held = Allegiance.None, Contracts = 0, ContractsNeeded = 2 }));
+        Assert.Equal("speaks for you", ProvinceModel.Held(his with { Held = Allegiance.Yours }));
+    }
+
     /// <summary>The raid is the one thing the board shouts about.</summary>
     [Fact]
     public void TheBoardSaysWhenHeIsAtTheGate()
