@@ -636,6 +636,12 @@ public sealed partial class BattleHud : CanvasLayer
 
         for (; _eventsTold < events.Count; _eventsTold++)
         {
+            if (events[_eventsTold] is ArmorDestroyed { Slot: HitLocation.Head } broken
+                && _panels.TryGetValue(broken.Warrior, out WarriorPanel? hit))
+            {
+                hit.LoseHelmet();
+            }
+
             if (FightLog.Tell(events[_eventsTold], _names, _ours, yielded) is FightLine line)
             {
                 _telling.Tell(line);
@@ -812,6 +818,7 @@ public sealed partial class BattleHud : CanvasLayer
         private readonly bool _ours;
         private float _room = -1;
         private readonly Control _root;
+        private readonly Action<PlateWeight?> _drawFace;
 
         public WarriorPanel(string name, bool ours, string? number, Warrior man, string drawnFrom)
         {
@@ -831,8 +838,11 @@ public sealed partial class BattleHud : CanvasLayer
             {
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             };
-            face.Print(
-                man.Id, drawnFrom, man.HasDisability(BodyPart.Eye) ? BodyPartSet.Eye : default, kit: WarriorKit.Of(man));
+            WarriorId id = man.Id;
+            BodyPartSet lost = man.HasDisability(BodyPart.Eye) ? BodyPartSet.Eye : default;
+            WarriorKit kit = WarriorKit.Of(man);
+            _drawFace = head => face.Print(id, drawnFrom, lost, kit: head is PlateWeight worn ? kit with { Head = worn } : kit);
+            _drawFace(null);
             Control bust = new() { CustomMinimumSize = new Vector2(Head, Head), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
             bust.AddChild(face);
             row.AddChild(bust);
@@ -882,6 +892,9 @@ public sealed partial class BattleHud : CanvasLayer
         }
 
         public Control Root => _root;
+
+        /// <summary>The helmet broke: his card shows his own hair, as the figure on the field does.</summary>
+        public void LoseHelmet() => _drawFace(PlateWeight.Bare);
 
         public void Refresh(in CombatantSnapshot snapshot, bool over)
         {
