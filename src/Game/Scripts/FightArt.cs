@@ -24,6 +24,12 @@ internal static class FightArt
             PlateWeight helmet = WarriorKit.Of(man).Head;
             bool eye = man.HasDisability(BodyPart.Eye);
             yield return FaceArt.WornAhead(look, helmet, eye);
+            if (helmet != PlateWeight.Bare)
+            {
+                // A helmet may break in the fight, and then he has hair.
+                yield return FaceArt.WornAhead(look, PlateWeight.Bare, eye);
+            }
+
             yield return FaceArt.InHandAhead(ItemArtKinds.Of(man.UsableWeapon));
             yield return FaceArt.ChipAhead(look, chip.X, chip.Y, eye, helmet, enemy);
         }

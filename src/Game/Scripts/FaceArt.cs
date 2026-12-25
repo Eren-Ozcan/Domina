@@ -54,6 +54,9 @@ public static class FaceArt
         new(0.780f, 0.729f, 0.624f),
     ];
 
+    /// <summary>The dye of a man's headband and of his sash (<see cref="WarriorLook.Accent"/>).</summary>
+    public static Color Dye(int accent) => Bands[accent % Bands.Length];
+
     private static readonly (Color Lit, Color Turned) Indigo = (new(0.184f, 0.255f, 0.408f), new(0.122f, 0.165f, 0.290f));
     private static readonly (Color Lit, Color Turned) Ochre = (new(0.784f, 0.584f, 0.200f), new(0.580f, 0.400f, 0.125f));
 
@@ -206,6 +209,7 @@ public static class FaceArt
             TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
             Material = CutoutShade.Head,
         };
+        rig.Bared = () => face.Texture = Worn(look, PlateWeight.Bare, eyeLost);
         shared.AddSibling(face);
         shared.Visible = false;
 
@@ -389,7 +393,7 @@ public static class FaceArt
 
         if (look.Headband && helmet == PlateWeight.Bare && !covered)
         {
-            Band(block, Bands[look.Accent % Bands.Length], contour);
+            Band(block, Dye(look.Accent), contour);
         }
 
         if (helmet != PlateWeight.Bare)

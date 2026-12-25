@@ -93,6 +93,10 @@ public sealed partial class WarriorRig : Node2D
     private Node2D _hip = null!;
     private Node2D _torso = null!;
     private Node2D _head = null!;
+    private Node2D? _skirt;
+
+    /// <summary>The skirt of his own robe, over the hakama; hidden while what he wears has one.</summary>
+    private Sprite2D? _hem;
     private Node2D? _armFar;
     private Node2D? _legFar;
     private Polygon2D _headShape = null!;
@@ -126,6 +130,12 @@ public sealed partial class WarriorRig : Node2D
 
     private Color _tint = Colors.White;
 
+    /// <summary>What is hung on him for each piece of armour he wears, so that a piece that breaks can come off.</summary>
+    private readonly List<(HitLocation Slot, Node2D Drawn)> _worn = [];
+
+    /// <summary>Draws his hair again once the helmet that hid it is gone; set by whoever put his face on.</summary>
+    internal Action? Bared { get; set; }
+
     /// <summary>The name the elbow and the knee are hung under, so <see cref="Bend"/> can find them.</summary>
     private const string LowerJoint = "lower";
 
@@ -138,10 +148,10 @@ public sealed partial class WarriorRig : Node2D
     private static readonly Color FarSide = new(0.68f, 0.68f, 0.72f);
 
     /// <summary>The cut-surface drawings shown once a limb is gone; hidden until then.</summary>
-    private Sprite2D? _stumpArmNear;
-    private Sprite2D? _stumpArmFar;
-    private Sprite2D? _stumpLegNear;
-    private Sprite2D? _stumpLegFar;
+    private Node2D? _stumpArmNear;
+    private Node2D? _stumpArmFar;
+    private Node2D? _stumpLegNear;
+    private Node2D? _stumpLegFar;
 
     /// <summary>
     /// The cutout drawings to hang on the bones instead of the stand-in figure; set before
@@ -149,8 +159,8 @@ public sealed partial class WarriorRig : Node2D
     /// </summary>
     /// <remarks>
     /// Left <c>null</c> the man is drawn as before. With it, the bare man is drawn and each region's
-    /// step of <see cref="WarriorKit"/> is hung over him (cloth, plate, heavy); the sash and the hair
-    /// variety are the stand-in's and are not drawn here yet.
+    /// step of <see cref="WarriorKit"/> is hung over him (cloth, plate, heavy), with his own sash round all of
+    /// it. The face and the hair come after (<see cref="FaceArt.Dress"/>).
     /// </remarks>
     public CutoutArt? Art { get; set; }
 
@@ -244,6 +254,11 @@ public sealed partial class WarriorRig : Node2D
         _armFar = BuildArm(_torso, Shade(-0.22f), z: -1, out _offPalm, _kit.OffArm);
         _legFar = BuildLeg(_hip, Shade(-0.22f), z: -1, _kit.LeftLeg);
         _legNear = BuildLeg(_hip, Shade(0.06f), z: 1, _kit.RightLeg);
+        if (Art is not null)
+        {
+            Hakama(Art);
+        }
+
         _armNear = BuildArm(_torso, Shade(0.06f), z: 2, out Node2D hand, _kit.SwordArm);
 
         _palm = hand;
@@ -252,9 +267,17 @@ public sealed partial class WarriorRig : Node2D
         Apply(_animator.Advance(CombatState.Idle, 0, 0));
     }
 
-    /// <summary>Processes a one-off visual reaction (a hit, an evasion, limb loss, death).</summary>
+    /// <summary>Says how he goes down; asked for once he is dead.</summary>
+    public void Fall(DeathFall fall) => _animator.Fall = fall;
+
+    /// <summary>Processes a one-off visual reaction (a hit, an evasion, limb loss, a plate that breaks).</summary>
     public void React(in RigReaction reaction)
     {
+        if (reaction.Slot is HitLocation broken)
+        {
+            Shed(broken);
+        }
+
         if (_animator.React(reaction) is BodyPart severed)
         {
             Sever(severed);
@@ -492,6 +515,11 @@ public sealed partial class WarriorRig : Node2D
         Bend(_legNear, pose.NearHip, pose.NearKnee);
         Bend(_legFar, pose.FarHip, pose.FarKnee);
 
+        if (_skirt is not null)
+        {
+            _skirt.Rotation = SkirtFollows * (pose.NearHip + pose.FarHip) / 2;
+        }
+
         if (_weapon is not null)
         {
             _weapon.Rotation = pose.Weapon;
@@ -517,7 +545,7 @@ public sealed partial class WarriorRig : Node2D
         // 2026-12-10 every arm loss dropped the near arm, so an off-arm cut took the sword with it.
         if (part == BodyPart.SwordArm)
         {
-            DropLimb(_armNear, 0.9f);
+            DropLimb(_armNear, _weapon);
             _armNear = null;
             _weapon = null;
             _palm = null;
@@ -526,7 +554,7 @@ public sealed partial class WarriorRig : Node2D
         }
         else if (part == BodyPart.OffArm)
         {
-            DropLimb(_armFar, 0.9f);
+            DropLimb(_armFar, null);
             _armFar = null;
             _offPalm = null;
             _bow = null;
@@ -534,13 +562,13 @@ public sealed partial class WarriorRig : Node2D
         }
         else if (part == BodyPart.RightLeg)
         {
-            DropLimb(_legNear, 1.5f);
+            DropLimb(_legNear, null);
             _legNear = null;
             Reveal(_stumpLegNear);
         }
         else if (part == BodyPart.LeftLeg)
         {
-            DropLimb(_legFar, 1.5f);
+            DropLimb(_legFar, null);
             _legFar = null;
             Reveal(_stumpLegFar);
         }
@@ -559,6 +587,11 @@ public sealed partial class WarriorRig : Node2D
             // Down the collar and not over his face: the face is what tells him from the rest.
             Splatter(_torso, new Vector2(6, -_torsoLength + 4));
         }
+        else if (Art is not null && StumpOf(part) is { } stump)
+        {
+            // It runs out of the cut, so on the far side it is seen where the cut is seen.
+            Splatter(stump, new Vector2(0, part.IsLeg() ? 44 : 18) * _look.Height, down: -stump.Rotation);
+        }
         else if (part.IsLeg())
         {
             Splatter(_hip, Vector2.Zero);
@@ -568,6 +601,15 @@ public sealed partial class WarriorRig : Node2D
             Splatter(_torso, new Vector2(0, -_shoulderDrop));
         }
     }
+
+    private Node2D? StumpOf(BodyPart part) => part switch
+    {
+        BodyPart.SwordArm => _stumpArmNear,
+        BodyPart.OffArm => _stumpArmFar,
+        BodyPart.RightLeg => _stumpLegNear,
+        BodyPart.LeftLeg => _stumpLegFar,
+        _ => null,
+    };
 
     // ------------------------------------------------------------- this man's own face
 
@@ -674,6 +716,7 @@ public sealed partial class WarriorRig : Node2D
         };
 
         _torso.AddChild(plate);
+        Worn(HitLocation.Torso, plate);
 
         if (_kit.Torso != PlateWeight.Heavy)
         {
@@ -698,6 +741,7 @@ public sealed partial class WarriorRig : Node2D
             };
 
             _torso.AddChild(sode);
+            Worn(HitLocation.Torso, sode);
         }
     }
 
@@ -730,6 +774,7 @@ public sealed partial class WarriorRig : Node2D
         };
 
         _head.AddChild(bowl);
+        Worn(HitLocation.Head, bowl);
 
         // The shikoro, hung off the back of the bowl — the part that says helmet and not hat.
         var neck = new Line2D
@@ -743,55 +788,154 @@ public sealed partial class WarriorRig : Node2D
         };
 
         _head.AddChild(neck);
+        Worn(HitLocation.Head, neck);
     }
 
     // ------------------------------------------------------------- the cutout drawings
 
     /// <summary>The torso, the skirt, the head and the cut surfaces, from the slice's drawings.</summary>
     /// <remarks>
-    /// The kusazuri is a drawing of its own so it can hang over the near thigh (the stand-in had no
-    /// skirt, so the order never mattered): the near leg is drawn at z 1 and the near arm at z 2, and
-    /// the skirt goes between them.
+    /// From the inside out below the belt: the legs, the hakama over them (<see cref="Hakama"/>), the skirt of the robe
+    /// over that, and the kusazuri over it all, under the near arm.
     /// </remarks>
     private void DressTorso(CutoutArt art)
     {
         float tall = _look.Height;
 
-        art.Hang(_torso, "torso", Up, tall);
-        art.Hang(_torso, CutoutArt.Worn("torso", _kit.Torso), Up, tall);
-        foreach (string skirtPart in (string[])["skirt", CutoutArt.Worn("skirt", _kit.Torso)])
+        _hem = OverTheHakama(art.Hang(_torso, "torso", Up, tall));
+        Sprite2D? over = art.Hang(_torso, CutoutArt.Worn("torso", _kit.Torso), Up, tall);
+
+        // A padded robe has a skirt of its own; the longer one under it would show as a second hem.
+        if (OverTheHakama(over) is not null)
         {
-            if (art.Hang(_torso, skirtPart, Up, tall) is { } skirt)
-            {
-                skirt.ZIndex = 2;
-            }
+            _hem?.Hide();
+        }
+
+        Worn(HitLocation.Torso, over);
+        if (art.Hang(_torso, CutoutArt.Worn("skirt", _kit.Torso), Up, tall, new Vector2(SkirtBack, 0) * tall) is { } boards)
+        {
+            boards.ZIndex = 2;
+            Worn(HitLocation.Torso, boards);
         }
 
         _headShape.Visible = false;
         art.Hang(_head, "head", Up, tall);
-        art.Hang(_head, CutoutArt.Worn("head", _kit.Head), Up, tall);
+        Worn(HitLocation.Head, art.Hang(_head, CutoutArt.Worn("head", _kit.Head), Up, tall));
 
         // The head is hung before the torso's drawings; it must still draw over them.
         _torso.MoveChild(_head, -1);
 
-        Vector2 shoulder = new(0, -_shoulderDrop);
-        _stumpArmNear = Stump(art.Hang(_torso, "stump_shoulder", Down, tall, shoulder), z: 2, far: false);
-        _stumpArmFar = Stump(art.Hang(_torso, "stump_shoulder", Down, tall, shoulder), z: -1, far: true);
-        _stumpLegNear = Stump(art.Hang(_hip, "stump_hip", Down, tall), z: 1, far: false);
-        _stumpLegFar = Stump(art.Hang(_hip, "stump_hip", Down, tall), z: -1, far: true);
+        Girdle(tall);
+
+        // A near stump lies over the sleeve side and over the skirt, which would hide it. A far one is behind him, so
+        // it is held out in front, clear of the chest and of the skirt's edge.
+        _stumpArmNear = Stump(art, _torso, "stump_shoulder", new Vector2(1, -_shoulderDrop / tall), -0.35f, z: 2, far: false);
+        _stumpArmFar = Stump(art, _torso, "stump_shoulder", new Vector2(18, (-_shoulderDrop / tall) + 6), -1.15f, z: -1, far: true);
+        _stumpLegNear = Stump(art, _hip, "stump_hip", new Vector2(-1, 12), -0.12f, z: 3, far: false);
+        _stumpLegFar = Stump(art, _hip, "stump_hip", new Vector2(20, 26), -0.85f, z: -1, far: true);
     }
 
-    private static Sprite2D? Stump(Sprite2D? sprite, int z, bool far)
+    /// <summary>How far the hakama and the kusazuri are set back, so that they hang under the middle of the robe.</summary>
+    private const float SkirtBack = -6f;
+
+    /// <summary>How much of the turn of his legs the hakama goes along with.</summary>
+    private const float SkirtFollows = 0.8f;
+
+    /// <summary>The hakama, over both legs and under the robe.</summary>
+    /// <remarks>
+    /// It hangs from the hips and goes with the legs: tied to the chest it swung out behind a man who leaned forward.
+    /// </remarks>
+    private void Hakama(CutoutArt art)
     {
-        if (sprite is null)
+        _skirt = Joint(_hip, Vector2.Zero);
+        _skirt.ZIndex = 1;
+
+        // Drawn a little longer, all of it upward: its upper edge has to be under the shortest robe there is.
+        if (art.Hang(_skirt, "skirt", Up, _look.Height, new Vector2(SkirtBack, -9.5f) * _look.Height) is { } cloth)
+        {
+            cloth.Scale *= new Vector2(1, 1.1f);
+        }
+    }
+
+    /// <summary>Draws the part of a robe that is below the belt once more, over the hakama.</summary>
+    /// <remarks>
+    /// The robe is worn outside it. Drawn under it, the hakama's cut upper edge lay across him like the lid of a box.
+    /// The copy hangs on the robe's own drawing, so it leaves with it.
+    /// </remarks>
+    /// <returns>The copy, or <c>null</c> for a cuirass, which ends at the belt.</returns>
+    private static Sprite2D? OverTheHakama(Sprite2D? robe)
+    {
+        float belt = -robe?.Offset.Y ?? 0;
+        if (robe is null || robe.Texture.GetHeight() - belt < 8)
         {
             return null;
         }
 
-        sprite.ZIndex = z;
-        sprite.Visible = false;
-        Cut(sprite, far);
-        return sprite;
+        var hem = new Sprite2D
+        {
+            Texture = robe.Texture,
+            Centered = false,
+            RegionEnabled = true,
+            RegionRect = new Rect2(0, belt, robe.Texture.GetWidth(), robe.Texture.GetHeight() - belt),
+            Offset = new Vector2(robe.Offset.X, 0),
+            TextureFilter = robe.TextureFilter,
+            Material = robe.Material,
+            ZIndex = 2,
+        };
+        robe.AddChild(hem);
+        return hem;
+    }
+
+    /// <summary>The sash round whatever he wears, in his own dye: the one piece of colour that is his and not his side's.</summary>
+    /// <remarks>
+    /// The same dye as his headband (<see cref="FaceArt.Dye"/>). It is tied over a cuirass as over a robe, so a plate
+    /// that breaks leaves it where it is.
+    /// </remarks>
+    private void Girdle(float tall)
+    {
+        Color dye = FaceArt.Dye(_look.Accent);
+        var sash = new Node2D { ZIndex = 2, Scale = Vector2.One * tall };
+
+        // Iron stands out from the waist; a robe is drawn in by the sash.
+        sash.Scale *= _kit.Torso == PlateWeight.Heavy ? Vector2.One : new Vector2(0.9f, 1);
+        void Cloth(Color colour, params float[] outline) =>
+            sash.AddChild(new Polygon2D { Polygon = Scenery.Points(outline), Color = colour, Antialiased = true });
+
+        // The two ends, the band, and the knot they come out of.
+        Cloth(SceneryInk.Sumi, 9, -11, 17, -11, 23, 16, 17, 21, 12, 17, 7, 23, 2, 17);
+        Cloth(dye.Darkened(0.25f), 11, -10, 14, -10, 11, 15, 7, 19, 4.5f, 16);
+        Cloth(dye, 13, -10, 16, -10, 20.5f, 15, 17, 18, 14, 15);
+        Cloth(SceneryInk.Sumi, -25.5f, -24, 2, -21, 27.5f, -24, 28, -7, 2, -4.5f, -26, -7.5f);
+        Cloth(dye, -23, -21.5f, 2, -18.5f, 25, -21.5f, 25.5f, -9.5f, 2, -7, -23.5f, -10);
+        Cloth(dye.Darkened(0.30f), -23, -21.5f, -13, -20, -13, -8.6f, -23.5f, -10);
+        Cloth(SceneryInk.Sumi, 7, -21, 19, -21, 20, -8, 7, -7);
+        Cloth(dye.Lightened(0.12f), 9.5f, -18.5f, 16.5f, -18.5f, 17.5f, -10.5f, 9.5f, -9.5f);
+        _torso.AddChild(sash);
+    }
+
+    /// <summary>What is left of a limb: a short sleeve and the cut at the end of it, hidden until the limb is gone.</summary>
+    private Node2D? Stump(CutoutArt art, Node2D bone, string part, Vector2 at, float turn, int z, bool far)
+    {
+        var stump = new Node2D { Position = at * _look.Height, Rotation = turn, ZIndex = z, Visible = false };
+        if (Cut(art.Hang(stump, part, Down, _look.Height), far) is null)
+        {
+            stump.Free();
+            return null;
+        }
+
+        // The drawing's own cut is a line at the size of a fight; the same surface is laid over it, larger.
+        bool arm = part == "stump_shoulder";
+        stump.AddChild(Cutting(art, new Vector2(0, arm ? 15 : 41) * _look.Height, arm ? new Vector2(1.30f, 2.0f) : new Vector2(2.0f, 2.2f)));
+        bone.AddChild(stump);
+        return stump;
+    }
+
+    /// <summary>A cut surface by itself, stretched to the thickness of the limb and opened toward the eye.</summary>
+    private Node2D Cutting(CutoutArt art, Vector2 at, Vector2 stretch)
+    {
+        var surface = new Node2D { Position = at, Scale = stretch, ZIndex = 1 };
+        _ = art.Hang(surface, "cut_end", Down, _look.Height);
+        return surface;
     }
 
     /// <summary>Darkens a drawing on the far side, the way the stand-in shaded its far limbs.</summary>
@@ -806,7 +950,7 @@ public sealed partial class WarriorRig : Node2D
     }
 
     /// <summary>Shows the wound where a limb was, once it is gone.</summary>
-    private static void Reveal(Sprite2D? stump)
+    private static void Reveal(Node2D? stump)
     {
         if (stump is not null)
         {
@@ -820,7 +964,7 @@ public sealed partial class WarriorRig : Node2D
     /// bends with the arm and goes nowhere near the part list the animations run on. A piece drawn
     /// across a joint would tear open the first time the elbow bent.
     /// </remarks>
-    private void Piece(Node2D bone, float length, float width, PlateWeight weight)
+    private void Piece(Node2D bone, float length, float width, PlateWeight weight, HitLocation slot)
     {
         if (weight == PlateWeight.Bare)
         {
@@ -838,6 +982,7 @@ public sealed partial class WarriorRig : Node2D
         };
 
         bone.AddChild(piece);
+        Worn(slot, piece);
     }
 
     /// <summary>
@@ -1064,6 +1209,7 @@ public sealed partial class WarriorRig : Node2D
     {
         Node2D upper = Joint(parent, new Vector2(0, -_shoulderDrop));
         upper.ZIndex = z;
+        HitLocation slot = z < 0 ? HitLocation.OffArm : HitLocation.SwordArm;
 
         if (Art is not null)
         {
@@ -1073,9 +1219,9 @@ public sealed partial class WarriorRig : Node2D
             Cut(Art.Hang(upper, "upper_arm", Down, _look.Height), far);
 
             // The sode belong to the cuirass (an o-yoroi's shoulder boards), the kote to the arm's slot.
-            Cut(Art.Hang(upper, CutoutArt.Worn("upper_arm", _kit.Torso), Down, _look.Height), far);
+            Worn(HitLocation.Torso, Cut(Art.Hang(upper, CutoutArt.Worn("upper_arm", _kit.Torso), Down, _look.Height), far));
             Cut(Art.Hang(artFore, "forearm", Down, _look.Height), far);
-            Cut(Art.Hang(artFore, CutoutArt.Worn("forearm", guard), Down, _look.Height), far);
+            Worn(slot, Cut(Art.Hang(artFore, CutoutArt.Worn("forearm", guard), Down, _look.Height), far));
             Cut(Art.Hang(hand, "hand", Down, _look.Height), far);
             return upper;
         }
@@ -1088,11 +1234,11 @@ public sealed partial class WarriorRig : Node2D
         hand = Joint(fore, new Vector2(0, _forearm));
         Limb(hand, _hand, 9f, color);
 
-        Piece(upper, _upperArm, 8f, guard);
+        Piece(upper, _upperArm, 8f, guard, slot);
 
         // The kote is a sleeve down the forearm as much as the upper arm: drawn on the upper alone it
         // reads as a shoulder pad, which is the one Japanese piece it is not.
-        Piece(fore, _forearm, 7f, guard);
+        Piece(fore, _forearm, 7f, guard, slot);
 
         return upper;
     }
@@ -1101,6 +1247,7 @@ public sealed partial class WarriorRig : Node2D
     {
         Node2D thigh = Joint(parent, Vector2.Zero);
         thigh.ZIndex = z;
+        HitLocation slot = z < 0 ? HitLocation.LeftLeg : HitLocation.RightLeg;
 
         if (Art is not null)
         {
@@ -1108,7 +1255,15 @@ public sealed partial class WarriorRig : Node2D
             Node2D artFoot = Joint(artShin, new Vector2(0, _shin));
             bool far = z < 0;
             Cut(Art.Hang(thigh, "thigh", Down, _look.Height), far);
-            Cut(Art.Hang(thigh, CutoutArt.Worn("thigh", greave), Down, _look.Height), far);
+            Sprite2D? guard = Cut(Art.Hang(thigh, CutoutArt.Worn("thigh", greave), Down, _look.Height), far);
+            if (guard is not null)
+            {
+                // The haidate was drawn for an older, wider leg; it is brought in to the width of this one.
+                guard.Scale *= new Vector2(0.66f, 1);
+                guard.Position = new Vector2(-3 * _look.Height, 0);
+            }
+
+            Worn(slot, guard);
 
             // The shin goes under the hakama: the knee is hidden by the cloth until the leg bends.
             foreach (string shinPart in (string[])["shin", CutoutArt.Worn("shin", greave)])
@@ -1116,6 +1271,10 @@ public sealed partial class WarriorRig : Node2D
                 if (Cut(Art.Hang(artShin, shinPart, Down, _look.Height), far) is { } shinArt)
                 {
                     shinArt.ZIndex = -1;
+                    if (shinPart != "shin")
+                    {
+                        Worn(slot, shinArt);
+                    }
                 }
             }
 
@@ -1132,7 +1291,7 @@ public sealed partial class WarriorRig : Node2D
         Limb(foot, _foot, 8f, color, horizontal: true);
 
         // The suneate covers the shin and nothing above the knee, which is what it is named for.
-        Piece(shin, _shin, 9f, greave);
+        Piece(shin, _shin, 9f, greave, slot);
 
         return thigh;
     }
@@ -1204,11 +1363,82 @@ public sealed partial class WarriorRig : Node2D
     private static Color Shade(Color color, float amount) =>
         amount >= 0 ? color.Lerp(Colors.White, amount) : color.Lerp(Colors.Black, -amount);
 
+    // ------------------------------------------------------------- what breaks and comes off
+
+    /// <summary>Where the pieces of one slot come down, from his feet: ahead of him or behind, and how near the eye.</summary>
+    /// <remarks>The first is the piece itself; the rest are the skirt and the shoulder boards that hung from it.</remarks>
+    private static readonly (float Aside, float Nearer)[] Beside = [(-54, 12), (40, 20), (-88, 2), (74, 6)];
+
+    private void Worn(HitLocation slot, Node2D? drawn)
+    {
+        if (drawn is not null)
+        {
+            _worn.Add((slot, drawn));
+        }
+    }
+
+    /// <summary>Takes a broken piece off him: it drops to the ground and lies there, and he is drawn without it.</summary>
+    /// <remarks>
+    /// What went with a severed limb lies there with the limb already and is no longer his to lose.
+    /// </remarks>
+    private void Shed(HitLocation slot)
+    {
+        int nth = (int)slot;
+        foreach ((HitLocation worn, Node2D drawn) in _worn)
+        {
+            if (worn != slot || !IsInstanceValid(drawn) || !IsAncestorOf(drawn))
+            {
+                continue;
+            }
+
+            Rect2 box = drawn switch
+            {
+                Sprite2D sprite => sprite.GetRect(),
+                Line2D line => new Rect2(line.Points[0], Vector2.Zero).Expand(line.Points[^1]).Grow(line.Width / 2),
+                _ => default,
+            };
+
+            // Off him there is nothing under it to hang over.
+            foreach (Sprite2D again in drawn.GetChildren().OfType<Sprite2D>())
+            {
+                again.Hide();
+            }
+
+            Crack(drawn, box);
+            (float aside, float nearer) = Beside[nth++ % Beside.Length];
+            FallenPiece.Drop(this, drawn, box.GetCenter(), box.Size.Y >= box.Size.X ? Down : Forward, aside, nearer);
+        }
+
+        _worn.RemoveAll(one => one.Slot == slot);
+        if (slot == HitLocation.Torso)
+        {
+            _hem?.Show();
+        }
+
+        if (slot == HitLocation.Head)
+        {
+            Bared?.Invoke();
+        }
+    }
+
+    /// <summary>The break itself, run across the piece from edge to edge.</summary>
+    private static void Crack(Node2D piece, Rect2 box)
+    {
+        (float X, float Y)[] way = [(0.56f, 0.06f), (0.40f, 0.24f), (0.60f, 0.40f), (0.42f, 0.58f), (0.58f, 0.76f), (0.46f, 0.94f)];
+        piece.AddChild(new Line2D
+        {
+            Points = [.. way.Select(at => box.Position + (box.Size * new Vector2(at.X, at.Y)))],
+            Width = box.Size.X * 0.055f,
+            DefaultColor = new Color(0.05f, 0.045f, 0.04f),
+            JointMode = Line2D.LineJointMode.Sharp,
+        });
+    }
+
     // ------------------------------------------------------------- limb severing
 
     /// <summary>Detaches the severed limb from the rig and drops it into the scene.</summary>
-    /// <param name="width">How wide the cut end is drawn against the slice's arm, when there is art.</param>
-    private void DropLimb(Node2D? limb, float width)
+    /// <param name="holding">What is in its hand: it goes with the limb.</param>
+    private void DropLimb(Node2D? limb, Node2D? holding)
     {
         if (limb is null)
         {
@@ -1216,24 +1446,31 @@ public sealed partial class WarriorRig : Node2D
         }
 
         // The severed end shows the cut, so the piece on the ground reads as a limb and not a stick.
-        if (Art?.Hang(limb, "cut_end", Down, _look.Height) is { } cut)
+        bool leg = limb == _legNear || limb == _legFar;
+        if (Art is not null)
         {
-            cut.Scale *= new Vector2(width, 1f);
-            cut.ZIndex = 1;
+            limb.AddChild(Cutting(Art, new Vector2(0, leg ? 21 : -3) * _look.Height, leg ? new Vector2(2.2f, 2.2f) : new Vector2(1.45f, 2.0f)));
         }
 
-        Vector2 worldPosition = limb.GlobalPosition;
-        float worldRotation = limb.GlobalRotation;
+        // It lies nearly straight, whatever the arm was doing: folded, it is a bundle of cloth.
+        Node2D? joint = limb.GetNodeOrNull<Node2D>(LowerJoint);
+        float bent = joint?.Rotation ?? 0;
+        float held = holding?.Rotation ?? 0;
+        float length = (leg ? _thigh + _shin : _upperArm + _forearm) / 2;
+        FallenPiece fallen = FallenPiece.Drop(
+            this, limb, new Vector2(0, length), Down, leg ? 62 : -70, 14, bleeds: new Vector2(0, leg ? 14 : -6));
+        fallen.Settle = down =>
+        {
+            if (joint is not null)
+            {
+                joint.Rotation = Mathf.LerpAngle(bent, leg ? 0.30f : -0.35f, down);
+            }
 
-        limb.GetParent().RemoveChild(limb);
-        GetParent().AddChild(limb);
-
-        limb.GlobalPosition = worldPosition;
-        limb.GlobalRotation = worldRotation;
-        limb.Scale = Scale;
-
-        // The ground is the height of the warrior's own root: the limb falls there.
-        limb.AddChild(new FallingLimb { GroundY = Position.Y });
+            if (holding is not null)
+            {
+                holding.Rotation = Mathf.LerpAngle(held, 0.20f, down);
+            }
+        };
     }
 
     /// <summary>What a drop's flight looked like: which way, how far, how thick.</summary>
@@ -1241,7 +1478,8 @@ public sealed partial class WarriorRig : Node2D
 [(1.15f, 30, 2.6f), (1.55f, 20, 2.0f), (0.70f, 17, 2.2f), (1.95f, 13, 1.7f)];
 
     /// <summary>Blood from a wound: drops drawn out as they flew, thin at the wound and round at the end.</summary>
-    private static void Splatter(Node2D bone, Vector2 wound)
+    /// <param name="down">Turns the whole of it, for a bone that does not hang straight.</param>
+    private static void Splatter(Node2D bone, Vector2 wound, float down = 0)
     {
         foreach ((float turn, float far, float thick) in Drops)
         {
@@ -1253,39 +1491,7 @@ public sealed partial class WarriorRig : Node2D
                 outline[i] = new Vector2(far + (Mathf.Cos(around) * thick), Mathf.Sin(around) * thick);
             }
 
-            bone.AddChild(new Polygon2D { Polygon = outline, Color = BloodColor, Position = wound, Rotation = turn, ZIndex = 3 });
+            bone.AddChild(new Polygon2D { Polygon = outline, Color = BloodColor, Position = wound, Rotation = turn + down, ZIndex = 3 });
         }
-    }
-}
-
-/// <summary>A severed limb falling to the ground. Purely cosmetic — the core knows nothing of it.</summary>
-public sealed partial class FallingLimb : Node
-{
-    private float _velocity = -180f;
-    private float _spin = 4.5f;
-
-    /// <summary>The height the limb comes to rest at — the scene's ground line.</summary>
-    public float GroundY { get; init; }
-
-    public override void _Process(double delta)
-    {
-        if (GetParent() is not Node2D limb)
-        {
-            return;
-        }
-
-        _velocity += (float)delta * 900f;
-        limb.Position += new Vector2(-40f * (float)delta, _velocity * (float)delta);
-        limb.Rotation += _spin * (float)delta;
-
-        if (limb.Position.Y < GroundY)
-        {
-            return;
-        }
-
-        limb.Position = new Vector2(limb.Position.X, GroundY);
-        _velocity = 0;
-        _spin = 0;
-        SetProcess(false);
     }
 }

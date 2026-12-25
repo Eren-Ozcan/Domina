@@ -46,7 +46,7 @@ public sealed partial class BattleArena : Node2D
     /// is put below the whole range (Godot's floor is -4096) rather than at a number that happens to
     /// work for the front rank.
     /// </remarks>
-    private const int SetZ = -3500;
+    internal const int SetZ = -3500;
 
     /// <summary>
     /// How far off his own depth a man on the narrow bridge may be painted: any further and he would stand on
@@ -87,6 +87,9 @@ public sealed partial class BattleArena : Node2D
     private readonly Dictionary<WarriorId, WarriorRig> _rigs = [];
 
     private readonly ReactionReader _reactions = new();
+
+    /// <summary>How each man was killed, which is how he falls.</summary>
+    private DeathReader _deaths = null!;
 
     /// <summary>What is heard, and what flies off a blow.</summary>
     private FightCueReader _cues = null!;
@@ -198,6 +201,8 @@ public sealed partial class BattleArena : Node2D
         AddChild(_hud);
         _hud.Build(_battle, _setup, Seed, LastNight, CommandRetreat, _pace, Crowd);
 
+        Dictionary<WarriorId, ItemArtKind> carried = new(_held);
+        _deaths = new DeathReader(id => carried.GetValueOrDefault(id));
         _cues = new FightCueReader(id => _held.GetValueOrDefault(id), _plated.Contains);
         _sound = new FightSound { Lit = ArenaArt.Flames(_choreography.Layout, _setup.Field, _setup.Tuning).Any(), Watched = Crowd is not null };
         AddChild(_sound);
@@ -298,6 +303,8 @@ public sealed partial class BattleArena : Node2D
             Rig(reaction.Warrior)?.React(reaction);
         }
 
+        LetFall();
+
         for (; _eventsRead < _battle.Events.Count; _eventsRead++)
         {
             if (_battle.Events[_eventsRead] is WeaponPickedUp found)
@@ -318,6 +325,24 @@ public sealed partial class BattleArena : Node2D
             _sound.Close();
             GD.Print($"Fight ended: {_battle.Result!.Outcome} ({_battle.Result.ElapsedSeconds:F1} s)");
             Finished?.Invoke(_battle.Result);
+        }
+    }
+
+    /// <summary>Tells the figure of every man killed since the last frame what killed him, and from which side.</summary>
+    private void LetFall()
+    {
+        IReadOnlyList<WarriorFall> falls = _deaths.Drain(_battle.Events);
+        if (falls.Count == 0)
+        {
+            return;
+        }
+
+        Dictionary<WarriorId, CombatantSnapshot> men = _battle.Snapshots().ToDictionary(man => man.Id);
+        foreach (WarriorFall fall in falls)
+        {
+            CombatantSnapshot man = men[fall.Warrior];
+            bool behind = fall.By is { } by && DeathFall.Behind(man.Facing, man.Position.X, men[by].Position.X);
+            Rig(fall.Warrior)?.Fall(new DeathFall(fall.Kind, behind, fall.Lost));
         }
     }
 
