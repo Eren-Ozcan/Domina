@@ -157,14 +157,16 @@ public static class SeasonModel
             UnderRaid: dojo.UnderRaid);
     }
 
+    private static string Left(int days) => days <= 0 ? "today is the last day" : Words.Days(days);
+
     /// <summary>The line the day screen puts above everything else.</summary>
     public static string Line(SeasonBanner banner)
     {
         string week = banner.FiledThisWeek
             ? "this week's fight is filed"
             : banner.AtRisk
-                ? $"no fight filed — {Words.Days(banner.DaysToTick)}"
-                : $"nobody fit to send — {Words.Days(banner.DaysToTick)}";
+                ? $"no fight filed — {Left(banner.DaysToTick)}"
+                : $"nobody fit to send — {Left(banner.DaysToTick)}";
 
         // What the player reads is the province — how much of it is his, how much is Kurogane's, and
         // when the man moves next. His own bound is never printed: a visible bar would turn the season's
@@ -172,8 +174,8 @@ public static class SeasonModel
         string map = banner.UnderRaid
             ? "Kurogane is at the gate"
             : banner.Pressed is string pressed
-                ? $"Province {banner.Yours}/{banner.Yours + banner.His} · he moves on {pressed} in {Words.Days(banner.DaysToMove)}"
-                : $"Province {banner.Yours}/{banner.Yours + banner.His} · he moves in {Words.Days(banner.DaysToMove)}";
+                ? $"Province {banner.Yours}/{banner.Yours + banner.His} · he moves on {pressed} {Words.When(banner.DaysToMove)}"
+                : $"Province {banner.Yours}/{banner.Yours + banner.His} · he moves {Words.When(banner.DaysToMove)}";
 
         // The counter alone was unreadable: a season was played through to day 131 with the gate open
         // since day 19, and the player never learned what the heads were for or that a last night was
@@ -185,7 +187,7 @@ public static class SeasonModel
         return string.Join(
             "  ·  ",
             $"Day {banner.Day} of {banner.Days}",
-            $"Week closes in {Words.Days(banner.DaysToTick)}",
+            $"Week closes {Words.When(banner.DaysToTick)}",
             week,
             gate,
             map);

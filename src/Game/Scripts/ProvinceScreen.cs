@@ -361,7 +361,7 @@ public sealed partial class ProvinceScreen : DojoScreen
             "The rival moves again",
             ProvinceModel.Describe(_dojo).UnderRaid
                 ? "he is at the gate"
-                : $"in {Words.Days(ProvinceModel.Describe(_dojo).DaysToMove)}"));
+                : Words.When(ProvinceModel.Describe(_dojo).DaysToMove)));
     }
 
     /// <summary>Prints the map as large as it was drawn, or as large as the sheet under it can hold.</summary>

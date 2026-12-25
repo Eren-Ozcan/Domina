@@ -325,7 +325,8 @@ public sealed class Season(SeasonTuning? tuning = null)
     public int DaysLeft(int day) => Math.Max(0, Tuning.Days - day + 1);
 
     /// <summary>
-    /// The days to the next compulsory-fight tick, today included.
+    /// The days to the next compulsory-fight tick: 0 on the day the week closes, as the rival's own counter is
+    /// 0 on the day he moves.
     /// </summary>
     /// <remarks>
     /// This is the counter that stands on screen as <c>Next move: n days</c>: the week's fight and the
@@ -335,7 +336,7 @@ public sealed class Season(SeasonTuning? tuning = null)
     {
         int period = Math.Max(1, Tuning.CompulsoryFightDays);
         int into = day % period;
-        return into == 0 ? period : period - into;
+        return into == 0 ? 0 : period - into;
     }
 
     /// <summary>Has a fight been filed inside the week that ends on this day?</summary>

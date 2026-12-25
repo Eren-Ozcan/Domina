@@ -137,7 +137,7 @@ public class SeasonTests
 
         Assert.Equal(6, state.Season.DaysToTick(state.Day));
         RunTo(state, 7);
-        Assert.Equal(7, state.Season.DaysToTick(state.Day));
+        Assert.Equal(0, state.Season.DaysToTick(state.Day));
         Assert.Equal(174, state.Season.DaysLeft(state.Day));
     }
 

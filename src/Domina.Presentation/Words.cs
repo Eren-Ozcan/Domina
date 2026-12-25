@@ -24,6 +24,9 @@ public static class Words
     /// <summary>"1 day", "5 days".</summary>
     public static string Days(int many) => Count(many, "day");
 
+    /// <summary>"today", "in 1 day", "in 5 days" — how far off a thing is.</summary>
+    public static string When(int daysOff) => daysOff <= 0 ? "today" : $"in {Days(daysOff)}";
+
     /// <summary>"1 man", "5 men".</summary>
     public static string Men(int many) => Count(many, "man", "men");
 

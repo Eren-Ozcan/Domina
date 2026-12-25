@@ -213,6 +213,20 @@ public class SeasonModelTests
         Assert.Contains("day 180", open, StringComparison.Ordinal);
     }
 
+    /// <summary>On its last day a week closes today: it used to read seven days.</summary>
+    [Fact]
+    public void TheLastDayOfAWeekSaysToday()
+    {
+        string line = SeasonModel.Line(Banner(heads: 0, gate: 3, day: 7, days: 180) with
+        {
+            DaysToTick = 0, DaysToMove = 0, FiledThisWeek = false, AtRisk = true,
+        });
+
+        Assert.Contains("Week closes today", line, StringComparison.Ordinal);
+        Assert.Contains("no fight filed — today is the last day", line, StringComparison.Ordinal);
+        Assert.Contains("he moves today", line, StringComparison.Ordinal);
+    }
+
     private static SeasonBanner Banner(int heads, int gate, int day, int days) =>
         new(
             Day: day,
