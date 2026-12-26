@@ -844,8 +844,8 @@ public sealed partial class WarriorRig : Node2D
     {
         float tall = _look.Height;
 
-        _hem = OverTheHakama(art.Hang(_torso, "torso", Up, tall));
-        Sprite2D? over = art.Hang(_torso, CutoutArt.Worn("torso", _kit.Torso), Up, tall);
+        _hem = OverTheHakama(art.Hang(_torso, "torso", Up, tall, girth: _girth));
+        Sprite2D? over = art.Hang(_torso, CutoutArt.Worn("torso", _kit.Torso), Up, tall, girth: _girth);
 
         // A padded robe has a skirt of its own; the longer one under it would show as a second hem.
         if (OverTheHakama(over) is not null)
@@ -854,7 +854,7 @@ public sealed partial class WarriorRig : Node2D
         }
 
         Worn(HitLocation.Torso, over);
-        if (art.Hang(_torso, CutoutArt.Worn("skirt", _kit.Torso), Up, tall, new Vector2(SkirtBack, 0) * tall) is { } boards)
+        if (art.Hang(_torso, CutoutArt.Worn("skirt", _kit.Torso), Up, tall, new Vector2(SkirtBack, 0) * tall, _girth) is { } boards)
         {
             boards.ZIndex = 2;
             Worn(HitLocation.Torso, boards);
@@ -893,7 +893,7 @@ public sealed partial class WarriorRig : Node2D
         _skirt.ZIndex = 1;
 
         // Drawn a little longer, all of it upward: its upper edge has to be under the shortest robe there is.
-        if (art.Hang(_skirt, "skirt", Up, _look.Height, new Vector2(SkirtBack, -9.5f) * _look.Height) is { } cloth)
+        if (art.Hang(_skirt, "skirt", Up, _look.Height, new Vector2(SkirtBack, -9.5f) * _look.Height, _girth) is { } cloth)
         {
             cloth.Scale *= new Vector2(1, 1.1f);
         }
@@ -936,7 +936,7 @@ public sealed partial class WarriorRig : Node2D
     private void Girdle(float tall)
     {
         Color dye = FaceArt.Dye(_look.Accent);
-        var sash = new Node2D { ZIndex = 2, Scale = Vector2.One * tall };
+        var sash = new Node2D { ZIndex = 2, Scale = new Vector2(_girth, 1) * tall };
 
         // Iron stands out from the waist; a robe is drawn in by the sash.
         sash.Scale *= _kit.Torso == PlateWeight.Heavy ? Vector2.One : new Vector2(0.9f, 1);
@@ -959,7 +959,7 @@ public sealed partial class WarriorRig : Node2D
     private Node2D? Stump(CutoutArt art, Node2D bone, string part, Vector2 at, float turn, int z, bool far)
     {
         var stump = new Node2D { Position = at * _look.Height, Rotation = turn, ZIndex = z, Visible = false };
-        if (Cut(art.Hang(stump, part, Down, _look.Height), far) is null)
+        if (Cut(art.Hang(stump, part, Down, _look.Height, girth: _girth), far) is null)
         {
             stump.Free();
             return null;
@@ -976,7 +976,7 @@ public sealed partial class WarriorRig : Node2D
     private Node2D Cutting(CutoutArt art, Vector2 at, Vector2 stretch)
     {
         var surface = new Node2D { Position = at, Scale = stretch, ZIndex = 1 };
-        _ = art.Hang(surface, "cut_end", Down, _look.Height);
+        _ = art.Hang(surface, "cut_end", Down, _look.Height, girth: _girth);
         return surface;
     }
 
@@ -1258,12 +1258,12 @@ public sealed partial class WarriorRig : Node2D
             Node2D artFore = Joint(upper, new Vector2(0, _upperArm), LowerJoint);
             hand = Joint(artFore, new Vector2(0, _forearm));
             bool far = z < 0;
-            Cut(Art.Hang(upper, "upper_arm", Down, _look.Height), far);
+            Cut(Art.Hang(upper, "upper_arm", Down, _look.Height, girth: _girth), far);
 
             // The sode belong to the cuirass (an o-yoroi's shoulder boards), the kote to the arm's slot.
-            Worn(HitLocation.Torso, Cut(Art.Hang(upper, CutoutArt.Worn("upper_arm", _kit.Torso), Down, _look.Height), far));
-            Cut(Art.Hang(artFore, "forearm", Down, _look.Height), far);
-            Worn(slot, Cut(Art.Hang(artFore, CutoutArt.Worn("forearm", guard), Down, _look.Height), far));
+            Worn(HitLocation.Torso, Cut(Art.Hang(upper, CutoutArt.Worn("upper_arm", _kit.Torso), Down, _look.Height, girth: _girth), far));
+            Cut(Art.Hang(artFore, "forearm", Down, _look.Height, girth: _girth), far);
+            Worn(slot, Cut(Art.Hang(artFore, CutoutArt.Worn("forearm", guard), Down, _look.Height, girth: _girth), far));
             Cut(Art.Hang(hand, "hand", Down, _look.Height), far);
             return upper;
         }
@@ -1296,8 +1296,8 @@ public sealed partial class WarriorRig : Node2D
             Node2D artShin = Joint(thigh, new Vector2(0, _thigh), LowerJoint);
             Node2D artFoot = Joint(artShin, new Vector2(0, _shin));
             bool far = z < 0;
-            Cut(Art.Hang(thigh, "thigh", Down, _look.Height), far);
-            Sprite2D? guard = Cut(Art.Hang(thigh, CutoutArt.Worn("thigh", greave), Down, _look.Height), far);
+            Cut(Art.Hang(thigh, "thigh", Down, _look.Height, girth: _girth), far);
+            Sprite2D? guard = Cut(Art.Hang(thigh, CutoutArt.Worn("thigh", greave), Down, _look.Height, girth: _girth), far);
             if (guard is not null)
             {
                 // The haidate was drawn for an older, wider leg; it is brought in to the width of this one.
@@ -1310,7 +1310,7 @@ public sealed partial class WarriorRig : Node2D
             // The shin goes under the hakama: the knee is hidden by the cloth until the leg bends.
             foreach (string shinPart in (string[])["shin", CutoutArt.Worn("shin", greave)])
             {
-                if (Cut(Art.Hang(artShin, shinPart, Down, _look.Height), far) is { } shinArt)
+                if (Cut(Art.Hang(artShin, shinPart, Down, _look.Height, girth: _girth), far) is { } shinArt)
                 {
                     shinArt.ZIndex = -1;
                     if (shinPart != "shin")

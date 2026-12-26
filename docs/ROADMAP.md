@@ -439,8 +439,8 @@ that runs, four things hold in every phase:
       wraps; **plate** the boards hung on cord; **heavy** the smith's laced iron, o-sode, long
       kusazuri, haidate and a horned kabuto, the silhouette markedly bigger. The sode follow the
       cuirass, the kote and greaves their own slot, so a mixed kit draws as worn
-      (`CutoutArt.Worn`, `src/Game/Art/Warrior/`). **Still open on the slice:** the
-      difference in build, which the stand-in draws and the art does not (hair, beard and sash are in, 2026-12-25). **The default since
+      (`CutoutArt.Worn`, `src/Game/Art/Warrior/`). **Nothing is open on the slice:**
+      hair, beard and sash are in since 2026-12-25, the difference in build since 2026-12-26. **The default since
       2026-12-23 (the user's call), as test art:** the arena, the yard and the body plates hang the
       drawings, and exports carry them; the visuals are to be replaced later. `-- --stand-in` brings the
       code-built figure back.

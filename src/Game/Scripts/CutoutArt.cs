@@ -94,8 +94,12 @@ public sealed class CutoutArt
     /// <param name="rigBone">Which way the rig's bone runs from the joint, in the joint's coordinates.</param>
     /// <param name="stature">The man's height against the locked proportions.</param>
     /// <param name="at">Where on the joint the part's own pivot goes; the joint itself if left out.</param>
+    /// <param name="girth">
+    /// How heavily he is built: the part is that much wider across its bone. Left at 1 for what does not grow with
+    /// the man, his head, his hands and feet and his weapon.
+    /// </param>
     /// <returns>The sprite, or <c>null</c> when the slice has no such part.</returns>
-    public Sprite2D? Hang(Node2D bone, string part, Vector2 rigBone, float stature, Vector2? at = null)
+    public Sprite2D? Hang(Node2D bone, string part, Vector2 rigBone, float stature, Vector2? at = null, float girth = 1)
     {
         ArgumentNullException.ThrowIfNull(bone);
 
@@ -113,7 +117,7 @@ public sealed class CutoutArt
             Offset = -spec.Pivot,
             Position = at ?? Vector2.Zero,
             Rotation = rigBone.Angle() - spec.Bone.Angle(),
-            Scale = Vector2.One * (stature / _pixelsPerUnit),
+            Scale = new Vector2(girth, 1) * (stature / _pixelsPerUnit),
 
             // Drawn at a quarter of their size: without mipmaps the ink outline shimmers as a limb turns.
             TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
