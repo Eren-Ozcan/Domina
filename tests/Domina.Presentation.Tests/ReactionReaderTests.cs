@@ -30,6 +30,18 @@ public class ReactionReaderTests
         Assert.Equal(RigReactionKind.Flinch, reaction.Kind);
     }
 
+    /// <summary>A charge that a blow broke is told from one he never gathered for.</summary>
+    [Fact]
+    public void ABrokenChargeIsShownOnTheManWhoLostIt()
+    {
+        var reader = new ReactionReader();
+
+        RigReaction reaction = Assert.Single(reader.Drain(Stream(new ChargeBroken(1, _defender))));
+
+        Assert.Equal(_defender, reaction.Warrior);
+        Assert.Equal(RigReactionKind.Scatter, reaction.Kind);
+    }
+
     [Fact]
     public void AMissedAttackSwingsPastTheTarget()
     {

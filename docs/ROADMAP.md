@@ -373,10 +373,10 @@ that runs, four things hold in every phase:
       pulls aside; an opportunity attack has its own strike
 - [x] Matching the cancel windows to the animation timing
 - [x] **Limb severing:** detaching the limb from the rig, blood VFX, a permanent model change
-- [ ] The charge pose: a forward-leaning run — the mirror of fleeing, "charging" in the HUD.
+- [x] The charge pose: a forward-leaning run — the mirror of fleeing, "charging" in the HUD.
       **The windup is a separate moment**: a gathering pose in place, and a shake-and-release
       when it scatters (the `ChargeStarted` / `ChargeLaunched` / `ChargeBroken` events stand
-      apart for this)
+      apart for this). The run and the gathering were in; the scattering is since 2026-12-26 (`RigReactionKind.Scatter`)
 - [x] Maimed animation sets: a limp (while fleeing too), a one-handed stance
 - [x] The death animation (a collapse — gore is meaningless with temporary art, it comes with
       the art); the body stays where it fell

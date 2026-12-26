@@ -33,6 +33,7 @@ public sealed class RigAnimator
     private const double _opportunityDecayPerSecond = 2.4;
     private const double _stumbleDecayPerSecond = 1.8;
     private const double _catchDecayPerSecond = 2.8;
+    private const double _scatterDecayPerSecond = 1.8;
 
     private readonly HashSet<BodyPart> _lost = [];
 
@@ -45,6 +46,10 @@ public sealed class RigAnimator
     private double _opportunity;
     private double _stumble;
     private double _catch;
+    private double _scatter;
+
+    /// <summary>How far the last gathering for a charge had come.</summary>
+    private double _gathered;
 
     /// <summary>Seconds since he died, and the pose it caught him in.</summary>
     private double _dead;
@@ -131,6 +136,10 @@ public sealed class RigAnimator
                 _catch = 1;
                 break;
 
+            case RigReactionKind.Scatter:
+                _scatter = 1;
+                break;
+
             case RigReactionKind.Stumble:
                 _stumble = 1;
                 break;
@@ -207,6 +216,7 @@ public sealed class RigAnimator
         _opportunity = Decay(_opportunity, delta, _opportunityDecayPerSecond);
         _stumble = Decay(_stumble, delta, _stumbleDecayPerSecond);
         _catch = Decay(_catch, delta, _catchDecayPerSecond);
+        _scatter = Decay(_scatter, delta, _scatterDecayPerSecond);
 
         if (state == CombatState.Dead)
         {
@@ -252,6 +262,11 @@ public sealed class RigAnimator
 
     private RigPose Compose(CombatState state, double phase)
     {
+        if (state == CombatState.ChargeWindup)
+        {
+            _gathered = phase;
+        }
+
         if (state == CombatState.Escaped)
         {
             return default;
@@ -289,6 +304,12 @@ public sealed class RigAnimator
         if (_opportunity > 0 && state == CombatState.Idle)
         {
             pose = Stroke?.Recovery(1 - _opportunity) ?? Swing(Curves.Smooth(1 - _opportunity));
+        }
+
+        // Only while he stands: a man who is struck senseless, runs or strikes already shows what became of him.
+        if (_scatter > 0 && state is CombatState.Idle or CombatState.Blocking)
+        {
+            pose = Scattered(pose);
         }
 
         if (_overswing > 0
@@ -488,6 +509,26 @@ public sealed class RigAnimator
             FarHip = -0.10f + (0.55f * t),
             FarKnee = 0.06f + (0.50f * t),
             Weapon = -0.45f + (1.05f * t),
+        };
+    }
+
+    /// <summary>The charge knocked out of him: up out of the coil, thrown open, and a shake that dies away.</summary>
+    /// <param name="pose">What he goes back to.</param>
+    private RigPose Scattered(RigPose pose)
+    {
+        float left = (float)_scatter;
+        float open = MathF.Sin(MathF.PI * left);
+        float shake = MathF.Sin((float)_clock * 34f) * 0.07f * left;
+        RigPose risen = RigPose.Between(Gather(_gathered), pose, Curves.Smooth(Math.Min(1, (1 - left) * 2)));
+
+        return risen with
+        {
+            RootOffsetX = risen.RootOffsetX - (12f * open),
+            Torso = risen.Torso - (0.26f * open) + shake,
+            Head = risen.Head + (0.18f * open) - shake,
+            NearShoulder = risen.NearShoulder - (0.35f * open) + shake,
+            FarShoulder = risen.FarShoulder + (0.55f * open) - shake,
+            Weapon = risen.Weapon + (0.45f * open) + (shake * 2),
         };
     }
 

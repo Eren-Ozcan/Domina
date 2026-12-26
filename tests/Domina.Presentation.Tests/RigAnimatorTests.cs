@@ -238,6 +238,23 @@ public class RigAnimatorTests
         }
     }
 
+    /// <summary>A broken charge comes undone from the crouch he was in, over a moment, and leaves nothing behind.</summary>
+    [Fact]
+    public void ABrokenChargeComesUndoneFromTheCrouch()
+    {
+        var struck = new RigAnimator();
+        var calm = new RigAnimator();
+        float crouched = Step(struck, CombatState.ChargeWindup, phase: 0.8, frames: 5).HipOffsetY;
+        Step(calm, CombatState.Idle, frames: 5);
+
+        struck.React(new RigReaction(new WarriorId(1), RigReactionKind.Scatter));
+        float first = Step(struck, CombatState.Idle).HipOffsetY;
+        Step(calm, CombatState.Idle);
+
+        Assert.InRange(first, crouched * 0.8f, crouched);
+        Assert.Equal(Step(calm, CombatState.Idle, frames: 90), Step(struck, CombatState.Idle, frames: 90));
+    }
+
     /// <summary>A leg lost in an earlier fight limps in this one, as a leg lost a moment ago does.</summary>
     [Fact]
     public void AManWhoCameWithoutALegLimps()

@@ -82,6 +82,16 @@ public enum RigReactionKind
     /// move. Tied to the same reaction, what the Defence stat does would not be visible on screen.
     /// </remarks>
     Block,
+
+    /// <summary>
+    /// A blow scattered the charge he was gathering for: the coil comes undone and he shakes it off.
+    /// </summary>
+    /// <remarks>
+    /// Apart from <see cref="Flinch"/>, which the same blow brings: the flinch says he was hit, this says what the
+    /// hit cost him. Without it he went from the crouch to standing in one frame, and a broken charge looked like
+    /// one he had thought better of.
+    /// </remarks>
+    Scatter,
 }
 
 /// <param name="Part">Filled only for <see cref="RigReactionKind.Dismember"/>.</param>
@@ -210,6 +220,10 @@ public sealed class ReactionReader
                 // The projectile's flight is not a reaction but a separate scene object (see
                 // ProjectileView). The only job here is to show the throwing warrior's move.
                 into.Add(new RigReaction(launched.Attacker, RigReactionKind.Throw));
+                break;
+
+            case ChargeBroken broken:
+                into.Add(new RigReaction(broken.Warrior, RigReactionKind.Scatter));
                 break;
 
             case ProjectileHit hit:
