@@ -111,6 +111,9 @@ public sealed partial class WarriorRig : Node2D
     /// <summary>The near hand, where a weapon hangs; gone with the arm.</summary>
     private Node2D? _palm;
 
+    /// <summary>The hand that does the work: the near one, and the far one once the near arm is gone.</summary>
+    private Node2D? WorkingPalm => _palm ?? _offPalm;
+
     /// <summary>What <see cref="Carry"/> put in the hand last, and what is drawn on the weapon's joint.</summary>
     private ItemArtKind _carried;
     private ItemArtKind _drawn;
@@ -313,13 +316,13 @@ public sealed partial class WarriorRig : Node2D
             return;
         }
 
-        // The arm that held it is gone, and with it the hand.
-        if (_armNear is null || _palm is null)
+        // Both arms are gone, and with them the hands.
+        if (WorkingPalm is not { } palm)
         {
             return;
         }
 
-        _weapon ??= Joint(_palm, new Vector2(0, _hand));
+        _weapon ??= Joint(palm, new Vector2(0, _hand));
         _weapon.Visible = true;
         if (kind == _drawn)
         {
@@ -364,8 +367,9 @@ public sealed partial class WarriorRig : Node2D
     /// <remarks>
     /// The rig is built with a near and a far side, so the four limbs map onto the two sides: the
     /// sword arm and the right leg are the near ones, the off arm and the left leg the far ones.
-    /// The weapon hangs off the near hand, so losing the sword arm takes the weapon with it — the
-    /// same result as <see cref="Warrior.UsableWeapon"/> in the core.
+    /// The weapon hangs off the near hand, so a man without his sword arm holds a one-handed weapon in
+    /// the other one, and a two-handed one not at all — the same result as
+    /// <see cref="Warrior.UsableWeapon"/> in the core.
     /// </remarks>
     private void Strip(BodyPart part)
     {
@@ -376,9 +380,9 @@ public sealed partial class WarriorRig : Node2D
             case BodyPart.SwordArm:
                 Discard(_armNear);
                 _armNear = null;
-                _weapon = null;
                 _palm = null;
                 _missile = null;
+                ChangeHands();
                 Reveal(_stumpArmNear);
                 break;
             case BodyPart.OffArm:
@@ -386,6 +390,7 @@ public sealed partial class WarriorRig : Node2D
                 _armFar = null;
                 _offPalm = null;
                 _bow = null;
+                Unhand();
                 Reveal(_stumpArmFar);
                 break;
             case BodyPart.RightLeg:
@@ -403,6 +408,28 @@ public sealed partial class WarriorRig : Node2D
                 break;
             default:
                 break;
+        }
+    }
+
+    /// <summary>The sword arm is gone: what one hand can hold is in the other one from here.</summary>
+    /// <remarks>
+    /// The kit's own shape is hung first, for a rig nobody calls <see cref="Carry"/> on; the next call puts the
+    /// right drawing in its place.
+    /// </remarks>
+    private void ChangeHands()
+    {
+        _weapon = _offPalm is null || _kit.TwoHanded ? null : Arm(_offPalm);
+        _carried = ItemArtKind.None;
+        _drawn = ItemArtKind.None;
+    }
+
+    /// <summary>The far arm is gone: if it was the last one, whatever it held is gone with it.</summary>
+    private void Unhand()
+    {
+        if (_palm is null)
+        {
+            _weapon = null;
+            _missile = null;
         }
     }
 
@@ -457,11 +484,13 @@ public sealed partial class WarriorRig : Node2D
             _weapon.Visible = !throwing && !_emptyHanded;
         }
 
-        if (throwing && _missile is null && _palm is not null && MissileArt.Of(_throws) is { } made)
+        // A bow takes the far hand, so the arrow needs the near one; a star or a spear goes in whichever hand he has.
+        Node2D? throwsWith = _throws == ItemArtKind.Yumi ? _palm : WorkingPalm;
+        if (throwing && _missile is null && throwsWith is not null && MissileArt.Of(_throws) is { } made)
         {
             _missile = made;
             _missile.Position = new Vector2(0, _hand / 2);
-            _palm.AddChild(_missile);
+            throwsWith.AddChild(_missile);
         }
 
         if (throwing && _bow is null && _throws == ItemArtKind.Yumi && _offPalm is not null)
@@ -512,8 +541,11 @@ public sealed partial class WarriorRig : Node2D
         _torso.Rotation = pose.Torso;
         _head.Rotation = pose.Head;
 
-        Bend(_armNear, pose.NearShoulder, pose.NearElbow);
-        Bend(_armFar, pose.FarShoulder, pose.FarElbow);
+        // Without his sword arm the other one makes its moves, or the weapon in it would hang through every blow.
+        // A bow is the exception: it is held out by the far arm as it always was.
+        RigPose arms = _armNear is null && _bow is not { Visible: true } ? pose.OffHanded() : pose;
+        Bend(_armNear, arms.NearShoulder, arms.NearElbow);
+        Bend(_armFar, arms.FarShoulder, arms.FarElbow);
         Bend(_legNear, pose.NearHip, pose.NearKnee);
         Bend(_legFar, pose.FarHip, pose.FarKnee);
 
@@ -524,7 +556,7 @@ public sealed partial class WarriorRig : Node2D
 
         if (_weapon is not null)
         {
-            _weapon.Rotation = pose.Weapon;
+            _weapon.Rotation = arms.Weapon;
         }
 
         // The colour is already given to each limb individually; the modulate here is only the pain
@@ -536,10 +568,10 @@ public sealed partial class WarriorRig : Node2D
     /// Detaches the limb permanently and drops the fallen piece into the scene.
     /// </summary>
     /// <remarks>
-    /// A severed limb is not hidden, it is <b>detached</b>: the whole chain below it (forearm, hand,
-    /// weapon) goes with it. A warrior who loses an arm losing his weapon too therefore comes free in
-    /// the visuals — the same result as the
-    /// <see cref="Warrior.UsableWeapon"/> rule in the core.
+    /// A severed limb is not hidden, it is <b>detached</b>: the whole chain below it (forearm, hand) goes with it.
+    /// A two-handed weapon goes with the sword arm, since the fight leaves him his fists; a one-handed one is in his
+    /// other hand from that moment, since he fights on with it — the <see cref="Warrior.UsableWeapon"/> rule in the
+    /// core.
     /// </remarks>
     private void Sever(BodyPart part)
     {
@@ -547,19 +579,27 @@ public sealed partial class WarriorRig : Node2D
         // 2026-12-10 every arm loss dropped the near arm, so an off-arm cut took the sword with it.
         if (part == BodyPart.SwordArm)
         {
+            bool falls = _drawn == ItemArtKind.None ? _kit.TwoHanded : ItemArtKinds.TakesBothHands(_drawn);
+            if (!falls)
+            {
+                Discard(_weapon);
+                _weapon = null;
+            }
+
             DropLimb(_armNear, _weapon);
             _armNear = null;
-            _weapon = null;
             _palm = null;
             _missile = null;
+            ChangeHands();
             Reveal(_stumpArmNear);
         }
         else if (part == BodyPart.OffArm)
         {
-            DropLimb(_armFar, null);
+            DropLimb(_armFar, _palm is null ? _weapon : null);
             _armFar = null;
             _offPalm = null;
             _bow = null;
+            Unhand();
             Reveal(_stumpArmFar);
         }
         else if (part == BodyPart.RightLeg)

@@ -48,6 +48,15 @@ public class ItemArtKindTests
     }
 
     [Fact]
+    public void TheDrawingKnowsWhichWeaponsNeedBothHands()
+    {
+        foreach (Weapon weapon in _weapons)
+        {
+            Assert.Equal(weapon.TwoHanded, ItemArtKinds.TakesBothHands(ItemArtKinds.Of(weapon)));
+        }
+    }
+
+    [Fact]
     public void AReforgedBladeIsStillThatBlade()
     {
         foreach (Weapon weapon in _weapons)

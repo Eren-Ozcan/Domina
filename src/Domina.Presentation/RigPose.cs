@@ -80,6 +80,35 @@ public readonly record struct RigPose
     /// <summary>Is the warrior visible in the scene? It switches off when he leaves the arena.</summary>
     public bool Visible { get; init; }
 
+    /// <summary>The same pose for a man who has lost his sword arm: the far arm does what the near one did.</summary>
+    /// <remarks>
+    /// The far arm is behind him, so where the near one would pass over his body or his head this one would be hidden by
+    /// it, and the weapon with it. It is held ahead of his body when he runs, and raised in front of his face and not
+    /// behind it; there the elbow makes up the turn, so the hand and the edge still point the way the blow has them.
+    /// </remarks>
+    public RigPose OffHanded()
+    {
+        if (NearShoulder > Ahead)
+        {
+            // Running, the near arm trails the weapon behind him. This one carries it in front.
+            return this with
+            {
+                FarShoulder = Ahead + ((NearShoulder - Ahead) * 0.2f),
+                FarElbow = MathF.Min(NearElbow, -0.55f),
+                Weapon = MathF.Min(Weapon, 0),
+            };
+        }
+
+        float shoulder = MathF.Max(NearShoulder, Raised);
+        return this with { FarShoulder = shoulder, FarElbow = NearElbow + NearShoulder - shoulder };
+    }
+
+    /// <summary>The furthest back the far arm hangs before his own body hides it.</summary>
+    private const float Ahead = -0.80f;
+
+    /// <summary>The highest the far arm is lifted before his own head hides it.</summary>
+    private const float Raised = -2.05f;
+
     /// <summary>The pose this share of the way from one to the other, bone by bone.</summary>
     public static RigPose Between(in RigPose from, in RigPose to, float share) => new()
     {

@@ -598,7 +598,8 @@ public sealed class RigAnimator
         if (_lost.Any(p => p.IsArm()))
         {
             // A warrior who has lost an arm fights one-handed with the arm he has left: the body turns
-            // toward the sound side and the remaining arm comes further forward.
+            // toward the sound side and the remaining arm comes further forward. Without the sword arm the rig
+            // gives the far one the near one's moves (RigPose.OffHanded), and this is left for the bow.
             pose = pose with
             {
                 Torso = pose.Torso + 0.12f,

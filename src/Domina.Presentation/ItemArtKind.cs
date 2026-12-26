@@ -166,6 +166,9 @@ public static class ItemArtKinds
         _ => ItemArtKind.None,
     };
 
+    /// <summary>Is it a weapon a man with one arm cannot hold?</summary>
+    public static bool TakesBothHands(ItemArtKind kind) => kind is ItemArtKind.Nodachi or ItemArtKind.Yari or ItemArtKind.Tetsubo;
+
     /// <summary>Is it long enough to be laid flat on a wide plate?</summary>
     public static bool IsLong(ItemArtKind kind) => kind is >= ItemArtKind.Katana and <= ItemArtKind.PoisonedTanto
         or ItemArtKind.ThrowingSpear;

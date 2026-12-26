@@ -211,6 +211,33 @@ public class RigAnimatorTests
         Assert.True(maimed.FarShoulder < whole.FarShoulder);
     }
 
+    /// <summary>In the other hand the blow is the same blow: the hand points where the near one did and the body keeps its own pose.</summary>
+    [Fact]
+    public void TheOtherArmMakesTheSwordArmsMoves()
+    {
+        RigPose blow = Step(new RigAnimator(), CombatState.AttackWindup, phase: 0.8);
+        RigPose other = blow.OffHanded();
+
+        Assert.NotEqual(blow.FarShoulder, blow.NearShoulder);
+        Assert.Equal(blow.NearShoulder + blow.NearElbow, other.FarShoulder + other.FarElbow, 4);
+        Assert.Equal(blow with { FarShoulder = other.FarShoulder, FarElbow = other.FarElbow }, other);
+    }
+
+    /// <summary>His own body and head are in front of the far arm: it never goes behind either with a weapon in it.</summary>
+    [Fact]
+    public void TheOtherArmStaysInSight()
+    {
+        foreach (CombatState state in (CombatState[])[CombatState.Retreating, CombatState.Charging, CombatState.AttackWindup, CombatState.Idle])
+        {
+            var animator = new RigAnimator();
+            for (int i = 0; i < 60; i++)
+            {
+                RigPose pose = Step(animator, state, phase: i / 60.0).OffHanded();
+                Assert.InRange(pose.FarShoulder, -2.06f, -0.05f);
+            }
+        }
+    }
+
     /// <summary>A leg lost in an earlier fight limps in this one, as a leg lost a moment ago does.</summary>
     [Fact]
     public void AManWhoCameWithoutALegLimps()
