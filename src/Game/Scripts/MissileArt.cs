@@ -9,6 +9,9 @@ internal static class MissileArt
 {
     private const float Outline = 2.4f;
 
+    /// <summary>A forged head: cooler and darker than the paper of the set, or it reads as a hole in it.</summary>
+    private static readonly Color Steel = new(0.62f, 0.66f, 0.70f);
+
     /// <summary>The missile of a weapon in the throwing slot; the bow's is its arrow. <c>null</c> for anything else.</summary>
     public static Node2D? Of(ItemArtKind thrown) => thrown switch
     {
@@ -36,7 +39,7 @@ internal static class MissileArt
         Vector2[] line = [new(back, 0), new(front, 0)];
         missile.AddChild(new Line2D { Points = line, Width = thick + Outline, DefaultColor = SceneryInk.Sumi });
         missile.AddChild(new Line2D { Points = line, Width = thick, DefaultColor = SceneryInk.WoodLit });
-        Shape(missile, SceneryInk.Moon, [new(front - 2, -head * 0.36f), new(front + head, 0), new(front - 2, head * 0.36f)]);
+        Shape(missile, Steel, [new(front - 2, -head * 0.36f), new(front + head, 0), new(front - 2, head * 0.36f)]);
         if (feathers)
         {
             Shape(missile, SceneryInk.Moon, [new(back + 3, -5), new(back + 20, -4), new(back + 25, 0), new(back + 20, 4), new(back + 3, 5), new(back + 7, 0)]);
