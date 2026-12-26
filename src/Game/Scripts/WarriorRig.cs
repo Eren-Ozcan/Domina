@@ -1263,7 +1263,14 @@ public sealed partial class WarriorRig : Node2D
             // The sode belong to the cuirass (an o-yoroi's shoulder boards), the kote to the arm's slot.
             Worn(HitLocation.Torso, Cut(Art.Hang(upper, CutoutArt.Worn("upper_arm", _kit.Torso), Down, _look.Height, girth: _girth), far));
             Cut(Art.Hang(artFore, "forearm", Down, _look.Height, girth: _girth), far);
-            Worn(slot, Cut(Art.Hang(artFore, CutoutArt.Worn("forearm", guard), Down, _look.Height, girth: _girth), far));
+            Sprite2D? sleeve = Cut(Art.Hang(artFore, CutoutArt.Worn("forearm", guard), Down, _look.Height, girth: _girth), far);
+            if (sleeve is not null && guard == PlateWeight.Heavy)
+            {
+                // The iron was drawn down past the knuckles; it ends at the wrist, so the hand is seen on the hilt.
+                sleeve.Scale *= new Vector2(1, 0.80f);
+            }
+
+            Worn(slot, sleeve);
             Cut(Art.Hang(hand, "hand", Down, _look.Height), far);
             return upper;
         }
