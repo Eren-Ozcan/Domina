@@ -219,7 +219,10 @@ public class SeasonModelTests
     {
         string line = SeasonModel.Line(Banner(heads: 0, gate: 3, day: 7, days: 180) with
         {
-            DaysToTick = 0, DaysToMove = 0, FiledThisWeek = false, AtRisk = true,
+            DaysToTick = 0,
+            DaysToMove = 0,
+            FiledThisWeek = false,
+            AtRisk = true,
         });
 
         Assert.Contains("Week closes today", line, StringComparison.Ordinal);
