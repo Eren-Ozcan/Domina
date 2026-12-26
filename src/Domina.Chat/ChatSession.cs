@@ -47,6 +47,7 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
     private readonly Func<string, bool> _printable;
     private readonly ChatInbox _inbox = new();
     private readonly ChatEngine _engine;
+    private readonly HonorEngine _honor;
 
     private readonly Dictionary<WarriorId, (double Honor, int Voices)> _named = [];
     private readonly Queue<HeroRequest> _heroes = new();
@@ -103,6 +104,7 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
         _open = open ?? (channel => new TwitchChatSource(channel, time: clock));
         _printable = printable ?? (static _ => true);
         _engine = new ChatEngine(_random, _clock, tuning, filter, heroes);
+        _honor = new HonorEngine((tuning ?? ChatTuning.Default).Honor);
     }
 
     /// <summary>Is chat turned on? It stays on through a network failure.</summary>
@@ -784,7 +786,14 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
             if (_dojo?.Roster.Find(warrior) is { Released: false, Warrior.IsAlive: true } man)
             {
                 double before = man.Warrior.Honor;
-                _dojo.HearNamed(warrior, honor, voices);
+
+                // A crowd at the day's ceiling is still told of, and writes nothing.
+                double counts = Math.Round(_honor.NamedWithinTheDay(man.NamedToday, honor), 3);
+                if (counts != 0)
+                {
+                    _dojo.HearNamed(warrior, counts, voices);
+                }
+
                 _outcomes.Add(new NamedHonorSettled(warrior, man.Warrior.Honor - before, voices));
             }
         }

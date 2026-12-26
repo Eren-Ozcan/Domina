@@ -32,7 +32,7 @@ public sealed record TargetedHonor(string User, WarriorId Warrior, double HonorD
 
 /// <summary>
 /// What the voices on one man came to when the dojo heard them: they are gathered and carried in together,
-/// and honour stops at its ends, so this is not the sum of the voices.
+/// honour stops at its ends and one day moves a man only so far, so this is not the sum of the voices.
 /// </summary>
 /// <param name="Warrior">Who.</param>
 /// <param name="Change">How far his honour moved.</param>

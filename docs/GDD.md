@@ -998,6 +998,10 @@ raid is not a permanent penalty; only sustained dishonour should lead to seppuku
   command error (§8).
 - **One targeted command a viewer a minute** (decided 2026-12-23), whoever it names. More are ignored without
   an answer. A command that found nobody does not use the minute up.
+- **Being named moves one man at most 4 honour a day, either way** (decided 2026-12-26, `HonorTuning.NamedHonorADay`). It is the
+  day of the dojo and the net of both sides, so a man at the ceiling can still be pulled back by the other side. The minute held a
+  viewer and nothing held the crowd: 51 viewers with a line each took a man from 50 below the seppuku threshold. The live
+  fight's voices and the seppuku vote have their own bounds and are not counted here.
 - A name can belong to **at most one living warrior** at a time → no ambiguity in name
   resolution. (X dies, then a new X can arrive.)
 

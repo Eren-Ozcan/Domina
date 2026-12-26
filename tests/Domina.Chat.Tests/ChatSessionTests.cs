@@ -387,7 +387,7 @@ public class ChatSessionTests
         DojoState dojo = Dojo();
         ChatSession session = Session(dojo);
         RosterEntry man = dojo.Roster.Living.First();
-        dojo.HearNamed(man.Id, 99.5 - man.Warrior.Honor);
+        man.Warrior.Honor = 99.5;
         _chat!.Say("a", $"!bushi-{man.Name}");
         _chat.Say("b", $"!bushi-{man.Name}");
 
@@ -997,7 +997,10 @@ public class ChatSessionTests
     public void ASustainedFloodWritesOneLineASecond()
     {
         DojoState dojo = Dojo();
-        ChatSession session = Session(dojo);
+
+        // The day's ceiling is lifted: at it nothing more is written, and what is asked here is how often.
+        ChatSession session = Session(
+            dojo, new ChatTuning { Honor = HonorTuning.Default with { NamedHonorADay = 1000 } });
         RosterEntry man = dojo.Roster.Living.First();
         int moves = dojo.Journal.Count;
 
