@@ -25,6 +25,16 @@ public sealed record HonorTuning
     /// </summary>
     public double TargetedVoteHonorSwing { get; init; } = 0.4;
 
+    /// <summary>
+    /// The most that being named by the chat can move one man's honour in a day of the dojo, either way
+    /// (docs/GDD.md §6, decided 2026-12-26).
+    /// </summary>
+    /// <remarks>
+    /// The minute between two commands holds a viewer and not a crowd: without this, fifty-one viewers with a line
+    /// each took a man from neutral to the tribunal at once.
+    /// </remarks>
+    public double NamedHonorADay { get; init; } = 4;
+
     /// <summary>The maximum effect of fight performance on honour.</summary>
     public double PerformanceHonorSwing { get; init; } = 10;
 

@@ -45,6 +45,12 @@ public sealed class RosterEntry
     /// <summary>The training days completed so far.</summary>
     public int TrainingDays { get; internal set; }
 
+    /// <summary>
+    /// What the chat has moved his honour by today by naming him; the day's close clears it. The chat layer reads it
+    /// to keep a crowd inside <see cref="Honor.HonorTuning.NamedHonorADay"/>.
+    /// </summary>
+    public double NamedToday { get; internal set; }
+
     /// <summary>The subject of the training day.</summary>
     /// <remarks>
     /// A separate field from the occupation: so the drill is not forgotten when a warrior goes into the

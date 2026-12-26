@@ -503,6 +503,7 @@ public sealed class DojoState
             }
 
             entry.Warrior.Honor = DecayedHonor(entry.Warrior.Honor);
+            entry.NamedToday = 0;
             SettleMorale(entry, fed);
         }
 
@@ -2607,8 +2608,15 @@ public sealed class DojoState
     /// The crowd spoke for or against a man by name (<c>!bushi-&lt;name&gt;</c>, docs/GDD.md §6).
     /// </summary>
     /// <remarks>
+    /// <para>
     /// Who spoke is not written down, only how many: the journal is a file on disk, and what the replay
     /// needs is the change.
+    /// </para>
+    /// <para>
+    /// The day's ceiling is the caller's to keep (<see cref="HonorEngine.NamedWithinTheDay"/> over
+    /// <see cref="RosterEntry.NamedToday"/>). It is not applied here, because a journal from before the ceiling
+    /// holds changes past it and must still replay to the dojo that was played.
+    /// </para>
     /// </remarks>
     /// <param name="id">The man.</param>
     /// <param name="honorDelta">The change, all the voices together.</param>
@@ -2625,7 +2633,9 @@ public sealed class DojoState
 
         if (ok)
         {
-            entry!.Warrior.Honor = HonorScale.Clamp(entry.Warrior.Honor + delta);
+            double before = entry!.Warrior.Honor;
+            entry.Warrior.Honor = HonorScale.Clamp(before + delta);
+            entry.NamedToday = Math.Round(entry.NamedToday + entry.Warrior.Honor - before, 3);
         }
 
         Note(

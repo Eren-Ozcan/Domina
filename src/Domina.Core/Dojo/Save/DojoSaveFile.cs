@@ -63,7 +63,8 @@ public static class DojoSaveFile
                 entry.Victories,
                 entry.Activity == DojoActivity.Training,
                 w.Face,
-                entry.ViewerNamed));
+                entry.ViewerNamed,
+                entry.NamedToday));
         }
 
         return new DojoSnapshot(
@@ -424,6 +425,7 @@ public static class DojoSaveFile
         entry.Drill = record.Drill;
         entry.Victories = Math.Max(0, record.Victories);
         entry.ViewerNamed = record.ViewerNamed;
+        entry.NamedToday = double.IsFinite(record.NamedToday) ? record.NamedToday : 0;
 
         if (record.Training)
         {

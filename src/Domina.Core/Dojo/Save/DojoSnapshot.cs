@@ -331,6 +331,10 @@ public sealed record CharmStackSnapshot(OmamoriKind Kind, int Count);
 /// and the man then has the face of the name he goes by, which is the one he had.
 /// </param>
 /// <param name="ViewerNamed">Whether the name he goes by is a viewer's (<see cref="RosterEntry.ViewerNamed"/>).</param>
+/// <param name="NamedToday">
+/// What the chat has moved him by today (<see cref="RosterEntry.NamedToday"/>); without it, opening the term again
+/// would open the day's ceiling again.
+/// </param>
 public sealed record WarriorSnapshot(
     int Id,
     string Name,
@@ -356,7 +360,8 @@ public sealed record WarriorSnapshot(
     int Victories = 0,
     bool Training = false,
     string? Face = null,
-    bool ViewerNamed = false);
+    bool ViewerNamed = false,
+    double NamedToday = 0);
 
 /// <summary>The chat's shared goal as the file keeps it (<see cref="CommunityGoal"/>).</summary>
 /// <param name="Bits">What is on the bar.</param>

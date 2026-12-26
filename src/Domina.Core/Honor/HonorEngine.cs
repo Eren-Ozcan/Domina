@@ -72,6 +72,15 @@ public sealed class HonorEngine(HonorTuning? tuning = null)
     public double TargetedVoteDelta(bool isBushi) =>
         (isBushi ? 1 : -1) * _tuning.TargetedVoteHonorSwing;
 
+    /// <summary>How much of what the chat said of a man by name still counts today.</summary>
+    /// <param name="today">What being named has moved him by since the day began.</param>
+    /// <param name="delta">What the voices heard now would move him by.</param>
+    /// <returns>The part that keeps the day's move inside <see cref="HonorTuning.NamedHonorADay"/>.</returns>
+    public double NamedWithinTheDay(double today, double delta) => Math.Clamp(
+        delta,
+        Math.Min(0, -_tuning.NamedHonorADay - today),
+        Math.Max(0, _tuning.NamedHonorADay - today));
+
     /// <summary>Recovery toward neutral over time.</summary>
     public double ApplyDecay(double honor, TimeSpan elapsed)
     {
