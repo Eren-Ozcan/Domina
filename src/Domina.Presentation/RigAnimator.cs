@@ -79,6 +79,9 @@ public sealed class RigAnimator
     /// <summary>Lost limbs are permanent — they are not put back.</summary>
     public bool HasLost(BodyPart part) => _lost.Contains(part);
 
+    /// <summary>He came without this limb: it was lost before the first pose, so nothing falls and nothing is told.</summary>
+    public void CameWithout(BodyPart part) => _lost.Add(part);
+
     /// <summary>
     /// Processes a one-off reaction.
     /// </summary>

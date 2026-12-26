@@ -211,6 +211,19 @@ public class RigAnimatorTests
         Assert.True(maimed.FarShoulder < whole.FarShoulder);
     }
 
+    /// <summary>A leg lost in an earlier fight limps in this one, as a leg lost a moment ago does.</summary>
+    [Fact]
+    public void AManWhoCameWithoutALegLimps()
+    {
+        var veteran = new RigAnimator();
+        veteran.CameWithout(BodyPart.RightLeg);
+        var struck = new RigAnimator();
+        struck.React(new RigReaction(new WarriorId(1), RigReactionKind.Dismember, BodyPart.RightLeg));
+
+        Assert.Equal(Step(struck, CombatState.Retreating, frames: 12), Step(veteran, CombatState.Retreating, frames: 12));
+        Assert.True(veteran.HasLost(BodyPart.RightLeg));
+    }
+
     /// <summary>
     /// When the flee pose ignored the disability, a warrior who had lost a leg ran out of the arena on
     /// <b>two legs</b>: because the severed leg's node was not in the scene it looked like one leg on

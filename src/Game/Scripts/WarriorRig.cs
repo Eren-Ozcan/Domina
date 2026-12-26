@@ -369,6 +369,8 @@ public sealed partial class WarriorRig : Node2D
     /// </remarks>
     private void Strip(BodyPart part)
     {
+        // Told to the animator too, or a man who lost a leg last week runs on two in this week's fight.
+        _animator.CameWithout(part);
         switch (part)
         {
             case BodyPart.SwordArm:
