@@ -263,6 +263,12 @@ public sealed partial class WarriorRig : Node2D
         }
 
         _armNear = BuildArm(_torso, Shade(0.06f), z: 2, out Node2D hand, _kit.SwordArm);
+        if (_stumpLegNear is not null)
+        {
+            // Over the stump of the near leg, or the hand hanging beside it and what is in it are behind it.
+            _armNear.ZIndex = 3;
+            _hip.MoveChild(_stumpLegNear, 0);
+        }
 
         _palm = hand;
         _weapon = Arm(hand);
@@ -383,7 +389,7 @@ public sealed partial class WarriorRig : Node2D
                 _palm = null;
                 _missile = null;
                 ChangeHands();
-                Reveal(_stumpArmNear);
+                Reveal(_stumpArmNear, healed: true);
                 break;
             case BodyPart.OffArm:
                 Discard(_armFar);
@@ -391,17 +397,17 @@ public sealed partial class WarriorRig : Node2D
                 _offPalm = null;
                 _bow = null;
                 Unhand();
-                Reveal(_stumpArmFar);
+                Reveal(_stumpArmFar, healed: true);
                 break;
             case BodyPart.RightLeg:
                 Discard(_legNear);
                 _legNear = null;
-                Reveal(_stumpLegNear);
+                Reveal(_stumpLegNear, healed: true);
                 break;
             case BodyPart.LeftLeg:
                 Discard(_legFar);
                 _legFar = null;
-                Reveal(_stumpLegFar);
+                Reveal(_stumpLegFar, healed: true);
                 break;
             case BodyPart.Eye:
                 Blinded();
@@ -873,7 +879,7 @@ public sealed partial class WarriorRig : Node2D
         // it is held out in front, clear of the chest and of the skirt's edge.
         _stumpArmNear = Stump(art, _torso, "stump_shoulder", new Vector2(1, -_shoulderDrop / tall), -0.35f, z: 2, far: false);
         _stumpArmFar = Stump(art, _torso, "stump_shoulder", new Vector2(18, (-_shoulderDrop / tall) + 6), -1.15f, z: -1, far: true);
-        _stumpLegNear = Stump(art, _hip, "stump_hip", new Vector2(-1, 12), -0.12f, z: 3, far: false);
+        _stumpLegNear = Stump(art, _hip, "stump_hip", new Vector2(-1, 12), -0.12f, z: 2, far: false);
         _stumpLegFar = Stump(art, _hip, "stump_hip", new Vector2(20, 26), -0.85f, z: -1, far: true);
     }
 
@@ -967,7 +973,21 @@ public sealed partial class WarriorRig : Node2D
 
         // The drawing's own cut is a line at the size of a fight; the same surface is laid over it, larger.
         bool arm = part == "stump_shoulder";
-        stump.AddChild(Cutting(art, new Vector2(0, arm ? 15 : 41) * _look.Height, arm ? new Vector2(1.30f, 2.0f) : new Vector2(2.0f, 2.2f)));
+        Node2D open = Cutting(art, new Vector2(0, arm ? 15 : 41) * _look.Height, arm ? new Vector2(1.05f, 1.6f) : new Vector2(1.65f, 1.7f));
+        open.Name = OpenCut;
+        stump.AddChild(open);
+        Node2D torn = Torn(arm, art.Cloth);
+        Node2D bound = Bound(arm);
+        foreach ((Node2D cloth, string name) in ((Node2D, string)[])[(torn, TornCloth), (bound, BoundCloth)])
+        {
+            cloth.Name = name;
+            cloth.Scale = new Vector2(_girth, 1) * _look.Height;
+            cloth.ZIndex = 1;
+            cloth.Modulate = far ? FarSide : Colors.White;
+            stump.AddChild(cloth);
+        }
+
+        bound.Visible = false;
         bone.AddChild(stump);
         return stump;
     }
@@ -991,14 +1011,96 @@ public sealed partial class WarriorRig : Node2D
         return sprite;
     }
 
-    /// <summary>Shows the wound where a limb was, once it is gone.</summary>
-    private static void Reveal(Node2D? stump)
+    /// <summary>The names of what is laid over a stump: the wound with the cloth torn over it, or the bandage.</summary>
+    private const string OpenCut = "open";
+    private const string TornCloth = "torn";
+    private const string BoundCloth = "bound";
+
+    private static readonly Color Linen = new(0.78f, 0.72f, 0.60f);
+
+    /// <summary>Shows what is left where a limb was, once it is gone.</summary>
+    /// <param name="healed">He lost it before today: the end is bound in cloth and is no wound.</param>
+    private static void Reveal(Node2D? stump, bool healed = false)
     {
-        if (stump is not null)
+        if (stump is null)
         {
-            stump.Visible = true;
+            return;
         }
+
+        stump.Visible = true;
+        stump.GetNode<Node2D>(OpenCut).Visible = !healed;
+        stump.GetNode<Node2D>(TornCloth).Visible = !healed;
+        stump.GetNode<Node2D>(BoundCloth).Visible = healed;
     }
+
+    /// <summary>The torn edge of the sleeve or the trouser leg, hanging over the upper half of the wound.</summary>
+    /// <remarks>Without it the wound was a whole disc in front of the cloth. Under it, it is the open end of a limb.</remarks>
+    private static Node2D Torn(bool arm, Color dye)
+    {
+        Vector2[] edge = arm
+            ? Scenery.Points(12.5f, 9, 9, 12.5f, 6, 9.5f, 2, 13.5f, -2, 10, -6, 13, -9, 9.5f, -12.5f, 11)
+            : Scenery.Points(19.5f, 34, 15, 38.5f, 11, 35, 5, 40, 0, 36, -6, 39.5f, -10, 35.5f, -15, 38.5f, -19.5f, 35);
+        Vector2[] top = arm ? Scenery.Points(-12, 2, 12, 2) : Scenery.Points(-19, 24, 19, 24);
+        var cloth = new Node2D();
+        cloth.AddChild(new Polygon2D { Polygon = [.. top, .. edge], Color = dye, Antialiased = true });
+        cloth.AddChild(Thread(edge, 2.2f));
+        cloth.AddChild(Thread([top[0], edge[^1]], 2.2f));
+        cloth.AddChild(Thread([top[1], edge[0]], 2.2f));
+        return cloth;
+    }
+
+    /// <summary>A bandage round the end of a stump: straight at the sides, round at the end, its turns going round the limb.</summary>
+    private static Node2D Bound(bool arm)
+    {
+        (float wide, float from, float to, float round) = arm ? (12.5f, 2f, 13f, 5f) : (19.5f, 21f, 39f, 7f);
+
+        // The same bow at every height, so it is a thing with a far side and not a disc.
+        Vector2[] Turn(float left, float right, float bow)
+        {
+            var turn = new Vector2[13];
+            for (int i = 0; i < turn.Length; i++)
+            {
+                float across = ((float)i / (turn.Length - 1) * 2) - 1;
+                turn[i] = new Vector2(
+                    across * wide, Mathf.Lerp(left, right, (across + 1) / 2) + (bow * Mathf.Sqrt(1 - (across * across))));
+            }
+
+            return turn;
+        }
+
+        Vector2[] upper = Turn(from, from, round * 0.6f);
+        Vector2[] end = Turn(to, to, round);
+        Vector2[] outline = [.. upper, .. end.Reverse()];
+        var cloth = new Node2D();
+        cloth.AddChild(new Polygon2D { Polygon = outline, Color = Linen, Antialiased = true });
+
+        // The side away from the light, as on the rest of him.
+        cloth.AddChild(new Polygon2D
+        {
+            Polygon = [.. upper[..5], .. end[..5].Reverse()],
+            Color = Linen.Darkened(0.28f),
+            Antialiased = true,
+        });
+
+        float step = (to - from) / 3;
+        for (int i = 0; i < 3; i++)
+        {
+            cloth.AddChild(Thread(Turn(from + (step * (i + 1.1f)), from + (step * (i + 0.4f)), round * 0.8f), 1.2f));
+        }
+
+        cloth.AddChild(new Line2D { Points = outline, Closed = true, Width = 2.2f, DefaultColor = Ink, JointMode = Line2D.LineJointMode.Round });
+        return cloth;
+    }
+
+    private static readonly Color Ink = new(0.11f, 0.09f, 0.08f);
+
+    private static Line2D Thread(Vector2[] along, float width) => new()
+    {
+        Points = along,
+        Width = width,
+        DefaultColor = Ink,
+        JointMode = Line2D.LineJointMode.Round,
+    };
 
     /// <summary>A sleeve or a greave laid over the bone under it.</summary>
     /// <remarks>

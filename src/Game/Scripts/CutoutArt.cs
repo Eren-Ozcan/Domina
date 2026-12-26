@@ -31,6 +31,9 @@ public sealed class CutoutArt
     private readonly float _pixelsPerUnit;
     private readonly Dictionary<string, (Vector2 Pivot, Vector2 Bone)> _parts = [];
 
+    /// <summary>The flat tone of his side's cloth, for what is laid over the drawings.</summary>
+    public Color Cloth => _team == "ochre" ? new Color(0.80f, 0.60f, 0.20f) : new Color(0.205f, 0.28f, 0.47f);
+
     private CutoutArt(string team, float pixelsPerUnit)
     {
         _team = team;
