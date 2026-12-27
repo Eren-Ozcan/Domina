@@ -5,6 +5,7 @@ using Domina.Core.Model;
 using Domina.Core.Rng;
 using Domina.Game.Combat;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -59,9 +60,8 @@ public sealed partial class FinalNightScreen : DojoScreen
         _dojo = dojo;
 
         VBoxContainer page = BuildPage(
-            "the last night",
-            "Bouts one after another, and the only decision left is who goes out for each. "
-            + "Nothing heals in between and there is no way back to the dojo.");
+            SeasonText.NightTitle.ToString(),
+            SeasonText.NightPurpose.ToString());
 
         // The large letters: all six men have to be in sight at once, so everything round them gives a little.
         bool tight = GameSettings.LargeText;
@@ -83,7 +83,7 @@ public sealed partial class FinalNightScreen : DojoScreen
         };
         said.AddThemeConstantOverride("separation", tight ? 0 : 8);
         called.AddChild(said);
-        said.AddChild(UiKit.SectionLabel("The final night · the last seat", onNight: true));
+        said.AddChild(UiKit.SectionLabel(SeasonText.NightSeat.ToString(), onNight: true));
 
         _headline = UiKit.OnNight(string.Empty, UiKit.PaperInk, UiKit.DisplaySize, display: true);
         _headline.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -97,11 +97,11 @@ public sealed partial class FinalNightScreen : DojoScreen
             PaperPictures.BellAndLanterns(pen, room, _bout, _bouts));
         called.AddChild(_lanterns);
 
-        VBoxContainer bout = UiKit.Section(page, "The bout in front of you");
+        VBoxContainer bout = UiKit.Section(page, SeasonText.NightBout.ToString());
         _boutLabel = UiKit.Body();
         bout.AddChild(_boutLabel);
 
-        VBoxContainer bell = UiKit.Section(page, "Who answers the bell", fill: true);
+        VBoxContainer bell = UiKit.Section(page, SeasonText.NightWho.ToString(), fill: true);
 
         ScrollContainer scroll = new()
         {
@@ -121,7 +121,7 @@ public sealed partial class FinalNightScreen : DojoScreen
         _partyList.AddThemeConstantOverride("v_separation", tight ? 4 : 8);
         room.AddChild(_partyList);
 
-        VBoxContainer orders = UiKit.Section(page, tight ? null : "Orders", UiKit.Leaf(strip: UiKit.Indigo));
+        VBoxContainer orders = UiKit.Section(page, tight ? null : SeasonText.NightOrders.ToString(), UiKit.Leaf(strip: UiKit.Indigo));
 
         _verdictLabel = UiKit.Body();
         _verdictLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -129,7 +129,7 @@ public sealed partial class FinalNightScreen : DojoScreen
 
         _sendButton = UiKit.Act(new Button
         {
-            Text = "Let them walk out",
+            Text = SeasonText.NightSend.ToString(),
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
         });
         _sendButton.Pressed += Guarded(_dojo, Send);
@@ -160,21 +160,12 @@ public sealed partial class FinalNightScreen : DojoScreen
         (_bout, _bouts) = (card.Round, card.Rounds);
         _lanterns.QueueRedraw();
 
-        _boutLabel.Text = string.Join(
-            '\n',
-            $"Bout {card.Round} of {card.Rounds}  ·  {card.Sighting}",
-            card.Last
-                ? "The man himself. Nothing is healed, nothing is held back."
-                : "Nothing heals between the bouts. A party of at most "
-                  + $"{card.MaxPartySize}; withdrawing loses the night.");
+        _boutLabel.Text = LastNightLines.Bout(card);
         _boutLabel.AddThemeColorOverride("font_color", card.Last ? WarningColor : InkColor);
 
-        _headline.Text = card.Last
-            ? $"{_dojo.Name} against the man himself"
-            : $"{_dojo.Name} against {card.Sighting}";
+        _headline.Text = LastNightLines.Against(_dojo.Name, card);
 
-        _stake.Text = "The winner's school keeps the province's first seat for the next term."
-            + (card.Last ? " Nothing comes after this fight." : string.Empty);
+        _stake.Text = LastNightLines.Stake(card.Last);
 
         BuildPartyList();
         UpdateButton();
@@ -192,7 +183,7 @@ public sealed partial class FinalNightScreen : DojoScreen
 
         if (candidates.Count == 0)
         {
-            _partyList.AddChild(UiKit.Body("There is nobody left to send.", UiKit.Warning));
+            _partyList.AddChild(UiKit.Body(SeasonText.NightNobody.ToString(), UiKit.Warning));
             return;
         }
 
@@ -204,12 +195,9 @@ public sealed partial class FinalNightScreen : DojoScreen
             bool full = !ticked && _party.Count >= seats;
             Button box = UiKit.UnitButton(
                 candidate.Name,
-                candidate.CanStand ? $"power {candidate.Score:0}" : string.Empty,
+                candidate.CanStand ? SeasonText.NightPower.With(("score", candidate.Score)) : string.Empty,
                 candidate.CanStand ? candidate.HealthShare : 0,
-                !candidate.CanStand
-                    ? "cannot be carried to the field"
-                    : (ticked ? "going" : full ? "the seats are full" : "can stand")
-                      + (candidate.WoundDays > 0 ? $"  ·  hurt, {candidate.HealthShare * 100:0}% of him left" : "  ·  whole"),
+                LastNightLines.Man(candidate, ticked, full),
                 bar: candidate.WoundDays > 0 ? UiKit.Warning : UiKit.Good,
                 ours: ticked,
                 selected: ticked,
@@ -243,9 +231,7 @@ public sealed partial class FinalNightScreen : DojoScreen
         NightVerdict verdict = SeasonModel.Judge(_dojo, [.. _party]);
 
         _sendButton.Disabled = !verdict.CanSend;
-        _verdictLabel.Text = verdict.Refusal is FinalRefusal refusal
-            ? RefusalText(refusal)
-            : $"{verdict.Size} take the field.";
+        _verdictLabel.Text = LastNightLines.Verdict(verdict);
         _verdictLabel.AddThemeColorOverride(
             "font_color",
             verdict.CanSend ? GoodColor : WarningColor);
@@ -291,13 +277,4 @@ public sealed partial class FinalNightScreen : DojoScreen
     /// </remarks>
     private ulong BoutSeed(int round) =>
         _dojo.Seed ^ ((ulong)(_dojo.Day + round) * 0x9E3779B97F4A7C15);
-
-    private static string RefusalText(FinalRefusal refusal) => refusal switch
-    {
-        FinalRefusal.EmptyParty => "Nobody selected.",
-        FinalRefusal.WrongPartySize => "Too many for one bout.",
-        FinalRefusal.Unfit => "One of those selected cannot answer the bell.",
-        FinalRefusal.NightNotOpen => "The night is not open.",
-        _ => "One of those selected is not on the roster.",
-    };
 }

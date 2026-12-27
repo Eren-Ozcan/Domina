@@ -8,10 +8,11 @@ namespace Domina.Presentation;
 
 /// <summary>One of the four things taking a man in decides.</summary>
 /// <param name="Label">The card's own small label — "he eats from tonight".</param>
+/// <param name="Heading">The same label in capitals, as the card is headed.</param>
 /// <param name="Figure">The figure it turns on, read at a glance.</param>
 /// <param name="Line">What that figure means for the term.</param>
 /// <param name="Grave">Whether it is a cost rather than a gain.</param>
-public readonly record struct GateCard(string Label, string Figure, string Line, bool Grave);
+public readonly record struct GateCard(string Label, string Heading, string Figure, string Line, bool Grave);
 
 /// <summary>The man in the gateway, as the sheet reads him.</summary>
 /// <param name="Name">What he is called — the viewer's own name, put on a man.</param>
@@ -60,6 +61,7 @@ public static class GateModel
         [
             new GateCard(
                 GateText.EatsTonight.ToString(),
+                GateText.EatsTonightHead.ToString(),
                 GateText.RiceRunway.With(("now", Figure(riceNow)), ("n", riceThen)),
                 meal.Fed && meal.Buys > 0
                     ? GateText.DrawsAndShort.With(
@@ -69,18 +71,21 @@ public static class GateModel
 
             new GateCard(
                 GateText.WorthToday.ToString(),
+                GateText.WorthTodayHead.ToString(),
                 Worth(dojo, man),
                 GateText.Counted.ToString(),
                 Grave: false),
 
             new GateCard(
                 GateText.SixWeeks.ToString(),
+                GateText.SixWeeksHead.ToString(),
                 (dojo.Staff.Has(StaffRole.DrillMaster) ? GateText.FullStep : GateText.HalfStep).ToString(),
                 (dojo.Staff.Has(StaffRole.DrillMaster) ? GateText.WithDrillMaster : GateText.NoDrillMaster).ToString(),
                 Grave: !dojo.Staff.Has(StaffRole.DrillMaster)),
 
             new GateCard(
                 GateText.IfHeDies.ToString(),
+                GateText.IfHeDiesHead.ToString(),
                 GateText.OnTheStone.ToString(),
                 GateText.LikeAnyone.ToString(),
                 Grave: true),

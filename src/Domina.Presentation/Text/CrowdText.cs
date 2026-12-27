@@ -12,6 +12,9 @@ internal static class CrowdText
     public static readonly Phrase HonourAndHow = Phrase.Todo("{honour}  ·  type !bushi or !ronin");
     public static readonly Phrase MoodAndFee = Phrase.Todo("{mood} ×{times:0.00}");
 
+    // "{mood}" is one of the six moods below, or MoodAndFee.
+    public static readonly Phrase TheOnlookers = Phrase.Todo("The onlookers: {mood}");
+
     public static readonly Phrase Watching = Phrase.Todo("watching");
     public static readonly Phrase Scornful = Phrase.Todo("scornful");
     public static readonly Phrase Displeased = Phrase.Todo("displeased");

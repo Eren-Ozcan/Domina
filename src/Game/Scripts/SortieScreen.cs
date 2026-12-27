@@ -2,6 +2,7 @@ using Domina.Core.Campaign;
 using Domina.Core.Dojo;
 using Domina.Core.Model;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -84,7 +85,7 @@ public sealed partial class SortieScreen : CanvasLayer
         page.AddChild(UiKit.Dim(0.76f));
         SheetHold.On(page, cancel: Refuse);
 
-        Button away = new() { Text = "back to the board ×" };
+        Button away = new() { Text = SortieText.BackToTheBoard.ToString() };
         away.Pressed += Refuse;
 
         VBoxContainer paper = UiKit.Sheet(page, sheet.Heading, away, sheet.Line);
@@ -124,11 +125,11 @@ public sealed partial class SortieScreen : CanvasLayer
         _verdict.HorizontalAlignment = HorizontalAlignment.Right;
         foot.AddChild(_verdict);
 
-        Button refuse = new() { Text = "Not today" };
+        Button refuse = new() { Text = SortieText.NotToday.ToString() };
         refuse.Pressed += Refuse;
         foot.AddChild(UiKit.WayOut(refuse));
 
-        _send = new Button { Text = "Open the gate" };
+        _send = new Button { Text = SortieText.OpenTheGate.ToString() };
         _send.Pressed += () => Accepted?.Invoke([.. _party]);
         foot.AddChild(UiKit.Act(_send));
         _chalk = UiKit.ChalkLine(paper);
@@ -168,7 +169,7 @@ public sealed partial class SortieScreen : CanvasLayer
             // The gate and the road beyond it, until there is somebody to go through it.
             VBoxContainer empty = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             empty.AddThemeConstantOverride("separation", 12);
-            empty.AddChild(UiKit.Body("Nobody is ticked yet.", UiKit.Muted, wrap: false));
+            empty.AddChild(UiKit.Body(SortieText.NobodyTickedYet.ToString(), UiKit.Muted, wrap: false));
             empty.AddChild(YardScreen.Mounted(
                 new Rect2(1566, 440, 300, 262),
                 (SceneryBlock.Once("Gate", YardArt.Gate), new Vector2(1612, 432))));
@@ -183,10 +184,10 @@ public sealed partial class SortieScreen : CanvasLayer
         Clear(_heading);
         _heading.AddChild(new Label
         {
-            Text = "Who walks out",
+            Text = SortieText.WhoWalksOut.ToString(),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
         });
-        _heading.AddChild(UiKit.Counter("chosen", _party.Count, _seats.Most));
+        _heading.AddChild(UiKit.Counter(SortieText.Chosen.ToString(), _party.Count, _seats.Most));
 
         FillList();
         Judge();
@@ -206,9 +207,9 @@ public sealed partial class SortieScreen : CanvasLayer
 
         if (verdict.Refusal is ExpeditionRefusal refusal)
         {
-            _verdict.Text = RefusalText(refusal);
+            _verdict.Text = SortieLines.Refusal(refusal, _seats);
             _verdict.AddThemeColorOverride("font_color", UiKit.Warning);
-            UiKit.Refused(_send, _chalk, RefusalText(refusal));
+            UiKit.Refused(_send, _chalk, SortieLines.Refusal(refusal, _seats));
             return;
         }
 
@@ -225,7 +226,7 @@ public sealed partial class SortieScreen : CanvasLayer
         columns.AddThemeConstantOverride("separation", 34);
         parent.AddChild(columns);
 
-        VBoxContainer paid = UiKit.Section(columns, "What it pays", fill: true);
+        VBoxContainer paid = UiKit.Section(columns, SortieText.WhatItPays.ToString(), fill: true);
         GridContainer pays = UiKit.Terms(paid);
 
         foreach (SortieTerm term in sheet.Pays)
@@ -233,7 +234,7 @@ public sealed partial class SortieScreen : CanvasLayer
             UiKit.Term(pays, term.Label, term.Value, Mark.Coin, term.Grave ? CostColor : PaidColor);
         }
 
-        VBoxContainer owed = UiKit.Section(columns, "What it costs", fill: true);
+        VBoxContainer owed = UiKit.Section(columns, SortieText.WhatItCosts.ToString(), fill: true);
         GridContainer costs = UiKit.Terms(owed);
 
         foreach (SortieTerm term in sheet.Costs)
@@ -251,16 +252,16 @@ public sealed partial class SortieScreen : CanvasLayer
         sides.AddThemeConstantOverride("separation", 20);
         parent.AddChild(sides);
 
-        VBoxContainer ours = UiKit.Section(sides, "The men going", fill: true, ratio: 1.7f);
+        VBoxContainer ours = UiKit.Section(sides, SortieText.MenGoing.ToString(), fill: true, ratio: 1.7f);
         _figures = new HBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         _figures.AddThemeConstantOverride("separation", 12);
         ours.AddChild(_figures);
 
         VBoxContainer between = new() { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
         sides.AddChild(between);
-        between.AddChild(UiKit.OnPaper("against", UiKit.Muted, UiKit.NoteSize, display: true));
+        between.AddChild(UiKit.OnPaper(SortieText.Against.ToString(), UiKit.Muted, UiKit.NoteSize, display: true));
 
-        VBoxContainer theirs = UiKit.Section(sides, "What is on the road", fill: true);
+        VBoxContainer theirs = UiKit.Section(sides, SortieText.OnTheRoad.ToString(), fill: true);
 
         HBoxContainer road = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         road.AddThemeConstantOverride("separation", 12);
@@ -271,10 +272,7 @@ public sealed partial class SortieScreen : CanvasLayer
             // An unread road is not an empty one. A blank column would say the road is clear; the card
             // marked unread says the dojo never paid to have it read (GDD §10 — only the band is free).
             road.AddChild(Unread());
-            theirs.AddChild(UiKit.Body(
-                "The hut has not read this road. The band above is all that can be known before the "
-                + "gate opens.",
-                UiKit.Muted));
+            theirs.AddChild(UiKit.Body(SortieText.RoadUnread.ToString(), UiKit.Muted));
             return;
         }
 
@@ -327,7 +325,7 @@ public sealed partial class SortieScreen : CanvasLayer
 
         if (candidates.Count == 0)
         {
-            _list.AddChild(UiKit.Body("Nobody left on the roster.", UiKit.Warning));
+            _list.AddChild(UiKit.Body(SortieText.NobodyLeft.ToString(), UiKit.Warning));
             return;
         }
 
@@ -339,20 +337,16 @@ public sealed partial class SortieScreen : CanvasLayer
             bool full = !ticked && _seats.Full(_party.Count);
             Button box = UiKit.UnitButton(
                 candidate.Name,
-                candidate.Fit ? $"power {candidate.Score:0}" : string.Empty,
+                SortieLines.Power(candidate),
                 candidate.Fit ? 1 : 0,
-                !candidate.Fit
-                    ? $"infirmary, {Words.Days(candidate.RecoveryDaysRemaining)}"
-                    : ticked ? "going" : full ? "the seats are full" : "fit for the road",
+                SortieLines.Stands(candidate, ticked, full),
                 bar: candidate.Fit ? UiKit.Good : UiKit.Warning,
                 ours: ticked,
                 selected: ticked,
                 nameColor: candidate.Fit && !full ? null : UiKit.Muted,
                 face: candidate.Face);
             box.Disabled = !candidate.Fit || full;
-            UiKit.Explains(box, _chalk, !candidate.Fit
-                ? "A man in the infirmary is not sent out."
-                : full ? $"{_seats.Rule} Untick a man to make room for him." : string.Empty);
+            UiKit.Explains(box, _chalk, SortieLines.Shut(candidate, full, _seats));
 
             WarriorId id = candidate.Id;
             box.Toggled += pressed =>
@@ -394,7 +388,7 @@ public sealed partial class SortieScreen : CanvasLayer
         column.AddChild(UiKit.Bar(MoraleScale.Clamp(man.Morale) / MoraleScale.Max, UiKit.Indigo, height: 5));
 
         column.AddChild(Drawn(ItemArtKinds.OfWeapon(man.WeaponName)));
-        Label note = UiKit.Note(man.WeaponName, wrap: false);
+        Label note = UiKit.Note(Names.Weapon(man.WeaponName), wrap: false);
         note.HorizontalAlignment = HorizontalAlignment.Center;
         column.AddChild(note);
 
@@ -421,10 +415,10 @@ public sealed partial class SortieScreen : CanvasLayer
         figure.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         column.AddChild(figure);
 
-        column.AddChild(Named(line.Name));
+        column.AddChild(Named(Names.Enemy(line.Name)));
 
         column.AddChild(Drawn(weapon));
-        Label carried = UiKit.Note(line.Weapon, wrap: false);
+        Label carried = UiKit.Note(Names.Weapon(line.Weapon), wrap: false);
         carried.HorizontalAlignment = HorizontalAlignment.Center;
         column.AddChild(carried);
 
@@ -477,7 +471,7 @@ public sealed partial class SortieScreen : CanvasLayer
         mark.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
         column.AddChild(mark);
 
-        Label named = UiKit.Note("unread", wrap: false);
+        Label named = UiKit.Note(SortieText.Unread.ToString(), wrap: false);
         named.HorizontalAlignment = HorizontalAlignment.Center;
         column.AddChild(named);
 
@@ -503,13 +497,4 @@ public sealed partial class SortieScreen : CanvasLayer
             child.QueueFree();
         }
     }
-
-    private string RefusalText(ExpeditionRefusal refusal) => refusal switch
-    {
-        ExpeditionRefusal.EmptyParty => "Nobody is ticked.",
-        ExpeditionRefusal.StaleOffer => "This job is no longer on the board.",
-        ExpeditionRefusal.WrongPartySize => _seats.Rule,
-        ExpeditionRefusal.Unfit => "One of those ticked is not fit for an expedition.",
-        _ => "One of those ticked is not on the roster.",
-    };
 }

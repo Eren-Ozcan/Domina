@@ -1,5 +1,6 @@
 using Domina.Core.Model;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -54,7 +55,7 @@ public sealed partial class AftermathScreen : CanvasLayer
         page.AddChild(UiKit.Dim(0.74f));
         SheetHold.On(page, cancel: Closed);
 
-        Button back = new() { Text = OfTheNight ? "go on ×" : string.Empty };
+        Button back = new() { Text = OfTheNight ? HomecomingText.GoOnCorner.ToString() : string.Empty };
 
         if (Closed is Action closed)
         {
@@ -65,14 +66,12 @@ public sealed partial class AftermathScreen : CanvasLayer
             page,
             Told.Headline,
             back,
-            OfTheNight
-                ? "No day has closed on it. What the bout did to them is what they carry."
-                : "They came through the gate at dusk. The books are already closed.",
+            (OfTheNight ? HomecomingText.PurposeOfTheNight : HomecomingText.Purpose).ToString(),
             snug: true);
 
         if (Returned.Count > 0)
         {
-            VBoxContainer men = UiKit.Section(sheet, "Who walked out, and what came back");
+            VBoxContainer men = UiKit.Section(sheet, HomecomingText.TheMen.ToString());
             GridContainer faces = new() { Columns = Returned.Count switch { 1 => 1, 2 or 4 => 2, _ => 3 } };
             faces.AddThemeConstantOverride("h_separation", 16);
             faces.AddThemeConstantOverride("v_separation", 14);
@@ -89,14 +88,14 @@ public sealed partial class AftermathScreen : CanvasLayer
         }
         else
         {
-            Tell(sheet, "Who walked out, and what came back", Told.MenLines);
+            Tell(sheet, HomecomingText.TheMen.ToString(), Told.MenLines);
         }
 
         // The day and the crowd stand side by side: both are the day's money, read in one look.
         HBoxContainer books = new();
         books.AddThemeConstantOverride("separation", 16);
         sheet.AddChild(books);
-        Tell(books, OfTheNight ? "What the bout came to" : "What the day came to", Told.Day);
+        Tell(books, (OfTheNight ? HomecomingText.TheBout : HomecomingText.TheDay).ToString(), Told.Day);
         Tell(books, CrowdHeading, Crowd);
         books.Visible = books.GetChildCount() > 0;
         sheet.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
@@ -114,7 +113,11 @@ public sealed partial class AftermathScreen : CanvasLayer
             foot.AddChild(slip);
         }
 
-        Button into = new() { Text = OfTheNight ? "Go on" : "Into the yard", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        Button into = new()
+        {
+            Text = (OfTheNight ? HomecomingText.GoOn : HomecomingText.IntoTheYard).ToString(),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
 
         if (Closed is Action away)
         {
@@ -178,7 +181,7 @@ public sealed partial class AftermathScreen : CanvasLayer
         name.ClipText = true;
         name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         head.AddChild(name);
-        Label trade = UiKit.Body(Trade(man), here ? UiKit.Muted : UiKit.BrickLit, UiKit.BodySize, wrap: false);
+        Label trade = UiKit.Body(HomecomingLines.Trade(man.IsAlive, man.Path), here ? UiKit.Muted : UiKit.BrickLit, UiKit.BodySize, wrap: false);
         trade.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
         head.AddChild(trade);
 
@@ -191,7 +194,7 @@ public sealed partial class AftermathScreen : CanvasLayer
         {
             HBoxContainer spirit = new();
             spirit.AddThemeConstantOverride("separation", 10);
-            spirit.AddChild(UiKit.Note("morale", wrap: false));
+            spirit.AddChild(UiKit.Note(HomecomingText.Morale.ToString(), wrap: false));
             Control bar = UiKit.Bar(MoraleScale.Clamp(man.Morale) / MoraleScale.Max, Tint(man), 7);
             bar.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             bar.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
@@ -212,15 +215,4 @@ public sealed partial class AftermathScreen : CanvasLayer
 
         return man.RecoveryDaysRemaining > 0 ? UiKit.Pending : UiKit.Good;
     }
-
-    /// <summary>The word beside his name: his path, or what he is now instead.</summary>
-    private static string Trade(RosterRow man) => man.IsAlive
-        ? man.Path switch
-        {
-            WarriorPath.Blade => "blade",
-            WarriorPath.Stone => "stone",
-            WarriorPath.Shadow => "shadow",
-            _ => string.Empty,
-        }
-        : "fallen";
 }

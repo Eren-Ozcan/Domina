@@ -1,6 +1,6 @@
 namespace Domina.Presentation.Text;
 
-/// <summary>What <see cref="TribunalModel"/> says.</summary>
+/// <summary>What <see cref="TribunalModel"/> and the hut screen say.</summary>
 internal static class TribunalText
 {
     public static readonly Phrase Abed = Phrase.Todo("up in {n:day|days}");
@@ -53,4 +53,17 @@ internal static class TribunalText
         Phrase.Todo("He dies on the mat tonight, with the yard watching and his name intact.");
     public static readonly Phrase BladeCost =
         Phrase.Todo("There is no undoing it and no second asking. It is the only vermilion the game shows.");
+
+    // The hut.
+    public static readonly Phrase Title = Phrase.Todo("the hut");
+    public static readonly Phrase Purpose =
+        Phrase.Todo("The lit window and the man on the mat. Nothing is named out here — the hut is what it is.");
+    public static readonly Phrase NobodyCalled = Phrase.Todo("Nobody is called tonight");
+    public static readonly Phrase WhenOneIsCalled = Phrase.Todo(
+        "A man stands here when his honour has fallen far enough that the yard will not let it pass. Until then the hut is the infirmary and nothing else.");
+    public static readonly Phrase CalledAtDusk = Phrase.Todo("Called at dusk, in front of everyone");
+    public static readonly Phrase HowToSpeak = Phrase.Todo(
+        "Viewers say it with !bushi or !ronin, once each. There is no time limit: the day waits until you end the vote.");
+    public static readonly Phrase OnTheMats = Phrase.Todo("On the mats inside");
+    public static readonly Phrase NobodyAbed = Phrase.Todo("Nobody. Every man in the yard is on his feet.");
 }

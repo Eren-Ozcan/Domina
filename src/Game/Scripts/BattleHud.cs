@@ -3,6 +3,7 @@ using Domina.Core.Combat;
 using Domina.Core.Model;
 using Domina.Game.Combat;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -57,6 +58,14 @@ public sealed partial class BattleHud : CanvasLayer
     private readonly Dictionary<WarriorId, string> _names = [];
 
     private readonly FightTelling _telling = new(Told);
+
+    // Printed again on every frame, so each is said once, when the screen is made.
+    private readonly string _untilAnswered = HudText.UntilAnswered.ToString();
+    private readonly string _goOn = HudText.GoOn.ToString();
+    private readonly string _standStill = HudText.StandStill.ToString();
+    private readonly string _midStrike = HudText.MidStrike.ToString();
+    private readonly string _notMet = HudText.NotMet.ToString();
+    private readonly string _fieldClear = HudText.FieldClear.ToString();
 
     private VBoxContainer _stream = null!;
     private Label _place = null!;
@@ -206,7 +215,7 @@ public sealed partial class BattleHud : CanvasLayer
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 20);
         UiKit.Padded(_still, 22, 8).AddChild(row);
-        row.AddChild(UiKit.OnNight("The fight stands still", UiKit.PaperInk, UiKit.TitleSize, display: true));
+        row.AddChild(UiKit.OnNight(HudText.StandsStill.ToString(), UiKit.PaperInk, UiKit.TitleSize, display: true));
 
         _stillLine = UiKit.OnNight(string.Empty, UiKit.NightMuted, UiKit.BodySize + 1);
         _stillLine.VerticalAlignment = VerticalAlignment.Center;
@@ -216,14 +225,15 @@ public sealed partial class BattleHud : CanvasLayer
     /// <summary>Prints whether the fight is moving.</summary>
     private void TellPace()
     {
-        string key = $"{Hands.KeyName(HandAct.StopTheWorld)} or {Hands.ButtonName(HandAct.StopTheWorld)}";
+        string key = HudText.KeyOrButton.With(
+            ("key", Hands.KeyName(HandAct.StopTheWorld)), ("button", Hands.ButtonName(HandAct.StopTheWorld)));
 
         _still.GetParent<Control>().Visible = _pace.StandsStill;
         _stillLine.Text = _pace.Asking
-            ? "until you answer below"
-            : $"{key} lets it go on, and so does {Hands.KeyName(HandAct.Close)}";
+            ? _untilAnswered
+            : HudText.LetsItGoOn.With(("key", key), ("close", Hands.KeyName(HandAct.Close)));
 
-        _stop.Text = _pace.Paused ? "Go on" : "Stand still";
+        _stop.Text = _pace.Paused ? _goOn : _standStill;
         _stop.Disabled = _pace.Asking;
         _stopKey.Text = key;
         _stop.Visible = !_pace.Over;
@@ -256,7 +266,7 @@ public sealed partial class BattleHud : CanvasLayer
         row.AddThemeConstantOverride("separation", 26);
         UiKit.Padded(band, 96, 18).AddChild(row);
 
-        _place = UiKit.OnNight("The field", UiKit.PaperInk, UiKit.FigureSize, display: true);
+        _place = UiKit.OnNight(HudText.TheField.ToString(), UiKit.PaperInk, UiKit.FigureSize, display: true);
         row.AddChild(_place);
         _seedLabel = UiKit.OnNight(string.Empty, UiKit.NightMuted, UiKit.NoteSize);
         row.AddChild(_seedLabel);
@@ -269,7 +279,7 @@ public sealed partial class BattleHud : CanvasLayer
         row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
 
         _notice = UiKit.OnNight(
-            "back to the yard — not until the field is clear",
+            HudText.NoWayBackYet.ToString(),
             UiKit.NightMuted,
             UiKit.NoteSize + 2);
         row.AddChild(_notice);
@@ -306,8 +316,8 @@ public sealed partial class BattleHud : CanvasLayer
         sides.AddThemeConstantOverride("separation", 60);
         page.AddChild(sides);
 
-        (_oursHeading, GridContainer ours) = Side(sides, "Yours", UiKit.IndigoInk);
-        (_theirsHeading, GridContainer theirs) = Side(sides, "Theirs", UiKit.OchreLit);
+        (_oursHeading, GridContainer ours) = Side(sides, HudText.Ours.ToString(), UiKit.IndigoInk);
+        (_theirsHeading, GridContainer theirs) = Side(sides, HudText.Theirs.ToString(), UiKit.OchreLit);
 
         int number = 0;
         Dictionary<WarriorId, Warrior> men = setup.PlayerSide.Concat(setup.EnemySide).ToDictionary(man => man.Id);
@@ -341,7 +351,7 @@ public sealed partial class BattleHud : CanvasLayer
         line.AddThemeConstantOverride("separation", 16);
         column.AddChild(line);
         line.AddChild(UiKit.OnNight(
-            string.Join(" ", whose.ToUpperInvariant().ToCharArray()), colour, UiKit.SectionSize + 2, display: true));
+            string.Join(" ", whose.ToCharArray()), colour, UiKit.SectionSize + 2, display: true));
         Label count = UiKit.OnNight(string.Empty, UiKit.PaperInk, UiKit.HeadSize, display: true);
         line.AddChild(count);
 
@@ -390,7 +400,7 @@ public sealed partial class BattleHud : CanvasLayer
         // the feet of the men in front.
         VBoxContainer column = UiKit.Padded(panel, 20, 10);
         column.AddThemeConstantOverride("separation", 3);
-        column.AddChild(UiKit.Headed("What is happening", onNight: true));
+        column.AddChild(UiKit.Headed(HudText.Happening.ToString(), onNight: true));
 
         _stream = new VBoxContainer();
         _stream.AddThemeConstantOverride("separation", 0);
@@ -412,11 +422,11 @@ public sealed partial class BattleHud : CanvasLayer
 
         VBoxContainer said = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         said.AddThemeConstantOverride("separation", 4);
-        said.AddChild(UiKit.Headed("The only order", onNight: true));
+        said.AddChild(UiKit.Headed(GuideText.FightTitle.ToString(), onNight: true));
         // A man's first fight has the key and the price said in the same place, for as long as it lasts.
         _first = GameSettings.Tells(GuideMoment.Fight) ? GameSettings.Guide.Today : null;
         _rule = UiKit.Body(
-            "They fight it themselves. You can pull the whole party off the field, and nothing else.",
+            HudText.OrderRule.ToString(),
             UiKit.PaperInk,
             UiKit.BodySize + 1);
         said.AddChild(_rule);
@@ -484,10 +494,10 @@ public sealed partial class BattleHud : CanvasLayer
         VBoxContainer asked = new() { CustomMinimumSize = new Vector2(232, 0) };
         asked.AddThemeConstantOverride("separation", 2);
         row.AddChild(asked);
-        asked.AddChild(UiKit.OnNight("Pull the party?", UiKit.PaperInk, UiKit.TitleSize, display: true));
+        asked.AddChild(UiKit.OnNight(HudText.PullTheParty.ToString(), UiKit.PaperInk, UiKit.TitleSize, display: true));
         _live = UiKit.Body(string.Empty, UiKit.BrickLit, UiKit.BodySize + 1);
         asked.AddChild(_live);
-        asked.AddChild(UiKit.Body("It cannot be taken back.", UiKit.NightMuted, UiKit.BodySize));
+        asked.AddChild(UiKit.Body(HudText.NoTakingBack.ToString(), UiKit.NightMuted, UiKit.BodySize));
 
         foreach (PullCost cost in HudModel.PullCosts(
             _lastNight, judged: BalanceTrial.Played.Has(TrialRules.SurrenderJudged)))
@@ -497,7 +507,7 @@ public sealed partial class BattleHud : CanvasLayer
 
         Button pull = new()
         {
-            Text = "Pull them out",
+            Text = HudText.PullThemOut.ToString(),
             CustomMinimumSize = new Vector2(184, OrderKey.Y),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
         };
@@ -513,7 +523,7 @@ public sealed partial class BattleHud : CanvasLayer
         // double click and a doubled Enter both put the order down again instead of giving it.
         Button stand = new()
         {
-            Text = "Let it stand",
+            Text = HudText.LetItStand.ToString(),
             CustomMinimumSize = new Vector2(OrderKey.X + 4, OrderKey.Y),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
         };
@@ -600,9 +610,9 @@ public sealed partial class BattleHud : CanvasLayer
 
         ShowRefusalIfAny(battle);
         _order.Text = prompt.Locked
-            ? "some of them are mid-strike; they leave when it finishes"
+            ? _midStrike
             : prompt.Shut
-                ? _refusal ?? "nothing to pull out of yet — the sides have not met"
+                ? _refusal ?? _notMet
                 : string.Empty;
         TellWhatHappened(battle);
 
@@ -614,7 +624,7 @@ public sealed partial class BattleHud : CanvasLayer
             // There is no order left to give; the way out takes its place, and the last lines stay read.
             _orderPanel.Modulate = Colors.Transparent;
             _retreat.Visible = false;
-            _notice.Text = "the field is clear — the way back is at the foot of the screen";
+            _notice.Text = _fieldClear;
             _notice.AddThemeColorOverride("font_color", UiKit.NightMuted);
         }
     }
@@ -772,7 +782,7 @@ public sealed partial class BattleHud : CanvasLayer
             {
                 AudienceLine line = CrowdModel.Live(
                     said.Audience ?? default, _of.MovesFee, canSpeak: _of.CanSpeak && mark is not null && !over, stalled);
-                _bushi.Text = $"The onlookers: {line.Mood}";
+                _bushi.Text = CrowdText.TheOnlookers.With(("mood", line.Mood));
                 _bushi.AddThemeColorOverride("font_color", line.Leaning switch
                 {
                     > 0 => _forUs,
@@ -817,6 +827,7 @@ public sealed partial class BattleHud : CanvasLayer
         private readonly PaperPips _pips;
         private readonly Color _colour;
         private readonly string _warriorName;
+        private readonly string _standing = HudText.StillStanding.ToString();
         private readonly bool _ours;
         private float _room = -1;
         private readonly Control _root;
@@ -875,7 +886,8 @@ public sealed partial class BattleHud : CanvasLayer
             heading.AddThemeConstantOverride("separation", 8);
             column.AddChild(heading);
 
-            _name = UiKit.OnNight(name, UiKit.PaperInk, UiKit.HeadSize, display: true);
+            // The core's name is kept for NameThatFits, which finds the epithet in it.
+            _name = UiKit.OnNight(ours ? name : Names.Enemy(name), UiKit.PaperInk, UiKit.HeadSize, display: true);
             _name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             _name.ClipText = true;
             _name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -923,7 +935,7 @@ public sealed partial class BattleHud : CanvasLayer
             }
 
             _root.Modulate = snapshot.IsActive ? Colors.White : new Color(1, 1, 1, 0.55f);
-            _state.Text = over && snapshot.IsActive ? "standing" : HudModel.DescribeState(snapshot);
+            _state.Text = over && snapshot.IsActive ? _standing : HudModel.DescribeState(snapshot);
             _state.AddThemeColorOverride("font_color", spent ? UiKit.BrickLit : UiKit.NightMuted);
         }
     }

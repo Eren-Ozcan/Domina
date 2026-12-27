@@ -1,6 +1,9 @@
 namespace Domina.Presentation.Text;
 
-/// <summary>What <see cref="SortieModel"/> says.</summary>
+/// <summary>
+/// What <see cref="SortieModel"/> and the terms sheet say; the sheet's sentences that follow a rule are put together
+/// by <see cref="SortieLines"/>.
+/// </summary>
 internal static class SortieText
 {
     public static readonly Phrase Gold = Phrase.Todo("gold");
@@ -42,4 +45,41 @@ internal static class SortieText
     public static readonly Phrase Offer = Phrase.Todo("the offer");
     public static readonly Phrase LastDay = Phrase.Todo("the last day it can be taken");
     public static readonly Phrase StillThere = Phrase.Todo("it will still be there tomorrow");
+
+    // The sheet and its two answers.
+    public static readonly Phrase BackToTheBoard = Phrase.Todo("back to the board ×");
+    public static readonly Phrase NotToday = Phrase.Todo("Not today");
+    public static readonly Phrase OpenTheGate = Phrase.Todo("Open the gate");
+    public static readonly Phrase WhatItPays = Phrase.Todo("What it pays");
+    public static readonly Phrase WhatItCosts = Phrase.Todo("What it costs");
+
+    // The two sides.
+    public static readonly Phrase MenGoing = Phrase.Todo("The men going");
+    public static readonly Phrase NobodyTickedYet = Phrase.Todo("Nobody is ticked yet.");
+    public static readonly Phrase Against = Phrase.Todo("against");
+    public static readonly Phrase OnTheRoad = Phrase.Todo("What is on the road");
+    public static readonly Phrase Unread = Phrase.Todo("unread");
+    public static readonly Phrase RoadUnread = Phrase.Todo(
+        "The hut has not read this road. The band above is all that can be known before the gate opens.");
+
+    // The men to pick from. "chosen" ends the count beside the heading: "2 of 4 chosen".
+    public static readonly Phrase WhoWalksOut = Phrase.Todo("Who walks out");
+    public static readonly Phrase Chosen = Phrase.Todo("chosen");
+    public static readonly Phrase NobodyLeft = Phrase.Todo("Nobody left on the roster.");
+    public static readonly Phrase Power = Phrase.Todo("power {power:0}");
+    public static readonly Phrase InInfirmary = Phrase.Todo("infirmary, {n:day|days}");
+    public static readonly Phrase IsGoing = Phrase.Todo("going");
+    public static readonly Phrase SeatsAreFull = Phrase.Todo("the seats are full");
+    public static readonly Phrase FitForTheRoad = Phrase.Todo("fit for the road");
+    public static readonly Phrase HurtStaysHome = Phrase.Todo("A man in the infirmary is not sent out.");
+    public static readonly Phrase FullExactly =
+        Phrase.Todo("This job takes exactly {n}. Untick a man to make room for him.");
+    public static readonly Phrase FullAtMost =
+        Phrase.Todo("At most {n} may walk this road. Untick a man to make room for him.");
+
+    // Why the party cannot go.
+    public static readonly Phrase NobodyTicked = Phrase.Todo("Nobody is ticked.");
+    public static readonly Phrase GoneFromBoard = Phrase.Todo("This job is no longer on the board.");
+    public static readonly Phrase OneUnfit = Phrase.Todo("One of those ticked is not fit for an expedition.");
+    public static readonly Phrase OneUnknown = Phrase.Todo("One of those ticked is not on the roster.");
 }

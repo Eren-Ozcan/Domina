@@ -41,6 +41,11 @@ public class GateModelTests
     }
 
     [Fact]
+    public void ACardIsHeadedByItsLabelInCapitals() => Assert.All(
+        GateModel.Describe(Dojo(1), Aoi()).Cards,
+        card => Assert.Equal(card.Label.ToUpperInvariant(), card.Heading));
+
+    [Fact]
     public void AFullYardSaysItHasNoMat()
     {
         DojoState room = Dojo(1);

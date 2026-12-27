@@ -6,6 +6,7 @@ using Domina.Core.Model;
 using Domina.Core.Rng;
 using Domina.Game.Combat;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -37,14 +38,10 @@ namespace Domina.Game;
 public sealed partial class DayScreen : DojoScreen
 {
     /// <inheritdoc/>
-    protected override string SheetTitle => "the board";
+    protected override string SheetTitle => DayText.Title.ToString();
 
     /// <inheritdoc/>
-    protected override string SheetLine =>
-        "Work is posted here each morning. Take what the board offers, choose who walks it, and nothing else in this yard earns you anything.";
-
-    /// <summary>What the board says when nothing stands on it.</summary>
-    private const string NoWork = "No work is posted today.";
+    protected override string SheetLine => DayText.Purpose.ToString();
 
     /// <summary>The clock's hold while a party is being picked.</summary>
     private const string PartyHold = "party";
@@ -137,7 +134,7 @@ public sealed partial class DayScreen : DojoScreen
         // contract, and the houses. What a button does is said by the column it stands in. The work's column is
         // the widest because it has the most to say: narrower, the line about the ground and the hut's reading
         // ran to a second row each and the sheet grew past the page at 1600x900.
-        VBoxContainer work = UiKit.Section(columns, "the work on the board", Posted(-3), fill: true, ratio: 1.5f);
+        VBoxContainer work = UiKit.Section(columns, DayText.TheWork.ToString(), Posted(-3), fill: true, ratio: 1.5f);
         if (tight)
         {
             work.AddThemeConstantOverride("separation", 4);
@@ -192,18 +189,18 @@ public sealed partial class DayScreen : DojoScreen
         };
         _endVoteButton.Pressed += () => EndsVote?.Invoke();
         acts.AddChild(UiKit.Act(_endVoteButton));
-        UiKit.Explains(_endVoteButton, Chalk, "What the chat has said stands. With no voice, the yard decides when the day closes.");
+        UiKit.Explains(_endVoteButton, Chalk, DayText.EndingTheVote.ToString());
 
         _sendButton = new Button
         {
-            Text = "Choose who walks it",
+            Text = DayText.ChooseWhoWalks.ToString(),
             CustomMinimumSize = act,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
         };
         _sendButton.Pressed += Guarded(_dojo, SendToOffer);
         acts.AddChild(UiKit.Act(_sendButton));
 
-        VBoxContainer contract = UiKit.Section(columns, "the contract", Posted(3.5f), fill: true, ratio: 1.15f);
+        VBoxContainer contract = UiKit.Section(columns, DayText.TheContract.ToString(), Posted(3.5f), fill: true, ratio: 1.15f);
 
         _bountyLabel = UiKit.OnPaper(string.Empty, UiKit.Ink, UiKit.TitleSize, display: true);
         _bountyLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -220,15 +217,15 @@ public sealed partial class DayScreen : DojoScreen
             contract.AddChild(guide);
         }
 
-        _acceptButton = new Button { Text = "Give the promise, go later" };
+        _acceptButton = new Button { Text = DayText.GiveThePromise.ToString() };
         _acceptButton.Pressed += Guarded(_dojo, AcceptBounty);
         contract.AddChild(UiKit.WayOut(_acceptButton));
 
-        _bountyButton = new Button { Text = "Choose who goes for the head", CustomMinimumSize = act };
+        _bountyButton = new Button { Text = DayText.ChooseForTheHead.ToString(), CustomMinimumSize = act };
         _bountyButton.Pressed += Guarded(_dojo, SendToBounty);
         contract.AddChild(UiKit.WayOut(_bountyButton));
 
-        VBoxContainer houses = UiKit.Section(columns, "the parties", Posted(-2.5f), fill: true);
+        VBoxContainer houses = UiKit.Section(columns, DayText.TheParties.ToString(), Posted(-2.5f), fill: true);
 
         _patronRows = new VBoxContainer();
         _patronRows.AddThemeConstantOverride("separation", tight ? 7 : 12);
@@ -238,7 +235,7 @@ public sealed partial class DayScreen : DojoScreen
         _standingLabel = UiKit.Note();
         houses.AddChild(_standingLabel);
 
-        _restButton = new Button { Text = "Send nobody, skip to tomorrow", CustomMinimumSize = act };
+        _restButton = new Button { Text = DayText.SendNobody.ToString(), CustomMinimumSize = act };
         _restButton.Pressed += Guarded(_dojo, Rest);
         houses.AddChild(UiKit.WayOut(_restButton));
 
@@ -334,11 +331,7 @@ public sealed partial class DayScreen : DojoScreen
 
         // The strip above the sheet already carries the purse and the three stores with their days; the
         // board prints only what the strip does not have.
-        RosterSummary men = RosterModel.Summarize(_dojo);
-        _standingLabel.Text =
-            $"{men.Living} of {men.Beds} beds taken  ·  "
-            + $"spirits {RosterModel.Band(men.Morale).ToString().ToLowerInvariant()}  ·  "
-            + $"{_dojo.Resources.Sake} sake for a feast";
+        _standingLabel.Text = DayLines.Yard(RosterModel.Summarize(_dojo));
 
         ShowWork();
         BuildPatronRows();
@@ -363,7 +356,7 @@ public sealed partial class DayScreen : DojoScreen
 
         if (chosen is null)
         {
-            _offerLabel.Text = NoWork;
+            _offerLabel.Text = DayText.NoWork.ToString();
             Clear(_offerTerms);
             ShowReading([]);
             return;
@@ -421,58 +414,35 @@ public sealed partial class DayScreen : DojoScreen
         Clear(_offerTerms);
         GridContainer grid = UiKit.Terms(_offerTerms);
 
-        UiKit.Term(grid, "threat", ThreatName(offer.Threat), Mark.Blade, ThreatColor(offer.Threat));
+        UiKit.Term(grid, DayText.Threat.ToString(), DayLines.Threat(offer.Threat), Mark.Blade, ThreatColor(offer.Threat));
         UiKit.Term(
             grid,
-            "reward",
-            offer.IsStanding
-                ? $"{offer.PromisedReward} gold — {offer.FullReward} on the day it was posted"
-                : $"{offer.PromisedReward} gold",
+            DayText.Reward.ToString(),
+            DayLines.Reward(offer),
             Mark.Coin,
             offer.IsStanding ? PendingColor : GoodColor);
 
         if (Words.Ground(offer.Field) is string ground)
         {
-            UiKit.Term(grid, "ground", $"{ground}: {Words.GroundClause(offer.Field)}", Mark.None, PendingColor, wrap: true);
+            UiKit.Term(
+                grid,
+                DayText.Ground.ToString(),
+                SortieText.GroundDoes.With(("ground", ground), ("does", Words.GroundClause(offer.Field))),
+                Mark.None,
+                PendingColor,
+                wrap: true);
         }
 
-        Resources draw = _dojo.DailyDraw();
-        UiKit.Term(grid, "setting out", $"one day · {DrawText(draw)}", Mark.Grain);
+        UiKit.Term(grid, DayText.SettingOut.ToString(), SortieModel.OneDay(_dojo.DailyDraw()), Mark.Grain);
+
+        UiKit.Term(grid, DayText.Party.ToString(), DayLines.Party(offer), Mark.Person);
 
         UiKit.Term(
             grid,
-            "party",
-            offer.RequiredPartySize is int size ? $"exactly {size}" : $"at most {offer.MaxPartySize}",
-            Mark.Person);
-
-        UiKit.Term(
-            grid,
-            "stands",
+            DayText.Stands.ToString(),
             offer.Stands,
             Mark.None,
             offer.LastDay ? WarningColor : MutedColor);
-    }
-
-    /// <summary>What one day takes off the store, as a single line.</summary>
-    private static string DrawText(Resources draw)
-    {
-        List<string> parts = [];
-        if (draw.Gold > 0)
-        {
-            parts.Add($"{draw.Gold} gold");
-        }
-
-        if (draw.Food > 0)
-        {
-            parts.Add($"{draw.Food} food");
-        }
-
-        if (draw.Water > 0)
-        {
-            parts.Add($"{draw.Water} water");
-        }
-
-        return parts.Count == 0 ? "the store is not drawn" : string.Join(", ", parts);
     }
 
     private static Color ThreatColor(ThreatBand threat) => threat switch
@@ -520,13 +490,13 @@ public sealed partial class DayScreen : DojoScreen
             told.AddThemeConstantOverride("separation", 0);
             head.AddChild(told);
             told.AddChild(UiKit.OnPaper(card.Name, UiKit.Ink, UiKit.HeadSize, display: true));
-            Label name = UiKit.Body($"{OfferModel.TierName(card.Tier)} · {card.Effect}", size: UiKit.NoteSize);
+            Label name = UiKit.Body(DayLines.Patron(card), size: UiKit.NoteSize);
             name.AddThemeColorOverride("font_color", card.Tier == StandingTier.Neutral ? MutedColor : TierColor(card.Tier));
             told.AddChild(name);
 
             Patron patron = card.Patron;
-            Button gift = new() { Text = $"Send a gift ({card.GiftPrice})" };
-            Shut(gift, card.CanGift ? null : "The purse will not cover it.");
+            Button gift = new() { Text = DayText.SendAGift.With(("price", card.GiftPrice)) };
+            Shut(gift, card.CanGift ? null : RosterText.PurseShort.ToString());
             gift.Pressed += Guarded(_dojo, () =>
             {
                 if (_dojo.SendGift(patron))
@@ -557,38 +527,34 @@ public sealed partial class DayScreen : DojoScreen
 
         if (card is not BountyCard bounty)
         {
-            _bountyLabel.Text = "No contract on the board today.";
+            _bountyLabel.Text = DayText.NoContract.ToString();
             _bountyLabel.AddThemeColorOverride("font_color", MutedColor);
             return;
         }
 
-        _bountyLabel.Text = bounty.Accepted
-            ? $"The promise is given: {bounty.TargetName}."
-            : $"{bounty.TargetName} — {bounty.Patron}";
+        _bountyLabel.Text = DayLines.Contract(bounty);
         _bountyLabel.AddThemeColorOverride("font_color", bounty.Accepted ? PendingColor : InkColor);
 
         GridContainer grid = UiKit.Terms(_bountyTerms);
-        UiKit.Term(grid, "issued by", bounty.Patron, Mark.None, MutedColor);
-        UiKit.Term(grid, "threat", ThreatName(bounty.Threat), Mark.Blade, ThreatColor(bounty.Threat));
-        UiKit.Term(grid, "reward", $"{bounty.Reward} gold", Mark.Coin, GoodColor);
+        UiKit.Term(grid, DayText.IssuedBy.ToString(), Names.Patron(bounty.Patron), Mark.None, MutedColor);
+        UiKit.Term(grid, DayText.Threat.ToString(), DayLines.Threat(bounty.Threat), Mark.Blade, ThreatColor(bounty.Threat));
+        UiKit.Term(grid, DayText.Reward.ToString(), OfferText.Gold.With(("n", bounty.Reward)), Mark.Coin, GoodColor);
         UiKit.Term(
             grid,
-            "the head is worth",
-            $"{bounty.HonorReward:0} honour to the party that brings it",
+            DayText.HeadIsWorth.ToString(),
+            DayText.HonourToParty.With(("honour", bounty.HonorReward)),
             Mark.Person,
             GoodColor);
         UiKit.Term(
             grid,
-            "time",
-            bounty.DaysLeft <= 1 ? "the last day" : Words.Days(bounty.DaysLeft),
+            DayText.Time.ToString(),
+            DayLines.Time(bounty),
             Mark.None,
             bounty.DaysLeft <= 1 ? WarningColor : MutedColor);
         UiKit.Term(
             grid,
-            "if the promise breaks",
-            bounty.Accepted
-                ? $"the roster loses {bounty.BrokenHonorPenalty:0} honour"
-                : $"once given, {bounty.BrokenHonorPenalty:0} honour off the roster",
+            DayText.IfBroken.ToString(),
+            DayLines.Broken(bounty),
             Mark.None,
             WarningColor);
     }
@@ -609,7 +575,7 @@ public sealed partial class DayScreen : DojoScreen
 
         _bountyButton.Visible = contract is not null;
         _acceptButton.Visible = contract is not null;
-        Shut(_acceptButton, _dojo.AcceptedBountyDay is not null ? "The promise is already given." : null);
+        Shut(_acceptButton, _dojo.AcceptedBountyDay is not null ? DayText.AlreadyPromised.ToString() : null);
 
         // Everything here that spends the day waits while the chat is voting on a man.
         string? waits = Waits?.Invoke();
@@ -629,10 +595,10 @@ public sealed partial class DayScreen : DojoScreen
         // the paper, with the line beside it saying what refuses it (design canvas → 7a).
         if (fit == 0)
         {
-            _verdictLabel.Text = "Nobody in the yard can walk out today.";
+            _verdictLabel.Text = DayText.NobodyCanWalk.ToString();
             _verdictLabel.AddThemeColorOverride("font_color", WarningColor);
-            UiKit.Refused(_sendButton, Chalk, "Nobody is fit for the road.");
-            Shut(_bountyButton, "Nobody is fit for the road.");
+            UiKit.Refused(_sendButton, Chalk, DayText.NobodyFit.ToString());
+            Shut(_bountyButton, DayText.NobodyFit.ToString());
             return;
         }
 
@@ -641,14 +607,12 @@ public sealed partial class DayScreen : DojoScreen
 
         if (_choice.Of(_dojo) is null)
         {
-            _verdictLabel.Text = "The board is bare until the morning.";
-            UiKit.Refused(_sendButton, Chalk, NoWork);
+            _verdictLabel.Text = DayText.BoardBare.ToString();
+            UiKit.Refused(_sendButton, Chalk, DayText.NoWork.ToString());
             return;
         }
 
-        _verdictLabel.Text = _numbersWait
-            ? "Nobody leaves yet: the terms sheet opens first, with the numbers."
-            : "Nobody leaves yet: the terms sheet opens first.";
+        _verdictLabel.Text = (_numbersWait ? DayText.TermsFirstWithNumbers : DayText.TermsFirst).ToString();
         Shut(UiKit.Act(_sendButton), null);
     }
 
@@ -788,7 +752,7 @@ public sealed partial class DayScreen : DojoScreen
     {
         if (_dojo.AcceptBounty() is BountyContract contract)
         {
-            Tell($"The promise is given: {contract.Target.Name}, last day {contract.Deadline}.");
+            Tell(DayLines.Promised(contract.Target.Name, contract.Deadline));
             Persist();
         }
 
@@ -798,7 +762,7 @@ public sealed partial class DayScreen : DojoScreen
     private void Rest()
     {
         DayReport report = _dojo.Decline();
-        Tell($"The day passed in the dojo.\n{DayText(report)}");
+        Tell(DayText.Rested.With(("news", News(report))));
 
         // The clock did not turn this day, the button did: the next morning starts at the morning
         // rather than at whatever fraction of the skipped day was left on it.
@@ -861,13 +825,5 @@ public sealed partial class DayScreen : DojoScreen
     /// player is standing on another screen, and the hub prints those. One formatter, so a day reads
     /// the same wherever it was spent.
     /// </remarks>
-    private static string DayText(DayReport report) => DayLog.Line(report);
-
-    private static string ThreatName(ThreatBand threat) => threat switch
-    {
-        ThreatBand.Faint => "patrol work",
-        ThreatBand.Rising => "an ordinary day",
-        ThreatBand.Heavy => "the roster should prepare",
-        _ => "a high risk of death",
-    };
+    private static string News(DayReport report) => DayLog.Line(report);
 }

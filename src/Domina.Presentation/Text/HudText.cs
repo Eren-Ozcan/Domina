@@ -1,6 +1,6 @@
 namespace Domina.Presentation.Text;
 
-/// <summary>What <see cref="HudModel"/> says over a fight.</summary>
+/// <summary>What <see cref="HudModel"/> and the fight's own screen say over a fight.</summary>
 internal static class HudText
 {
     public static readonly Phrase NotStarted = Phrase.Todo("FIGHT NOT STARTED");
@@ -63,4 +63,41 @@ internal static class HudText
     public static readonly Phrase Teaching =
         Phrase.Todo("There is no pulling out before the fight starts. The key opens when first blood is drawn.");
     public static readonly Phrase Taunt = Phrase.Todo("Nobody has touched you yet. Do not be such a coward.");
+
+    // The strip along the top.
+    public static readonly Phrase TheField = Phrase.Todo("The field");
+    public static readonly Phrase NoWayBackYet = Phrase.Todo("back to the yard — not until the field is clear");
+    public static readonly Phrase FieldClear =
+        Phrase.Todo("the field is clear — the way back is at the foot of the screen");
+
+    // Stopping the fight. A "{key}", a "{button}" and a "{close}" are what is printed on them.
+    public static readonly Phrase StandStill = Phrase.Todo("Stand still");
+    public static readonly Phrase GoOn = Phrase.Todo("Go on");
+    public static readonly Phrase KeyOrButton = Phrase.Todo("{key} or {button}");
+    public static readonly Phrase StandsStill = Phrase.Todo("The fight stands still");
+    public static readonly Phrase UntilAnswered = Phrase.Todo("until you answer below");
+
+    // "{key}" is KeyOrButton.
+    public static readonly Phrase LetsItGoOn = Phrase.Todo("{key} lets it go on, and so does {close}");
+
+    // Over the two sides' cards, in capitals because the letters are set apart.
+    public static readonly Phrase Ours = Phrase.Todo("YOURS");
+    public static readonly Phrase Theirs = Phrase.Todo("THEIRS");
+
+    // On a man's card when the fight is over and he is on his feet.
+    public static readonly Phrase StillStanding = Phrase.Todo("standing");
+
+    // The foot of the screen.
+    public static readonly Phrase Happening = Phrase.Todo("What is happening");
+    public static readonly Phrase OrderRule =
+        Phrase.Todo("They fight it themselves. You can pull the whole party off the field, and nothing else.");
+    public static readonly Phrase MidStrike =
+        Phrase.Todo("some of them are mid-strike; they leave when it finishes");
+    public static readonly Phrase NotMet = Phrase.Todo("nothing to pull out of yet — the sides have not met");
+
+    // The question before the order is given.
+    public static readonly Phrase PullTheParty = Phrase.Todo("Pull the party?");
+    public static readonly Phrase NoTakingBack = Phrase.Todo("It cannot be taken back.");
+    public static readonly Phrase PullThemOut = Phrase.Todo("Pull them out");
+    public static readonly Phrase LetItStand = Phrase.Todo("Let it stand");
 }

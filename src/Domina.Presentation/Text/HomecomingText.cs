@@ -1,6 +1,9 @@
 namespace Domina.Presentation.Text;
 
-/// <summary>What <see cref="Homecoming"/> says.</summary>
+/// <summary>
+/// What <see cref="Homecoming"/> and the sheet it is read on say; what follows a rule on the sheet is chosen by
+/// <see cref="HomecomingLines"/>.
+/// </summary>
 internal static class HomecomingText
 {
     // His card.
@@ -62,4 +65,22 @@ internal static class HomecomingText
     public static readonly Phrase Withdrawal = Phrase.Todo("The party left the field");
     public static readonly Phrase Wipe = Phrase.Todo("The party was wiped out");
     public static readonly Phrase Stalled = Phrase.Todo("The fight stalled and was broken off");
+
+    // The sheet.
+    public static readonly Phrase Purpose =
+        Phrase.Todo("They came through the gate at dusk. The books are already closed.");
+    public static readonly Phrase PurposeOfTheNight =
+        Phrase.Todo("No day has closed on it. What the bout did to them is what they carry.");
+    public static readonly Phrase TheMen = Phrase.Todo("Who walked out, and what came back");
+    public static readonly Phrase TheDay = Phrase.Todo("What the day came to");
+    public static readonly Phrase TheBout = Phrase.Todo("What the bout came to");
+    public static readonly Phrase GoOnCorner = Phrase.Todo("go on ×");
+    public static readonly Phrase GoOn = Phrase.Todo("Go on");
+    public static readonly Phrase IntoTheYard = Phrase.Todo("Into the yard");
+    public static readonly Phrase Morale = Phrase.Todo("morale");
+
+    // The path a man walks, beside his name.
+    public static readonly Phrase Blade = Phrase.Todo("blade");
+    public static readonly Phrase Stone = Phrase.Todo("stone");
+    public static readonly Phrase Shadow = Phrase.Todo("shadow");
 }

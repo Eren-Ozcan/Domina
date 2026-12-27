@@ -1,6 +1,7 @@
 using Domina.Chat;
 using Domina.Core.Dojo;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -45,7 +46,7 @@ public sealed partial class GateScreen : CanvasLayer
         Control page = new() { AnchorRight = 1, AnchorBottom = 1, Theme = UiKit.Theme };
         AddChild(page);
         page.AddChild(UiKit.Dim(0.72f));
-        Button take = new() { Text = "Let him in" };
+        Button take = new() { Text = GateText.LetHimIn.ToString() };
 
         // The hand starts on the answer. The strike stands higher on the sheet and asks nothing back, so a press
         // meant for the man would otherwise take a viewer's name off him.
@@ -56,20 +57,18 @@ public sealed partial class GateScreen : CanvasLayer
         Button away = new();
         away.Pressed += () => CutConfirm.Ask(
             page,
-            $"Sending {sheet.Name} away",
-            Arrival.OfTheGoal
-                ? "He walks back down the road, and what the chat gave for him is spent."
-                : "He walks back down the road, and he does not ask again.",
-            "Send him away",
-            "Let him stand",
+            GateText.SendingAway.With(("name", sheet.Name)),
+            (Arrival.OfTheGoal ? GateText.AwayWithTheGoal : GateText.AwayForGood).ToString(),
+            GateText.SendAway.ToString(),
+            GateText.LetHimStand.ToString(),
             () => SentAway?.Invoke());
-        away.Text = "send him away ×";
+        away.Text = GateText.SendAwayCorner.ToString();
 
         VBoxContainer paper = UiKit.Sheet(
             page,
-            "Someone at the gate",
+            GateText.Title.ToString(),
             away,
-            "He asks for nothing but the food. What taking him in costs, and what it buys.");
+            GateText.Purpose.ToString());
 
         HBoxContainer columns = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         columns.AddThemeConstantOverride("separation", 14);
@@ -91,7 +90,7 @@ public sealed partial class GateScreen : CanvasLayer
             Label why = UiKit.Body(because, UiKit.Brick, UiKit.BodySize, wrap: false);
             why.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
             foot.AddChild(why);
-            foot.AddChild(UiKit.Refused(take, chalk, "He can be left standing until there is room, or sent away."));
+            foot.AddChild(UiKit.Refused(take, chalk, GateText.HeCanWait.ToString()));
         }
         else
         {
@@ -109,7 +108,7 @@ public sealed partial class GateScreen : CanvasLayer
         VBoxContainer said = UiKit.Padded(panel, 26, 24);
         said.AddThemeConstantOverride("separation", 14);
 
-        said.AddChild(UiKit.Body("standing in the gateway, asking", UiKit.NightMuted, UiKit.NoteSize));
+        said.AddChild(UiKit.Body(GateText.InTheGateway.ToString(), UiKit.NightMuted, UiKit.NoteSize));
         said.AddChild(UiKit.OnNight(sheet.Name, UiKit.PaperInk, UiKit.DisplaySize - 6, display: true));
         said.AddChild(UiKit.Body(sheet.Line, UiKit.NightMuted, UiKit.NoteSize + 1));
 
@@ -150,7 +149,7 @@ public sealed partial class GateScreen : CanvasLayer
 
         VBoxContainer told = UiKit.Padded(from, 15, 13);
         told.AddThemeConstantOverride("separation", 4);
-        told.AddChild(UiKit.Body("FROM THE CHAT", UiKit.NightMuted, UiKit.NoteSize));
+        told.AddChild(UiKit.Body(GateText.FromTheChat.ToString(), UiKit.NightMuted, UiKit.NoteSize));
         told.AddChild(UiKit.Body(GateModel.FromTheChat(Arrival), UiKit.PaperInk, UiKit.NoteSize + 1));
     }
 
@@ -161,7 +160,7 @@ public sealed partial class GateScreen : CanvasLayer
         column.AddThemeConstantOverride("separation", 12);
         parent.AddChild(column);
 
-        column.AddChild(UiKit.SectionLabel("What taking him in costs, and buys"));
+        column.AddChild(UiKit.SectionLabel(GateText.CostsAndBuys.ToString()));
 
         // The model's four, in its order: the store, his worth, the weeks, the stone.
         Mark[] marks = [Mark.Grain, Mark.Blade, Mark.Sun, Mark.Grave];
@@ -181,7 +180,7 @@ public sealed partial class GateScreen : CanvasLayer
             said.AddThemeConstantOverride("separation", 4);
             line.AddChild(said);
             said.AddChild(UiKit.Body(
-                string.Join(" ", card.Label.ToUpperInvariant().ToCharArray()),
+                string.Join(" ", card.Heading.ToCharArray()),
                 UiKit.Muted,
                 UiKit.NoteSize));
             said.AddChild(UiKit.OnPaper(card.Figure, UiKit.Ink, UiKit.HeadSize + 4, display: true));

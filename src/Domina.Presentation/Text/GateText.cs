@@ -1,6 +1,6 @@
 namespace Domina.Presentation.Text;
 
-/// <summary>What <see cref="GateModel"/> says.</summary>
+/// <summary>What <see cref="GateModel"/> and the gate screen say.</summary>
 internal static class GateText
 {
     public static readonly Phrase EatsTonight = Phrase.Todo("he eats from tonight");
@@ -51,4 +51,31 @@ internal static class GateText
         "{name} is watching. The game gave the name to a man and put him in the gateway; it did not put a badge on him.");
     public static readonly Phrase NameTakenOff =
         Phrase.Todo("A viewer's name was on him and was taken off. The man is the same man.");
+
+    // The sheet and its answers.
+    public static readonly Phrase Title = Phrase.Todo("Someone at the gate");
+    public static readonly Phrase Purpose =
+        Phrase.Todo("He asks for nothing but the food. What taking him in costs, and what it buys.");
+    public static readonly Phrase LetHimIn = Phrase.Todo("Let him in");
+    public static readonly Phrase HeCanWait =
+        Phrase.Todo("He can be left standing until there is room, or sent away.");
+    public static readonly Phrase InTheGateway = Phrase.Todo("standing in the gateway, asking");
+    public static readonly Phrase FromTheChat = Phrase.Todo("FROM THE CHAT");
+    public static readonly Phrase CostsAndBuys = Phrase.Todo("What taking him in costs, and buys");
+
+    // Sending him away, asked once more.
+    public static readonly Phrase SendAwayCorner = Phrase.Todo("send him away ×");
+    public static readonly Phrase SendingAway = Phrase.Todo("Sending {name} away");
+    public static readonly Phrase SendAway = Phrase.Todo("Send him away");
+    public static readonly Phrase LetHimStand = Phrase.Todo("Let him stand");
+    public static readonly Phrase AwayForGood =
+        Phrase.Todo("He walks back down the road, and he does not ask again.");
+    public static readonly Phrase AwayWithTheGoal =
+        Phrase.Todo("He walks back down the road, and what the chat gave for him is spent.");
+
+    // The four cards' labels as they are headed. A language has capitals of its own, so they are written out.
+    public static readonly Phrase EatsTonightHead = Phrase.Todo("HE EATS FROM TONIGHT");
+    public static readonly Phrase WorthTodayHead = Phrase.Todo("HE IS WORTH, TODAY");
+    public static readonly Phrase SixWeeksHead = Phrase.Todo("IN SIX WEEKS, IF HE LIVES");
+    public static readonly Phrase IfHeDiesHead = Phrase.Todo("AND IF HE DIES");
 }

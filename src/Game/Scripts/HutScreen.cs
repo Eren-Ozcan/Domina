@@ -2,6 +2,7 @@ using Domina.Chat;
 using Domina.Core.Dojo;
 using Domina.Core.Model;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -71,9 +72,7 @@ public sealed partial class HutScreen : DojoScreen
     private void Lay(HutSheet sheet)
     {
         _called = sheet.Called is not null;
-        _page = BuildPage(
-            "the hut",
-            "The lit window and the man on the mat. Nothing is named out here — the hut is what it is.");
+        _page = BuildPage(TribunalText.Title.ToString(), TribunalText.Purpose.ToString());
         _kept = _page.GetChildCount();
     }
 
@@ -119,10 +118,8 @@ public sealed partial class HutScreen : DojoScreen
             told.AddThemeConstantOverride("separation", 16);
             sides.AddChild(told);
 
-            VBoxContainer quiet = UiKit.Section(told, "Nobody is called tonight");
-            quiet.AddChild(UiKit.Body(
-                "A man stands here when his honour has fallen far enough that the yard will not let it "
-                + "pass. Until then the hut is the infirmary and nothing else."));
+            VBoxContainer quiet = UiKit.Section(told, TribunalText.NobodyCalled.ToString());
+            quiet.AddChild(UiKit.Body(TribunalText.WhenOneIsCalled.ToString()));
             Abed(told, sheet, fill: true);
             return;
         }
@@ -163,7 +160,7 @@ public sealed partial class HutScreen : DojoScreen
         called.AddThemeConstantOverride("separation", 2);
         beside.AddChild(called);
 
-        called.AddChild(UiKit.SectionLabel("Called at dusk, in front of everyone", onNight: true));
+        called.AddChild(UiKit.SectionLabel(TribunalText.CalledAtDusk.ToString(), onNight: true));
 
         // His record beside his name and not under it: with the vote open and every other man abed the page is full.
         HBoxContainer line = new();
@@ -190,7 +187,7 @@ public sealed partial class HutScreen : DojoScreen
         if (stage == ChatVoteStage.Open)
         {
             heard.AddChild(UiKit.Body(
-                "Viewers say it with !bushi or !ronin, once each. There is no time limit: the day waits until you end the vote.",
+                TribunalText.HowToSpeak.ToString(),
                 UiKit.NightMuted,
                 UiKit.NoteSize + 2));
 
@@ -323,11 +320,11 @@ public sealed partial class HutScreen : DojoScreen
     /// <summary>Who is lying in the hut, and when each of them is up.</summary>
     private static void Abed(Control parent, HutSheet sheet, bool fill = false)
     {
-        VBoxContainer inside = UiKit.Section(parent, "On the mats inside", fill);
+        VBoxContainer inside = UiKit.Section(parent, TribunalText.OnTheMats.ToString(), fill);
 
         if (sheet.Abed.Count == 0)
         {
-            inside.AddChild(UiKit.Body("Nobody. Every man in the yard is on his feet."));
+            inside.AddChild(UiKit.Body(TribunalText.NobodyAbed.ToString()));
             return;
         }
 

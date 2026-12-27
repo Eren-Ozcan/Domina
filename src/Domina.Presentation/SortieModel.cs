@@ -168,7 +168,7 @@ public static class SortieModel
 
         return
         [
-            new SortieTerm(SortieText.Day.ToString(), SortieText.OneDay.With(("draw", DrawText(draw))), Grave: true),
+            new SortieTerm(SortieText.Day.ToString(), OneDay(draw), Grave: true),
             new SortieTerm(
                 SortieText.Party.ToString(),
                 required is int size
@@ -189,6 +189,9 @@ public static class SortieModel
 
         return [.. party.Where(rows.ContainsKey).Select(id => rows[id])];
     }
+
+    /// <summary>What a day out takes: the day itself, and what it draws off the store.</summary>
+    public static string OneDay(Resources draw) => SortieText.OneDay.With(("draw", DrawText(draw)));
 
     private static string DrawText(Resources draw)
     {

@@ -55,9 +55,8 @@ public partial class ProseScanTests
     /// <summary>The screens whose sentences are not in phrases yet. A name is only ever taken off this list.</summary>
     private static readonly string[] Unconverted =
     [
-        "AftermathScreen.cs", "BattleHud.cs", "DayScreen.cs", "DojoHub.cs", "DojoScreen.cs", "FinalNightScreen.cs",
-        "GateScreen.cs", "HutScreen.cs", "NewTermScreen.cs", "PauseScreen.cs", "ProvinceScreen.cs", "SaveSlot.cs",
-        "SavesScreen.cs", "SeasonEndScreen.cs", "SettingsScreen.cs", "SortieScreen.cs", "TitleScreen.cs", "UiKit.cs", "Yard.cs",
+        "DojoHub.cs", "DojoScreen.cs", "NewTermScreen.cs", "PauseScreen.cs", "SaveSlot.cs", "SavesScreen.cs",
+        "SettingsScreen.cs", "TitleScreen.cs", "UiKit.cs", "Yard.cs",
     ];
 
     /// <summary>
@@ -87,9 +86,18 @@ public partial class ProseScanTests
             "display/window/size/window_width_override", "display/window/size/window_height_override",
         ],
 
+        // The name the clock is held under.
+        ["DayScreen.cs"] = ["party"],
+
+        // The theme's own word for a label's typeface.
+        ["BattleHud.cs"] = ["font"],
+
         // The names a carved block of the scenery is kept under.
+        ["HutScreen.cs"] = ["Hut"],
         ["MarketScreen.cs"] = ["Cart"],
         ["SchoolScreen.cs"] = ["Post"],
+        ["SeasonEndScreen.cs"] = ["Board"],
+        ["SortieScreen.cs"] = ["Gate"],
 
         // An analyser's rule and why it is silenced: said to whoever builds the game.
         ["ScreenCulture.cs"] =

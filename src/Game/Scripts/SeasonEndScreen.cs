@@ -1,6 +1,7 @@
 using Domina.Core.Campaign;
 using Domina.Core.Dojo;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -35,8 +36,8 @@ public sealed partial class SeasonEndScreen : DojoScreen
 
         SeasonEndCard card = SeasonModel.Close(dojo);
         VBoxContainer page = BuildPage(
-            "the term, counted",
-            "How the term ended, what it cost, and the names on both sides of that.");
+            SeasonText.EndTitle.ToString(),
+            SeasonText.EndPurpose.ToString());
 
         Judgement(page, card, dojo);
         Letter(page, dojo);
@@ -54,7 +55,7 @@ public sealed partial class SeasonEndScreen : DojoScreen
         foot.AddThemeConstantOverride("separation", 10);
         page.AddChild(foot);
 
-        Button back = new() { Text = "Close the book here" };
+        Button back = new() { Text = SeasonText.CloseTheBook.ToString() };
         back.Pressed += () => Closed?.Invoke();
         foot.AddChild(UiKit.Act(back));
     }
@@ -95,9 +96,7 @@ public sealed partial class SeasonEndScreen : DojoScreen
         };
         said.AddThemeConstantOverride("separation", 0);
         said.AddChild(UiKit.Body(
-            won
-                ? "the last day of the term, and the book is closed on it"
-                : "the book closed early",
+            (won ? SeasonText.EndedOnTheLastDay : SeasonText.EndedEarly).ToString(),
             won ? UiKit.Muted : UiKit.NightMuted,
             UiKit.NoteSize));
         said.AddChild(won
@@ -108,13 +107,14 @@ public sealed partial class SeasonEndScreen : DojoScreen
         VBoxContainer calls = new() { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
         calls.AddThemeConstantOverride("separation", 2);
         calls.AddChild(UiKit.Body(
-            "THE PROVINCE CALLS YOU",
+            SeasonText.ProvinceCallsYou.ToString(),
             won ? UiKit.Muted : UiKit.NightMuted,
             UiKit.NoteSize,
             wrap: false));
+        string called = SeasonEndLines.Called(dojo.Standing.TierOf(Patron.Clerk));
         calls.AddChild(won
-            ? UiKit.OnPaper(Called(dojo), UiKit.Ink, UiKit.HeadSize + 6, display: true)
-            : UiKit.OnNight(Called(dojo), UiKit.PaperInk, UiKit.HeadSize + 6, display: true));
+            ? UiKit.OnPaper(called, UiKit.Ink, UiKit.HeadSize + 6, display: true)
+            : UiKit.OnNight(called, UiKit.PaperInk, UiKit.HeadSize + 6, display: true));
         row.AddChild(calls);
     }
 
@@ -148,17 +148,17 @@ public sealed partial class SeasonEndScreen : DojoScreen
         VBoxContainer said = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         said.AddThemeConstantOverride("separation", 4);
         said.AddChild(UiKit.Body(
-            "THE CLERK'S OFFICE, BY LETTER, ON THE LAST DAY",
+            SeasonText.LetterFrom.ToString(),
             UiKit.Muted,
             UiKit.NoteSize));
 
         // The letter is addressed, because this is the one place in the term the province speaks to
         // the player rather than about the school (design canvas → 6b).
         said.AddChild(UiKit.Body(
-            $"To {dojo.Instructor}, who keeps {dojo.Name}",
+            SeasonText.LetterTo.With(("instructor", dojo.Instructor), ("school", dojo.Name)),
             UiKit.Muted,
             UiKit.BodySize));
-        Label verdict = UiKit.OnPaper(Verdict(tier), UiKit.Ink, UiKit.HeadSize, display: true);
+        Label verdict = UiKit.OnPaper(SeasonEndLines.Letter(tier), UiKit.Ink, UiKit.HeadSize, display: true);
         verdict.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         said.AddChild(verdict);
         row.AddChild(said);
@@ -173,15 +173,13 @@ public sealed partial class SeasonEndScreen : DojoScreen
     /// </remarks>
     private static void Turned(Control parent, DojoState dojo)
     {
-        VBoxContainer panel = UiKit.Section(parent, "Where it turned", fill: true, ratio: 1.35f);
+        VBoxContainer panel = UiKit.Section(parent, SeasonText.WhereItTurned.ToString(), fill: true, ratio: 1.35f);
 
         IReadOnlyList<TurningPoint> points = TurningPoints.Describe(dojo);
 
         if (points.Count == 0)
         {
-            panel.AddChild(UiKit.Body(
-                "Nothing was left unfiled, nobody went hungry and the rival never stood in the yard "
-                + "unanswered. The term was decided in the fights."));
+            panel.AddChild(UiKit.Body(SeasonText.NothingTurned.ToString()));
             return;
         }
 
@@ -200,13 +198,12 @@ public sealed partial class SeasonEndScreen : DojoScreen
         foreach (IGrouping<(string Line, bool Grave), TurningPoint> same in points.GroupBy(point => (point.Line, point.Grave)))
         {
             TurningPoint point = same.First();
-            string[] dates = [.. same.Select(one => one.Number.ToString(System.Globalization.CultureInfo.InvariantCulture))];
 
             HBoxContainer row = new();
             row.AddThemeConstantOverride("separation", 12);
 
             Label when = UiKit.OnPaper(
-                dates.Length == 1 ? point.Day : $"days {string.Join(", ", dates)}",
+                SeasonEndLines.When([.. same.Select(one => one.Number)]),
                 point.Grave ? UiKit.Brick : UiKit.Ink,
                 UiKit.BodySize + 1,
                 display: true);
@@ -231,24 +228,25 @@ public sealed partial class SeasonEndScreen : DojoScreen
             panel.AddChild(board);
         }
 
-        panel.AddChild(UiKit.Note("No single day loses a term. These are the ones that compounded."));
+        panel.AddChild(UiKit.Note(SeasonText.DaysCompounded.ToString()));
     }
 
     /// <summary>The term, counted: the figures the ledger would show.</summary>
     private static void Counted(Control parent, SeasonEndCard card, DojoState dojo)
     {
-        VBoxContainer panel = UiKit.Section(parent, "The term, counted", fill: true);
+        VBoxContainer panel = UiKit.Section(parent, SeasonText.Counted.ToString(), fill: true);
 
-        panel.AddChild(Spread("Days played", Figure(card.Days)));
-        panel.AddChild(Spread("Fights", $"{Figure(card.Victories)} won of {Figure(card.Battles)}"));
+        panel.AddChild(Spread(SeasonText.DaysPlayed.ToString(), Figure(card.Days)));
         panel.AddChild(Spread(
-            "Heads",
-            $"{Figure(card.Heads)} of {Figure(dojo.Season.Tuning.BountyGate)} to the gate"));
-        panel.AddChild(Spread("Weeks with nothing filed", Figure(card.MissedWeeks)));
+            SeasonText.Fights.ToString(), SeasonText.FightsWon.With(("won", card.Victories), ("fought", card.Battles))));
         panel.AddChild(Spread(
-            "Villages",
-            $"{Figure(card.SettlementsHeld)} yours · {Figure(card.SettlementsHis)} his"));
-        panel.AddChild(Spread("Times he stood unanswered", Figure(card.Sacks)));
+            SeasonText.HeadsTaken.ToString(),
+            SeasonText.HeadsToTheGate.With(("heads", card.Heads), ("gate", dojo.Season.Tuning.BountyGate))));
+        panel.AddChild(Spread(SeasonText.WeeksUnfiled.ToString(), Figure(card.MissedWeeks)));
+        panel.AddChild(Spread(
+            SeasonText.Villages.ToString(),
+            SeasonText.VillagesHeld.With(("yours", card.SettlementsHeld), ("his", card.SettlementsHis))));
+        panel.AddChild(Spread(SeasonText.TimesUnanswered.ToString(), Figure(card.Sacks)));
     }
 
     /// <summary>The stone at the shrine, wet and dark.</summary>
@@ -270,7 +268,7 @@ public sealed partial class SeasonEndScreen : DojoScreen
 
         VBoxContainer said = UiKit.Padded(panel, 24, 20);
         said.AddThemeConstantOverride("separation", 10);
-        said.AddChild(UiKit.Headed("Who is not here", onNight: true));
+        said.AddChild(UiKit.Headed(SeasonText.WhoIsNotHere.ToString(), onNight: true));
 
         ScrollContainer scroll = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         said.AddChild(scroll);
@@ -281,7 +279,7 @@ public sealed partial class SeasonEndScreen : DojoScreen
 
         if (card.Dead.Count == 0)
         {
-            names.AddChild(UiKit.Body("Nobody. Every man who started the term finished it.", UiKit.PaperInk));
+            names.AddChild(UiKit.Body(SeasonText.NobodyDied.ToString(), UiKit.PaperInk));
         }
 
         for (int i = 0; i < card.Dead.Count; i++)
@@ -302,13 +300,13 @@ public sealed partial class SeasonEndScreen : DojoScreen
             VBoxContainer cut = new() { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
             cut.AddThemeConstantOverride("separation", -4);
             cut.AddChild(UiKit.OnNight(name, UiKit.PaperInk, UiKit.BodySize + 1, display: true));
-            cut.AddChild(UiKit.Body("in the ground", UiKit.NightMuted, UiKit.NoteSize, wrap: false));
+            cut.AddChild(UiKit.Body(SeasonText.InTheGround.ToString(), UiKit.NightMuted, UiKit.NoteSize, wrap: false));
             row.AddChild(cut);
             names.AddChild(row);
         }
 
         said.AddChild(UiKit.Body(
-            "Their names are cut into the stone at the shrine.",
+            SeasonText.CutIntoTheStone.ToString(),
             UiKit.NightMuted,
             UiKit.NoteSize));
     }
@@ -325,12 +323,12 @@ public sealed partial class SeasonEndScreen : DojoScreen
     /// </remarks>
     private static void Carried(Control parent, SeasonEndCard card, DojoState dojo)
     {
-        VBoxContainer panel = UiKit.Section(parent, "What the school ends holding", fill: true);
+        VBoxContainer panel = UiKit.Section(parent, SeasonText.EndsHolding.ToString(), fill: true);
 
-        panel.AddChild(Reading("Men still standing", Figure(card.Freed.Count)));
-        panel.AddChild(Reading("The chest", $"{Figure(dojo.Resources.Gold)} gold"));
-        panel.AddChild(UiKit.Body("The rack and the buildings", UiKit.Muted, UiKit.BodySize));
-        panel.AddChild(UiKit.OnPaper("kept until the book is closed", UiKit.Ink, UiKit.BodySize + 1, display: true));
+        panel.AddChild(Reading(SeasonText.MenStanding.ToString(), Figure(card.Freed.Count)));
+        panel.AddChild(Reading(SeasonText.TheChest.ToString(), OfferText.Gold.With(("n", dojo.Resources.Gold))));
+        panel.AddChild(UiKit.Body(SeasonText.RackAndBuildings.ToString(), UiKit.Muted, UiKit.BodySize));
+        panel.AddChild(UiKit.OnPaper(SeasonText.KeptUntilClosed.ToString(), UiKit.Ink, UiKit.BodySize + 1, display: true));
 
         // The large letters leave no room for it.
         if (!GameSettings.LargeText)
@@ -342,7 +340,7 @@ public sealed partial class SeasonEndScreen : DojoScreen
         panel.AddChild(UiKit.Rule());
 
         Label last = UiKit.Body(
-            "There is no term after this one. Closing the book frees the slot for a new school.",
+            SeasonText.NoTermAfter.ToString(),
             UiKit.Muted,
             UiKit.NoteSize);
         last.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -362,29 +360,4 @@ public sealed partial class SeasonEndScreen : DojoScreen
 
     private static string Figure(int value) =>
         value.ToString(System.Globalization.CultureInfo.InvariantCulture);
-
-    /// <summary>What the province calls the dojo, off the clerk's own standing.</summary>
-    private static string Called(DojoState dojo) => dojo.Standing.TierOf(Patron.Clerk) switch
-    {
-        StandingTier.Loyal => "Hatamoto",
-        StandingTier.Pleased => "Bushi",
-        StandingTier.Neutral => "A school of the province",
-        StandingTier.Cold => "Barely a school",
-        _ => "Ronin",
-    };
-
-    /// <summary>The letter itself, in the clerk's own register.</summary>
-    private static string Verdict(StandingTier tier) => tier switch
-    {
-        StandingTier.Loyal =>
-            "“The province asked and you answered, and it will say so where it matters. Keep the dojo.”",
-        StandingTier.Pleased =>
-            "“The work was done and the files are in order. The office will remember the school kindly.”",
-        StandingTier.Neutral =>
-            "“The term is closed. Nothing is owed either way, which is not the same as being thought well of.”",
-        StandingTier.Cold =>
-            "“Too much was left unanswered. The office has written it down, and it will be read at the next appointment.”",
-        _ =>
-            "“The province has no further use for the school, and the appointment will not be renewed.”",
-    };
 }

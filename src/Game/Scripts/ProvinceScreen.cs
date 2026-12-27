@@ -1,6 +1,6 @@
-using System.Globalization;
 using Domina.Core.Dojo;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -72,10 +72,7 @@ public sealed partial class ProvinceScreen : DojoScreen
         ArgumentNullException.ThrowIfNull(dojo);
         _dojo = dojo;
 
-        VBoxContainer page = BuildPage(
-            "the province",
-            "Pale villages speak for you, black ones pay him, the rest pay nobody; a filled mark is one push of his. "
-            + "Nothing here is pressed: the board's work moves them.");
+        VBoxContainer page = BuildPage(ProvinceText.Title.ToString(), ProvinceText.Purpose.ToString());
 
         Control sheet = new() { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         page.AddChild(sheet);
@@ -233,21 +230,21 @@ public sealed partial class ProvinceScreen : DojoScreen
         PanelContainer card = new();
         card.AddThemeStyleboxOverride("panel", new PaperBox { Paper = UiKit.Indigo, Line = UiKit.Ink, Inner = UiKit.PaperInk, Inset = 4, Fibre = 0.08f, Shadow = 5 });
         UiKit.Padded(card, 14, 8).AddChild(
-            UiKit.OnNight($"{_dojo.Name} · yours", UiKit.PaperInk, UiKit.HeadSize - 3, display: true));
+            UiKit.OnNight(ProvinceText.TheDojo.With(("dojo", _dojo.Name)), UiKit.PaperInk, UiKit.HeadSize - 3, display: true));
         column.AddChild(card);
     }
 
     /// <summary>The three parties the dojo answers to, each where its business is.</summary>
     private void Patrons()
     {
-        (Patron Who, string What, Vector2 At)[] parties =
+        (Patron Who, Vector2 At)[] parties =
         [
-            (Patron.Clerk, "the offer queue", new Vector2(1160, 396)),
-            (Patron.Guild, "what the market asks", new Vector2(440, 396)),
-            (Patron.Temple, "charms, and the rite", new Vector2(800, 190)),
+            (Patron.Clerk, new Vector2(1160, 396)),
+            (Patron.Guild, new Vector2(440, 396)),
+            (Patron.Temple, new Vector2(800, 190)),
         ];
 
-        foreach ((Patron who, string what, Vector2 at) in parties)
+        foreach ((Patron who, Vector2 at) in parties)
         {
             StandingTier tier = _dojo.Standing.TierOf(who);
             double worth = _dojo.Standing.Of(who);
@@ -267,13 +264,13 @@ public sealed partial class ProvinceScreen : DojoScreen
             row.AddChild(said);
             said.AddThemeConstantOverride("separation", 1);
             said.AddChild(UiKit.OnPaper(
-                $"{who.ToString()} · {tier.ToString().ToLowerInvariant()}",
+                ProvinceLines.Party(who, tier),
                 UiKit.Ink,
                 UiKit.BodySize,
                 display: true));
-            said.AddChild(UiKit.Body(what, UiKit.Muted, UiKit.NoteSize, wrap: false));
+            said.AddChild(UiKit.Body(ProvinceLines.Holds(who), UiKit.Muted, UiKit.NoteSize, wrap: false));
             said.AddChild(UiKit.Body(
-                $"standing {worth.ToString("0", CultureInfo.InvariantCulture)} of 100",
+                ProvinceText.Standing.With(("worth", worth)),
                 UiKit.Muted,
                 UiKit.NoteSize,
                 wrap: false));
@@ -297,17 +294,13 @@ public sealed partial class ProvinceScreen : DojoScreen
 
         VBoxContainer said = new() { CustomMinimumSize = new Vector2(410, 0) };
         said.AddThemeConstantOverride("separation", 3);
-        said.AddChild(UiKit.SectionLabel("The bounty gate"));
+        said.AddChild(UiKit.SectionLabel(ProvinceText.Gate.ToString()));
         said.AddChild(UiKit.OnPaper(
-            $"{taken.ToString(CultureInfo.InvariantCulture)} of "
-            + $"{wanted.ToString(CultureInfo.InvariantCulture)} heads taken",
+            ProvinceText.HeadsTaken.With(("taken", taken), ("wanted", wanted)),
             UiKit.Ink,
             UiKit.HeadSize + 2,
             display: true));
-        said.AddChild(UiKit.Note(
-            taken >= wanted
-                ? "The gate is open; the last night will be called when the term runs out."
-                : "The term closes without a last night unless the rest are brought in."));
+        said.AddChild(UiKit.Note(ProvinceLines.Gate(taken, wanted)));
         row.AddChild(said);
 
         // The heads as tags on a cord: an inked one is taken, a bare one is still on its owner.
@@ -349,19 +342,13 @@ public sealed partial class ProvinceScreen : DojoScreen
         said.AddThemeConstantOverride("separation", 6);
         halves.AddChild(said);
 
-        told.AddChild(UiKit.SectionLabel("What distance costs"));
+        told.AddChild(UiKit.SectionLabel(ProvinceText.Distance.ToString()));
         told.AddChild(UiKit.Body(
-            $"A day away is {draw.Food.ToString(CultureInfo.InvariantCulture)} rice and "
-            + $"{draw.Water.ToString(CultureInfo.InvariantCulture)} water whether anything happens on "
-            + "it or not, and the wages are owed either way."));
+            ProvinceText.DayAway.With(("rice", draw.Food), ("water", draw.Water))));
 
-        said.AddChild(Reading("Rice at the present drain", Days(purse.Food, draw.Food)));
-        said.AddChild(Reading("Water", Days(purse.Water, draw.Water)));
-        said.AddChild(Reading(
-            "The rival moves again",
-            ProvinceModel.Describe(_dojo).UnderRaid
-                ? "he is at the gate"
-                : Words.When(ProvinceModel.Describe(_dojo).DaysToMove)));
+        said.AddChild(Reading(ProvinceText.RiceLasts.ToString(), ProvinceLines.Lasts(purse.Food, draw.Food)));
+        said.AddChild(Reading(ProvinceText.WaterLasts.ToString(), ProvinceLines.Lasts(purse.Water, draw.Water)));
+        said.AddChild(Reading(ProvinceText.RivalMoves.ToString(), ProvinceLines.Rival(ProvinceModel.Describe(_dojo))));
     }
 
     /// <summary>Prints the map as large as it was drawn, or as large as the sheet under it can hold.</summary>
@@ -391,9 +378,4 @@ public sealed partial class ProvinceScreen : DojoScreen
 
     /// <summary>A line with its figure set against the right edge.</summary>
     private static Control Reading(string what, string figure) => UiKit.Reading(what, figure);
-
-    private static string Days(int stock, int draw) =>
-        draw <= 0
-            ? "nothing drawn"
-            : Words.Days(stock / draw);
 }
