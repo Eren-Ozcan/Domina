@@ -270,6 +270,11 @@ the wind-up is longer than these times the charge can break before it even gets 
 because a throwing weapon can hit a winding-up warrior regardless of distance, a ranged enemy
 become the natural counter to the charge.
 
+*Measured 2026-12-26 on the engine's fight, 1,000 seeds a row: of the ranged weapons only the **shuriken** does this (14% of
+charges broken with two throwers, 31% with three). The bow and the throwing spear broke none, since their first shot leaves at
+1.55 and 1.65 s, after the gathering is over. Left so for now: a decision taken on the user's behalf (night duty,
+2026-12-27), no rule or number changed; docs/PROGRESS.md, entry of 2026-12-27.*
+
 ### Why there is no fixed distance threshold
 
 There used to be one — hand-locked at 320 — and it broke two things at once.

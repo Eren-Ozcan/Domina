@@ -30,6 +30,100 @@ The Godot project builds separately: `dotnet build src/Game/Domina.Game.csproj`.
 > warnings — `HudModel.cs` and `ArmorWeightTests.cs`. An old debt, not created in this
 > round; the count did not change on 2026-09-03.
 
+## 2026-12-27 — night duty
+
+Five decisions were waiting. The user asked for the work to go on overnight, and each was taken as it had been recommended to
+them. **All five are decisions taken on the user's behalf (night duty, 27 December)**; none is the user's own answer until they say so.
+
+| Question | Taken | To take it back |
+|---|---|---|
+| Should the bow break a charge | No. Only the shuriken does; GDD §4 says so now | Remove the note in GDD §4; no code changed |
+| Name plates in a crowd | They keep clear of bodies and weapons too, and do not shrink | The change is in `PlateSpread` and `FieldMarks` |
+| The blood and limb filter | Built in its place in Phase 8; the picture is as before unless it is chosen | Take the row off the settings sheet |
+| A windup share for each weapon | Not added before people have played | Nothing was changed |
+| Early Access or a full release | Not decided: `docs/VISION.md` marks it `[test]` and the user's | Nothing was changed |
+
+- **Gore has three levels** on the settings sheet: as drawn, no blood, and no blood with no cut limbs. Below the first a landed
+  blow raises dust, a stump is bound at once, and the log still names what was lost. It counts from the next fight on. The fight
+  itself does not know the level. Looked at side by side for seeds 4, 1373 and 20 (`-- --gore no_blood`).
+- **The chat's commands can be switched off** on the slip that lists them. There are three switches and not five, since `!bushi` and
+  `!ronin` are the two answers to one question; `!no` has none and is always answered. With the voices off no vote is opened
+  over a man, and the yard decides. An old journal replays the same.
+- **The text the screens are given is held to a baseline** (`tests/Domina.Presentation.Tests/Golden`), so the localisation cannot
+  move the English unnoticed. The fights and terms pages move with a balance change too; how to write them anew is in
+  `GoldenBaseline.cs`. `Domina.Presentation/Text` holds the text layer, not used by the game yet.
+- **Mended:** "1 days in the infirmary".
+
+- **The screens no longer take a finished sentence apart** to colour it: the season line, the fight's status line, the closing
+  sheet, the market and the stores are handed their parts (step 2 of `docs/PLAN-LOCALISATION.md`). No word or colour moved.
+- **A two-handed club no longer stays in the other hand** of a man who lost his sword arm; it was drawn twice (seed 20).
+- **Name plates keep clear of bodies, arms and weapons**, and a plate that went away is tied to its man's head. In the tightest
+  knots some body is still covered. The motion was looked at over nine seconds of seed 1373 and is calm.
+  Each man is read about seven times a second and not every frame: read every frame it took the fight from 439 frames a second
+  to 110 (seed 1373, no vsync). Now three runs each on a near-idle machine give medians of 584 to 644 with the old plates and
+  585 to 610 with the new.
+- **No two name plates are drawn over each other in any frame.** Their places were chosen apart, but one sliding to its own could
+  cross another: in up to 0.1% of the frames of three against three, up to 3.1% of four against four. `PlateSpread.KeepApart` puts
+  the front one beside the other. Read frame by frame over ten recorded fights, five of each size: none left.
+  `PlatesOfAFightTests` holds it. What is left: in the worst fight of eight two ties cross in 0.8% of the frames.
+  A plate can also lie on a body: at 6.6 s of seed 1373 the first man's does, his own place being 92% covered; the nearest
+  clear ones are over 100 points to the side. No plate goes further than 205 points from its place over the head (tested).
+
+- **A two-handed weapon falls when its man loses his off arm too**, and he is drawn with bare fists, as the rules have him.
+
+- **The game was silent on this machine**: the recordings stood in `src/Game/Audio` but Godot had never imported them. They are
+  imported now, and `docs/AUDIO.md` says how. A whole fight with its sound is recorded for the user (seed 1373, 32.5 s).
+  The two volumes show on the settings sheet again. **The dust of a fall and a blunt blow** was drawn too faint to see on the
+  ground; it is lighter and larger now (`HitBurst`).
+  Measured: a blow is heard 16 ms after it lands (median), nothing is clipped, the music stays at least 7.9 dB under every blow;
+  the table is in `docs/AUDIO.md`, beside a list of what each of the 62 files is made of.
+
+- **The roster screen speaks in phrases** (step 5a): `RosterText` and `RosterLines`. 55 states compared with the screen as it was,
+  at both text sizes: no word and no picture differs.
+
+- **Reduced motion is on the settings sheet.** The men in the yard hold one pose each and the torches stand still; the fighting is
+  as before. Nothing else in the game moves on its own. With it on, two frames of the yard a second apart are the same.
+
+- **The five drills stand on the ground.** The poses were made for the old stand-in figure: the man at his presses and the one
+  running hung in the air. They are drawn again for the drawn men, tall and short, and whoever is at his presses goes to the near row.
+
+- **Every sentence `Domina.Presentation` writes is a phrase now** (steps 3 and 4 of `docs/PLAN-LOCALISATION.md`), all English, no
+  Turkish written. What the core names is shown through `Text/Names.cs`; the save, the journal, the mastery and the art go on by
+  the core's name. The chat project returns codes for its troubles, and `ChatStanding.Say` holds the words. `ProseScanTests`
+  fails on a sentence written outside `Text/`.
+
+- **Every screen speaks in phrases now** (steps 5 and 7), all English. A load says what it could not carry as a code, and the
+  journal keeps the English line. The language is a setting; its row is hidden until the Turkish is written. Switched fourteen times
+  over the title, the introduction and the stopped yard in a copy with the row shown: the hand, the hour and the slips stay.
+- **A school without a shrine says where one comes from:** the charm box names the post, and the days left while it goes up.
+- **The settings sheet fits at the larger size again:** the sound rows had pushed its foot off the screen; "Put everything back"
+  stands under the keys now.
+- **An audit of three whole fights and four screens at both text sizes** found and mended: a stunned man "knocked off his feet"
+  while he stands; a man whose nerve broke read as if the player had called him; masters counted in the infirmary and in the
+  beds; a man back from the hut shown at a drill he was not on, with no way to put him back on it; wages missing from the day's
+  account and taken off the stores in the journal; the rice and water a beaten
+  band left never told; "unhurt" said of a man who was hit; won fights called fights; the career of
+  a dead man weighed; the strip running to the edge of the screen when the stores are full.
+- **What that audit had left is closed too.** The cart counts the men the purse can buy together, cheapest first, within the free
+  beds. A blow met on the guard is told, for both sides. Once the fight is over the men standing walk clear of the dead
+  (`StandAside`, drawing only): over 800 fights a man stood on a body at the end of 591 before, and of none after. The point of
+  the sword is on the roster's plate (`PlateFraming`), except for a man who has lost his sword arm.
+- **Measured and waiting for the user:** a blade in the yard passes over another man's trunk or head 7.5% of the time with four
+  men drilling, 58% with six and 94% with eight, and spacing alone does not mend it. A name plate covers part of a raised weapon
+  in 18 to 22% of frames, for 0.08 s at a time, mostly the man's own.
+- **The charms come down with the page** on the roster while the long rack beside them goes on.
+- **Sentences the rules contradict are mended:** a head's honour goes to each man who comes home, not to one; a term that ran its
+  length unwon is not "closed early"; the road to a head is never read; what the clerk's and the temple's regard changes; the
+  weapon master's post opens with the Armoury; the seed is printed whole, where two of its nine digits were left out; "morale" is
+  "spirits" everywhere; the settings say all that goes back.
+
+Verification (2026-12-27): Core 749, Presentation 948, Chat 295, Sim 116, Game 451 green; the game's build has 0 warnings. 653
+states of the screens were compared with the screens before step 5. The English baseline moved in nine places, each on purpose:
+the honour, the board's line, the seed, the stun, the broken nerve, the wages, the spoils, the guard and "on his feet".
+
+**Next:** the Turkish (step 8) and the letters it needs (step 6). Both wait for the user: the font download, the language rule in
+`CLAUDE.md`, and the language of a first launch.
+
 ## 2026-12-26 — the one-armed man's weapon, and a chat that means harm
 
 One rule was added, the ceiling on naming at the end of this entry; no price and no other number changed.

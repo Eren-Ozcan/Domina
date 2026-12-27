@@ -72,7 +72,7 @@ was decided. #13 closed on 2026-10-01 and the placement was never written; it is
 | **Field features** (fog, mud, a narrow bridge, night, tate) | **After Phase C** of `docs/PLAN-ENGINE-RESOLUTION.md`, written once, inside the engine fight, then measured on the bed feature by feature | They enter the resolver as multipliers (GDD "Field features"), and Phase C rewrites the resolver. Written before C they are written twice; the narrow bridge also depends on the real collision #25 kept. Not in the code today |
 | **The chat bot and the pool window**, `!no` lifetime | **Phase 5, starting now** — in parallel with Phase C | Phase 5 depends only on phase 1 ("Path to 1.0" below, step 1); it does not touch the fight. Today `Domina.Chat` holds only `ViewerGate.cs` and `Domina.Chat.Tests` holds no tests |
 | **The crowd indicator** | **Phase 6** | It is the single-player face of the same systems |
-| **The story cast** (fixed-name targets, a horde that grows on defeat, the night raid) | Its open remainder goes with **Phase 4**'s follow-up | The night raid arrives through the rival's ladder (`Dojo/Province.cs`) and Kurogane's men sit on the curve; whether the fixed-name targets and their growth on defeat are complete was not verified in this review — check against GDD "The story cast and the night raid" before starting |
+| **The story cast** (fixed-name targets, a horde that grows on defeat, the night raid) | Its open remainder goes with **Phase 4**'s follow-up | The night raid arrives through the rival's ladder (`Dojo/Province.cs`) and Kurogane's men sit on the curve; checked 2026-12-27: **the fixed-name targets and their growth on defeat are not written** (`Campaign/Bounty.cs` draws every target). Before the code the user has to say who they are, how many, their fixed stats and gear, when each is posted and who gathers beside them. The first four bouts of the last night are all plain seniors too, where `docs/STORY.md` puts the brother fourth |
 
 **The order this gives:** Phase C (the engine) and Phase 5.1-5.3 (the chat core and the Twitch spike)
 run side by side; the field features follow Phase C; Phase 6 follows Phase 5. Pillar 4 of
@@ -742,14 +742,16 @@ streamer demo; verify prices on the AWS pricing page when the work starts.
 
 ## Phase 8 — Polish · M
 
-- [ ] Localisation infrastructure (TR/EN) — leave no hardcoded text
+- [ ] Localisation infrastructure (TR/EN) — leave no hardcoded text. The steps are in `docs/PLAN-LOCALISATION.md`; 0 to 5
+      and 7 are in since 2026-12-27; the fonts and the Turkish itself are left
 - [ ] Sound design, music
-- [ ] Settings, key binding, accessibility (a gore filter included)
+- [ ] Settings, key binding, accessibility (a gore filter included) — key binding, text size, the gore level
+      and reduced motion are in (the last two on 2026-12-27); a real pad has not been tried
 - [x] Onboarding/tutorial — because it is an automatic combat game, "what am I controlling"
       has to be explained clearly. Written 2026-12-25 as the guide of the first days (`docs/UI-PAPER-THEATRE.md`); not yet
       read by a player who does not know the game
-- [ ] The streamer mode settings screen: the channel name, switching commands on and off, the
-      gore level
+- [x] The streamer mode settings screen: the channel name, switching commands on and off, the
+      gore level (2026-12-27; no live channel has been tried)
 
 ---
 
@@ -758,7 +760,8 @@ streamer demo; verify prices on the AWS pricing page when the work starts.
 - [ ] Balance passes with the batch simulation tool from phase 1
 - [ ] A playtest re-check of the honour numbers locked under Open Decision #8 (2026-09-12: the
       thresholds, the decay rate); the targeted-command coefficient is read again once chat is live
-- [ ] Griefing testing: simulate malicious chat scenarios
+- [x] Griefing testing: simulate malicious chat scenarios — `GriefingTests`, with the day's ceiling on what a man is moved by
+      (GDD §6); a real raid on a live channel is part of the streamer playtest below
 - [ ] A closed playtest → a streamer playtest (the chat mechanics can **only be tested in a real
       stream** — plan this early)
 - [ ] Steam Next Fest / a demo

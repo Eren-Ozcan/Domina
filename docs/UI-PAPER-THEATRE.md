@@ -56,7 +56,8 @@ the account of the build.
 | The streamer's own blocked names, on a slip off the settings sheet | `SettingsScreen.ShowBlocked`, `UsernameFilter` in `Domina.Chat` |
 | *Strike this name*, wherever a viewer's name is first on a man | `UiKit.Strike` in `GateScreen.cs`, `MarketScreen.cs`, `RosterScreen.cs` |
 | The chat's goal and its bar, built and switched off | `Yard.ShowGoal`, `GoalModel`, `BitsGoal` in `Domina.Chat` |
-| What viewers can type, on a slip off the settings sheet | `SettingsScreen.cs`, `ChatWords` |
+| What viewers can type, with a switch for each, on a slip off the settings sheet | `SettingsScreen.cs`, `ChatWords`, `ChatCommands` in `Domina.Chat` |
+| How much gore is drawn, a row under the picture settings | `SettingsScreen.cs`, `GoreModel` in `Domina.Presentation` |
 | A viewer's name no font can print is not given to anybody | `ChatLetters.cs` |
 | An order that came back undone (10a) | `DojoScreen.Returned`, used by the rack's refusals |
 | Three terms kept, and an overwrite shaped unlike a load (6c) | `SavesScreen.cs`, `SaveSlot` (three slots) |
