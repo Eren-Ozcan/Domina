@@ -1,6 +1,7 @@
 using Domina.Core.Dojo;
 using Domina.Core.Model;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -24,15 +25,14 @@ namespace Domina.Game;
 public sealed partial class RosterScreen : DojoScreen
 {
     /// <inheritdoc/>
-    protected override string SheetTitle => "the men";
+    protected override string SheetTitle => RosterText.Title.ToString();
 
     /// <inheritdoc/>
     /// <remarks>On the first man, and not on the arrows, which stand before the list.</remarks>
     protected override Control? StartsOn => _list.GetChildOrNull<Control>(0);
 
     /// <inheritdoc/>
-    protected override string SheetLine =>
-        "Everyone who sleeps in the hut: what he has become, what he is carrying it with, and what the season has taken out of him.";
+    protected override string SheetLine => RosterText.Purpose.ToString();
 
     private static readonly Color ReadyColor = InkColor;
     private static readonly Color TrainingColor = PendingColor;
@@ -71,6 +71,8 @@ public sealed partial class RosterScreen : DojoScreen
     private VBoxContainer _rackRows = null!;
     private Label _charmLabel = null!;
     private VBoxContainer _charmRows = null!;
+    private VBoxContainer _charmColumn = null!;
+    private Control _charmDrop = null!;
     private WarriorPortrait _portrait = null!;
     private Label _portraitCaption = null!;
     private WarriorId? _selected;
@@ -125,6 +127,8 @@ public sealed partial class RosterScreen : DojoScreen
         detail.AddChild(BuildDetailPanel());
         PaperFold.On(detail, UiKit.Mount);
         split.AddChild(detail);
+        detail.GetVScrollBar().ValueChanged += _ => KeepCharmsInSight(detail);
+        _charmColumn.Resized += () => KeepCharmsInSight(detail);
 
         Refresh();
     }
@@ -172,8 +176,8 @@ public sealed partial class RosterScreen : DojoScreen
         // putting the man on the left and what he carries on the right rather than running one column
         // down the middle (docs/REFERENCE-DOMINA-UI.md §3).
         HBoxContainer body = Pair(panel);
-        BuildMan(UiKit.Section(body, "the man", fill: true));
-        VBoxContainer kit = UiKit.Section(body, "what he carries", fill: true);
+        BuildMan(UiKit.Section(body, RosterText.TheMan.ToString(), fill: true));
+        VBoxContainer kit = UiKit.Section(body, RosterText.Carries.ToString(), fill: true);
         _gearTerms = new VBoxContainer();
         kit.AddChild(_gearTerms);
         if (GameSettings.LargeText)
@@ -181,7 +185,7 @@ public sealed partial class RosterScreen : DojoScreen
             kit.AddThemeConstantOverride("separation", 6);
         }
 
-        kit.AddChild(UiKit.Headed("what is asked of him"));
+        kit.AddChild(UiKit.Headed(RosterText.Asked.ToString()));
         BuildOrders(kit);
 
         HBoxContainer counters = Pair(panel);
@@ -190,7 +194,7 @@ public sealed partial class RosterScreen : DojoScreen
         // a decision about the man, not about his kit: the weapon he carries and the mastery he built on
         // it are already printed above, and this is where a player asks "should he be holding
         // that" (docs/GDD.md §10, Open Decision #21).
-        VBoxContainer rack = UiKit.Section(counters, "the rack", fill: true);
+        VBoxContainer rack = UiKit.Section(counters, RosterText.Rack.ToString(), fill: true);
         _rackLabel = UiKit.Body();
         rack.AddChild(_rackLabel);
         _rackRows = new VBoxContainer();
@@ -199,7 +203,13 @@ public sealed partial class RosterScreen : DojoScreen
 
         // The charms sit beside the rack because they are the other thing carried onto the field, and
         // unlike the path they can be moved from one man to another on any day (docs/GDD.md §10).
-        VBoxContainer charms = UiKit.Section(counters, "charms", fill: true);
+        // The rack is several screens long and they are a few lines, so they come down along it (KeepCharmsInSight).
+        _charmColumn = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _charmColumn.AddThemeConstantOverride("separation", 0);
+        counters.AddChild(_charmColumn);
+        _charmDrop = new Control();
+        _charmColumn.AddChild(_charmDrop);
+        VBoxContainer charms = UiKit.Section(_charmColumn, RosterText.Charms.ToString(), fill: true);
         _charmLabel = UiKit.Body();
         charms.AddChild(_charmLabel);
         _charmRows = new VBoxContainer();
@@ -207,6 +217,23 @@ public sealed partial class RosterScreen : DojoScreen
         charms.AddChild(_charmRows);
 
         return panel;
+    }
+
+    /// <summary>Brings the charms down with the page while the rack beside them goes on.</summary>
+    /// <remarks>
+    /// The rack makes the row as high as it is. The charms' paper starts lower in it by as much as has gone out of
+    /// sight, and never so low that its last line would not fit: neither the page nor the rack changes its length.
+    /// </remarks>
+    private void KeepCharmsInSight(ScrollContainer page)
+    {
+        Control paper = _charmColumn.GetChild<Control>(1);
+        float gone = page.GlobalPosition.Y - _charmColumn.GlobalPosition.Y;
+        float room = _charmColumn.Size.Y - paper.GetCombinedMinimumSize().Y;
+        float drop = Mathf.Round(Mathf.Clamp(gone, 0, Mathf.Max(0, room)));
+        if (!Mathf.IsEqualApprox(drop, _charmDrop.CustomMinimumSize.Y))
+        {
+            _charmDrop.CustomMinimumSize = new Vector2(0, drop);
+        }
     }
 
     private static HBoxContainer Pair(Control parent)
@@ -267,13 +294,13 @@ public sealed partial class RosterScreen : DojoScreen
 
         _nameEdit = new LineEdit
         {
-            PlaceholderText = "New name",
+            PlaceholderText = RosterText.NewName.ToString(),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
         };
         _nameEdit.TextChanged += _ => UpdateRenameControls();
         renameRow.AddChild(_nameEdit);
 
-        _renameButton = new Button { Text = "Rename" };
+        _renameButton = new Button { Text = RosterText.Rename.ToString() };
         _renameButton.Pressed += Guarded(_dojo, ApplyRename);
         renameRow.AddChild(_renameButton);
 
@@ -287,7 +314,7 @@ public sealed partial class RosterScreen : DojoScreen
         _drillPicker = new OptionButton();
         foreach (Drill drill in Enum.GetValues<Drill>())
         {
-            _drillPicker.AddItem(DrillName(drill), (int)drill);
+            _drillPicker.AddItem(RosterLines.Drill(drill), (int)drill);
         }
 
         _drillPicker.ItemSelected += index => AssignDrill((Drill)_drillPicker.GetItemId((int)index));
@@ -301,7 +328,7 @@ public sealed partial class RosterScreen : DojoScreen
         HBoxContainer feast = new();
         feast.AddThemeConstantOverride("separation", 12);
         orders.AddChild(feast);
-        _feastButton = new Button { Text = "Hold a feast" };
+        _feastButton = new Button { Text = RosterText.HoldAFeast.ToString() };
         _feastButton.Pressed += Guarded(_dojo, Feast);
         feast.AddChild(_feastButton);
         _feastNotice = UiKit.Body();
@@ -319,13 +346,13 @@ public sealed partial class RosterScreen : DojoScreen
 
         // Releasing a man cannot be undone and costs nothing to press, so it is asked about on a sheet
         // that names him and what goes with him (see CutConfirm).
-        _releaseButton = UiKit.Danger(new Button { Text = "End his term", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        _releaseButton = UiKit.Danger(new Button { Text = RosterText.EndHisTerm.ToString(), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
         _releaseButton.Pressed += Guarded(_dojo, Release);
         cuts.AddChild(_releaseButton);
 
         // Retirement is the other irreversible move: what the dojo gets back is a man who eats nothing
         // and can hold a post, and what it loses is a sword it cannot have back.
-        _retireButton = UiKit.Danger(new Button { Text = "Retire him", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        _retireButton = UiKit.Danger(new Button { Text = RosterText.RetireHim.ToString(), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
         _retireButton.Pressed += Guarded(_dojo, Retire);
         cuts.AddChild(_retireButton);
 
@@ -365,7 +392,7 @@ public sealed partial class RosterScreen : DojoScreen
                 // The dead stand at the foot of the list already; the line is what says where the men end.
                 parted = true;
                 _list.AddChild(UiKit.Rule());
-                _list.AddChild(UiKit.SectionLabel("The dead"));
+                _list.AddChild(UiKit.SectionLabel(RosterText.TheDead.ToString()));
             }
 
             // The same card the party list and the arena HUD print. Outside a fight there is no current
@@ -373,9 +400,9 @@ public sealed partial class RosterScreen : DojoScreen
             // spirits, which is the number that decides how he fights today.
             Button button = UiKit.UnitButton(
                 row.Name,
-                PathName(row.Path),
+                RosterLines.Path(row.Path),
                 MoraleScale.Clamp(row.Morale) / MoraleScale.Max,
-                RowText(row),
+                RosterLines.Card(row),
                 bar: StatusColor(row.Status),
                 ours: row.IsAlive && row.Status != RosterStatus.Freed,
                 selected: row.Id == _selected,
@@ -396,19 +423,16 @@ public sealed partial class RosterScreen : DojoScreen
         }
 
         RosterSummary summary = RosterModel.Summarize(_dojo);
-        _summary.Text =
-            $"Day {_dojo.Day}  ·  Roster {summary.Living}/{summary.Beds}  ·  Ready {summary.Fit}" +
-            $"  ·  Infirmary {summary.Recovering}  ·  Dead {summary.Fallen}" +
-            (summary.Freed > 0 ? $"  ·  Walked out {summary.Freed}" : string.Empty) +
-            $"  ·  Party of at most {summary.PartyCapacity}" +
-            $"  ·  Spirits {BandName(RosterModel.Band(summary.Morale))} ({summary.Morale:0})";
+        _summary.Text = RosterLines.Summary(_dojo.Day, summary);
 
         UpdateFeastControls(summary);
 
         int place = _selected is WarriorId shown ? IndexOf(rows, shown) : -1;
-        Shut(_previousButton, place <= 0 ? "Nobody stands before him on the list." : null);
-        Shut(_nextButton, place < 0 || place >= rows.Count - 1 ? "Nobody stands after him on the list." : null);
-        _placeLabel.Text = place < 0 ? string.Empty : $"{place + 1} of {rows.Count}";
+        Shut(_previousButton, place <= 0 ? RosterText.NobodyBefore.ToString() : null);
+        Shut(_nextButton, place < 0 || place >= rows.Count - 1 ? RosterText.NobodyAfter.ToString() : null);
+        _placeLabel.Text = place < 0
+            ? string.Empty
+            : RosterText.Place.With(("place", place + 1), ("count", rows.Count));
 
         ShowDetail(rows.FirstOrDefault(r => r.Id == _selected));
     }
@@ -460,14 +484,14 @@ public sealed partial class RosterScreen : DojoScreen
         if (row.Name is null)
         {
             _name.Text = string.Empty;
-            _status.Text = "The roster is empty.";
+            _status.Text = RosterText.EmptyRoster.ToString();
             _record.Text = string.Empty;
             Clear(_condition);
             Clear(_statTerms);
             Clear(_gearTerms);
             _nameEdit.Editable = false;
-            Shut(_drillPicker, "There is nobody to drill.");
-            Shut(_renameButton, "There is nobody to name.");
+            Shut(_drillPicker, RosterText.NobodyToDrill.ToString());
+            Shut(_renameButton, RosterText.NobodyToName.ToString());
             _strikeButton.Visible = false;
             _releaseButton.Visible = false;
             _retireButton.Visible = false;
@@ -482,36 +506,34 @@ public sealed partial class RosterScreen : DojoScreen
         WarriorStats live = row.EffectiveStats;
 
         _name.Text = row.Name;
-        _status.Text = row.RecoveryDaysRemaining > 0
-            ? $"{StatusName(row.Status)}, {Words.Days(row.RecoveryDaysRemaining)}"
-            : StatusName(row.Status);
+        _status.Text = RosterLines.Status(row.Status, row.RecoveryDaysRemaining);
         _status.AddThemeColorOverride("font_color", StatusColor(row.Status));
         _record.Text = row.IsAlive
-            ? $"Training days {row.TrainingDays}"
-            : "This warrior died — the record stays on the roster.";
+            ? RosterText.TrainingDays.With(("n", row.TrainingDays))
+            : RosterText.DiedRecord.ToString();
 
         Clear(_condition);
         if (row.IsAlive)
         {
             GridContainer grid = Runs(_condition);
-            Run(grid, "honour", $"{row.Honor:0}", row.Honor / 100, UiKit.Indigo);
+            Run(grid, RosterText.Honour.ToString(), $"{row.Honor:0}", row.Honor / 100, UiKit.Indigo);
             Run(
                 grid,
-                "spirits",
-                $"{BandName(RosterModel.Band(row.Morale))} ({row.Morale:0})",
+                RosterText.Spirits.ToString(),
+                RosterLines.Spirits(row.Morale),
                 MoraleScale.Clamp(row.Morale) / MoraleScale.Max,
                 UiKit.Good);
         }
 
         _portrait.Print(row);
-        _portraitCaption.Text = row.IsAlive ? PathName(row.Path) : "fallen";
+        _portraitCaption.Text = row.IsAlive ? RosterLines.Path(row.Path) : RosterText.FallenCaption.ToString();
 
         ShowStats(raw, live);
         ShowGear(row);
 
         _strikeButton.Visible = row.ViewerNamed;
         _nameEdit.Editable = row.IsAlive && row.Status != RosterStatus.Freed;
-        Shut(_drillPicker, row.IsFitForCampaign ? null : "Only a man who can stand on the ground is given a drill.");
+        Shut(_drillPicker, row.IsFitForCampaign ? null : RosterText.CannotDrill.ToString());
         UpdateReleaseControls(row);
         UpdateRetirementControls(row);
         _drillPicker.Select(_drillPicker.GetItemIndex((int)row.Drill));
@@ -534,14 +556,14 @@ public sealed partial class RosterScreen : DojoScreen
         GridContainer grid = Runs(_statTerms);
 
         // Health and wind run past a hundred and the rest do not, so those two are measured on a longer rule.
-        Stat(grid, "health", raw.MaxHealth, live.MaxHealth, 180);
-        Stat(grid, "stamina", raw.MaxStamina, live.MaxStamina, 180);
-        Stat(grid, "aggression", raw.Aggression, live.Aggression);
-        Stat(grid, "strength", raw.Strength, live.Strength);
-        Stat(grid, "accuracy", raw.Accuracy, live.Accuracy);
-        Stat(grid, "speed", raw.Speed, live.Speed);
-        Stat(grid, "defence", raw.Defense, live.Defense);
-        Stat(grid, "evasion", raw.Evasion, live.Evasion);
+        Stat(grid, RosterText.Health.ToString(), raw.MaxHealth, live.MaxHealth, 180);
+        Stat(grid, RosterText.Stamina.ToString(), raw.MaxStamina, live.MaxStamina, 180);
+        Stat(grid, RosterText.Aggression.ToString(), raw.Aggression, live.Aggression);
+        Stat(grid, RosterText.Strength.ToString(), raw.Strength, live.Strength);
+        Stat(grid, RosterText.Accuracy.ToString(), raw.Accuracy, live.Accuracy);
+        Stat(grid, RosterText.Speed.ToString(), raw.Speed, live.Speed);
+        Stat(grid, RosterText.Defence.ToString(), raw.Defense, live.Defense);
+        Stat(grid, RosterText.Evasion.ToString(), raw.Evasion, live.Evasion);
     }
 
     /// <summary>A block of measured lines: the name, the run, the figure.</summary>
@@ -574,17 +596,20 @@ public sealed partial class RosterScreen : DojoScreen
         HBoxContainer carried = new();
         carried.AddThemeConstantOverride("separation", 14);
         _gearTerms.AddChild(carried);
-        VBoxContainer hand = Carried(carried, ItemArtKinds.OfWeapon(row.WeaponName), GameSettings.LargeText ? new Vector2(98, 72) : ItemArtIcon.CarriedPlate, "weapon", row.WeaponName);
-        hand.AddChild(UiKit.Note(row.WeaponSkill > 0 ? $"mastery {row.WeaponSkill * 100:0}%" : "no mastery yet", wrap: false));
+        VBoxContainer hand = Carried(carried, ItemArtKinds.OfWeapon(row.WeaponName), GameSettings.LargeText ? new Vector2(98, 72) : ItemArtIcon.CarriedPlate, RosterText.Weapon.ToString(), Names.Weapon(row.WeaponName));
+        string mastery = row.WeaponSkill > 0
+            ? RosterText.Mastery.With(("share", row.WeaponSkill * 100))
+            : RosterText.NoMastery.ToString();
+        hand.AddChild(UiKit.Note(mastery, wrap: false));
         hand.AddChild(ItemArtGauge.Of(row.WeaponSkill, UiKit.Good));
 
-        VBoxContainer worn = Carried(carried, ItemArtKinds.OfArmour(row.ArmorName), ItemArtIcon.CoatPlate, "armour", row.ArmorName);
-        worn.AddChild(UiKit.Note($"wear {row.ArmorWear:0.0}", wrap: false));
+        VBoxContainer worn = Carried(carried, ItemArtKinds.OfArmour(row.ArmorName), ItemArtIcon.CoatPlate, RosterText.Armour.ToString(), Names.Armour(row.ArmorName));
+        worn.AddChild(UiKit.Note(RosterText.Wear.With(("wear", row.ArmorWear)), wrap: false));
 
         GridContainer grid = UiKit.Terms(_gearTerms);
         grid.Columns = 4;
-        UiKit.Term(grid, "limbs", LostText(row.Lost), Mark.None, row.Lost == BodyPartSet.None ? MutedColor : WarningColor, wrap: true);
-        UiKit.Term(grid, "path", PathName(row.Path), Mark.None);
+        UiKit.Term(grid, RosterText.Limbs.ToString(), RosterLines.Lost(row.Lost), Mark.None, row.Lost == BodyPartSet.None ? MutedColor : WarningColor, wrap: true);
+        UiKit.Term(grid, RosterText.Path.ToString(), RosterLines.Path(row.Path), Mark.None);
     }
 
     /// <summary>One thing he has on him, drawn, with its name beside it.</summary>
@@ -626,15 +651,12 @@ public sealed partial class RosterScreen : DojoScreen
 
         if (QuartermasterModel.Rack(_dojo, row.Id) is not RackCard rack)
         {
-            _rackLabel.Text = "Nothing is put in a dead man's hand.";
+            _rackLabel.Text = RosterText.DeadHand.ToString();
             _rackLabel.AddThemeColorOverride("font_color", MutedColor);
             return;
         }
 
-        _rackLabel.Text = rack.Mastery > 0
-            ? $"He carries {rack.Carrying.Name}, {rack.Mastery * 100:0}% mastered."
-              + " Changing weapon leaves that behind."
-            : $"He carries {rack.Carrying.Name}.";
+        _rackLabel.Text = RosterLines.Carrying(rack.Carrying.Name, rack.Mastery);
         _rackLabel.AddThemeColorOverride("font_color", InkColor);
 
         bool armable = row.IsAlive && row.Status != RosterStatus.Freed;
@@ -651,21 +673,20 @@ public sealed partial class RosterScreen : DojoScreen
             Weapon weapon = offer.Weapon;
             line.AddChild(ItemArtIcon.Of(ItemArtKinds.Of(weapon), plate, grey: !offer.CanBuy && offer.Refusal != CounterRefusal.AlreadyCarried));
             line.AddChild(Told(
-                weapon.Name,
-                $"{weapon.Damage:0} damage every {weapon.AttackSeconds:0.00}s"
-                    + (offer.Wasted ? "\nwasted: untrained hand" : string.Empty),
+                Names.Weapon(weapon.Name),
+                RosterLines.WeaponTerms(weapon.Damage, weapon.AttackSeconds, offer.Wasted),
                 offer.Wasted ? PendingColor : InkColor,
-                weapon.TwoHanded ? "two-handed" : string.Empty));
+                weapon.TwoHanded ? RosterText.TwoHanded.ToString() : string.Empty));
 
             Button buy = new()
             {
-                Text = $"Arm him ({offer.Price})",
+                Text = RosterText.ArmHim.With(("price", offer.Price)),
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
                 CustomMinimumSize = new Vector2(140, 0),
             };
             Shut(buy, !armable
-                ? "He has left the roster; nothing is put in his hand."
-                : offer.CanBuy ? null : RackReason(offer.Refusal));
+                ? RosterText.GoneFromRoster.ToString()
+                : offer.CanBuy ? null : RosterLines.RackRefusal(offer.Refusal));
 
             WeaponOffer chosen = offer;
             buy.Pressed += Guarded(_dojo, () => Arm(row.Id, chosen));
@@ -741,22 +762,15 @@ public sealed partial class RosterScreen : DojoScreen
         else
         {
             Returned(
-                $"{warrior.Name} · armed with {offer.Weapon.Name} · {offer.Price} gold",
-                "The rack would not sell it: the purse will not cover it, or it is the weapon already "
-                + $"in his hand ({had}).",
-                "He marches with the weapon he has.",
-                "Nothing. The money never left the chest, and the rack will take the same order tomorrow.");
+                RosterText.ArmOrdered.With(
+                    ("name", warrior.Name), ("weapon", Names.Weapon(offer.Weapon.Name)), ("price", offer.Price)),
+                RosterText.ArmRefused.With(("weapon", Names.Weapon(had))),
+                RosterText.ArmCost.ToString(),
+                RosterText.ArmNotCost.ToString());
         }
 
         Refresh();
     }
-
-    private static string RackReason(CounterRefusal refusal) => refusal switch
-    {
-        CounterRefusal.TooExpensive => "The purse will not cover it.",
-        CounterRefusal.AlreadyCarried => "It is already in his hand.",
-        _ => string.Empty,
-    };
 
     /// <summary>
     /// The charms he wears, the slots he has left, and the temple's stall.
@@ -772,18 +786,19 @@ public sealed partial class RosterScreen : DojoScreen
 
         if (row.CharmSlots <= 0)
         {
-            _charmLabel.Text = "The shrine is not standing.";
+            _charmLabel.Text = RosterText.NoShrine.ToString();
             return;
         }
 
         IReadOnlyList<OmamoriKind> worn = row.Charms ?? [];
-        _charmLabel.Text = $"He wears {worn.Count} of {row.CharmSlots}.";
+        _charmLabel.Text = RosterText.HeWears.With(("worn", worn.Count), ("slots", row.CharmSlots));
 
         List<Button[]> column = [];
         foreach (OmamoriKind charm in worn)
         {
             OmamoriKind kind = charm;
-            Button off = new() { Text = $"Take off — {Omamori.Find(kind).Name}" };
+            string taken = Names.Charm(Omamori.Find(kind).Name);
+            Button off = new() { Text = RosterText.TakeOff.With(("charm", taken)) };
             off.Pressed += Guarded(_dojo, () =>
             {
                 _dojo.UnfitCharm(row.Id, kind);
@@ -808,18 +823,18 @@ public sealed partial class RosterScreen : DojoScreen
             // cost the same and give 4 to 40 points, so a row without it would hide the whole
             // decision behind five identical price tags.
             line.AddChild(Told(
-                charm.Name,
-                $"+{charm.Bonus:0.#} {StatOf(charm.Kind)}\nin store {held}",
+                Names.Charm(charm.Name),
+                RosterLines.CharmTerms(charm.Kind, charm.Bonus, held),
                 held > 0 ? InkColor : MutedColor));
 
             OmamoriKind kind = charm.Kind;
 
             Button buy = new()
             {
-                Text = $"Buy ({charm.Price})",
+                Text = RosterText.Buy.With(("price", charm.Price)),
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             };
-            Shut(buy, _dojo.Resources.Gold < charm.Price ? "The purse will not cover it." : null);
+            Shut(buy, _dojo.Resources.Gold < charm.Price ? RosterText.PurseShort.ToString() : null);
             buy.Pressed += Guarded(_dojo, () =>
             {
                 _dojo.BuyCharm(kind);
@@ -828,10 +843,10 @@ public sealed partial class RosterScreen : DojoScreen
             });
             line.AddChild(buy);
 
-            Button fit = new() { Text = "Fit", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+            Button fit = new() { Text = RosterText.Fit.ToString(), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
             Shut(fit, held == 0
-                ? "There is none of it in the store."
-                : room ? null : "He has no room for another charm.");
+                ? RosterText.NoneInStore.ToString()
+                : room ? null : RosterText.NoRoomForCharm.ToString());
             fit.Pressed += Guarded(_dojo, () =>
             {
                 _dojo.FitCharm(row.Id, kind);
@@ -840,8 +855,8 @@ public sealed partial class RosterScreen : DojoScreen
             });
             line.AddChild(fit);
 
-            Button sell = new() { Text = "Sell", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-            Shut(sell, held == 0 ? "There is none of it in the store." : null);
+            Button sell = new() { Text = RosterText.Sell.ToString(), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+            Shut(sell, held == 0 ? RosterText.NoneInStore.ToString() : null);
             sell.Pressed += Guarded(_dojo, () =>
             {
                 _dojo.SellCharm(kind);
@@ -866,16 +881,12 @@ public sealed partial class RosterScreen : DojoScreen
     /// </remarks>
     private void UpdateFeastControls(RosterSummary summary)
     {
-        _feastButton.Text = $"Hold a feast ({summary.FeastSake} sake)";
+        _feastButton.Text = RosterText.HoldAFeastFor.With(("sake", summary.FeastSake));
 
         // What it wants is on the button; beside it stands what there is.
-        bool tooSoon = !summary.CanFeast && summary.DaysToFeast > 0;
-        string recent = $"The last feast was too recent — {Words.Days(summary.DaysToFeast)}.";
-        _feastNotice.Text = tooSoon ? recent : $"Sake in store: {summary.Sake}";
+        _feastNotice.Text = RosterLines.FeastNotice(summary);
 
-        Shut(_feastButton, summary.CanFeast
-            ? null
-            : tooSoon ? recent : $"Sake in store: {summary.Sake}; a feast wants {summary.FeastSake}.");
+        Shut(_feastButton, RosterLines.FeastRefusal(summary));
         _feastNotice.AddThemeColorOverride("font_color", summary.CanFeast ? InkColor : MutedColor);
     }
 
@@ -888,15 +899,6 @@ public sealed partial class RosterScreen : DojoScreen
 
         Refresh();
     }
-
-    private static string BandName(MoraleBandName band) => band switch
-    {
-        MoraleBandName.Broken => "broken",
-        MoraleBandName.Low => "low",
-        MoraleBandName.Good => "good",
-        MoraleBandName.High => "high",
-        _ => "steady",
-    };
 
     private void BuildPathButtons(RosterRow row)
     {
@@ -912,7 +914,7 @@ public sealed partial class RosterScreen : DojoScreen
         {
             _pathRow.AddChild(new Label
             {
-                Text = $"Path chosen: {PathName(row.Path)} — it cannot be undone.",
+                Text = RosterText.PathChosen.With(("path", RosterLines.Path(row.Path))),
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
             });
@@ -923,9 +925,8 @@ public sealed partial class RosterScreen : DojoScreen
         {
             _pathRow.AddChild(new Label
             {
-                Text = $"Drilled {Words.Days(row.TrainingDays)} of "
-                    + $"{row.TrainingDays + row.TrainingDaysToPath} — the path opens on the last of them. "
-                    + "A fight he learned something from counts as one.",
+                Text = RosterText.PathAhead.With(
+                    ("n", row.TrainingDays), ("of", row.TrainingDays + row.TrainingDaysToPath)),
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
             });
@@ -934,15 +935,15 @@ public sealed partial class RosterScreen : DojoScreen
 
         foreach (WarriorPath path in new[] { WarriorPath.Blade, WarriorPath.Stone, WarriorPath.Shadow })
         {
-            Button button = new() { Text = PathName(path) };
+            Button button = new() { Text = RosterLines.Path(path) };
             WarriorId id = row.Id;
             WarriorPath chosen = path;
             button.Pressed += () => CutConfirm.Ask(
                 Page,
-                $"{PathName(chosen)} for {row.Name}",
-                "A man walks one path for the rest of his life. The other two are closed to him.",
-                "Set him on it",
-                "Leave it open",
+                RosterText.PathFor.With(("path", RosterLines.Path(chosen)), ("name", row.Name)),
+                RosterText.OnePath.ToString(),
+                RosterText.SetHimOnIt.ToString(),
+                RosterText.LeaveItOpen.ToString(),
                 Guarded(_dojo, () =>
                 {
                     _dojo.ChoosePath(id, chosen);
@@ -957,12 +958,12 @@ public sealed partial class RosterScreen : DojoScreen
     private void UpdateReleaseControls(RosterRow row)
     {
         _releaseButton.Visible = row.IsAlive && row.Status != RosterStatus.Freed;
-        Shut(_releaseButton, row.CanBeReleased ? null : "A man in the infirmary is not sent out of the gate.");
+        Shut(_releaseButton, row.CanBeReleased ? null : RosterText.HurtStaysIn.ToString());
 
         Say(_releaseNotice, row.Status switch
         {
-            RosterStatus.Freed => "His term is over. He walked out of the gate.",
-            RosterStatus.Recovering => "A man in the infirmary is not sent out of the gate.",
+            RosterStatus.Freed => RosterText.TermOver.ToString(),
+            RosterStatus.Recovering => RosterText.HurtStaysIn.ToString(),
             _ => string.Empty,
         });
         _releaseNotice.AddThemeColorOverride(
@@ -985,13 +986,7 @@ public sealed partial class RosterScreen : DojoScreen
         bool master = row.Status == RosterStatus.Master;
         _retireButton.Visible = row.IsAlive && row.Status != RosterStatus.Freed && !master;
 
-        _retireNotice.Text = master
-            ? row.Post is StaffRole post
-                ? $"A master of the house — {SchoolModel.RoleName(post)}, for no wage."
-                : "A master: he eats nothing and can hold a post."
-            : row.CanRetire
-                ? $"{row.Victories} fights behind him."
-                : $"{row.Victories} fights behind him — not a career yet.";
+        _retireNotice.Text = RosterLines.Retirement(row);
         Shut(_retireButton, row.CanRetire ? null : _retireNotice.Text);
 
         _retireNotice.AddThemeColorOverride("font_color", master ? GoodColor : PendingColor);
@@ -1012,7 +1007,7 @@ public sealed partial class RosterScreen : DojoScreen
 
             StaffRole role = open.Role;
             bool his = open.Role == row.Post;
-            Button button = new() { Text = his ? $"Leave the {open.Building.ToLowerInvariant()}" : open.Name };
+            Button button = new() { Text = his ? RosterLines.LeavePost(role) : open.Name };
             button.Pressed += Guarded(_dojo, () =>
             {
                 if (his)
@@ -1042,11 +1037,10 @@ public sealed partial class RosterScreen : DojoScreen
 
         CutConfirm.Ask(
             Page,
-            $"Retiring {NameOf(id)}",
-            "He never takes the field again. He draws no wage and eats nothing, and the posts he was "
-            + "trained for are his.",
-            "Take him off the field",
-            "Keep his sword",
+            RosterLines.Retiring(NameOf(id)),
+            RosterText.RetiringCosts.ToString(),
+            RosterText.TakeHimOff.ToString(),
+            RosterText.KeepHisSword.ToString(),
             Guarded(_dojo, () =>
             {
                 if (_dojo.Retire(id))
@@ -1068,11 +1062,10 @@ public sealed partial class RosterScreen : DojoScreen
 
         CutConfirm.Ask(
             Page,
-            $"Ending the term of {NameOf(id)}",
-            "He walks out of the gate alive, with what he wears and carries, and does not come back. He is "
-            + "counted at the end of the season.",
-            "Let him go",
-            "Keep him",
+            RosterLines.EndingTerm(NameOf(id)),
+            RosterText.Leaving.ToString(),
+            RosterText.LetHimGo.ToString(),
+            RosterText.KeepHim.ToString(),
             Guarded(_dojo, () =>
             {
                 if (_dojo.Release(id))
@@ -1084,7 +1077,7 @@ public sealed partial class RosterScreen : DojoScreen
             }));
     }
 
-    private string NameOf(WarriorId id) => _dojo.Roster.Find(id)?.Name ?? "this man";
+    private string? NameOf(WarriorId id) => _dojo.Roster.Find(id)?.Name;
 
     private void UpdateRenameControls()
     {
@@ -1097,18 +1090,18 @@ public sealed partial class RosterScreen : DojoScreen
         bool alive = _dojo.Roster.Find(id)?.Warrior.IsAlive ?? false;
 
         Shut(_renameButton, !alive
-            ? "The dead keep the name they had."
+            ? RosterText.DeadKeepNames.ToString()
             : verdict switch
             {
                 RenameVerdict.Ok => null,
-                RenameVerdict.Taken => "A living warrior has this name.",
-                RenameVerdict.Unchanged => "The name is already this.",
-                _ => "Write the new name first.",
+                RenameVerdict.Taken => RosterText.NameTaken.ToString(),
+                RenameVerdict.Unchanged => RosterText.NameUnchanged.ToString(),
+                _ => RosterText.NameFirst.ToString(),
             });
         Say(_renameNotice, verdict switch
         {
-            RenameVerdict.Taken => "A living warrior has this name.",
-            RenameVerdict.Unchanged => "The name is already this.",
+            RenameVerdict.Taken => RosterText.NameTaken.ToString(),
+            RenameVerdict.Unchanged => RosterText.NameUnchanged.ToString(),
             _ => string.Empty,
         });
         _renameNotice.AddThemeColorOverride("font_color", WarningColor);
@@ -1146,74 +1139,10 @@ public sealed partial class RosterScreen : DojoScreen
         }
     }
 
-    /// <summary>The line under a man's bar on his card.</summary>
-    /// <remarks>
-    /// It no longer repeats his name: the card prints that as its heading, and printing it twice was
-    /// what made the list read as a wall once the rows grew past one line.
-    /// </remarks>
-    private static string RowText(RosterRow row) => row.Status switch
-    {
-        RosterStatus.Recovering => $"Infirmary — {row.RecoveryDaysRemaining}d  ·  spirits {row.Morale:0}",
-        RosterStatus.Fallen => "Dead",
-        RosterStatus.Freed => "Walked out free",
-        RosterStatus.Master => $"Master of the house  ·  {row.Victories} won",
-        RosterStatus.Training => $"{DrillName(row.Drill)} {Drilled(row)}  ·  spirits {row.Morale:0}",
-        _ => $"Ready {Drilled(row)}  ·  spirits {row.Morale:0}",
-    };
-
-    /// <summary>
-    /// How far along the twenty days a man's path costs he is.
-    /// </summary>
-    /// <remarks>
-    /// The count lived inside a refusal — the path buttons said how many days were still wanted and
-    /// nothing said where he stood, so a man parked at sixteen looked exactly like a man at one. It is
-    /// on his card now, where the player is already choosing his drill. Once the path is open the
-    /// counter stops being news and the card stops printing it.
-    /// </remarks>
-    private static string Drilled(RosterRow row) => row.PathUnlocked || row.Path != WarriorPath.None
-        ? string.Empty
-        : $"· drilled {row.TrainingDays}/{row.TrainingDays + row.TrainingDaysToPath}  ";
-
     private static string Pair(double raw, double effective) =>
         Math.Abs(raw - effective) < 0.05
             ? $"{raw:0}"
             : $"{raw:0}  →  {effective:0}";
-
-    private static string LostText(BodyPartSet lost)
-    {
-        if (lost == BodyPartSet.None)
-        {
-            return "none";
-        }
-
-        List<string> parts = [];
-        if (lost.HasFlag(BodyPartSet.SwordArm))
-        {
-            parts.Add("sword arm");
-        }
-
-        if (lost.HasFlag(BodyPartSet.OffArm))
-        {
-            parts.Add("off arm");
-        }
-
-        if (lost.HasFlag(BodyPartSet.RightLeg))
-        {
-            parts.Add("right leg");
-        }
-
-        if (lost.HasFlag(BodyPartSet.LeftLeg))
-        {
-            parts.Add("left leg");
-        }
-
-        if (lost.HasFlag(BodyPartSet.Eye))
-        {
-            parts.Add("eye");
-        }
-
-        return string.Join(", ", parts);
-    }
 
     private static Color StatusColor(RosterStatus status) => status switch
     {
@@ -1222,42 +1151,5 @@ public sealed partial class RosterScreen : DojoScreen
         RosterStatus.Fallen => FallenColor,
         RosterStatus.Freed => MutedColor,
         _ => ReadyColor,
-    };
-
-    private static string StatusName(RosterStatus status) => status switch
-    {
-        RosterStatus.Training => "training",
-        RosterStatus.Recovering => "infirmary",
-        RosterStatus.Fallen => "dead",
-        RosterStatus.Freed => "walked out free",
-        RosterStatus.Master => "master of the house",
-        _ => "ready",
-    };
-
-    private static string DrillName(Drill drill) => drill switch
-    {
-        Drill.Guard => "Guard drill",
-        Drill.Footwork => "Footwork drill",
-        Drill.Conditioning => "Conditioning",
-        _ => "Striking drill",
-    };
-
-    private static string PathName(WarriorPath path) => path switch
-    {
-        WarriorPath.Blade => "Blade",
-        WarriorPath.Stone => "Stone",
-        WarriorPath.Shadow => "Shadow",
-        _ => "not chosen",
-    };
-
-    /// <summary>The stat a charm blesses, for the temple's stall.</summary>
-    private static string StatOf(OmamoriKind kind) => kind switch
-    {
-        OmamoriKind.SteadyHand => "accuracy",
-        OmamoriKind.IronGate => "defence",
-        OmamoriKind.LongBreath => "stamina",
-        OmamoriKind.QuietMind => "will",
-        OmamoriKind.SwiftFoot => "evasion",
-        _ => "—",
     };
 }
