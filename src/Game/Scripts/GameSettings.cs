@@ -10,11 +10,8 @@ namespace Domina.Game;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The design's settings sheet has four panels (design canvas → 6d). One of them — sound — has nothing
-/// behind it in this build, and a switch that moves without changing anything is worse than an empty
-/// shelf: it teaches the player that the sheet lies. What is here is what the build does: the window and
-/// its size, whether a frame waits for the screen, how large the interface is set, whether the yard names
-/// its own destinations, which key does what, and which channel's chat is read.
+/// A switch that moves without changing anything is worse than an empty shelf: it teaches the player that
+/// the sheet lies (design canvas → 6d). So what is here is only what the build does.
 /// </para>
 /// <para>
 /// They are written into <c>user://settings.cfg</c> rather than into the term's save: they belong to

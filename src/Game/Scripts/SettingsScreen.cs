@@ -106,8 +106,6 @@ public sealed partial class SettingsScreen : CanvasLayer
         columns.AddThemeConstantOverride("separation", 12);
         sheet.AddChild(columns);
 
-        HBoxContainer foot = new();
-        sheet.AddChild(foot);
         _line = UiKit.ChalkLine(sheet);
 
         // The two short panels stand one over the other, or the keys had no width left for two buttons a row.
@@ -117,7 +115,16 @@ public sealed partial class SettingsScreen : CanvasLayer
 
         BuildPicture(first);
         BuildReading(first);
-        BuildHands(columns);
+
+        // The way back stands under the keys, where there is room: under all three columns it pushed the foot of the
+        // sheet off the screen at the larger size.
+        VBoxContainer middle = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.15f };
+        middle.AddThemeConstantOverride("separation", 12);
+        columns.AddChild(middle);
+        BuildHands(middle);
+        HBoxContainer foot = new();
+        middle.AddChild(foot);
+        BuildPutBack(foot);
 
         VBoxContainer last = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         last.AddThemeConstantOverride("separation", 12);
@@ -125,7 +132,6 @@ public sealed partial class SettingsScreen : CanvasLayer
         BuildChat(last);
         BuildSound(last);
         BuildUnwired(last);
-        BuildPutBack(foot);
         PrintChat();
     }
 
@@ -521,7 +527,7 @@ public sealed partial class SettingsScreen : CanvasLayer
     /// <summary>The hands: which key does what, and which button on a pad.</summary>
     private void BuildHands(Control parent)
     {
-        VBoxContainer panel = UiKit.Section(parent, SettingsText.Hands.ToString(), ratio: 1.15f);
+        VBoxContainer panel = UiKit.Section(parent, SettingsText.Hands.ToString());
         panel.AddChild(Reading(SettingsText.FromThingToThing, SettingsText.ArrowsOrDPad));
 
         GridContainer keys = new() { Columns = 3 };

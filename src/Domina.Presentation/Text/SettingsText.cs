@@ -136,10 +136,10 @@ internal static class SettingsText
     // Putting everything back, and the question before it.
     public static readonly Phrase PutBack = Phrase.Todo("Put everything back");
     public static readonly Phrase PutBackClause =
-        Phrase.Todo("The window, the letters, the keys and the chat, as the game came. It asks first.");
+        Phrase.Todo("The picture, the sound, the letters, the guide, the keys and the chat, as the game came. It asks first.");
     public static readonly Phrase PutBackTitle = Phrase.Todo("Every setting as the game came");
     public static readonly Phrase PutBackCost = Phrase.Todo(
-        "The window, the letters and the keys all go back, and the chat is off with no channel and every command on. The names you block stay blocked. The terms you keep are not touched.");
+        "The picture, the sound, the letters, the guide and the keys all go back, and the chat is off with no channel and every command on. The names you block stay blocked. The terms you keep are not touched.");
     public static readonly Phrase PutThemBack = Phrase.Todo("Put them back");
     public static readonly Phrase LeaveThem = Phrase.Todo("Leave them");
 }
