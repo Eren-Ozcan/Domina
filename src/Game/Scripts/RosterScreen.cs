@@ -130,6 +130,9 @@ public sealed partial class RosterScreen : DojoScreen
         detail.GetVScrollBar().ValueChanged += _ => KeepCharmsInSight(detail);
         _charmColumn.Resized += () => KeepCharmsInSight(detail);
 
+        // The next man's rack can be shorter, and the charms standing low would hold the page at the old length.
+        RackPaper.MinimumSizeChanged += () => KeepCharmsInSight(detail);
+
         Refresh();
     }
 
@@ -219,6 +222,9 @@ public sealed partial class RosterScreen : DojoScreen
         return panel;
     }
 
+    /// <summary>The rack's paper, beside the charms in their row.</summary>
+    private Control RackPaper => _charmColumn.GetParent().GetChild<Control>(0);
+
     /// <summary>Brings the charms down with the page while the rack beside them goes on.</summary>
     /// <remarks>
     /// The rack makes the row as high as it is. The charms' paper starts lower in it by as much as has gone out of
@@ -228,7 +234,7 @@ public sealed partial class RosterScreen : DojoScreen
     {
         Control paper = _charmColumn.GetChild<Control>(1);
         float gone = page.GlobalPosition.Y - _charmColumn.GlobalPosition.Y;
-        float room = _charmColumn.Size.Y - paper.GetCombinedMinimumSize().Y;
+        float room = RackPaper.GetCombinedMinimumSize().Y - paper.GetCombinedMinimumSize().Y;
         float drop = Mathf.Round(Mathf.Clamp(gone, 0, Mathf.Max(0, room)));
         if (!Mathf.IsEqualApprox(drop, _charmDrop.CustomMinimumSize.Y))
         {
