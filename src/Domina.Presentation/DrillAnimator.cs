@@ -304,7 +304,7 @@ public static class DrillAnimator
     /// <summary>Bends both legs so that each ankle is where it is put, however low the hips are.</summary>
     /// <param name="near">How far ahead of him the near foot is, and how far off the ground.</param>
     /// <param name="far">The same for the far foot.</param>
-    private static RigPose Planted(this RigPose pose, (float Ahead, float Up) near, (float Ahead, float Up) far)
+    internal static RigPose Planted(this RigPose pose, (float Ahead, float Up) near, (float Ahead, float Up) far)
     {
         (float nearHip, float nearKnee) = OnTheSole(pose, near);
         (float farHip, float farKnee) = OnTheSole(pose, far);

@@ -137,6 +137,12 @@ public sealed partial class BattleArena : Node2D
     /// <summary>Seconds since the last blow.</summary>
     private double _over;
 
+    /// <summary>How long after the last blow the living step off the dead: the last man is down by then and every stroke finished.</summary>
+    private const double StepsAsideAt = 0.9;
+
+    /// <summary>Who walks aside after the fight, and where; <c>null</c> until it is time.</summary>
+    private Dictionary<WarriorId, AsideWalk>? _aside;
+
     /// <summary>The fight's seed. The same seed gives the same fight — watching it again is free.</summary>
     [Export]
     public long Seed { get; set; } = 20260806;
@@ -460,6 +466,10 @@ public sealed partial class BattleArena : Node2D
         IReadOnlyDictionary<WarriorId, FieldSpot> spots = _spread.Place(snapshots, _choreography, delta);
         List<FieldMark> marks = [];
         _over += _battle.IsFinished ? delta : 0;
+        if (_aside is null && _over >= StepsAsideAt)
+        {
+            _aside = WalksAside(snapshots, spots);
+        }
 
         foreach (CombatantSnapshot snapshot in snapshots)
         {
@@ -471,6 +481,18 @@ public sealed partial class BattleArena : Node2D
             (CombatState state, double progress) = _battle.IsFinished
                 ? RigAnimator.Settled(snapshot.State, snapshot.StateProgress, _over)
                 : (snapshot.State, snapshot.StateProgress);
+
+            // After the fight nobody is left standing on a dead man: he walks off him, and his ring goes with him.
+            FieldSpot spot = spots[snapshot.Id];
+            int facing = snapshot.Facing;
+            if (_aside is not null && _aside.TryGetValue(snapshot.Id, out AsideWalk walk))
+            {
+                (ScenePoint at, float gone, float pace) = walk.After(_over - StepsAsideAt);
+                spot = new FieldSpot(ScenePoint.Lerp(spot.True, at, (float)Math.Min(1, (_over - StepsAsideAt) / 0.4)), at);
+                facing = walk.Facing == 0 ? facing : walk.Facing;
+                rig.Walk(gone / _spread.ScaleAt(at), pace);
+            }
+
             rig.Advance(state, progress, delta);
             rig.Carry(snapshot.Disarmed ? ItemArtKind.Fists : _held[snapshot.Id]);
 
@@ -479,14 +501,13 @@ public sealed partial class BattleArena : Node2D
             // of it (see FieldSpread), and the mark under him keeps showing where he truly stands.
             // Scale and draw order are read off the painted spot, so a man moved back is smaller and
             // behind, and the plane still holds together.
-            FieldSpot spot = spots[snapshot.Id];
             float scale = _spread.ScaleAt(spot.Drawn);
 
             rig.Position = new Vector2(spot.Drawn.X, spot.Drawn.Y);
 
             // The facing is given by mirroring the root (the pose code always assumes facing right),
             // and the depth scale rides on the same Scale.
-            rig.Scale = new Vector2(ArenaChoreography.FacingOf(snapshot) * scale, scale);
+            rig.Scale = new Vector2(facing * scale, scale);
 
             // The dead lie under the living. A body drawn over a man still fighting hides the one of
             // the two the player has to read.
@@ -514,6 +535,37 @@ public sealed partial class BattleArena : Node2D
         _plates.Marks = marks;
         _plates.Lay(delta);
         _plates.QueueRedraw();
+    }
+
+    /// <summary>Finds everybody who is left standing on a dead man, or right beside one, a place clear of all of them.</summary>
+    /// <remarks>
+    /// Drawing only. It is asked once, after the result is written, and tells the fight nothing (<see cref="StandAside"/>).
+    /// </remarks>
+    private Dictionary<WarriorId, AsideWalk> WalksAside(
+        IReadOnlyList<CombatantSnapshot> men, IReadOnlyDictionary<WarriorId, FieldSpot> spots)
+    {
+        List<(WarriorId Id, ScenePoint Feet)> standing = [];
+        List<FallenGround> dead = [];
+        foreach (CombatantSnapshot man in men)
+        {
+            if (man.State == CombatState.Dead)
+            {
+                dead.Add(FallenGround.Under(_reach[man.Id]()));
+            }
+            else if (man.IsActive)
+            {
+                standing.Add((man.Id, spots[man.Id].Drawn));
+            }
+        }
+
+        ScenePoint[] loose = _battle is EngineFight fight
+            ? [.. fight.OnTheGround.Select(one => _choreography.Layout.Project(one.Position))]
+            : [];
+        StandAside aside = new(_choreography.Layout) { IntoTheField = _setup.Field != FieldFeature.Bridge };
+        IReadOnlyDictionary<WarriorId, ScenePoint> places = aside.Places(standing, dead, loose);
+        return standing
+            .Where(one => places[one.Id] != one.Feet)
+            .ToDictionary(one => one.Id, one => new AsideWalk(one.Feet, places[one.Id]));
     }
 
     /// <summary>Draws every arrow, star and spear on its way from the hand that let it go to the man it was sent at.</summary>

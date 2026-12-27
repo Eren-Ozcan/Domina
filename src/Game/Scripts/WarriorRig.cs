@@ -289,6 +289,11 @@ public sealed partial class WarriorRig : Node2D
     /// <summary>Says how he goes down; asked for once he is dead.</summary>
     public void Fall(DeathFall fall) => _animator.Fall = fall;
 
+    /// <summary>Has him walk instead of standing, once the fight is over (<see cref="AsideWalk"/>).</summary>
+    /// <param name="gone">How far he has come, in points of a man drawn at full size.</param>
+    /// <param name="pace">At what part of his speed he goes; 0 is standing.</param>
+    public void Walk(float gone, float pace) => _animator.Walk = (gone / _look.Height, pace);
+
     /// <summary>Processes a one-off visual reaction (a hit, an evasion, limb loss, a plate that breaks).</summary>
     public void React(in RigReaction reaction)
     {

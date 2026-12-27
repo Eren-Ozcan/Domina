@@ -81,6 +81,13 @@ public sealed class RigAnimator
     /// <summary>What brings him down and from which side; read once he is dead (<see cref="DeathReader"/>).</summary>
     public DeathFall Fall { get; set; }
 
+    /// <summary>How far he has walked in his own points, and at what part of a walk's speed he goes now; 0 is standing.</summary>
+    /// <remarks>
+    /// Only for the walk after the fight (<see cref="AsideWalk"/>), and only seen on a man who is waiting. The legs go by the
+    /// ground he has covered and not by the clock, so the foot he stands on does not slide.
+    /// </remarks>
+    public (float Gone, float Pace) Walk { get; set; }
+
     /// <summary>Lost limbs are permanent — they are not put back.</summary>
     public bool HasLost(BodyPart part) => _lost.Contains(part);
 
@@ -276,7 +283,7 @@ public sealed class RigAnimator
         // — so he is drawn where he stopped rather than removed from the field.
         if (state == CombatState.Yielded)
         {
-            return Yielded;
+            return Walk.Pace > 0 ? RigPose.Between(Yielded, Walking(), Curves.Smooth(Walk.Pace)) : Yielded;
         }
 
         RigPose pose = state switch
@@ -295,7 +302,7 @@ public sealed class RigAnimator
             CombatState.WeaponBound => Bound(),
             CombatState.Retreating => Retreat(),
             CombatState.Charging => Charge(),
-            _ => Idle(),
+            _ => Walk.Pace > 0 ? RigPose.Between(Idle(), Walking(), Curves.Smooth(Walk.Pace)) : Idle(),
         };
 
         // An opportunity attack has no state in the core: it resolves instantly behind fleeing prey.
@@ -374,6 +381,37 @@ public sealed class RigAnimator
             FarKnee = 0.06f,
             Weapon = -0.45f,
         };
+    }
+
+    /// <summary>An unhurried walk: one foot on the ground under him while the other is carried past it.</summary>
+    private RigPose Walking()
+    {
+        // Half a turn is one step, from the heel set down ahead to the toe lifted behind.
+        const float reach = 44f;
+        float turn = Walk.Gone / (4 * reach);
+        turn -= MathF.Floor(turn);
+        float sway = MathF.Cos(MathF.Tau * turn);
+
+        RigPose walking = Idle() with
+        {
+            // Lowest with the feet apart, highest as the one passes the other.
+            HipOffsetY = 8f + (2.5f * MathF.Cos(2 * MathF.Tau * turn)),
+            Torso = 0.02f,
+            Head = -0.02f,
+            NearShoulder = -0.45f + (0.10f * sway),
+            FarShoulder = -0.62f - (0.10f * sway),
+        };
+
+        return walking.Planted(near: Foot(turn), far: Foot(turn + 0.5f));
+
+        static (float Ahead, float Up) Foot(float turn)
+        {
+            turn -= MathF.Floor(turn);
+            float carried = (turn - 0.5f) * 2;
+            return turn < 0.5f
+                ? (reach - (4 * reach * turn), 0)
+                : (-reach + (2 * reach * Curves.Smooth(carried)), 12f * MathF.Sin(MathF.PI * carried));
+        }
     }
 
     /// <summary>A stun: the warrior is on his feet but defenceless — weapon low, body open.</summary>
@@ -663,8 +701,8 @@ public sealed class RigAnimator
     /// </remarks>
     private RigPose OneLegged(RigPose pose, CombatState state)
     {
-        // There are two running states; both use the same hopping cycle.
-        bool running = state is CombatState.Retreating or CombatState.Charging;
+        // There are two running states; both use the same hopping cycle, and so does a walk.
+        bool running = state is CombatState.Retreating or CombatState.Charging || Walk.Pace > 0;
         float speed = running ? 5.4f : 2.2f;
         float reach = running ? 0.24f : 0.10f;
         float hop = MathF.Abs(MathF.Sin((float)_clock * speed)) * reach;
