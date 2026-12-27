@@ -1,0 +1,966 @@
+## three against three, seed 1
+order | FIGHT NOT STARTED
+state | waiting
+pull | 3 can leave now
+ours | 3 of 3 standing
+theirs | 3 of 3 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+state | []
+pull | 1 can leave now, 2 after their strike
+state | recovering
+order | PULL THE PARTY (3) · 2 locked
+onlookers | displeased
+order | PULL THE PARTY (3) · 3 locked
+pull | 3 can leave, after their strike
+onlookers | scornful
+order | PULL THE PARTY (3) · 1 locked
+pull | 2 can leave now, 1 after his strike
+order | PULL THE PARTY (3)
+state | stunned · unarmed
+state | waiting · unarmed
+state | stunned
+state | attacking · unarmed
+state | recovering · unarmed
+state | dead
+order | PULL THE PARTY (2) · 1 locked
+pull | 1 can leave now, 1 after his strike
+ours | 2 of 3 standing
+order | PULL THE PARTY (2)
+pull | 2 can leave now
+order | PULL THE PARTY (1)
+pull | 1 can leave now
+ours | 1 of 3 standing
+order | PULL THE PARTY (1) · 1 locked
+pull | 1 can leave, after his strike
+state | pulling out · when the strike ends
+order | PARTY PULLING OUT
+pull | 0 can leave now
+theirs | 2 of 3 standing
+state | pulling out
+state | escaped
+order | —
+ours | 0 of 3 standing, 1 got out
+told | Senior takes a blow and does not step back.
+told | Spearman takes a blow and does not step back.
+told | Senior knocks Collector off his feet.
+told | Senior strikes the Katana out of Collector's hands.
+told | Acemi takes a blow and does not step back.
+told | Kabukimono knocks Acemi off his feet.
+told | Spearman takes 3 blows and does not step back.
+told | Acemi is killed.
+told | Spearman is killed.
+told | Senior is mid-strike; he leaves when it finishes.
+told | Collector is killed.
+told | Senior is coming off the field.
+told | Senior takes 4 blows and does not step back.
+told | Duelist loses his Katana.
+told | Duelist takes up a Katana from the ground.
+told | Your men are off the field.
+status | seed 1  ·  21.5 s  ·  WITHDREW
+
+## three against three, called off, seed 1
+order | FIGHT NOT STARTED
+state | waiting
+pull | 3 can leave now
+ours | 3 of 3 standing
+theirs | 3 of 3 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+state | []
+pull | 1 can leave now, 2 after their strike
+state | recovering
+order | PULL THE PARTY (3) · 2 locked
+onlookers | displeased
+order | PULL THE PARTY (3) · 3 locked
+pull | 3 can leave, after their strike
+onlookers | scornful
+order | PULL THE PARTY (3) · 1 locked
+pull | 2 can leave now, 1 after his strike
+order | PULL THE PARTY (3)
+state | stunned · unarmed
+state | waiting · unarmed
+state | stunned
+state | pulling out · when the strike ends
+state | pulling out
+order | PARTY PULLING OUT
+pull | 0 can leave now
+state | attacking · unarmed
+state | dead
+ours | 2 of 3 standing
+state | recovering · unarmed
+state | escaped
+ours | 1 of 3 standing, 1 got out
+order | —
+ours | 0 of 3 standing, 2 got out
+told | Senior takes a blow and does not step back.
+told | Spearman takes a blow and does not step back.
+told | Senior knocks Collector off his feet.
+told | Senior strikes the Katana out of Collector's hands.
+told | Acemi takes a blow and does not step back.
+told | Kabukimono knocks Acemi off his feet.
+told | Acemi is mid-strike; he leaves when it finishes.
+told | Senior is coming off the field.
+told | Spearman is coming off the field.
+told | Spearman takes 2 blows and does not step back.
+told | Acemi is coming off the field.
+told | Acemi is killed.
+told | Collector takes up a Katana from the ground.
+told | Your men are off the field.
+status | seed 1  ·  12.4 s  ·  WITHDREW
+
+## three against three, seed 2
+order | FIGHT NOT STARTED
+state | waiting
+pull | 3 can leave now
+ours | 3 of 3 standing
+theirs | 3 of 3 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+pull | 2 can leave now, 1 after his strike
+pull | 1 can leave now, 2 after their strike
+pull | 3 can leave, after their strike
+state | recovering
+order | PULL THE PARTY (3) · 2 locked
+onlookers | pleased
+onlookers | displeased
+order | PULL THE PARTY (3) · 1 locked
+state | dead
+order | PULL THE PARTY (3)
+theirs | 2 of 3 standing
+onlookers | unmoved
+state | stunned
+order | PULL THE PARTY (2)
+pull | 2 can leave now
+ours | 2 of 3 standing
+order | PULL THE PARTY (2) · 1 locked
+pull | 1 can leave now, 1 after his strike
+order | PULL THE PARTY (2) · 2 locked
+pull | 2 can leave, after their strike
+theirs | 1 of 3 standing
+theirs | 0 of 3 standing
+told | Acemi takes a blow and does not step back.
+told | Senior takes a blow and does not step back.
+told | Collector is killed.
+told | Spearman takes a blow and does not step back.
+told | Kabukimono knocks Acemi off his feet.
+told | Acemi is killed.
+told | Duelist is killed.
+told | Kabukimono is killed.
+told | The field is clear. It is yours.
+status | seed 2  ·  15.9 s  ·  VICTORY
+
+## three against three, called off, seed 2
+order | FIGHT NOT STARTED
+state | waiting
+pull | 3 can leave now
+ours | 3 of 3 standing
+theirs | 3 of 3 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+pull | 2 can leave now, 1 after his strike
+pull | 1 can leave now, 2 after their strike
+pull | 3 can leave, after their strike
+state | recovering
+order | PULL THE PARTY (3) · 2 locked
+onlookers | pleased
+onlookers | displeased
+state | pulling out · when the strike ends
+state | pulling out
+order | PARTY PULLING OUT
+pull | 0 can leave now
+state | dead
+theirs | 2 of 3 standing
+onlookers | scornful
+ours | 2 of 3 standing
+state | escaped
+ours | 1 of 3 standing, 1 got out
+order | —
+ours | 0 of 3 standing, 2 got out
+told | Acemi takes a blow and does not step back.
+told | Senior takes a blow and does not step back.
+told | Acemi is mid-strike; he leaves when it finishes.
+told | Senior is mid-strike; he leaves when it finishes.
+told | Spearman is coming off the field.
+told | Spearman takes 2 blows and does not step back.
+told | Collector is killed.
+told | Acemi is coming off the field.
+told | Senior is coming off the field.
+told | Acemi is killed.
+told | Your men are off the field.
+status | seed 2  ·  8.8 s  ·  WITHDREW
+
+## three against three, seed 3
+order | FIGHT NOT STARTED
+state | waiting
+pull | 3 can leave now
+ours | 3 of 3 standing
+theirs | 3 of 3 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+pull | 2 can leave now, 1 after his strike
+pull | 1 can leave now, 2 after their strike
+pull | 3 can leave, after their strike
+state | recovering
+order | PULL THE PARTY (3) · 3 locked
+onlookers | displeased
+order | PULL THE PARTY (3) · 2 locked
+onlookers | scornful
+order | PULL THE PARTY (3) · 1 locked
+order | PULL THE PARTY (3)
+state | stunned
+state | []
+state | dead
+order | PULL THE PARTY (2) · 1 locked
+pull | 1 can leave now, 1 after his strike
+ours | 2 of 3 standing
+order | PULL THE PARTY (2)
+pull | 2 can leave now
+order | PULL THE PARTY (2) · 2 locked
+pull | 2 can leave, after their strike
+state | pulling out
+state | pulling out · when the strike ends
+order | PARTY PULLING OUT
+pull | 0 can leave now
+theirs | 2 of 3 standing
+state | escaped
+ours | 1 of 3 standing, 1 got out
+order | —
+ours | 0 of 3 standing, 2 got out
+told | Spearman takes a blow and does not step back.
+told | Acemi takes a blow and does not step back.
+told | Kabukimono knocks Acemi off his feet.
+told | Senior takes 2 blows and does not step back.
+told | Acemi is killed.
+told | Senior takes a blow and does not step back.
+told | Spearman takes 2 blows and does not step back.
+told | Senior is coming off the field.
+told | Spearman is mid-strike; he leaves when it finishes.
+told | Duelist is killed.
+told | Spearman is coming off the field.
+told | Your men are off the field.
+status | seed 3  ·  21.5 s  ·  WITHDREW
+
+## three against three, called off, seed 3
+order | FIGHT NOT STARTED
+state | waiting
+pull | 3 can leave now
+ours | 3 of 3 standing
+theirs | 3 of 3 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+pull | 2 can leave now, 1 after his strike
+pull | 1 can leave now, 2 after their strike
+pull | 3 can leave, after their strike
+state | recovering
+order | PULL THE PARTY (3) · 3 locked
+onlookers | displeased
+order | PULL THE PARTY (3) · 2 locked
+onlookers | scornful
+order | PULL THE PARTY (3) · 1 locked
+order | PULL THE PARTY (3)
+state | stunned
+state | []
+state | pulling out · when the strike ends
+state | pulling out
+order | PARTY PULLING OUT
+pull | 0 can leave now
+state | dead
+ours | 2 of 3 standing
+ours | 1 of 3 standing
+state | escaped
+order | —
+ours | 0 of 3 standing, 1 got out
+told | Spearman takes a blow and does not step back.
+told | Acemi takes a blow and does not step back.
+told | Kabukimono knocks Acemi off his feet.
+told | Senior takes a blow and does not step back.
+told | Acemi is mid-strike; he leaves when it finishes.
+told | Senior is coming off the field.
+told | Spearman is mid-strike; he leaves when it finishes.
+told | Acemi is coming off the field.
+told | Acemi is killed.
+told | Spearman is coming off the field.
+told | Spearman takes 2 blows and does not step back.
+told | Spearman is killed.
+told | Your men are off the field.
+status | seed 3  ·  12.4 s  ·  WITHDREW
+
+## three against three, seed 4
+order | FIGHT NOT STARTED
+state | waiting
+pull | 3 can leave now
+ours | 3 of 3 standing
+theirs | 3 of 3 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+pull | 2 can leave now, 1 after his strike
+pull | 1 can leave now, 2 after their strike
+state | []
+order | PULL THE PARTY (3) · 2 locked
+onlookers | pleased
+order | PULL THE PARTY (3) · 3 locked
+pull | 3 can leave, after their strike
+state | recovering
+order | PULL THE PARTY (3) · 1 locked
+order | PULL THE PARTY (3)
+onlookers | unmoved
+state | dead
+theirs | 2 of 3 standing
+theirs | 1 of 3 standing
+onlookers | displeased
+theirs | 0 of 3 standing
+told | Senior takes a blow and does not step back.
+told | Collector is killed.
+told | Acemi takes a blow and does not step back.
+told | Spearman takes a blow and does not step back.
+told | Duelist is killed.
+told | Acemi loses his off arm.
+told | Kabukimono is killed.
+told | The field is clear. It is yours.
+status | seed 4  ·  15.7 s  ·  VICTORY
+
+## three against three, called off, seed 4
+order | FIGHT NOT STARTED
+state | waiting
+pull | 3 can leave now
+ours | 3 of 3 standing
+theirs | 3 of 3 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+pull | 2 can leave now, 1 after his strike
+pull | 1 can leave now, 2 after their strike
+state | []
+order | PULL THE PARTY (3) · 2 locked
+onlookers | pleased
+order | PULL THE PARTY (3) · 3 locked
+pull | 3 can leave, after their strike
+state | recovering
+order | PULL THE PARTY (3) · 1 locked
+order | PULL THE PARTY (3)
+onlookers | unmoved
+state | dead
+theirs | 2 of 3 standing
+theirs | 1 of 3 standing
+onlookers | displeased
+state | pulling out · when the strike ends
+state | pulling out
+order | PARTY PULLING OUT
+pull | 0 can leave now
+onlookers | scornful
+ours | 2 of 3 standing
+state | escaped
+ours | 1 of 3 standing, 1 got out
+order | —
+ours | 0 of 3 standing, 2 got out
+told | Senior takes a blow and does not step back.
+told | Collector is killed.
+told | Acemi takes a blow and does not step back.
+told | Spearman takes a blow and does not step back.
+told | Duelist is killed.
+told | Acemi loses his off arm.
+told | Acemi is mid-strike; he leaves when it finishes.
+told | Senior is coming off the field.
+told | Spearman is coming off the field.
+told | Acemi is coming off the field.
+told | Acemi is killed.
+told | Your men are off the field.
+status | seed 4  ·  16.5 s  ·  WITHDREW
+
+## three against three, seed 5
+order | FIGHT NOT STARTED
+state | waiting
+pull | 3 can leave now
+ours | 3 of 3 standing
+theirs | 3 of 3 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+pull | 2 can leave now, 1 after his strike
+pull | 1 can leave now, 2 after their strike
+pull | 3 can leave, after their strike
+order | PULL THE PARTY (3) · 3 locked
+onlookers | pleased
+state | recovering
+onlookers | unmoved
+order | PULL THE PARTY (3) · 1 locked
+order | PULL THE PARTY (3)
+order | PULL THE PARTY (3) · 2 locked
+onlookers | displeased
+state | dead
+theirs | 2 of 3 standing
+onlookers | scornful
+order | PULL THE PARTY (2) · 1 locked
+pull | 1 can leave now, 1 after his strike
+ours | 2 of 3 standing
+order | PULL THE PARTY (2) · 2 locked
+pull | 2 can leave, after their strike
+order | PULL THE PARTY (2)
+pull | 2 can leave now
+theirs | 1 of 3 standing
+state | stunned
+state | []
+theirs | 0 of 3 standing
+told | Senior takes a blow and does not step back.
+told | Spearman takes a blow and does not step back.
+told | Acemi takes a blow and does not step back.
+told | Collector is killed.
+told | Acemi is coming off the field.
+told | Acemi is killed.
+told | Duelist is killed.
+told | Kabukimono knocks Senior off his feet.
+told | Kabukimono is killed.
+told | The field is clear. It is yours.
+status | seed 5  ·  18.8 s  ·  VICTORY
+
+## three against three, called off, seed 5
+order | FIGHT NOT STARTED
+state | waiting
+pull | 3 can leave now
+ours | 3 of 3 standing
+theirs | 3 of 3 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+pull | 2 can leave now, 1 after his strike
+pull | 1 can leave now, 2 after their strike
+pull | 3 can leave, after their strike
+order | PULL THE PARTY (3) · 3 locked
+onlookers | pleased
+state | recovering
+onlookers | unmoved
+order | PULL THE PARTY (3) · 1 locked
+order | PULL THE PARTY (3)
+order | PULL THE PARTY (3) · 2 locked
+onlookers | displeased
+state | dead
+theirs | 2 of 3 standing
+onlookers | scornful
+state | pulling out
+order | PARTY PULLING OUT
+pull | 0 can leave now
+ours | 2 of 3 standing
+state | escaped
+order | —
+ours | 0 of 3 standing, 2 got out
+told | Senior takes a blow and does not step back.
+told | Spearman takes a blow and does not step back.
+told | Acemi takes a blow and does not step back.
+told | Collector is killed.
+told | Acemi is coming off the field.
+told | Acemi is killed.
+told | Senior is coming off the field.
+told | Spearman is coming off the field.
+told | Spearman takes 2 blows and does not step back.
+told | Your men are off the field.
+status | seed 5  ·  12.7 s  ·  WITHDREW
+
+## three against three, seed 6
+order | FIGHT NOT STARTED
+state | waiting
+pull | 3 can leave now
+ours | 3 of 3 standing
+theirs | 3 of 3 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+pull | 1 can leave now, 2 after their strike
+onlookers | displeased
+pull | 3 can leave, after their strike
+state | recovering
+order | PULL THE PARTY (3) · 1 locked
+pull | 2 can leave now, 1 after his strike
+order | PULL THE PARTY (3)
+onlookers | scornful
+order | PULL THE PARTY (3) · 2 locked
+state | dead
+order | PULL THE PARTY (2)
+pull | 2 can leave now
+ours | 2 of 3 standing
+order | PULL THE PARTY (2) · 1 locked
+pull | 1 can leave now, 1 after his strike
+order | PULL THE PARTY (2) · 2 locked
+pull | 2 can leave, after their strike
+order | PULL THE PARTY (1)
+pull | 1 can leave now
+ours | 1 of 3 standing
+order | PULL THE PARTY (1) · 1 locked
+pull | 1 can leave, after his strike
+order | —
+pull | 0 can leave now
+ours | 0 of 3 standing
+told | Spearman takes 3 blows and does not step back.
+told | Senior takes 2 blows and does not step back.
+told | Acemi takes 2 blows and does not step back.
+told | Acemi is killed.
+told | Senior takes 4 blows and does not step back.
+told | Spearman takes a blow and does not step back.
+told | Senior is killed.
+told | Duelist loses his sword arm.
+told | Spearman is coming off the field.
+told | Spearman is killed.
+told | Nobody of yours is left standing.
+status | seed 6  ·  14.9 s  ·  ROUT
+
+## three against three, called off, seed 6
+order | FIGHT NOT STARTED
+state | waiting
+pull | 3 can leave now
+ours | 3 of 3 standing
+theirs | 3 of 3 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+pull | 1 can leave now, 2 after their strike
+onlookers | displeased
+pull | 3 can leave, after their strike
+state | recovering
+order | PULL THE PARTY (3) · 1 locked
+pull | 2 can leave now, 1 after his strike
+order | PULL THE PARTY (3)
+onlookers | scornful
+order | PULL THE PARTY (3) · 2 locked
+state | dead
+state | pulling out · when the strike ends
+state | pulling out
+order | PARTY PULLING OUT
+pull | 0 can leave now
+ours | 2 of 3 standing
+ours | 1 of 3 standing
+state | escaped
+order | —
+ours | 0 of 3 standing, 1 got out
+told | Spearman takes 2 blows and does not step back.
+told | Senior takes 2 blows and does not step back.
+told | Acemi takes 2 blows and does not step back.
+told | Acemi is coming off the field.
+told | Acemi is killed.
+told | Senior is mid-strike; he leaves when it finishes.
+told | Spearman is coming off the field.
+told | Spearman takes a blow and does not step back.
+told | Spearman loses his sword arm.
+told | Senior takes a blow and does not step back.
+told | Senior is coming off the field.
+told | Senior is killed.
+told | Your men are off the field.
+status | seed 6  ·  10.2 s  ·  WITHDREW
+
+## one against many, seed 1
+order | FIGHT NOT STARTED
+state | waiting
+pull | 1 can leave now
+ours | 1 of 1 standing
+theirs | 3 of 3 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+pull | 1 can leave, after his strike
+state | recovering
+onlookers | displeased
+order | PULL THE PARTY (1)
+onlookers | scornful
+order | PULL THE PARTY (1) · 1 locked
+state | stunned · unarmed
+state | waiting · unarmed
+state | dead
+order | —
+pull | 0 can leave now
+ours | 0 of 1 standing
+told | Ayame takes 5 blows and does not step back.
+told | Kabukimono knocks Ayame off his feet.
+told | Kabukimono strikes the Nodachi out of Ayame's hands.
+told | Ayame takes a blow and does not step back.
+told | Ayame is killed.
+told | Nobody of yours is left standing.
+status | seed 1  ·  8.3 s  ·  ROUT
+
+## poison and throws, seed 1
+order | FIGHT NOT STARTED
+state | waiting
+pull | 2 can leave now
+ours | 2 of 2 standing
+theirs | 2 of 2 standing
+onlookers | watching
+state | []
+pull | 1 can leave now, 1 after his strike
+onlookers | displeased
+state | attacking
+onlookers | scornful
+state | recovering · poisoned
+state | recovering
+order | PULL THE PARTY (2)
+state | waiting · poisoned
+order | PULL THE PARTY (2) · 1 locked
+state | attacking · poisoned
+order | PULL THE PARTY (2) · 2 locked
+pull | 2 can leave, after their strike
+state | dead
+order | PULL THE PARTY (1) · 1 locked
+pull | 1 can leave, after his strike
+ours | 1 of 2 standing
+order | PULL THE PARTY (1)
+pull | 1 can leave now
+order | —
+pull | 0 can leave now
+ours | 0 of 2 standing
+told | Hana takes 4 blows and does not step back.
+told | Ren takes 4 blows and does not step back.
+told | Ren is killed.
+told | Hana takes 3 blows and does not step back.
+told | Hana is killed.
+told | Nobody of yours is left standing.
+status | seed 1  ·  26.3 s  ·  ROUT
+
+## a catcher against swords, seed 1
+order | FIGHT NOT STARTED
+state | waiting
+pull | 2 can leave now
+ours | 2 of 2 standing
+theirs | 2 of 2 standing
+onlookers | watching
+state | gathering
+state | attacking
+state | charging
+pull | 1 can leave now, 1 after his strike
+pull | 2 can leave, after their strike
+state | recovering
+order | PULL THE PARTY (2) · 2 locked
+onlookers | displeased
+order | PULL THE PARTY (2) · 1 locked
+order | PULL THE PARTY (2)
+onlookers | scornful
+state | []
+state | dead
+order | PULL THE PARTY (1) · 1 locked
+pull | 1 can leave, after his strike
+ours | 1 of 2 standing
+order | PULL THE PARTY (1)
+pull | 1 can leave now
+state | pulling out · when the strike ends
+order | PARTY PULLING OUT
+pull | 0 can leave now
+state | pulling out
+order | —
+ours | 0 of 2 standing
+told | Kenji takes 3 blows and does not step back.
+told | Goro takes 4 blows and does not step back.
+told | Goro is killed.
+told | Kenji is mid-strike; he leaves when it finishes.
+told | Kenji takes 2 blows and does not step back.
+told | Kenji is coming off the field.
+told | Kenji is killed.
+told | Nobody of yours is left standing.
+status | seed 1  ·  15.9 s  ·  ROUT
+
+## a bout nobody has the will for, seed 1
+order | FIGHT NOT STARTED
+state | waiting
+pull | 2 can leave now
+ours | 2 of 2 standing
+theirs | 2 of 2 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+pull | 1 can leave now, 1 after his strike
+order | PULL THE PARTY (2) · 2 locked
+pull | 2 can leave, after their strike
+onlookers | displeased
+state | recovering
+order | PULL THE PARTY (2) · 1 locked
+onlookers | unmoved
+order | PULL THE PARTY (2)
+state | dead
+order | PULL THE PARTY (1)
+pull | 1 can leave now
+ours | 1 of 2 standing
+order | PULL THE PARTY (1) · 1 locked
+pull | 1 can leave, after his strike
+state | []
+order | —
+pull | 0 can leave now
+ours | 0 of 2 standing
+told | Goro takes 2 blows and does not step back.
+told | Goro is killed.
+told | Ayame takes 2 blows and does not step back.
+told | Ayame is killed.
+told | Nobody of yours is left standing.
+status | seed 1  ·  9.0 s  ·  ROUT
+
+## one against many, seed 2
+order | FIGHT NOT STARTED
+state | waiting
+pull | 1 can leave now
+ours | 1 of 1 standing
+theirs | 3 of 3 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+pull | 1 can leave, after his strike
+state | recovering
+order | PULL THE PARTY (1) · 1 locked
+onlookers | displeased
+order | PULL THE PARTY (1)
+state | stunned
+onlookers | scornful
+state | dead
+order | —
+pull | 0 can leave now
+ours | 0 of 1 standing
+told | Ayame takes 2 blows and does not step back.
+told | Collector knocks Ayame off his feet.
+told | Ayame takes 3 blows and does not step back.
+told | Ayame is killed.
+told | Nobody of yours is left standing.
+status | seed 2  ·  5.9 s  ·  ROUT
+
+## poison and throws, seed 2
+order | FIGHT NOT STARTED
+state | waiting
+pull | 2 can leave now
+ours | 2 of 2 standing
+theirs | 2 of 2 standing
+onlookers | watching
+state | gathering
+state | []
+pull | 1 can leave now, 1 after his strike
+state | charging
+order | PULL THE PARTY (2) · 1 locked
+onlookers | displeased
+order | PULL THE PARTY (2)
+state | attacking
+state | recovering
+state | attacking · poisoned
+state | recovering · poisoned
+state | waiting · poisoned
+onlookers | scornful
+order | PULL THE PARTY (2) · 2 locked
+pull | 2 can leave, after their strike
+onlookers | unmoved
+state | dead
+theirs | 1 of 2 standing
+theirs | 0 of 2 standing
+told | Ren is hit at distance.
+told | Hana takes 4 blows and does not step back.
+told | Ren takes 3 blows and does not step back.
+told | Cutthroat is killed.
+told | Collector is killed.
+told | The field is clear. It is yours.
+status | seed 2  ·  19.2 s  ·  VICTORY
+
+## a catcher against swords, seed 2
+order | FIGHT NOT STARTED
+state | waiting
+pull | 2 can leave now
+ours | 2 of 2 standing
+theirs | 2 of 2 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+pull | 1 can leave now, 1 after his strike
+state | weapon caught
+pull | 2 can leave, after their strike
+onlookers | displeased
+state | recovering
+order | PULL THE PARTY (2) · 2 locked
+order | PULL THE PARTY (2) · 1 locked
+onlookers | scornful
+order | PULL THE PARTY (2)
+state | stunned
+state | []
+state | dead
+theirs | 1 of 2 standing
+theirs | 0 of 2 standing
+onlookers | unmoved
+told | Goro takes 2 blows and does not step back.
+told | Kenji takes a blow and does not step back.
+told | Kenji knocks Duelist off his feet.
+told | Goro takes a blow and does not step back.
+told | Goro knocks Duelist off his feet.
+told | Duelist is killed.
+told | The field is clear. It is yours.
+status | seed 2  ·  11.3 s  ·  VICTORY
+
+## a bout nobody has the will for, seed 2
+order | FIGHT NOT STARTED
+state | waiting
+pull | 2 can leave now
+ours | 2 of 2 standing
+theirs | 2 of 2 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+pull | 1 can leave now, 1 after his strike
+order | PULL THE PARTY (2) · 1 locked
+onlookers | displeased
+order | PULL THE PARTY (2) · 2 locked
+pull | 2 can leave, after their strike
+state | recovering
+onlookers | unmoved
+order | PULL THE PARTY (2)
+state | dead
+order | PULL THE PARTY (1)
+pull | 1 can leave now
+ours | 1 of 2 standing
+order | PULL THE PARTY (1) · 1 locked
+pull | 1 can leave, after his strike
+order | —
+pull | 0 can leave now
+ours | 0 of 2 standing
+told | Ayame takes 2 blows and does not step back.
+told | Goro takes a blow and does not step back.
+told | Ayame is killed.
+told | Goro takes 2 blows and does not step back.
+told | Goro is killed.
+told | Nobody of yours is left standing.
+status | seed 2  ·  9.0 s  ·  ROUT
+
+## one against many, seed 3
+order | FIGHT NOT STARTED
+state | waiting
+pull | 1 can leave now
+ours | 1 of 1 standing
+theirs | 3 of 3 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+pull | 1 can leave, after his strike
+state | recovering
+order | PULL THE PARTY (1) · 1 locked
+onlookers | displeased
+order | PULL THE PARTY (1)
+onlookers | scornful
+state | dead
+order | —
+pull | 0 can leave now
+ours | 0 of 1 standing
+told | Ayame takes 5 blows and does not step back.
+told | Ayame is killed.
+told | Nobody of yours is left standing.
+status | seed 3  ·  5.6 s  ·  ROUT
+
+## poison and throws, seed 3
+order | FIGHT NOT STARTED
+state | waiting
+pull | 2 can leave now
+ours | 2 of 2 standing
+theirs | 2 of 2 standing
+onlookers | watching
+state | []
+pull | 1 can leave now, 1 after his strike
+order | PULL THE PARTY (2) · 1 locked
+onlookers | displeased
+order | PULL THE PARTY (2)
+state | attacking
+onlookers | unmoved
+state | recovering · poisoned
+state | waiting · poisoned
+state | attacking · poisoned
+order | PULL THE PARTY (2) · 2 locked
+pull | 2 can leave, after their strike
+state | recovering
+onlookers | scornful
+state | stunned
+state | dead
+theirs | 1 of 2 standing
+theirs | 0 of 2 standing
+told | Ren is hit at distance.
+told | Hana takes a blow and does not step back.
+told | Ren takes a blow and does not step back.
+told | Collector knocks Ren off his feet.
+told | Hana takes 3 blows and does not step back.
+told | Ren takes 2 blows and does not step back.
+told | Collector is killed.
+told | Cutthroat is killed.
+told | The field is clear. It is yours.
+status | seed 3  ·  21.9 s  ·  VICTORY
+
+## a catcher against swords, seed 3
+order | FIGHT NOT STARTED
+state | waiting
+pull | 2 can leave now
+ours | 2 of 2 standing
+theirs | 2 of 2 standing
+onlookers | watching
+state | gathering
+state | attacking
+state | charging
+pull | 1 can leave now, 1 after his strike
+order | PULL THE PARTY (2) · 2 locked
+pull | 2 can leave, after their strike
+onlookers | displeased
+state | recovering
+onlookers | scornful
+order | PULL THE PARTY (2) · 1 locked
+order | PULL THE PARTY (2)
+state | stunned
+state | dead
+theirs | 1 of 2 standing
+state | []
+theirs | 0 of 2 standing
+told | Kenji takes 2 blows and does not step back.
+told | Goro takes a blow and does not step back.
+told | Goro knocks Duelist off his feet.
+told | Kenji takes a blow and does not step back.
+told | Duelist is killed.
+told | Kenji takes 4 blows and does not step back.
+told | The field is clear. It is yours.
+status | seed 3  ·  28.2 s  ·  VICTORY
+
+## a bout nobody has the will for, seed 3
+order | FIGHT NOT STARTED
+state | waiting
+pull | 2 can leave now
+ours | 2 of 2 standing
+theirs | 2 of 2 standing
+onlookers | watching
+state | gathering
+state | charging
+state | attacking
+pull | 1 can leave now, 1 after his strike
+order | PULL THE PARTY (2) · 1 locked
+onlookers | displeased
+order | PULL THE PARTY (2) · 2 locked
+pull | 2 can leave, after their strike
+state | recovering
+onlookers | unmoved
+order | PULL THE PARTY (2)
+state | dead
+order | PULL THE PARTY (1)
+pull | 1 can leave now
+ours | 1 of 2 standing
+order | PULL THE PARTY (1) · 1 locked
+pull | 1 can leave, after his strike
+state | yielded
+onlookers | scornful
+told | Ayame takes 2 blows and does not step back.
+told | Ayame is killed.
+told | Goro takes 2 blows and does not step back.
+told | Goro throws his weapon down and yields.
+told | Nobody of yours is left standing.
+status | seed 3  ·  8.4 s  ·  ROUT

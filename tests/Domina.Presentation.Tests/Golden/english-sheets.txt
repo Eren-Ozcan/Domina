@@ -1,0 +1,846 @@
+## counting
+days | 0 days
+when | today
+men | 0 men
+place | 0th
+days | 1 day
+when | in 1 day
+men | 1 man
+place | 1st
+days | 2 days
+when | in 2 days
+men | 2 men
+place | 2nd
+days | 3 days
+when | in 3 days
+men | 3 men
+place | 3rd
+days | 4 days
+when | in 4 days
+men | 4 men
+place | 4th
+days | 11 days
+when | in 11 days
+men | 11 men
+place | 11th
+days | 12 days
+when | in 12 days
+men | 12 men
+place | 12th
+days | 13 days
+when | in 13 days
+men | 13 men
+place | 13th
+days | 21 days
+when | in 21 days
+men | 21 men
+place | 21st
+days | 22 days
+when | in 22 days
+men | 22 men
+place | 22nd
+days | 23 days
+when | in 23 days
+men | 23 men
+place | 23rd
+days | 101 days
+when | in 101 days
+men | 101 men
+place | 101st
+days | 111 days
+when | in 111 days
+men | 111 men
+place | 111th
+ground Open | (nothing)
+ground Fog | in fog
+ground Fog | throws carry half as far, a hurt man is only seen close by
+ground Mud | in mud
+ground Mud | all walk slower and charge less, heavy armour most
+ground Bridge | on a narrow bridge
+ground Bridge | nobody gets past another man, so nobody is surrounded
+ground Night | at night
+ground Night | all aim worse, and the first blow on a man is heavier
+ground Tate | round a planted shield
+ground Tate | a man just behind it is safe from throws
+sighting | Collector
+sighting | 2 Collectors
+sighting | Cutthroat
+sighting | 2 Cutthroats
+sighting | Duelist
+sighting | 2 Duelists
+sighting | Kabukimono
+sighting | 2 Kabukimono
+sighting | Senior Student
+sighting | 2 Senior Students
+sighting | Kurogane
+sighting | 2 Kuroganes
+sighting | 2 Collectors and Duelist
+
+## the fight's lines
+WarriorDied | Ayame is cut down where he stands.
+WarriorDied | Ayame is killed.
+WarriorDismembered | Ayame loses his sword arm.
+WarriorDismembered | Ayame loses his off arm.
+WarriorDismembered | Ayame loses his right leg.
+WarriorDismembered | Ayame loses his left leg.
+WarriorDismembered | Ayame loses an eye.
+WarriorYielded | Ayame throws his weapon down and yields.
+RetreatStarted | Ayame is coming off the field.
+RetreatBuffered | Ayame is mid-strike; he leaves when it finishes.
+WarriorStunned | Goro knocks Ayame off his feet.
+WeaponDropped | Goro strikes the Katana out of Ayame's hands.
+WeaponDropped | Ayame loses his Katana.
+WeaponPickedUp | Ayame takes up a Throwing spear from the ground.
+ArmorDestroyed | Ayame's Dō-maru cuirass gives way.
+AttackLanded | Ayame takes a blow and does not step back.
+AttackLanded, three times | Ayame takes 3 blows and does not step back.
+AttackLanded | (nothing)
+ProjectileHit | Ayame is hit at distance.
+ProjectileHit, three times | Ayame is hit at distance, 3 times.
+WarriorDied | a man is killed.
+WarriorPoisoned | (nothing)
+BattleEnded | The field is clear. It is yours.
+BattleEnded | Your men are off the field.
+BattleEnded | Nobody of yours is left standing.
+BattleEnded | The fight could not resolve itself; it is in the journal.
+yielded | Your side has yielded. The bout is theirs.
+
+## the orders
+order | FIGHT NOT STARTED
+order | PULL THE PARTY (1)
+pull | 1 can leave now
+side | 1 of 1 standing
+order | PULL THE PARTY (2)
+pull | 2 can leave now
+side | 2 of 2 standing
+order | PULL THE PARTY (2) · 1 locked
+pull | 1 can leave now, 1 after his strike
+order | PULL THE PARTY (3) · 2 locked
+pull | 1 can leave now, 2 after their strike
+side | 3 of 3 standing
+order | PULL THE PARTY (1) · 1 locked
+pull | 1 can leave, after his strike
+order | PULL THE PARTY (2) · 2 locked
+pull | 2 can leave, after their strike
+order | PARTY PULLING OUT
+pull | 0 can leave now
+order | —
+side | 0 of 2 standing, 1 got out
+side | 1 of 2 standing, 1 got out
+cost | WHO GETS OUT: not every man may. Every enemy in reach gets a free blow at a man who turns away. It can kill him.
+cost | THE WORK: is given up, unpaid. The day is spent and the reward is not taken.
+cost | HONOUR: less for all who leave. The crowd came to see it finished.
+cost | THE NIGHT: is over, and lost. No bout is fought after this one.
+cost | HONOUR: less for all who leave. If most of the crowd is against them, a man who got away may still have to die.
+state | waiting
+state | attacking
+state | recovering
+state | []
+state | gathering
+state | charging
+state | stunned
+state | weapon caught
+state | pulling out
+state | escaped
+state | yielded
+state | dead
+state | waiting · poisoned
+state | waiting · poisoned · unarmed
+state | pulling out · when the strike ends · poisoned
+status | seed 42  ·  12.3 s  ·  VICTORY
+status | seed 42  ·  12.3 s  ·  WITHDREW
+status | seed 42  ·  12.3 s  ·  ROUT
+status | seed 42  ·  12.3 s  ·  STALLED
+status | at night  ·  seed 42  ·  12.3 s  ·  YIELDED
+status | round a planted shield  ·  seed 42  ·  0.0 s
+refusal | There is no pulling out before the fight starts. The key opens when first blood is drawn.
+refusal | Nobody has touched you yet. Do not be such a coward.
+refusal | []
+call | Ayame
+plate | Ayame
+call | Senior 2
+plate | Student 2
+call | Generous_V…
+plate | Generous_Viewer_1
+call | Kurogane
+plate | Two-Faced
+
+## the day's lines
+quiet | Day 12 closed. 14 gold paid for supplies.
+one | Day 12 closed. 14 gold paid for supplies.
+one | 1 man went hungry — they did not advance that day.
+one | 1 man left the infirmary.
+three | Day 12 closed. 14 gold paid for supplies.
+three | 3 men went hungry — they did not advance that day.
+three | 3 men left the infirmary.
+staff | Day 12 closed. 14 gold paid for supplies.
+staff | The payroll could not be met: Physician walked out.
+staff | The payroll could not be met: Smith, Cook, Monk walked out.
+built | Day 12 closed. 14 gold paid for supplies.
+built | Work finished: Infirmary, Barracks.
+week | Day 12 closed. 14 gold paid for supplies.
+week | The week passed with no work filed: the roster lost 5 honour.
+promise | Day 12 closed. 14 gold paid for supplies.
+promise | The promise was broken: the roster lost honour.
+sack | Day 12 closed. 14 gold paid for supplies.
+sack | The raid was not answered: 120 gold and 8 food were taken.
+rival | Day 12 closed. 14 gold paid for supplies.
+rival | Kurogane pressed a settlement — its warning stands at 1.
+rival | Kurogane took a settlement.
+rival | Kurogane's men came to the gate.
+tribunal | Day 12 closed. 14 gold paid for supplies.
+tribunal | The tribunal pardoned Ayame.
+tribunal | The tribunal found against Ayame. He took his own life.
+mishap Theft | Setback: 125 gold was stolen from the treasury.
+mishap Theft | Setback: 174 gold was stolen from the treasury.
+mishap Theft | Setback: 154 gold was stolen from the treasury.
+mishap Theft | Setback: 219 gold was stolen from the treasury.
+mishap Theft | Setback: A thief got in but the treasury was empty.
+mishap Spoilage | Setback: Part of the provisions in the store spoiled.
+mishap FoulWell | Setback: The well went muddy, water had to be carried from afar.
+mishap SpoiledMedicine | Setback: The medicine went mouldy; the infirmary worked empty-handed today.
+mishap Illness | Setback: Goro fell ill; 2 days in the infirmary.
+mishap Illness | Setback: Hana fell ill; 1 days in the infirmary.
+mishap Illness | Setback: Goro fell ill; 1 days in the infirmary.
+mishap Illness | Setback: Hana fell ill; 2 days in the infirmary.
+mishap Illness | Setback: Illness went round the dojo but put nobody in bed.
+
+## coming home
+road, 0, whole | Walked back unhurt.
+road, 0, whole | (nothing)
+road, 0, whole, condemned | The crowd wanted him dead; the physician kept him. 0 days in the hut.
+road, 0, whole, condemned | Ayame got off the field, and the crowd would not let him live. The physician kept him alive.
+road, 1, whole | 1 day in the hut
+road, 1, whole | Ayame will spend 1 day in the hut.
+road, 1, whole, condemned | The crowd wanted him dead; the physician kept him. 1 day in the hut.
+road, 1, whole, condemned | Ayame got off the field, and the crowd would not let him live. The physician kept him alive.
+road, 9, whole | 9 days in the hut
+road, 9, whole | Ayame will spend 9 days in the hut.
+road, 9, whole, condemned | The crowd wanted him dead; the physician kept him. 9 days in the hut.
+road, 9, whole, condemned | Ayame got off the field, and the crowd would not let him live. The physician kept him alive.
+road, 0, maimed | Lost an arm — on his feet
+road, 0, maimed | Ayame lost an arm.
+road, 0, maimed, condemned | The crowd wanted him dead; the physician kept him. 0 days in the hut.
+road, 0, maimed, condemned | Ayame got off the field, and the crowd would not let him live. The physician kept him alive.
+road, 1, maimed | Lost an arm — 1 day in the hut
+road, 1, maimed | Ayame lost an arm and will spend 1 day in the hut.
+road, 1, maimed, condemned | The crowd wanted him dead; the physician kept him. 1 day in the hut.
+road, 1, maimed, condemned | Ayame got off the field, and the crowd would not let him live. The physician kept him alive.
+road, 9, maimed | Lost an arm — 9 days in the hut
+road, 9, maimed | Ayame lost an arm and will spend 9 days in the hut.
+road, 9, maimed, condemned | The crowd wanted him dead; the physician kept him. 9 days in the hut.
+road, 9, maimed, condemned | Ayame got off the field, and the crowd would not let him live. The physician kept him alive.
+night, 0, whole | Walked back unhurt.
+night, 0, whole | (nothing)
+night, 0, whole, condemned | The crowd wanted him dead; the physician kept him.
+night, 0, whole, condemned | Ayame got off the field, and the crowd would not let him live. The physician kept him alive.
+night, 1, whole | Hurt, and stays hurt.
+night, 1, whole | Ayame is hurt.
+night, 1, whole, condemned | The crowd wanted him dead; the physician kept him.
+night, 1, whole, condemned | Ayame got off the field, and the crowd would not let him live. The physician kept him alive.
+night, 9, whole | Hurt, and stays hurt.
+night, 9, whole | Ayame is hurt.
+night, 9, whole, condemned | The crowd wanted him dead; the physician kept him.
+night, 9, whole, condemned | Ayame got off the field, and the crowd would not let him live. The physician kept him alive.
+night, 0, maimed | Lost an arm — on his feet
+night, 0, maimed | Ayame lost an arm.
+night, 0, maimed, condemned | The crowd wanted him dead; the physician kept him.
+night, 0, maimed, condemned | Ayame got off the field, and the crowd would not let him live. The physician kept him alive.
+night, 1, maimed | Lost an arm — hurt
+night, 1, maimed | Ayame lost an arm.
+night, 1, maimed, condemned | The crowd wanted him dead; the physician kept him.
+night, 1, maimed, condemned | Ayame got off the field, and the crowd would not let him live. The physician kept him alive.
+night, 9, maimed | Lost an arm — hurt
+night, 9, maimed | Ayame lost an arm.
+night, 9, maimed, condemned | The crowd wanted him dead; the physician kept him.
+night, 9, maimed, condemned | Ayame got off the field, and the crowd would not let him live. The physician kept him alive.
+dead | Did not come back.
+dead | Ayame died.
+dead | Got away. The crowd had him die for it.
+dead | Ayame got off the field, but the crowd was against the party and would not let him live.
+patched | Patched up, and on his feet.
+lost | Lost an arm — on his feet
+lost | Ayame lost an arm.
+lost | Lost a leg — on his feet
+lost | Ayame lost a leg.
+lost | Lost an eye — on his feet
+lost | Ayame lost an eye.
+lost | Lost both arms — on his feet
+lost | Ayame lost both arms.
+lost | Lost both legs — on his feet
+lost | Ayame lost both legs.
+lost | Lost an arm and a leg and an eye — on his feet
+lost | Ayame lost an arm and a leg and an eye.
+gone | Warrior
+road PlayerVictory | Victory
+road PlayerVictory | The party came back on its feet.
+road PlayerVictory | Nothing went into the purse.
+road PlayerVictory | Day 12 closed. 14 gold paid for supplies.
+road PlayerVictory | The game was closed while they were out. They fought it to its end without you.
+road PlayerVictory | 120 gold went into the purse.
+road PlayerWithdrawal | The party left the field
+road PlayerWithdrawal | The party came back on its feet.
+road PlayerWithdrawal | Nothing went into the purse.
+road PlayerWithdrawal | Day 12 closed. 14 gold paid for supplies.
+road PlayerWithdrawal | The game was closed while they were out. They fought it to its end without you.
+road PlayerWithdrawal | 120 gold went into the purse.
+road PlayerWipe | The party was wiped out
+road PlayerWipe | The party came back on its feet.
+road PlayerWipe | Nothing went into the purse.
+road PlayerWipe | Day 12 closed. 14 gold paid for supplies.
+road PlayerWipe | The game was closed while they were out. They fought it to its end without you.
+road PlayerWipe | 120 gold went into the purse.
+road Stalled | The fight stalled and was broken off
+road Stalled | The party came back on its feet.
+road Stalled | Nothing went into the purse.
+road Stalled | Day 12 closed. 14 gold paid for supplies.
+road Stalled | The game was closed while they were out. They fought it to its end without you.
+road Stalled | 120 gold went into the purse.
+bounty | Victory
+bounty | The head was taken: Jubei — Two-Faced.
+bounty | 300 gold went into the purse.
+bounty | Day 12 closed. 14 gold paid for supplies.
+bounty | The head was not taken.
+bounty | Nothing went into the purse.
+night | Bout 2 is won
+night | Ayame is hurt.
+night | Nothing heals before the next bout. Whoever is hurt goes into it hurt.
+night | Five bouts, one night. The licensing of the province is yours.
+night | Bout 2 is lost, and the night is over
+night | Bout 2 is yielded, and the night is over
+
+## the season
+line | Day 40 of 180  ·  Week closes in 3 days  ·  this week's fight is filed  ·  Heads 1/3 — 3 open the last night  ·  Province 2/6 · he moves in 5 days
+line | Day 40 of 180  ·  Week closes in 3 days  ·  no fight filed — 3 days  ·  Heads 1/3 — 3 open the last night  ·  Province 2/6 · he moves in 5 days
+line | Day 40 of 180  ·  Week closes today  ·  no fight filed — today is the last day  ·  Heads 1/3 — 3 open the last night  ·  Province 2/6 · he moves today
+line | Day 40 of 180  ·  Week closes in 1 day  ·  nobody fit to send — 1 day  ·  Heads 1/3 — 3 open the last night  ·  Province 2/6 · he moves in 1 day
+line | Day 40 of 180  ·  Week closes in 3 days  ·  this week's fight is filed  ·  The last night is open — day 180, 141 days off  ·  Province 2/6 · he moves in 5 days
+line | Day 180 of 180  ·  Week closes in 3 days  ·  this week's fight is filed  ·  The last night is open — day 180, 1 day off  ·  Province 2/6 · he moves in 5 days
+line | Day 40 of 180  ·  Week closes in 3 days  ·  this week's fight is filed  ·  Heads 1/3 — 3 open the last night  ·  Province 2/6 · he moves on Ayabe in 5 days
+line | Day 40 of 180  ·  Week closes in 3 days  ·  this week's fight is filed  ·  Heads 1/3 — 3 open the last night  ·  Province 2/6 · he moves on Ayabe today
+line | Day 40 of 180  ·  Week closes in 3 days  ·  this week's fight is filed  ·  Heads 1/3 — 3 open the last night  ·  Kurogane is at the gate
+bout | 2 Senior Students
+bout | 3 Senior Students
+bout | 4 Senior Students
+bout | Kurogane
+end | The season ran out with 0 of 3 heads. The contest is held without you.
+end, nobody left | There is nobody left to open the gate. The school closes.
+end, too few heads | The season ran out with 0 of 3 heads. The contest is held without you.
+end, Running | The season is over.
+end, FinalNight | The season is over and the last night is waiting.
+end, Triumph | Five bouts, one night, and the licensing of the province is yours.
+end, Fallen | The night ended before the fifth bout. The post goes to Kurogane.
+end, Closed | Nobody can take the road, the store is empty and there is nothing left to sell. The school closes.
+
+## the turning points
+MissedWeek | day 9: A week closed with nothing filed at the clerk's office. Standing is spent by sitting still, and nothing else has to go wrong for it to fall.
+WentHungry | day 9: The store could not feed one man. A hungry man neither heals nor trains, so the day is spent twice.
+WentHungry | day 9: The store could not feed 3 men. A hungry man neither heals nor trains, so the day is spent twice.
+StaffWalked | day 9: The payroll could not be met and one of the staff walked out. The buildings stay; the people who make them worth anything do not.
+StaffWalked | day 9: The payroll could not be met and 3 of the staff walked out. The buildings stay; the people who make them worth anything do not.
+Sacked | day 9: The rival stood in the yard and nobody answered him. He took what he came for and the province watched it happen.
+BountyBroken | day 9: A bounty was accepted and not brought in. The office files a broken promise under the school's own name.
+VillageLost | day 9: Ayabe went over to him. A village is not a fight you can ask for back.
+ManCondemned | day 9: Ayabe was granted the blade, with the yard watching.
+ManPardoned | day 9: Ayabe was called to stand and the crowd called him bushi.
+
+## the crowd
+voices | 0 bushi / 0 ronin / type !bushi or !ronin
+voices, stalled | type !bushi or !ronin
+voices | 9 bushi / 3 ronin / honour +6  ·  fee ×1.13
+voices, stalled | the fight stalled, it counts for nothing
+voices | 9 bushi / 3 ronin / honour +6
+after | The chat called them bushi, 9 to 3.
+after | Honour +6 for each man who walked back.
+after | The fee was counted ×1.13, and came to 180 gold.
+after, at the end of it | The chat called them bushi, 9 to 3.
+after, at the end of it | Honour +6 for each man who walked back, up to 100.
+voices | 0 bushi / 1 ronin / honour -12  ·  fee ×0.75
+voices | 0 bushi / 1 ronin / honour -12
+after | The chat called them ronin, 1 to 0.
+after | Honour -12 for each man who walked back.
+after | The fee was counted ×0.75, and came to 180 gold.
+after, at the end of it | The chat called them ronin, 1 to 0.
+after, at the end of it | Honour -12 for each man who walked back, down to 0.
+voices | 4 bushi / 4 ronin / honour unchanged  ·  fee ×1.00
+voices | 4 bushi / 4 ronin / honour unchanged
+after | The chat was split, 4 to 4. It changed nothing.
+after, at the end of it | The chat was split, 4 to 4. It changed nothing.
+after, nobody back | The chat called them bushi, 9 to 3.
+after, nobody back | Nobody walked back to carry the honour of it.
+onlookers Waiting | watching / type !bushi or !ronin
+onlookers Waiting | [watching / ]
+onlookers Waiting | watching / the fight stalled, it counts for nothing
+onlookers Waiting, after | Nobody in the chat spoke, so the game's own onlookers judged. They went home watching.
+onlookers Waiting, after | Honour +4.8 for each man who walked back.
+onlookers Waiting, after | The fee was counted ×1.10, and came to 150 gold.
+onlookers Waiting, after | The onlookers went home watching. It changed nothing.
+onlookers Scornful | scornful ×1.10 / honour +4.8  ·  type !bushi or !ronin
+onlookers Scornful | scornful / honour +4.8
+onlookers Scornful | scornful ×1.10 / the fight stalled, it counts for nothing
+onlookers Scornful, after | Nobody in the chat spoke, so the game's own onlookers judged. They went home scornful.
+onlookers Scornful, after | Honour +4.8 for each man who walked back.
+onlookers Scornful, after | The fee was counted ×1.10, and came to 150 gold.
+onlookers Scornful, after | The onlookers went home scornful. It changed nothing.
+onlookers Displeased | displeased ×1.10 / honour +4.8  ·  type !bushi or !ronin
+onlookers Displeased | displeased / honour +4.8
+onlookers Displeased | displeased ×1.10 / the fight stalled, it counts for nothing
+onlookers Displeased, after | Nobody in the chat spoke, so the game's own onlookers judged. They went home displeased.
+onlookers Displeased, after | Honour +4.8 for each man who walked back.
+onlookers Displeased, after | The fee was counted ×1.10, and came to 150 gold.
+onlookers Displeased, after | The onlookers went home displeased. It changed nothing.
+onlookers Indifferent | unmoved ×1.10 / honour +4.8  ·  type !bushi or !ronin
+onlookers Indifferent | unmoved / honour +4.8
+onlookers Indifferent | unmoved ×1.10 / the fight stalled, it counts for nothing
+onlookers Indifferent, after | Nobody in the chat spoke, so the game's own onlookers judged. They went home unmoved.
+onlookers Indifferent, after | Honour +4.8 for each man who walked back.
+onlookers Indifferent, after | The fee was counted ×1.10, and came to 150 gold.
+onlookers Indifferent, after | The onlookers went home unmoved. It changed nothing.
+onlookers Pleased | pleased ×1.10 / honour +4.8  ·  type !bushi or !ronin
+onlookers Pleased | pleased / honour +4.8
+onlookers Pleased | pleased ×1.10 / the fight stalled, it counts for nothing
+onlookers Pleased, after | Nobody in the chat spoke, so the game's own onlookers judged. They went home pleased.
+onlookers Pleased, after | Honour +4.8 for each man who walked back.
+onlookers Pleased, after | The fee was counted ×1.10, and came to 150 gold.
+onlookers Pleased, after | The onlookers went home pleased. It changed nothing.
+onlookers Delighted | delighted ×1.10 / honour +4.8  ·  type !bushi or !ronin
+onlookers Delighted | delighted / honour +4.8
+onlookers Delighted | delighted ×1.10 / the fight stalled, it counts for nothing
+onlookers Delighted, after | Nobody in the chat spoke, so the game's own onlookers judged. They went home delighted.
+onlookers Delighted, after | Honour +4.8 for each man who walked back.
+onlookers Delighted, after | The fee was counted ×1.10, and came to 150 gold.
+onlookers Delighted, after | The onlookers went home delighted. It changed nothing.
+heading | What the onlookers made of it
+heading | What the chat made of it
+
+## the chat
+slip | The chat spoke of Ayame: Honour +0.4, from 1 voice.
+slip | The chat spoke of Ayame: Honour -0.8, from 3 voices.
+slip | The chat spoke of Ayame: Honour unchanged, from 1 voice.
+slip | The chat spoke of 2 men: Honour: Ayame +0.4  ·  Goro +0.4.
+slip | The chat spoke of 4 men: Honour: Ayame +0.4  ·  Goro +0.4  ·  Hana +0.4  ·  and 1 other.
+slip | The chat spoke of 5 men: Honour: Goro -0.8  ·  Ayame +0.4  ·  Hana +0.4  ·  and 2 others.
+slip | The chat gave: 1 Bit. It changes nothing in the yard.
+slip | The chat gave: 150 Bits, in 2 gifts. It changes nothing in the yard.
+slip | The chat spoke of Ayame: Honour +0.4, from 1 voice. 1 Bit came as well, and changes nothing in the yard.
+slip | The chat spoke of 2 men: Honour: Ayame +0.4  ·  Goro +0.4. 150 Bits, in 2 gifts came as well, and changes nothing in the yard.
+slip | The chat gave towards its goal: 1 Bit more. The bar holds 1 of 150.
+slip | The chat gave towards its goal: 90 Bits more. The bar holds 90 of 150.
+slip | The chat spoke of Ayame: Honour +0.4, from 1 voice. 40 Bits more went onto the chat's goal.
+strip Stopped | chat is off
+sheet Stopped | The connection has ended. Turn it off and on to try again.
+sheet Stopped | It was lost. Turn it off and on to try again.
+strip Connecting | chat is connecting
+sheet Connecting | Connecting to dojo.
+strip Connecting | no chat yet
+sheet Connecting | It was lost.
+strip Connected | chat is live
+sheet Connected | Live. Reading dojo.
+sheet Connected | It was lost.
+strip, lost | chat is lost
+sheet, off | Off. Nothing is read.
+sheet, no channel | No channel yet. Write its name above.
+sheet, bad channel | That is not a channel name. It is the last part of the channel's address, in letters, figures and _.
+trouble | Earlier: It was lost. 1 line came too fast to be read.
+trouble | 40 lines came too fast to be read.
+words | !bushi  !ronin: For your men in the fight, or against them. When a man is called to the hut, for or against him: one voice each, until the streamer ends the vote.
+words | !bushi-Kenji  !ronin-Kenji: The same for one man who is not fighting. It moves his honour a little, and counts once a minute from each viewer.
+words | !join: First in line when a man is named after a viewer.
+words | !no: No man gets this viewer's name until the game is closed.
+filter | Write a word first.
+filter | That is longer than any name. 32 letters at most.
+filter | There is no letter in it, and a word is matched by its letters alone.
+filter | (nothing)
+
+## the goal
+goal | The chat's goal / 90 of 150 Bits / Full, it sends an ordinary recruit to the gate. 6 more men this term at most.
+goal | The chat's goal / 10090 of 150 Bits / Full. Its recruit is on the road.
+goal | The chat's goal / 10090 of 150 Bits / Full. Its recruit waits for a free bed.
+goal | The chat's goal / 9940 of 150 Bits / Its recruit stands at the gate.
+goal | The chat's goal / 9940 of 150 Bits / Full. Its recruit comes in 7 days.
+goal | The chat's goal / 9790 of 150 Bits / Its recruit stands at the gate.
+goal | The chat's goal / 9790 of 150 Bits / Full. Its recruit comes in 7 days.
+goal | The chat's goal / 9640 of 150 Bits / Its recruit stands at the gate.
+goal | The chat's goal / 9640 of 150 Bits / Full. Its recruit comes in 7 days.
+goal | The chat's goal / 9490 of 150 Bits / Its recruit stands at the gate.
+goal | The chat's goal / 9490 of 150 Bits / Full. Its recruit comes in 7 days.
+goal | The chat's goal / 9340 of 150 Bits / Its recruit stands at the gate.
+goal | The chat's goal / 9340 of 150 Bits / Full. Its recruit comes in 7 days.
+goal | The chat's goal / done / Its recruit stands at the gate.
+goal | The chat's goal / done / It has sent every man it may this term.
+bits | 0 Bits
+bits | 1 Bit
+bits | 1500 Bits
+
+## the hut
+called | [: ]
+tally NotAsked | []
+abed | Goro: up in 4 days
+abed | Hana: up in 9 days · he will not come back whole
+called | Ayame: honour 6 of 100 · will 50 · standing since day 1
+tally NotAsked | No chat is being read, so nobody outside speaks for him. The yard decides when the day closes.
+ends | He is called bushi. He keeps his name and stays in the yard. The store feeds him tomorrow as it did today. His honour is set back to 45, and he cannot be called again for 14 days.
+ends | He is granted the blade. He dies on the mat tonight, with the yard watching and his name intact. There is no undoing it and no second asking. It is the only vermilion the game shows.
+abed | Goro: up in 2 days
+abed | Hana: up in 7 days · he will not come back whole
+tally Open | The chat has been voting for 1:15. Nobody has spoken yet, and one voice decides it.
+tally Over | The chat was asked and nobody spoke. The yard decides when the day closes.
+tally Open | The chat is calling him bushi — 1 to 0, after 1:06:40.
+tally Over | The chat has called him bushi — 1 to 0. The verdict falls when the day closes.
+tally Open | The chat is calling him ronin — 2 to 1, after 0:05.
+tally Over | The chat has called him ronin — 2 to 1. The verdict falls when the day closes.
+strip | vote 1:15 · 2 bushi, 1 ronin
+strip | vote 2–1
+end the vote | End the vote
+end the vote | What the chat has said stands, and the verdict falls when the day closes.
+end the vote | Nobody has spoken. Ended now, the yard decides it when the day closes.
+waits | The day waits for the chat's vote on Ayame. It has no time limit: it closes when you end it.
+who decides | The verdict is not yours to give. A live chat votes until you end it, and gives it if one viewer speaks. With no chat, or a silent one, the game draws it for the yard: the lower his honour, the likelier the blade, and a strong will helps him.
+the blade | Day 2 closed. 0 gold paid for supplies.
+the blade | 1 man left the infirmary.
+the blade | The tribunal found against Ayame. He took his own life.
+
+## the board
+card | the last day it can be taken
+card | 120 gold · posted today
+card | Posted today, at its full fee. It pays less for every day it stands.
+card | today and tomorrow
+card | 4 days, counting today
+card | 120 gold · posted today · on a narrow bridge
+card | standing · 3 days, counting today
+card | 120 gold · standing · 3 days, counting today
+card | Posted on day 3 at 120 gold. A job pays less for every day it stands.
+card | standing, reduced fee · today and tomorrow
+card | 90 gold · standing, reduced fee · today and tomorrow
+card | standing, reduced fee · the last day
+card | 60 gold · standing, reduced fee · the last day · at night
+card | 120 gold · the last day it can be taken
+card | []
+seats | At most 4 may walk this road.
+seats | 0 of 4 seats taken.
+seats | The seats are full.
+seats | This job takes exactly 1.
+seats | 0 of 1 seats taken.
+road read | []
+road read | The hut reads the road: Collector (Katana).
+road read | The hut reads the road: 2 Collector (Katana) and Duelist (Yari).
+road read | The hut reads the road: Collector (Katana), Duelist (Yari) and Cutthroat (Tantō).
+tier | hostile
+tier | cold
+tier | neutral
+tier | pleased
+tier | loyal
+patron | The clerk's office: work pays ×1.00
+patron | The merchant guild: prices ×1.00
+patron | The temple: charms ×1.00
+hut | [Cutthroat, Tantō, ]
+hut, with its diviner | Cutthroat, Tantō, 67 health · 30 strength · 60 accuracy · 12 defence · 44 evasion
+
+## the road
+sheet | The road out
+sheet | Collector — patrol work.
+term | gold: 26
+term | the day: one day · 3 food, 3 water
+term | the party: 1 going, of at most 4
+term | the way back: after first blood you may pull the party; a man mid-strike finishes it first
+term | the offer: it will still be there tomorrow
+term | the party: 1 going — exactly 1 is asked for
+term | the party: 1 going — exactly 3 are asked for
+term | the ground: in fog: throws carry half as far, a hurt man is only seen close by
+term | the ground: in mud: all walk slower and charge less, heavy armour most
+term | the ground: on a narrow bridge: nobody gets past another man, so nobody is surrounded
+term | the ground: at night: all aim worse, and the first blow on a man is heavier
+term | the ground: round a planted shield: a man just behind it is safe from throws
+threat | patrol work
+threat | an ordinary day
+threat | the roster should prepare
+threat | men do not always come back from this one
+sheet | Cutthroat — an ordinary day.
+term | gold: 32
+term | gold: 20
+term | standing job: it was 26
+term | the offer: the last day it can be taken
+term | the day: one day · the store is not drawn
+term | gold: 34
+term | the day: one day · 6 gold, 3 food, 3 water
+sheet | They are coming to the gate
+sheet | 5 of Kurogane's men are at the gate — men do not always come back from this one.
+term | gold: 149
+raid | Day 8 of 180  ·  Week closes in 6 days  ·  no fight filed — 6 days  ·  Heads 0/3 — 3 open the last night  ·  Kurogane is at the gate
+raid, unanswered | Day 8 closed. 0 gold paid for supplies.
+raid, unanswered | The raid was not answered: 666 gold and 64 food were taken.
+sheet | The head of Jubei — Two-Faced
+sheet | Jubei — Two-Faced, and whatever stands with him — men do not always come back from this one.
+term | gold: 300
+term | honour: +6.5 to the man who takes the head
+term | the party: a temple priest is watching this one
+term | the promise: broken, the roster loses 10.0 honour
+wanted | Kabukimono — Nine Wounds, by a temple priest
+wanted | Senior Student — Blind Fury, by a temple priest
+wanted | Senior Student — Bone-Gatherer, by the clerk's office
+wanted | Duelist — The Red Marsh, by a village headman
+wanted | Senior Student — Mouth of the Mist, by the merchants' guild
+wanted | Duelist — Mouth of the Mist, by the merchants' guild
+wanted | Duelist — Mouth of the Mist, by a temple priest
+wanted | Kabukimono — Mouth of the Mist, by the clerk's office
+wanted | Senior Student — Blind Fury, by a village headman
+wanted | Senior Student — Nine Wounds, by the regional lord
+wanted | Kabukimono — Bone-Gatherer, by the clerk's office
+wanted | Senior Student — Silent Step, by the regional lord
+wanted | Kabukimono — Silent Step, by a temple priest
+wanted | Senior Student — The Red Marsh, by a village headman
+wanted | Senior Student — Bone-Gatherer, by the regional lord
+wanted | Kabukimono — Two-Faced, by the merchants' guild
+wanted | Duelist — The Red Marsh, by the clerk's office
+wanted | Kabukimono — Nine Wounds, by the merchants' guild
+wanted | Kabukimono — Night-Walker, by the regional lord
+wanted | Duelist — Temple-Burner, by the regional lord
+wanted | Kabukimono — Two-Faced, by the regional lord
+wanted | Kabukimono — Blind Fury, by the merchants' guild
+wanted | Duelist — Two-Faced, by the merchants' guild
+wanted | Senior Student — Two-Faced, by the clerk's office
+
+## the gate
+line | Aoi: dull talent · a robe and nothing else
+card | he eats from tonight: rice 66 → 50 days. He draws about 1 rice and 1 water a day, and the water then holds 50 days.
+card | he is worth, today: less than any man you have. Counted the way the cart counts a man: what he can do now, not what he might become.
+card | in six weeks, if he lives: half a step, or one. There is no drill master on the post, so the yard trains at the bare rate.
+card | and if he dies: his name goes on the stone. He dies like anyone else in the yard, and the name he was given dies with him.
+refusal | (nothing)
+line | Aoi: ordinary talent · a robe and nothing else
+line | Aoi: promising talent · a robe and nothing else
+line | Aoi: rare talent · a robe and nothing else
+line | Aoi: ordinary talent · trained as a torite
+line | Aoi: ordinary talent · trained as a dokushi
+line | Aoi: ordinary talent · trained as a kyudo
+card | he eats from tonight: rice 100 → 66 days. He draws about 1 rice and 1 water a day, and the water then holds 66 days.
+card | he is worth, today: 1 of your 2 are better. Counted the way the cart counts a man: what he can do now, not what he might become.
+card | he is worth, today: as good as your best. Counted the way the cart counts a man: what he can do now, not what he might become.
+card | he eats from tonight: rice 0 → 200 days. He draws about 1 rice and 1 water a day, and the water then holds 200 days.
+card | he is worth, today: the only man you would have. Counted the way the cart counts a man: what he can do now, not what he might become.
+card | he eats from tonight: rice 0 → 0 days. He draws about 1 rice and 1 water a day, and the water then holds 50 days. Today the store is 3 rice short, and the purse buys it.
+card | he eats from tonight: rice 1 → 0 days. He draws about 1 rice and 1 water a day, and the water then holds 50 days.
+refusal | With him the yard eats 4 rice today. The store holds 3 and the purse can buy none.
+card | he eats from tonight: rice 0 → 0 days. He draws about 1 rice and 1 water a day, and the water then holds 50 days.
+refusal | With him the yard eats 4 rice today. The store holds 0 and the purse can buy only 3 more.
+card | he eats from tonight: rice 33 → 28 days. He draws about 1 rice and 1 water a day, and the water then holds 28 days.
+refusal | The quarters are full: there is no mat for him.
+card | he eats from tonight: rice 60 → 45 days. He draws about 1 rice and 1 water a day, and the water then holds 45 days.
+card | in six weeks, if he lives: a full step or two. The drill master is on the post, so what he learns at it counts for more.
+chat | The chat filled its goal, and the goal sends an ordinary recruit. He goes by Viewer_1, who gave towards it.
+chat | The chat filled its goal, and the goal sends an ordinary recruit. He goes by his own name.
+chat | Viewer_1 is watching. The game gave the name to a man and put him in the gateway; it did not put a badge on him.
+chat | A viewer's name was on him and was taken off. The man is the same man.
+
+## the province
+village | Kawabe
+village | Higashi
+village | Shioya
+village | Takadera
+village | Nishino
+village | Okuma
+village | Sugihara
+village | Mitsuse
+village | Yanagi
+village | Kuroiwa
+village | Hozumi
+village | Asagiri
+His | Ayabe — Kurogane's, 1/3 contracts
+His | pays him · 1 of 3 contracts
+His | (nothing)
+His | Ayabe — Kurogane's, his grip holds (1)
+His | pays him · his grip holds
+His | Ayabe — Kurogane's, his grip holds (2)
+None | Ayabe — pays nobody, 1/3 contracts
+None | pays nobody · 1 of 3 contracts
+None | (nothing)
+None | this is the one he moves on next
+None | Ayabe — pays nobody, pressed 1/2
+None | he has pressed it, 1 of 2
+None | Ayabe — pays nobody, pressed 2/2
+None | pays nobody · 1 of 1 contract
+None | he has pressed it, 2 of 2
+None | his next move takes it
+Yours | Ayabe — yours
+Yours | speaks for you
+Yours | (nothing)
+Yours | this is the one he moves on next
+Yours | Ayabe — yours, pressed 1/2
+Yours | he has pressed it, 1 of 2
+Yours | Ayabe — yours, pressed 2/2
+Yours | he has pressed it, 2 of 2
+Yours | his next move takes it
+
+## the guide
+mark | the guide
+Term | the term: You have 180 days. Bring in 3 heads from the contracts on the board, and the term ends in one night of 5 bouts, each to be won. With fewer heads, the term is lost.
+Board | the board: Work is posted here each morning. Nothing else in this yard earns you anything.
+Rack | the rack: What a man carries is most of what he is worth on a road.
+Post | the post: A day given to the post is a day not earning. It is also how a man stops dying.
+Hour | The hour: Space, or the strip above, lets the hour run and holds it. A day that runs out is spent, work or no work.
+Job | The first job: The threat says how strong the enemy is. Weigh your own men against it before you send them. Going spends the day, won or lost.
+Fight | The only order: They fight by themselves. You may pull them out with Space: no pay, less honour, and blows at their backs.
+Return | After a fight: A hurt man lies in the hut and takes no work until his days are up. Every man eats each day, hurt or not, and what the store lacks is bought with your gold.
+Week | The week: A week closes every 7 days and asks for one fight, won or lost. Let two in a row go by with men fit to send, and every man loses honour.
+Rival | Kurogane: His school moves every 7 days, and a settlement he goes on pressing becomes his. Win a fight before his next move, and it comes 2 days later.
+
+## the school and the stores
+building | Training ground
+building | Kata hall
+building | Inner dojo
+building | Infirmary
+building | Herbalist
+building | Bone setter
+building | Steward
+building | Patron
+building | Broker
+building | Forge
+building | Plate works
+building | Sword forge
+building | Kitchen
+building | Armoury
+building | Shrine
+building | Bard's hall
+building | Diviner's hut
+building | Torite hall
+building | Poison garden
+building | Archery range
+building | Barracks
+building | Long house
+post | Drill master, Training ground
+post | Kata master, Kata hall
+post | Physician, Infirmary
+post | Steward, Steward
+post | Broker, Broker
+post | Smith, Forge
+post | Cook, Kitchen
+post | Weapon master, Armoury
+post | Monk, Shrine
+post | Bard, Bard's hall
+post | Diviner, Diviner's hut
+role | Drill master
+role | Kata master
+role | Weapon master
+role | Physician
+role | Smith
+role | Steward
+role | Broker
+role | Bard
+role | Monk
+role | Cook
+role | Diviner
+talent | dull
+talent | ordinary
+talent | promising
+talent | rare
+against | health: 0
+against | aggression: 0
+against | defence: 0
+against | evasion: 0
+against | strength: +30
+against | accuracy: -35
+against | stamina: 0
+against | speed: 0
+against nobody | [health: ]
+against nobody | [aggression: ]
+against nobody | [defence: ]
+against nobody | [evasion: ]
+against nobody | [strength: ]
+against nobody | [accuracy: ]
+against nobody | [stamina: ]
+against nobody | [speed: ]
+strip | Day 1 of 180: gold, rice · 66 days, water · 66 days, medicine
+strip | Day 1 of 180: gold, rice · 1 day, water · 66 days, medicine
+strip | Day 1 of 180: gold, rice, water, medicine
+
+## the counter
+carries | Katana
+rack | Katana
+rack | Nodachi
+rack | Yari
+rack | Tetsubo
+rack | Jitte
+rack | Sai
+rack | Tantō
+rack | Poisoned tantō
+thrown | Poisoned shuriken
+thrown | Shuriken
+thrown | Throwing spear
+thrown | Yumi
+armour, Head | Kabuto
+armour, Torso | Keikogi
+armour, Torso | Dō-maru cuirass
+armour, Torso | Ō-yoroi cuirass
+armour, SwordArm | Kote
+armour, SwordArm | Heavy kote
+armour, OffArm | Kote
+armour, OffArm | Heavy kote
+armour, RightLeg | Suneate
+armour, RightLeg | Heavy suneate
+armour, LeftLeg | Suneate
+armour, LeftLeg | Heavy suneate
+suit | None
+suit | Light keikogi
+suit | Dō-maru
+charm | Steady hand
+charm | Iron gate
+charm | Long breath
+charm | Quiet mind
+charm | Swift foot
+reforge | Ayame has no mastery of the Katana to lose yet. It takes 40 gold, and a blade goes through the fire only once.
+reforge | Ayame loses his mastery of the Katana: he is 42% of the way to knowing it, and he starts the new blade at nothing. It takes 40 gold, and a blade goes through the fire only once.
+reforged | Forged katana
+one-armed | Ayame: Fists, None
+one-armed | Goro: Katana, None
+one-armed | Hana: Katana, None
+
+## a new term
+province | A quiet province: The enemy comes lighter and the work pays better. The ledger's own figures do not hold here.
+province | As it is written: The term the ledger assumes: every number in the design was measured on this one.
+province | A bad year: The enemy comes heavier and the same work pays less. Nothing else is taken away.
+preview Apprentice | Men in the yard: 5 men
+preview Apprentice | In the chest: 600 gold
+preview Apprentice | The store: rice 3 days · water 3
+preview Apprentice | Heads to the gate: 3 heads
+preview Apprentice | The term: 180 days, one save
+preview Master | Men in the yard: 5 men
+preview Master | In the chest: 600 gold
+preview Master | The store: rice 3 days · water 3
+preview Master | Heads to the gate: 3 heads
+preview Master | The term: 180 days, one save
+preview Legend | Men in the yard: 5 men
+preview Legend | In the chest: 600 gold
+preview Legend | The store: rice 3 days · water 3
+preview Legend | Heads to the gate: 3 heads
+preview Legend | The term: 180 days, one save
+seed | 23-456-90
+
+## the keys
+act | Take what you are on
+act | Close what is open
+act | Stop the world
+act | Turn a page up
+act | Turn a page down
+button | A
+button | B
+button | X
+button | Y
+button | Back
+button | 5
+button | Start
+button | L3
+button | R3
+button | LB
+button | RB
+button | 11
+key | Esc
+key | Page Up
+key | Page Down
+key | the engine's own name
+ask for a key | The arrows and Tab go from thing to thing and cannot be given away.
+ask for a key | Shift, Ctrl, Alt and the lock keys do nothing on their own. Choose another.
+ask for a key | That key has no name here. Choose another.
+ask for a key | (nothing)
+ask for a button | The D-pad goes from thing to thing and cannot be given away.
+ask for a button | That button has no name here. Choose another.
+ask for a button | (nothing)
