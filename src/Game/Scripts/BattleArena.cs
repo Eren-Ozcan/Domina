@@ -86,6 +86,9 @@ public sealed partial class BattleArena : Node2D
 
     private readonly Dictionary<WarriorId, WarriorRig> _rigs = [];
 
+    /// <summary>Reads the ground each figure covers, for the plates over them.</summary>
+    private readonly Dictionary<WarriorId, Func<IReadOnlyList<BodyPiece>>> _reach = [];
+
     private readonly ReactionReader _reactions = new();
 
     /// <summary>How each man was killed, which is how he falls.</summary>
@@ -503,7 +506,7 @@ public sealed partial class BattleArena : Node2D
                 snapshot.IsActive,
                 (float)snapshot.HealthFraction,
                 spot,
-                rig.StandingHeight * scale) { Id = snapshot.Id, Face = FaceOf(rig) });
+                rig.StandingHeight * scale) { Id = snapshot.Id, Face = FaceOf(rig), Body = _reach[snapshot.Id] });
         }
 
         _rings.Marks = marks;
@@ -661,6 +664,10 @@ public sealed partial class BattleArena : Node2D
 
             rig.Throws = ItemArtKinds.Of(warrior.Thrown);
             _rigs[warrior.Id] = rig;
+            _reach[warrior.Id] = new BodyReach(rig).Read;
+
+            // Read once here: the first reading goes over the whole figure, and belongs to the loading of the fight.
+            _ = _reach[warrior.Id]();
 
             // Ours are known by name. Theirs are known by the number on their card: four men of one
             // school carry one name, and a name printed four times points at nobody.

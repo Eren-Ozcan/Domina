@@ -112,4 +112,174 @@ public class PlateSpreadTests
             last = now;
         }
     }
+
+    /// <summary>A man behind and to the left, his arm and his blade held out across the way of the front man's plate.</summary>
+    private static PlateAsk Reaching(float tip = 960) => Man(1, 780, 700) with
+    {
+        Body = () =>
+        [
+            new BodyPiece(new ScenePoint(780, 500), new ScenePoint(780, 690), 50),
+            new BodyPiece(new ScenePoint(790, 535), new ScenePoint(870, 510), 18),
+            new BodyPiece(new ScenePoint(870, 510), new ScenePoint(tip, 480), 12),
+        ],
+    };
+
+    private static float Covered(ScenePoint place, float wide, PlateAsk man)
+    {
+        BodyCover cover = new();
+        cover.Lay(0, man.Body!());
+        cover.Sum(1, 0, 0, 1920, 1080);
+        return cover.Under(place.X - (wide / 2), place.Y, wide, PlateSpread.High).Others;
+    }
+
+    [Fact]
+    public void PlateGivesWayToAnArmAndTheWeaponInIt()
+    {
+        PlateAsk front = Man(2, 920, 750, 58);
+        ScenePoint home = PlateSpread.OverHead(front.Feet, Tall);
+        Assert.True(Covered(home, front.Wide, Reaching()) > 0);
+
+        ScenePoint place = Settle(new PlateSpread(), [Reaching(), front])[front.Id];
+        // A sliver of a sleeve is not worth a walk; a tenth of the plate is the most of it.
+        Assert.InRange(Covered(place, front.Wide, Reaching()), 0, front.Wide * PlateSpread.High / 10);
+        Assert.InRange(MathF.Abs(place.X - home.X) + MathF.Abs(place.Y - home.Y), 1, 120);
+    }
+
+    /// <summary>A plate that keeps off a body by lying on a face has gained nothing.</summary>
+    [Fact]
+    public void FaceCountsForMoreThanAnyBody()
+    {
+        // His whole ground is one body, and the only bare place in it is where the face is.
+        ScenePoint face = new(920, 490);
+        PlateAsk crowd = Man(1, 780, 700) with
+        {
+            Face = face,
+            Body = () =>
+            [
+                new BodyPiece(new ScenePoint(500, 500), new ScenePoint(885, 500), 700),
+                new BodyPiece(new ScenePoint(955, 500), new ScenePoint(1400, 500), 700),
+            ],
+        };
+        PlateAsk front = Man(2, 920, 750, 58);
+
+        ScenePoint place = Settle(new PlateSpread(), [crowd, front])[front.Id];
+        float size = Tall * 0.22f;
+        Assert.False(Meet(place, front.Wide, PlateSpread.High, new ScenePoint(face.X, face.Y - (size / 2)), size, size), place.ToString());
+    }
+
+    /// <summary>His plate is his: his own arm over his head does not send it away.</summary>
+    [Fact]
+    public void PlateStaysOverAManWhoLiftsHisOwnWeapon()
+    {
+        PlateAsk man = Man(1, 900, 800) with { Body = () => [new BodyPiece(new ScenePoint(900, 640), new ScenePoint(900, 480), 14)] };
+
+        Assert.Equal(PlateSpread.OverHead(man.Feet, Tall), Settle(new PlateSpread(), [man])[man.Id]);
+    }
+
+    [Fact]
+    public void PlateDoesNotRunFromABladeThatSwingsPast()
+    {
+        PlateSpread spread = new();
+        PlateAsk front = Man(2, 920, 750, 58);
+        ScenePoint home = Settle(spread, [Reaching(tip: 872), front])[front.Id];
+
+        // A tenth of a second across it, once a second.
+        for (int i = 0; i < 300; i++)
+        {
+            ScenePoint now = spread.Place([Reaching(i % 60 < 6 ? 960 : 872), front], 335, Frame)[front.Id];
+            Assert.Equal(home, now);
+        }
+    }
+
+    [Fact]
+    public void NoPlateIsMovedOverTheEndOfTheField()
+    {
+        PlateAsk[] men = [.. Enumerable.Range(1, 4).Select(id => Man(id, 70, 700 + (id * 20)))];
+
+        Assert.All(Settle(new PlateSpread(), men), place => Assert.True(place.Value.X >= 55 || place.Value.X == 70));
+    }
+
+    /// <summary>Going over a whole figure is dear: never many in one frame, and each man a few times a second at any rate.</summary>
+    [Theory]
+    [InlineData(20)]
+    [InlineData(60)]
+    [InlineData(400)]
+    public void BodiesAreReadInTurnsWhateverTheFrameRate(int rate)
+    {
+        int[] reads = new int[8];
+        PlateAsk[] men =
+        [
+            .. Enumerable.Range(0, 8).Select(i => Man(i + 1, 600 + (i * 90), 700) with
+            {
+                Body = () =>
+                {
+                    reads[i]++;
+                    return [];
+                },
+            }),
+        ];
+        PlateSpread spread = new();
+        int most = 0;
+
+        for (int i = 0; i < rate * 3; i++)
+        {
+            int before = reads.Sum();
+            spread.Place(men, 335, 1.0 / rate);
+            most = Math.Max(most, reads.Sum() - before);
+        }
+
+        Assert.InRange(most, 1, 2);
+        Assert.All(reads, count => Assert.InRange(count, 14, 23));
+    }
+
+    [Theory]
+    [InlineData(30)]
+    [InlineData(144)]
+    public void PlateComesToTheSamePlaceAtTheSameTimeAtAnyFrameRate(int rate)
+    {
+        ScenePoint At(int frames)
+        {
+            PlateSpread spread = new();
+            PlateAsk front = Man(2, 920, 750, 58);
+            ScenePoint place = default;
+            for (int i = 0; i < frames * 4; i++)
+            {
+                // The arm comes across after two seconds and stays.
+                place = spread.Place([Reaching(i < frames * 2 ? 872 : 960), front], 335, 1.0 / frames)[front.Id];
+            }
+
+            return place;
+        }
+
+        ScenePoint usual = At(60);
+        ScenePoint here = At(rate);
+        Assert.Equal(usual.X, here.X, 1.0);
+        Assert.Equal(usual.Y, here.Y, 1.0);
+    }
+
+    /// <summary>A face does not wait for anybody's turn.</summary>
+    [Fact]
+    public void FaceThatComesUnderAPlateIsAnsweredInThatFrame()
+    {
+        PlateSpread spread = new();
+        PlateAsk front = Man(2, 920, 750);
+        ScenePoint home = Settle(spread, [Man(1, 500, 700), front])[front.Id];
+
+        PlateAsk under = Man(1, 780, 700) with { Face = new ScenePoint(home.X + 20, home.Y + 20) };
+        Assert.NotEqual(home, spread.Place([under, front], 335, Frame)[front.Id]);
+    }
+
+    /// <summary>One who fell is no longer asked for, and what he covered is free ground again.</summary>
+    [Fact]
+    public void PlateGoesHomeWhenTheManInItsWayIsDown()
+    {
+        PlateSpread spread = new();
+        PlateAsk front = Man(2, 920, 750, 58);
+        ScenePoint home = PlateSpread.OverHead(front.Feet, Tall);
+        Assert.NotEqual(home, Settle(spread, [Reaching(), front])[front.Id]);
+
+        ScenePoint back = Settle(spread, [front], 400)[front.Id];
+        Assert.Equal(home.X, back.X, 0.5);
+        Assert.Equal(home.Y, back.Y, 0.5);
+    }
 }

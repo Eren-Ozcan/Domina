@@ -25,6 +25,9 @@ public readonly record struct FieldMark(
 
     /// <summary>The middle of his face as he is bent now.</summary>
     public ScenePoint Face { get; init; }
+
+    /// <summary>Reads what his figure covers as he is posed now, his weapon with it.</summary>
+    public Func<IReadOnlyList<BodyPiece>>? Body { get; init; }
 }
 
 /// <summary>
@@ -46,19 +49,41 @@ public sealed partial class FieldMarks : Node2D
 
     private readonly PlateSpread _spread = new();
 
+    private readonly List<PlateAsk> _asks = [];
+
+    private readonly Dictionary<string, float> _wide = [];
+
     private IReadOnlyDictionary<WarriorId, ScenePoint> _places = new Dictionary<WarriorId, ScenePoint>();
 
     /// <summary>This frame's marks.</summary>
     public IReadOnlyList<FieldMark> Marks { get; set; } = [];
 
     /// <summary>Finds every plate its place. Called once a frame, after the marks are set.</summary>
-    public void Lay(double delta) => _places = _spread.Place(
-        [.. Marks.Where(one => one.Alive).Select(one => new PlateAsk(one.Id, one.Spot.Drawn, one.Head, WideOf(one.Name), one.Face))],
-        Top,
-        delta);
+    public void Lay(double delta)
+    {
+        _asks.Clear();
+        foreach (FieldMark one in Marks)
+        {
+            if (one.Alive)
+            {
+                _asks.Add(new PlateAsk(one.Id, one.Spot.Drawn, one.Head, WideOf(one.Name), one.Face, one.Body));
+            }
+        }
 
-    private static float WideOf(string name) => Mathf.Max(
-        (UiKit.Display ?? ThemeDB.FallbackFont).GetStringSize(name, HorizontalAlignment.Left, -1, NameSize).X + 20, 58);
+        _places = _spread.Place(_asks, Top, delta);
+    }
+
+    /// <summary>How wide a man's plate is. A name is measured once: the font does not change while they fight.</summary>
+    private float WideOf(string name)
+    {
+        if (!_wide.TryGetValue(name, out float wide))
+        {
+            Font face = UiKit.Display ?? ThemeDB.FallbackFont;
+            _wide[name] = wide = Mathf.Max(face.GetStringSize(name, HorizontalAlignment.Left, -1, NameSize).X + 20, 58);
+        }
+
+        return wide;
+    }
 
     public override void _Draw()
     {
@@ -75,7 +100,14 @@ public sealed partial class FieldMarks : Node2D
             return;
         }
 
-        foreach (FieldMark mark in Marks.Where(one => one.Alive).OrderBy(one => one.Spot.Drawn.Y))
+        // Every tie before any plate: one that has to pass a neighbour goes under his name and not across it.
+        FieldMark[] standing = [.. Marks.Where(one => one.Alive).OrderBy(one => one.Spot.Drawn.Y)];
+        foreach (FieldMark mark in standing)
+        {
+            Tie(mark);
+        }
+
+        foreach (FieldMark mark in standing)
         {
             Plate(mark);
         }
@@ -114,25 +146,45 @@ public sealed partial class FieldMarks : Node2D
         DrawPolyline(ring, ink, mark.Ours ? 2.5f : 3f, antialiased: true);
     }
 
+    private Rect2 PlateOf(in FieldMark mark)
+    {
+        float wide = WideOf(mark.Name);
+        ScenePoint at = _places.GetValueOrDefault(mark.Id, PlateSpread.OverHead(mark.Spot.Drawn, mark.Head));
+        return new Rect2(at.X - (wide / 2), at.Y, wide, PlateSpread.High);
+    }
+
+    /// <summary>Ties a plate that had to give way to its man, the way a ring is tied to its ground.</summary>
+    /// <remarks>
+    /// The tie ends at the edge of his head as he is bent now: where his head would be if he stood straight, another
+    /// man may stand. It comes up as the gap opens, or it would blink with every blow he leans into.
+    /// </remarks>
+    private void Tie(in FieldMark mark)
+    {
+        Rect2 plate = PlateOf(mark);
+        Vector2 middle = new(mark.Face.X, mark.Face.Y);
+        Vector2 hangs = new(
+            Mathf.Clamp(middle.X, plate.Position.X + 6, plate.End.X - 6), Mathf.Clamp(middle.Y, plate.Position.Y + 6, plate.End.Y));
+        Vector2 head = middle.MoveToward(hangs, mark.Head * 0.1f);
+        float seen = Mathf.Clamp((hangs.DistanceTo(head) - 22) / 20, 0, 1);
+        if (seen > 0)
+        {
+            Color thread = new(mark.Ours ? UiKit.PaperInk : UiKit.OchreLit, seen);
+            DrawLine(hangs, head, new Color(SceneryInk.Sumi, 0.8f * seen), 6f, antialiased: true);
+            DrawCircle(head, 6f, new Color(SceneryInk.Sumi, 0.8f * seen), antialiased: true);
+            DrawLine(hangs, head, thread, 2.5f, antialiased: true);
+            DrawCircle(head, 4f, thread, antialiased: true);
+        }
+    }
+
     private void Plate(in FieldMark mark)
     {
         Font face = UiKit.Display ?? ThemeDB.FallbackFont;
-        float wide = WideOf(mark.Name);
-        ScenePoint at = _places.GetValueOrDefault(mark.Id, PlateSpread.OverHead(mark.Spot.Drawn, mark.Head));
-        Rect2 plate = new(at.X - (wide / 2), at.Y, wide, PlateSpread.High);
+        Rect2 plate = PlateOf(mark);
+        float wide = plate.Size.X;
 
         bool spent = mark.Health <= 0.25f;
         Color ground = mark.Ours ? UiKit.PaperInk : UiKit.Night;
         Color ink = mark.Ours ? UiKit.Ink : UiKit.OchreLit;
-
-        // A plate that had to give way is tied to its man, the way a ring is tied to its ground.
-        Vector2 crown = new(mark.Spot.Drawn.X, mark.Spot.Drawn.Y - mark.Head - 4);
-        Vector2 hangs = new(Mathf.Clamp(crown.X, plate.Position.X + 6, plate.End.X - 6), plate.End.Y);
-        if (hangs.DistanceTo(crown) > 22)
-        {
-            DrawLine(hangs, crown, new Color(SceneryInk.Sumi, 0.7f), 5f, antialiased: true);
-            DrawLine(hangs, crown, mark.Ours ? UiKit.PaperInk : UiKit.OchreLit, 2f, antialiased: true);
-        }
 
         DrawRect(plate, ground);
         DrawRect(plate, spent ? UiKit.BrickLit : mark.Ours ? UiKit.Indigo : UiKit.OchreLit, filled: false, width: spent ? 4 : 2);
