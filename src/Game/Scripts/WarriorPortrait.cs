@@ -94,6 +94,9 @@ public sealed partial class WarriorPortrait : PanelContainer
     private (WarriorLook Look, bool Alive, bool EyeLost, PlateWeight Helmet)? _face;
     private bool _alive = true;
 
+    /// <summary>How far ahead of his feet the point of what he carries is, and how broad he is, for a full-length plate.</summary>
+    private (float Ahead, float Girth) _reach;
+
     /// <summary>
     /// Builds the plate. It is done in the constructor and not in <c>_Ready</c> because a page lays
     /// its panels out before it is in the tree, and the man is printed on the plate as it is built.
@@ -254,13 +257,20 @@ public sealed partial class WarriorPortrait : PanelContainer
         _rig.Build(id, name ?? string.Empty, alive ? _ink : DeadTint, facing: 1f, kit);
         _rig.Stand(lost);
 
-        FaceArt.Dress(
-            _rig, look, worn.Head, eyeLost, weapon is null ? FaceArt.Carried(worn.Weapon) : ItemArtKinds.OfWeapon(weapon));
+        ItemArtKind held = weapon is null ? FaceArt.Carried(worn.Weapon) : ItemArtKinds.OfWeapon(weapon);
+        FaceArt.Dress(_rig, look, worn.Head, eyeLost, held);
 
         // A haft stands beside him with its head up; a blade is carried low, clear of the ground.
         bool upright = worn.Weapon is WeaponShape.Spear or WeaponShape.Club or WeaponShape.LongBlade;
         float hand = AtRest.Torso + AtRest.NearShoulder + AtRest.NearElbow;
-        _rig.Pose(AtRest with { Weapon = (upright ? -Mathf.Pi + 0.06f : -0.66f) - hand });
+        RigPose stands = AtRest with { Weapon = (upright ? -Mathf.Pi + 0.06f : -0.66f) - hand };
+        _rig.Pose(stands);
+
+        // Without the hand that held it there is no weapon to make room for.
+        bool offHand = lost.HasFlag(BodyPartSet.SwordArm);
+        bool empty = (offHand && lost.HasFlag(BodyPartSet.OffArm))
+            || (lost.HasFlag(BodyPartSet.SwordArm) || lost.HasFlag(BodyPartSet.OffArm)) && ItemArtKinds.TakesBothHands(held);
+        _reach = (PlateFraming.Ahead(stands, empty ? ItemArtKind.Fists : held, look.Height, offHand), look.Girth);
 
         // A dead man is not drawn lying down: the page is a record, and the record is of the man who
         // stood there. He is printed in the ash the rest of the sheet greys the dead with instead.
@@ -357,9 +367,15 @@ public sealed partial class WarriorPortrait : PanelContainer
             scale = Mathf.Min(scale, size.X * 1.72f / Mathf.Max(band, 1f));
         }
 
-        // He faces right with the weapon on that side, so he stands a little to the left of the middle.
-        float stand = _crop == PortraitCrop.Full ? 0.42f : 0.47f;
-        _rig.Position = new Vector2(size.X * stand, size.Y - _margin + (below * scale));
+        // He faces right with the weapon on that side, so he stands a little to the left of the middle, and further
+        // when the point would be over the edge.
+        float stand = size.X * 0.47f;
+        if (_crop == PortraitCrop.Full)
+        {
+            (stand, scale) = PlateFraming.Place(size.X, scale, _reach.Ahead, _reach.Girth);
+        }
+
+        _rig.Position = new Vector2(stand, size.Y - _margin + (below * scale));
         QueueRedraw();
 
         // The root's own scale carries the facing (-1 on the far side), so the fit multiplies it
