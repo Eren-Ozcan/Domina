@@ -24,6 +24,21 @@ public class RosterLinesTests
     }
 
     [Fact]
+    public void WithoutAShrineTheSheetSaysWhereItComesFrom()
+    {
+        DojoState dojo = new() { Purse = new Resources(Gold: 1000) };
+
+        Assert.Equal(
+            "The shrine is not standing.\nIt is bought at the post. Once it stands, charms can be bought and worn here.",
+            RosterLines.NoCharms(dojo.School));
+
+        Assert.True(dojo.BuySchoolNode(SchoolNodeId.Shrine));
+        Assert.Equal(
+            "The shrine is going up, 5 days to go.\nOnce it stands, charms can be bought and worn here.",
+            RosterLines.NoCharms(dojo.School));
+    }
+
+    [Fact]
     public void TheButtonThatLeavesAPostNamesItsBuilding() => Assert.All(
         SchoolTree.All.Where(node => node.Role is not null),
         node => Assert.Equal($"Leave the {node.Name.ToLowerInvariant()}", RosterLines.LeavePost(node.Role!.Value)));

@@ -180,7 +180,10 @@ internal static class RosterText
         Phrase.Todo("Nothing. The money never left the chest, and the rack will take the same order tomorrow.");
 
     // The charms.
-    public static readonly Phrase NoShrine = Phrase.Todo("The shrine is not standing.");
+    public static readonly Phrase NoShrine = Phrase.Todo(
+        "The shrine is not standing.\nIt is bought at the post. Once it stands, charms can be bought and worn here.");
+    public static readonly Phrase ShrineGoingUp = Phrase.Todo(
+        "The shrine is going up, {n:day|days} to go.\nOnce it stands, charms can be bought and worn here.");
     public static readonly Phrase HeWears = Phrase.Todo("He wears {worn} of {slots}.");
     public static readonly Phrase TakeOff = Phrase.Todo("Take off — {charm}");
     public static readonly Phrase CharmTerms = Phrase.Todo("+{bonus:0.#} {stat}\nin store {held}");

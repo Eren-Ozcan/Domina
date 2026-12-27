@@ -794,7 +794,7 @@ public sealed partial class RosterScreen : DojoScreen
 
         if (row.CharmSlots <= 0)
         {
-            _charmLabel.Text = RosterText.NoShrine.ToString();
+            _charmLabel.Text = RosterLines.NoCharms(_dojo.School);
             return;
         }
 

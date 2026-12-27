@@ -14,6 +14,16 @@ namespace Domina.Presentation;
 /// </remarks>
 public static class RosterLines
 {
+    /// <summary>Why no charm can be worn yet, and what opens them.</summary>
+    public static string NoCharms(School school)
+    {
+        ArgumentNullException.ThrowIfNull(school);
+
+        return school.UnderConstruction.TryGetValue(SchoolNodeId.Shrine, out int days)
+            ? RosterText.ShrineGoingUp.With(("n", days))
+            : RosterText.NoShrine.ToString();
+    }
+
     /// <summary>The line at the head of the page.</summary>
     public static string Summary(int day, RosterSummary summary)
     {
