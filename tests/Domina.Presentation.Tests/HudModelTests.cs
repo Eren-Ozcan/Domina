@@ -249,4 +249,16 @@ public class HudModelTests
     [InlineData("Longviewername_of_twenty5 12", "Longviewer… 12")]
     public void TheMarkOverHisHeadKeepsTheNumberThatTellsTwoMenApart(string name, string mark) =>
         Assert.Equal(mark, HudModel.CallName(name));
+
+    [Fact]
+    public void TheStatusLineIsHandedOverAPartAtATime()
+    {
+        IReadOnlyList<StatusPart> parts = HudModel.StatusParts(42, 12.34, result: null, FieldFeature.Night);
+
+        Assert.Equal([StatusPartKind.Ground, StatusPartKind.Seed, StatusPartKind.Time], parts.Select(part => part.Kind));
+        Assert.Equal("seed 42", parts[1].Text);
+        Assert.Equal(
+            HudModel.DescribeStatus(42, 12.34, result: null, FieldFeature.Night),
+            string.Join("  ·  ", parts.Select(part => part.Text)));
+    }
 }

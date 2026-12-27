@@ -1,13 +1,17 @@
-using System.Globalization;
 using Domina.Core.Dojo;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
 /// <summary>One day the term turned on, as the closing sheet prints it.</summary>
-/// <param name="Day">The day — <c>"day 22"</c>.</param>
+/// <param name="Number">The day's number, for a sheet that sets several dates side by side.</param>
 /// <param name="Line">What happened, and what it cost.</param>
 /// <param name="Grave">Whether it is one of the days that cost the term rather than a day that hurt.</param>
-public readonly record struct TurningPoint(string Day, string Line, bool Grave);
+public readonly record struct TurningPoint(int Number, string Line, bool Grave)
+{
+    /// <summary>The day as it is printed alone — <c>"day 22"</c>.</summary>
+    public string Day => TurningText.Day.With(("n", Number));
+}
 
 /// <summary>
 /// Where a term turned: the handful of days a closing sheet can point at.
@@ -44,66 +48,24 @@ public static class TurningPoints
     /// <summary>The one line that says what a day cost.</summary>
     private static TurningPoint? Tell(TermMark mark)
     {
-        string day = $"day {mark.Day.ToString(CultureInfo.InvariantCulture)}";
+        int day = mark.Day;
 
         return mark.Kind switch
         {
-            TermMarkKind.MissedWeek => new TurningPoint(
-                day,
-                "A week closed with nothing filed at the clerk's office. Standing is spent by sitting "
-                + "still, and nothing else has to go wrong for it to fall.",
-                Grave: false),
-
-            TermMarkKind.WentHungry => new TurningPoint(
-                day,
-                $"The store could not feed {Men(mark.Count)}. A hungry man neither heals nor trains, "
-                + "so the day is spent twice.",
-                Grave: true),
-
-            TermMarkKind.StaffWalked => new TurningPoint(
-                day,
-                $"The payroll could not be met and {Left(mark.Count)} walked out. The buildings stay; "
-                + "the people who make them worth anything do not.",
-                Grave: true),
-
-            TermMarkKind.Sacked => new TurningPoint(
-                day,
-                "The rival stood in the yard and nobody answered him. He took what he came for and the "
-                + "province watched it happen.",
-                Grave: true),
-
-            TermMarkKind.BountyBroken => new TurningPoint(
-                day,
-                "A bounty was accepted and not brought in. The office files a broken promise under the "
-                + "school's own name.",
-                Grave: true),
-
-            TermMarkKind.VillageLost => new TurningPoint(
-                day,
-                $"{mark.Subject} went over to him. A village is not a fight you can ask for back.",
-                Grave: false),
-
-            TermMarkKind.ManCondemned => new TurningPoint(
-                day,
-                $"{mark.Subject} was granted the blade, with the yard watching.",
-                Grave: true),
-
-            TermMarkKind.ManPardoned => new TurningPoint(
-                day,
-                $"{mark.Subject} was called to stand and the crowd called him bushi.",
-                Grave: false),
-
+            TermMarkKind.MissedWeek => new TurningPoint(day, TurningText.MissedWeek.ToString(), Grave: false),
+            TermMarkKind.WentHungry =>
+                new TurningPoint(day, TurningText.WentHungry.With(("n", mark.Count)), Grave: true),
+            TermMarkKind.StaffWalked =>
+                new TurningPoint(day, TurningText.StaffWalked.With(("n", mark.Count)), Grave: true),
+            TermMarkKind.Sacked => new TurningPoint(day, TurningText.Sacked.ToString(), Grave: true),
+            TermMarkKind.BountyBroken => new TurningPoint(day, TurningText.BountyBroken.ToString(), Grave: true),
+            TermMarkKind.VillageLost =>
+                new TurningPoint(day, TurningText.VillageLost.With(("village", mark.Subject)), Grave: false),
+            TermMarkKind.ManCondemned =>
+                new TurningPoint(day, TurningText.Condemned.With(("name", mark.Subject)), Grave: true),
+            TermMarkKind.ManPardoned =>
+                new TurningPoint(day, TurningText.Pardoned.With(("name", mark.Subject)), Grave: false),
             _ => null,
         };
     }
-
-    private static string Men(int many) =>
-        many == 1
-            ? "one man"
-            : $"{many.ToString(CultureInfo.InvariantCulture)} men";
-
-    private static string Left(int many) =>
-        many == 1
-            ? "one of the staff"
-            : $"{many.ToString(CultureInfo.InvariantCulture)} of the staff";
 }

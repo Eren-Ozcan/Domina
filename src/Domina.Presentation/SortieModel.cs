@@ -1,6 +1,7 @@
 using Domina.Core.Campaign;
 using Domina.Core.Dojo;
 using Domina.Core.Model;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
@@ -67,15 +68,15 @@ public static class SortieModel
         OfferCard offer = OfferModel.Describe(dojo, posting);
         IReadOnlyList<EnemyLine> read = OfferModel.ReadOffer(dojo, posting);
 
-        List<SortieTerm> pays = [new SortieTerm("gold", $"{offer.PromisedReward}")];
+        List<SortieTerm> pays = [new SortieTerm(SortieText.Gold.ToString(), $"{offer.PromisedReward}")];
 
         // Short, because this column stands beside the longest line on the sheet: a sentence here pushed the
         // paper off the edge of the window when the letters are large.
         if (offer.IsStanding)
         {
             pays.Add(new SortieTerm(
-                "standing job",
-                $"it was {offer.FullReward}",
+                SortieText.StandingJob.ToString(),
+                SortieText.ItWas.With(("gold", offer.FullReward)),
                 Grave: true));
         }
 
@@ -85,12 +86,14 @@ public static class SortieModel
         // The ground is part of what is agreed to, so it is said before the men are sent (docs/GDD.md §4).
         if (Words.Ground(offer.Field) is string ground)
         {
-            costs.Insert(1, new SortieTerm("the ground", $"{ground}: {Words.GroundClause(offer.Field)}"));
+            costs.Insert(1, new SortieTerm(
+                SortieText.Ground.ToString(),
+                SortieText.GroundDoes.With(("ground", ground), ("does", Words.GroundClause(offer.Field)))));
         }
 
         return new SortieSheet(
-            Heading: offer.IsRaid ? "They are coming to the gate" : "The road out",
-            Line: Road(offer.Sighting, offer.Threat),
+            Heading: (offer.IsRaid ? SortieText.ComingToTheGate : SortieText.RoadOut).ToString(),
+            Line: SortieText.Road.With(("sighting", offer.Sighting), ("threat", Threat(offer.Threat))),
             Pays: pays,
             Costs: costs,
             Party: Men(dojo, party),
@@ -107,23 +110,27 @@ public static class SortieModel
 
         List<SortieTerm> pays =
         [
-            new SortieTerm("gold", $"{bounty.Reward}"),
-            new SortieTerm("honour", $"+{bounty.HonorReward:0.0} to the man who takes the head"),
-            new SortieTerm("the party", $"{bounty.Patron} is watching this one"),
+            new SortieTerm(SortieText.Gold.ToString(), $"{bounty.Reward}"),
+            new SortieTerm(
+                SortieText.Honour.ToString(), SortieText.HonourToTaker.With(("honour", bounty.HonorReward))),
+            new SortieTerm(
+                SortieText.Party.ToString(),
+                SortieText.PatronWatches.With(("patron", Names.Patron(bounty.Patron)))),
         ];
 
         List<SortieTerm> costs =
         [
             .. Costs(dojo, party.Count, null, EncounterOffer.MaxPartySize, bounty.DaysLeft <= 1),
             new SortieTerm(
-                "the promise",
-                $"broken, the roster loses {bounty.BrokenHonorPenalty:0.0} honour",
+                SortieText.Promise.ToString(),
+                SortieText.Broken.With(("honour", bounty.BrokenHonorPenalty)),
                 Grave: true),
         ];
 
         return new SortieSheet(
-            Heading: $"The head of {bounty.TargetName}",
-            Line: Road($"{bounty.TargetName}, and whatever stands with him", bounty.Threat),
+            Heading: SortieText.HeadOf.With(("name", Names.Enemy(bounty.TargetName))),
+            Line: SortieText.RoadToHead.With(
+                ("name", Names.Enemy(bounty.TargetName)), ("threat", Threat(bounty.Threat))),
             Pays: pays,
             Costs: costs,
             Party: Men(dojo, party),
@@ -133,16 +140,15 @@ public static class SortieModel
     }
 
     /// <summary>The words a threat band is read in. The band is never printed as a number.</summary>
-    public static string ThreatName(ThreatBand threat) => threat switch
-    {
-        ThreatBand.Faint => "patrol work",
-        ThreatBand.Rising => "an ordinary day",
-        ThreatBand.Heavy => "the roster should prepare",
-        _ => "men do not always come back from this one",
-    };
+    public static string ThreatName(ThreatBand threat) => Threat(threat).ToString();
 
-    private static string Road(string sighting, ThreatBand threat) =>
-        $"{sighting} — {ThreatName(threat)}.";
+    private static Phrase Threat(ThreatBand threat) => threat switch
+    {
+        ThreatBand.Faint => SortieText.Faint,
+        ThreatBand.Rising => SortieText.Rising,
+        ThreatBand.Heavy => SortieText.Heavy,
+        _ => SortieText.Deadly,
+    };
 
     /// <summary>
     /// What going out takes, whatever the job is.
@@ -162,18 +168,16 @@ public static class SortieModel
 
         return
         [
-            new SortieTerm("the day", $"one day · {DrawText(draw)}", Grave: true),
+            new SortieTerm(SortieText.Day.ToString(), SortieText.OneDay.With(("draw", DrawText(draw))), Grave: true),
             new SortieTerm(
-                "the party",
+                SortieText.Party.ToString(),
                 required is int size
-                    ? $"{going} going — exactly {size} {(size == 1 ? "is" : "are")} asked for"
-                    : $"{going} going, of at most {most}"),
+                    ? SortieText.GoingExactly.With(("going", going), ("size", size))
+                    : SortieText.GoingAtMost.With(("going", going), ("most", most))),
+            new SortieTerm(SortieText.WayBack.ToString(), SortieText.AfterFirstBlood.ToString()),
             new SortieTerm(
-                "the way back",
-                "after first blood you may pull the party; a man mid-strike finishes it first"),
-            new SortieTerm(
-                "the offer",
-                lastDay ? "the last day it can be taken" : "it will still be there tomorrow",
+                SortieText.Offer.ToString(),
+                (lastDay ? SortieText.LastDay : SortieText.StillThere).ToString(),
                 Grave: lastDay),
         ];
     }
@@ -192,19 +196,21 @@ public static class SortieModel
 
         if (draw.Gold > 0)
         {
-            parts.Add($"{draw.Gold} gold");
+            parts.Add(SortieText.DrawGold.With(("n", draw.Gold)));
         }
 
         if (draw.Food > 0)
         {
-            parts.Add($"{draw.Food} food");
+            parts.Add(SortieText.DrawFood.With(("n", draw.Food)));
         }
 
         if (draw.Water > 0)
         {
-            parts.Add($"{draw.Water} water");
+            parts.Add(SortieText.DrawWater.With(("n", draw.Water)));
         }
 
-        return parts.Count == 0 ? "the store is not drawn" : string.Join(", ", parts);
+        return parts.Count == 0
+            ? SortieText.NoDraw.ToString()
+            : parts.Aggregate((first, next) => SortieText.DrawNext.With(("first", first), ("next", next)));
     }
 }

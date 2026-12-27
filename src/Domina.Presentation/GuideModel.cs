@@ -1,5 +1,6 @@
 using Domina.Core.Campaign;
 using Domina.Core.Dojo;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
@@ -99,22 +100,22 @@ public readonly record struct GuideDay(
 public static class GuideWords
 {
     /// <summary>What stands at the corner of a slip of the guide, where a notice has its hour.</summary>
-    public const string Mark = "the guide";
+    public static string Mark => GuideText.Mark.ToString();
 
     /// <summary>The head of the slip.</summary>
-    public static string Title(GuideMoment moment) => moment switch
+    public static string Title(GuideMoment moment) => (moment switch
     {
-        GuideMoment.Term => "the term",
-        GuideMoment.Board => "the board",
-        GuideMoment.Rack => "the rack",
-        GuideMoment.Post => "the post",
-        GuideMoment.Hour => "The hour",
-        GuideMoment.Job => "The first job",
-        GuideMoment.Fight => "The only order",
-        GuideMoment.Return => "After a fight",
-        GuideMoment.Week => "The week",
-        _ => "Kurogane",
-    };
+        GuideMoment.Term => GuideText.TermTitle,
+        GuideMoment.Board => GuideText.BoardTitle,
+        GuideMoment.Rack => GuideText.RackTitle,
+        GuideMoment.Post => GuideText.PostTitle,
+        GuideMoment.Hour => GuideText.HourTitle,
+        GuideMoment.Job => GuideText.JobTitle,
+        GuideMoment.Fight => GuideText.FightTitle,
+        GuideMoment.Return => GuideText.ReturnTitle,
+        GuideMoment.Week => GuideText.WeekTitle,
+        _ => GuideText.ProvinceTitle,
+    }).ToString();
 
     /// <summary>What it says.</summary>
     /// <param name="today">The term it is said in.</param>
@@ -124,28 +125,16 @@ public static class GuideWords
     /// </param>
     public static string Line(GuideMoment moment, GuideDay today, string key = "") => moment switch
     {
-        GuideMoment.Term =>
-            $"You have {Words.Days(today.Season.Days)}. Bring in {Words.Count(today.Season.BountyGate, "head")} from the "
-            + $"contracts on the board, and the term ends in one night of {Words.Count(today.Season.FinalRounds, "bout")}, "
-            + "each to be won. With fewer heads, the term is lost.",
-        GuideMoment.Board => "Work is posted here each morning. Nothing else in this yard earns you anything.",
-        GuideMoment.Rack => "What a man carries is most of what he is worth on a road.",
-        GuideMoment.Post => "A day given to the post is a day not earning. It is also how a man stops dying.",
-        GuideMoment.Hour =>
-            $"{key}, or the strip above, lets the hour run and holds it. A day that runs out is spent, work or no work.",
-        GuideMoment.Job =>
-            "The threat says how strong the enemy is. Weigh your own men against it before you send them. Going spends the "
-            + "day, won or lost.",
-        GuideMoment.Fight =>
-            $"They fight by themselves. You may pull them out with {key}: no pay, less honour, and blows at their backs.",
-        GuideMoment.Return =>
-            "A hurt man lies in the hut and takes no work until his days are up. Every man eats each day, hurt or not, "
-            + "and what the store lacks is bought with your gold.",
-        GuideMoment.Week =>
-            $"A week closes every {Words.Days(today.Season.CompulsoryFightDays)} and asks for one fight, won or lost. Let two "
-            + "in a row go by with men fit to send, and every man loses honour.",
-        _ =>
-            $"His school moves every {Words.Days(today.Province.MoveEveryDays)}, and a settlement he goes on pressing becomes "
-            + $"his. Win a fight before his next move, and it comes {Words.Days(today.Province.PushBackDays)} later.",
+        GuideMoment.Term => GuideText.Term.With(
+            ("days", today.Season.Days), ("heads", today.Season.BountyGate), ("bouts", today.Season.FinalRounds)),
+        GuideMoment.Board => GuideText.Board.ToString(),
+        GuideMoment.Rack => GuideText.Rack.ToString(),
+        GuideMoment.Post => GuideText.Post.ToString(),
+        GuideMoment.Hour => GuideText.Hour.With(("key", key)),
+        GuideMoment.Job => GuideText.Job.ToString(),
+        GuideMoment.Fight => GuideText.Fight.With(("key", key)),
+        GuideMoment.Return => GuideText.Return.ToString(),
+        GuideMoment.Week => GuideText.Week.With(("n", today.Season.CompulsoryFightDays)),
+        _ => GuideText.Province.With(("days", today.Province.MoveEveryDays), ("later", today.Province.PushBackDays)),
     };
 }

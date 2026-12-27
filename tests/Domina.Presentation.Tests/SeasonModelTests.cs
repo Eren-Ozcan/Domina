@@ -241,4 +241,17 @@ public class SeasonModelTests
             Heads: heads,
             Gate: gate,
             Phase: SeasonPhase.Running);
+
+    [Fact]
+    public void EachThingTheLineSaysCarriesWhatItIsAbout()
+    {
+        SeasonBanner banner = Banner(heads: 1, gate: 6, day: 2, days: 180);
+        IReadOnlyList<SeasonSlip> slips = SeasonModel.Slips(banner);
+
+        Assert.Equal(
+            [SeasonSlipKind.Date, SeasonSlipKind.WeekClose, SeasonSlipKind.Fight, SeasonSlipKind.Gate, SeasonSlipKind.Province],
+            slips.Select(slip => slip.Kind));
+        Assert.Equal("this week's fight is filed", slips[2].Text);
+        Assert.Equal(SeasonModel.Line(banner), string.Join("  ·  ", slips.Select(slip => slip.Text)));
+    }
 }

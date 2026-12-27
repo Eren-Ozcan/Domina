@@ -1,5 +1,6 @@
 using Domina.Core.Dojo;
 using Domina.Core.Model;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
@@ -207,18 +208,18 @@ public static class MarketModel
     {
         return
         [
-            Line("health", stats => stats.MaxHealth),
-            Line("aggression", stats => stats.Aggression),
-            Line("defence", stats => stats.Defense),
-            Line("evasion", stats => stats.Evasion),
-            Line("strength", stats => stats.Strength),
-            Line("accuracy", stats => stats.Accuracy),
-            Line("stamina", stats => stats.MaxStamina),
-            Line("speed", stats => stats.Speed),
+            Line(MarketStat.Health, MarketText.Health.ToString(), stats => stats.MaxHealth),
+            Line(MarketStat.Aggression, MarketText.Aggression.ToString(), stats => stats.Aggression),
+            Line(MarketStat.Defence, MarketText.Defence.ToString(), stats => stats.Defense),
+            Line(MarketStat.Evasion, MarketText.Evasion.ToString(), stats => stats.Evasion),
+            Line(MarketStat.Strength, MarketText.Strength.ToString(), stats => stats.Strength),
+            Line(MarketStat.Accuracy, MarketText.Accuracy.ToString(), stats => stats.Accuracy),
+            Line(MarketStat.Stamina, MarketText.Stamina.ToString(), stats => stats.MaxStamina),
+            Line(MarketStat.Speed, MarketText.Speed.ToString(), stats => stats.Speed),
         ];
 
-        StatAgainst Line(string name, Func<WarriorStats, double> read) =>
-            new(name, Whole(read(his)), best is WarriorStats other ? Whole(read(other)) : null);
+        StatAgainst Line(MarketStat stat, string name, Func<WarriorStats, double> read) =>
+            new(stat, name, Whole(read(his)), best is WarriorStats other ? Whole(read(other)) : null);
 
         static int Whole(double value) => (int)Math.Round(value, MidpointRounding.AwayFromZero);
     }
@@ -231,13 +232,13 @@ public static class MarketModel
     }
 
     /// <summary>A band's word on the sheets.</summary>
-    public static string NameOf(TalentBand band) => band switch
+    public static string NameOf(TalentBand band) => (band switch
     {
-        TalentBand.Dull => "dull",
-        TalentBand.Fair => "ordinary",
-        TalentBand.Promising => "promising",
-        _ => "rare",
-    };
+        TalentBand.Dull => MarketText.Dull,
+        TalentBand.Fair => MarketText.Ordinary,
+        TalentBand.Promising => MarketText.Promising,
+        _ => MarketText.Rare,
+    }).ToString();
 
     /// <summary>The band a talent falls in.</summary>
     public static TalentBand BandOf(double talent) => talent switch
@@ -249,15 +250,29 @@ public static class MarketModel
     };
 }
 
+/// <summary>Which stat a line of the comparison is.</summary>
+public enum MarketStat
+{
+    Health,
+    Aggression,
+    Defence,
+    Evasion,
+    Strength,
+    Accuracy,
+    Stamina,
+    Speed,
+}
+
 /// <summary>One stat of the man on the cart, held against the same stat of the dojo's best man.</summary>
-/// <param name="Name">The stat.</param>
+/// <param name="Stat">The stat.</param>
+/// <param name="Name">Its word on the sheet.</param>
 /// <param name="His">What the candidate has.</param>
 /// <param name="Best">What the best man has; <c>null</c> when there is nobody to hold him against.</param>
 /// <remarks>
 /// The figures are the ones that are printed, already whole, and the difference is taken between those: a
 /// table whose third column is not the first less the second is a table nobody trusts.
 /// </remarks>
-public readonly record struct StatAgainst(string Name, int His, int? Best)
+public readonly record struct StatAgainst(MarketStat Stat, string Name, int His, int? Best)
 {
     /// <summary>How much better he is; below zero is worse.</summary>
     public int? Difference => His - Best;

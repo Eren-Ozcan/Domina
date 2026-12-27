@@ -1,6 +1,7 @@
 using System.Globalization;
 using Domina.Chat;
 using Domina.Core.Honor;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
@@ -41,12 +42,14 @@ public static class CrowdModel
 
         bool spoken = crowd.Verdict.HasVotes;
         string effect = !spoken
-            ? HowToSpeak
-            : Honour(crowd.HonorDelta) + (paysFee ? $"  ·  fee {Times(crowd.RewardMultiplier)}" : string.Empty);
+            ? CrowdText.HowToSpeak.ToString()
+            : paysFee
+                ? CrowdText.HonourAndFee.With(("honour", Honour(crowd.HonorDelta)), ("times", crowd.RewardMultiplier))
+                : Honour(crowd.HonorDelta);
 
         return new CrowdReading(
-            $"{Whole(crowd.Verdict.Bushi)} bushi",
-            $"{Whole(crowd.Verdict.Ronin)} ronin",
+            CrowdText.Bushi.With(("n", crowd.Verdict.Bushi)),
+            CrowdText.Ronin.With(("n", crowd.Verdict.Ronin)),
             spoken ? crowd.Verdict.BushiRatio : 0.5,
             effect,
             spoken);
@@ -59,17 +62,13 @@ public static class CrowdModel
     /// <param name="stalled">Has the fight stalled? Nobody gains or loses by it then.</param>
     public static AudienceLine Live(AudienceReading reading, bool paysFee, bool canSpeak, bool stalled = false)
     {
-        string mood = Mood(reading.Mood)
-            + (paysFee && reading.HasOpinion ? $" {Times(reading.RewardMultiplier)}" : string.Empty);
-        string effect = stalled
-            ? StalledFight
-            : string.Join(
-                "  ·  ",
-                new[]
-                {
-                    reading.HasOpinion ? Honour(reading.HonorDelta) : string.Empty,
-                    canSpeak ? HowToSpeak : string.Empty,
-                }.Where(part => part.Length > 0));
+        string mood = paysFee && reading.HasOpinion
+            ? CrowdText.MoodAndFee.With(("mood", Mood(reading.Mood)), ("times", reading.RewardMultiplier))
+            : Mood(reading.Mood).ToString();
+        string effect = stalled ? CrowdText.Stalled.ToString()
+            : !reading.HasOpinion ? canSpeak ? CrowdText.HowToSpeak.ToString() : string.Empty
+            : canSpeak ? CrowdText.HonourAndHow.With(("honour", Honour(reading.HonorDelta)))
+            : Honour(reading.HonorDelta);
 
         return new AudienceLine(mood, effect, stalled || !reading.HasOpinion ? 0 : reading.Mood switch
         {
@@ -81,7 +80,7 @@ public static class CrowdModel
 
     /// <summary>The same voices once the fight has stalled: nobody gains or loses by them.</summary>
     public static CrowdReading Dropped(CrowdReading reading) =>
-        reading.Spoken ? reading with { Effect = StalledFight } : reading;
+        reading.Spoken ? reading with { Effect = CrowdText.Stalled.ToString() } : reading;
 
     /// <summary>What the crowd put into the books, a line each; empty when it put nothing there.</summary>
     /// <param name="told">What the session wrote down, or <c>null</c> if nobody spoke.</param>
@@ -98,17 +97,13 @@ public static class CrowdModel
         int bushi = told.Verdict.Bushi;
         int ronin = told.Verdict.Ronin;
 
+        (string, object?)[] count = [("bushi", bushi), ("ronin", ronin)];
         if (bushi == ronin)
         {
-            return [$"The chat was split, {Whole(bushi)} to {Whole(ronin)}. It changed nothing."];
+            return [CrowdText.ChatSplit.With(count)];
         }
 
-        List<string> lines =
-        [
-            bushi > ronin
-                ? $"The chat called them bushi, {Whole(bushi)} to {Whole(ronin)}."
-                : $"The chat called them ronin, {Whole(ronin)} to {Whole(bushi)}.",
-        ];
+        List<string> lines = [(bushi > ronin ? CrowdText.CalledBushi : CrowdText.CalledRonin).With(count)];
 
         lines.AddRange(Books(told.RewardMultiplier, home));
         return lines;
@@ -122,67 +117,79 @@ public static class CrowdModel
     {
         ArgumentNullException.ThrowIfNull(home);
 
-        string left = chatIsOn
-            ? $"Nobody in the chat spoke, so the game's own onlookers judged. They went home {Mood(told.Mood)}."
-            : $"The onlookers went home {Mood(told.Mood)}.";
+        (string, object?) mood = ("mood", Mood(told.Mood));
+        if (told.HonorDelta == 0 && told.RewardMultiplier == 1)
+        {
+            return [(chatIsOn ? CrowdText.SilentChatUnmoved : CrowdText.WentHomeUnmoved).With(mood)];
+        }
 
-        return told.HonorDelta == 0 && told.RewardMultiplier == 1
-            ? [$"{left} It changed nothing."]
-            : [left, .. Books(told.RewardMultiplier, home)];
+        return
+        [
+            (chatIsOn ? CrowdText.SilentChat : CrowdText.WentHome).With(mood),
+            .. Books(told.RewardMultiplier, home),
+        ];
     }
 
     /// <summary>What stands over those lines: whose opinion they are.</summary>
     public static string Heading(CrowdSaid? told) =>
-        told?.Voices is null ? "What the onlookers made of it" : "What the chat made of it";
+        (told?.Voices is null ? CrowdText.HeadingOnlookers : CrowdText.HeadingChat).ToString();
 
     /// <summary>What a crowd's word came to: the men's honour, and the fee where one followed it.</summary>
     private static List<string> Books(double multiplier, Homecoming home)
     {
         List<string> lines = [];
         double honour = home.Men.Select(man => man.CrowdHonor).FirstOrDefault(change => change != 0);
-        lines.Add(honour == 0
-            ? "Nobody walked back to carry the honour of it."
-            : $"{Capital(Honour(honour))} for each man who walked back"
-                + (home.Men.Any(man => man.CrowdHonor != 0 && man.AtHonorsEnd)
-                    ? honour > 0 ? ", up to 100." : ", down to 0."
-                    : "."));
+        if (honour == 0)
+        {
+            lines.Add(CrowdText.NobodyToCarry.ToString());
+        }
+        else
+        {
+            double told = Math.Round(honour, 1);
+            Phrase sentence = !home.Men.Any(man => man.CrowdHonor != 0 && man.AtHonorsEnd) ? CrowdText.ForEach
+                : honour > 0 ? CrowdText.ForEachUpTo
+                : CrowdText.ForEachDownTo;
+            lines.Add(sentence.With(("honour", HonourFirst(told))));
+        }
 
         if (home.Fee > 0)
         {
-            lines.Add($"The fee was counted {Times(multiplier)}, and came to {Whole(home.Fee)} gold.");
+            lines.Add(CrowdText.Fee.With(("times", multiplier), ("gold", home.Fee)));
         }
 
         return lines;
     }
 
-    private const string HowToSpeak = "type !bushi or !ronin";
-
-    private const string StalledFight = "the fight stalled, it counts for nothing";
-
-    private static string Mood(AudienceMood mood) => mood switch
+    private static Phrase Mood(AudienceMood mood) => mood switch
     {
-        AudienceMood.Waiting => "watching",
-        AudienceMood.Scornful => "scornful",
-        AudienceMood.Displeased => "displeased",
-        AudienceMood.Pleased => "pleased",
-        AudienceMood.Delighted => "delighted",
-        _ => "unmoved",
+        AudienceMood.Waiting => CrowdText.Watching,
+        AudienceMood.Scornful => CrowdText.Scornful,
+        AudienceMood.Displeased => CrowdText.Displeased,
+        AudienceMood.Pleased => CrowdText.Pleased,
+        AudienceMood.Delighted => CrowdText.Delighted,
+        _ => CrowdText.Unmoved,
     };
 
     /// <summary>"honour +4.8", "honour -12", "honour unchanged".</summary>
     public static string Honour(double change)
     {
         double told = Math.Round(change, 1);
-        return told == 0 ? "honour unchanged" : $"honour {WithSign(told)}";
+        return told == 0
+            ? CrowdText.HonourUnchanged.ToString()
+            : CrowdText.Honour.With(("change", WithSign(told)));
+    }
+
+    /// <summary>The same words where they open a sentence.</summary>
+    internal static string HonourFirst(double change)
+    {
+        double told = Math.Round(change, 1);
+        return told == 0
+            ? CrowdText.HonourUnchangedFirst.ToString()
+            : CrowdText.HonourFirst.With(("change", WithSign(told)));
     }
 
     /// <summary>"+4.8", "-0.4", "0".</summary>
     public static string WithSign(double change) =>
         Math.Round(change, 1).ToString("+0.#;-0.#;0", CultureInfo.InvariantCulture);
 
-    private static string Times(double multiplier) => $"×{multiplier.ToString("0.00", CultureInfo.InvariantCulture)}";
-
-    private static string Whole(int many) => many.ToString(CultureInfo.InvariantCulture);
-
-    private static string Capital(string text) => text[..1].ToUpperInvariant() + text[1..];
 }

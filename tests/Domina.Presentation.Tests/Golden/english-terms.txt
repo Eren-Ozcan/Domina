@@ -510,7 +510,7 @@ evening 36 | Victory
 evening 36 | The party came back on its feet.
 evening 36 | 99 gold went into the purse.
 evening 36 | Day 35 closed. 1 gold paid for supplies.
-evening 36 | Setback: Kenji fell ill; 1 days in the infirmary.
+evening 36 | Setback: Kenji fell ill; 1 day in the infirmary.
 evening 36 | 1 man left the infirmary.
 evening 36 | Ayame: Walked back unhurt.
 evening 36 | Kenji: Walked back unhurt.
@@ -1566,7 +1566,7 @@ board | Posted on day 11 at 24 gold. A job pays less for every day it stands.
 sortie | gold: 31
 patron | The temple, cold: charms ×1.10
 hut | Sato: honour 24 of 100 · will 50 · standing since day 11
-hut | No chat is being read, so nobody outside speaks for him. The yard decides when the day closes.
+hut | No chat is being read about him, so nobody outside speaks for him. The yard decides when the day closes.
 evening 12 | Day 12 closed. 12 gold paid for supplies.
 evening 12 | The tribunal found against Sato. He took his own life.
 strip | Day 13 of 180
@@ -1901,7 +1901,7 @@ board | Collector calls you to a duel: 20 gold · standing, reduced fee · the l
 board | Posted on day 15 at 27 gold. A job pays less for every day it stands.
 patron | The clerk's office, cold: work pays ×0.94
 hut | Kenji: honour 19 of 100 · will 50 · standing since day 15
-hut | No chat is being read, so nobody outside speaks for him. The yard decides when the day closes.
+hut | No chat is being read about him, so nobody outside speaks for him. The yard decides when the day closes.
 evening 16 | Day 16 closed. 0 gold paid for supplies.
 evening 16 | Setback: The well went muddy, water had to be carried from afar.
 evening 16 | 5 men went hungry — they did not advance that day.

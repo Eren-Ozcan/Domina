@@ -1,4 +1,5 @@
 using Domina.Core.Dojo;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
@@ -91,23 +92,27 @@ public static class ProvinceModel
     public static string Line(SettlementTile tile) => tile.Held switch
     {
         Allegiance.Yours => tile.Warning > 0
-            ? $"{tile.Name} — yours, pressed {tile.Warning}/{tile.WarningLevels}"
-            : $"{tile.Name} — yours",
+            ? ProvinceText.YoursPressed.With(
+                ("name", tile.Name), ("warning", tile.Warning), ("levels", tile.WarningLevels))
+            : ProvinceText.Yours.With(("name", tile.Name)),
         Allegiance.His => tile.Warning > 0
-            ? $"{tile.Name} — Kurogane's, his grip holds ({tile.Warning})"
-            : $"{tile.Name} — Kurogane's, {tile.Contracts}/{tile.ContractsNeeded} contracts",
+            ? ProvinceText.HisHeld.With(("name", tile.Name), ("warning", tile.Warning))
+            : ProvinceText.His.With(
+                ("name", tile.Name), ("done", tile.Contracts), ("needed", tile.ContractsNeeded)),
         _ => tile.Warning > 0
-            ? $"{tile.Name} — pays nobody, pressed {tile.Warning}/{tile.WarningLevels}"
-            : $"{tile.Name} — pays nobody, {tile.Contracts}/{tile.ContractsNeeded} contracts",
+            ? ProvinceText.NobodysPressed.With(
+                ("name", tile.Name), ("warning", tile.Warning), ("levels", tile.WarningLevels))
+            : ProvinceText.Nobodys.With(
+                ("name", tile.Name), ("done", tile.Contracts), ("needed", tile.ContractsNeeded)),
     };
 
     /// <summary>Who a village pays, and how far its work has come, in the one short line a card on the map has room for.</summary>
     /// <remarks>A village in his grip signs with nobody, so its count is not printed: it could not be moved.</remarks>
     public static string Held(SettlementTile tile) => tile.Held switch
     {
-        Allegiance.Yours => "speaks for you",
-        Allegiance.His => tile.Warning > 0 ? "pays him · his grip holds" : $"pays him · {Work(tile)}",
-        _ => $"pays nobody · {Work(tile)}",
+        Allegiance.Yours => ProvinceText.SpeaksForYou.ToString(),
+        Allegiance.His => tile.Warning > 0 ? ProvinceText.PaysHimHeld.ToString() : Work(ProvinceText.PaysHim, tile),
+        _ => Work(ProvinceText.PaysNobody, tile),
     };
 
     /// <summary>What he is doing to it, or <c>null</c> for a village he has left alone and is not known to be coming for.</summary>
@@ -118,13 +123,14 @@ public static class ProvinceModel
     public static string? Pressure(SettlementTile tile) => tile switch
     {
         { Held: Allegiance.His } => null,
-        { Pressed: true } when tile.Warning >= tile.WarningLevels => "his next move takes it",
-        { Pressed: true } => "this is the one he moves on next",
-        { Warning: > 0 } => $"he has pressed it, {tile.Warning} of {tile.WarningLevels}",
+        { Pressed: true } when tile.Warning >= tile.WarningLevels => ProvinceText.TakesIt.ToString(),
+        { Pressed: true } => ProvinceText.MovesNext.ToString(),
+        { Warning: > 0 } => ProvinceText.Pressed.With(("warning", tile.Warning), ("levels", tile.WarningLevels)),
         _ => null,
     };
 
-    private static string Work(SettlementTile tile) => $"{tile.Contracts} of {Words.Count(tile.ContractsNeeded, "contract")}";
+    private static string Work(Phrase said, SettlementTile tile) =>
+        said.With(("done", tile.Contracts), ("n", tile.ContractsNeeded));
 
     private static int Needed(ProvinceTuning tuning, Settlement settlement) => settlement.Held switch
     {

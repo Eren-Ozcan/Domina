@@ -1,7 +1,7 @@
-using System.Globalization;
 using Domina.Chat;
 using Domina.Core.Dojo;
 using Domina.Core.Model;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
@@ -107,41 +107,49 @@ public sealed class ChatTidings
 
     private ChatSlip Tell()
     {
-        string bits = $"{_bits.ToString(CultureInfo.InvariantCulture)} {(_bits == 1 ? "Bit" : "Bits")}";
-        string gift = _gifts > 1 ? $"{bits}, in {Words.Count(_gifts, "gift")}" : bits;
-
         if (_men.Count == 0 && _raised > 0)
         {
             return new ChatSlip(
-                "The chat gave towards its goal",
-                $"{GoalModel.Bits(_raised)} more. The bar holds {_bar.ToString(CultureInfo.InvariantCulture)} of "
-                + $"{CommunityGoal.Needed.ToString(CultureInfo.InvariantCulture)}.");
+                ChatTidingsText.GoalTitle.ToString(),
+                ChatTidingsText.GoalLine.With(("n", _raised), ("bar", _bar), ("needed", CommunityGoal.Needed)));
         }
 
         if (_men.Count == 0)
         {
-            return new ChatSlip("The chat gave", $"{gift}. It changes nothing in the yard.");
+            return new ChatSlip(
+                ChatTidingsText.GaveTitle.ToString(),
+                _gifts > 1
+                    ? ChatTidingsText.GaveInGifts.With(("n", _bits), ("gifts", _gifts))
+                    : ChatTidingsText.Gave.With(("n", _bits)));
         }
 
         List<(string Name, double Honor, int Voices)> men =
             [.. _men.Values.OrderByDescending(man => man.Voices).ThenBy(man => man.Name, StringComparer.Ordinal)];
-        string also = _raised > 0 ? $" {GoalModel.Bits(_raised)} more went onto the chat's goal."
-            : _gifts > 0 ? $" {gift} came as well, and changes nothing in the yard."
-            : string.Empty;
+        string? also = _raised > 0 ? ChatTidingsText.MoreToGoal.With(("n", _raised))
+            : _gifts > 1 ? ChatTidingsText.AlsoGaveInGifts.With(("n", _bits), ("gifts", _gifts))
+            : _gifts > 0 ? ChatTidingsText.AlsoGave.With(("n", _bits))
+            : null;
+
+        // Two whole sentences set side by side, which every language does the same way.
+        string And(string said) => also is null ? said : string.Join(' ', said, also);
 
         if (men.Count == 1)
         {
             (string name, double honor, int voices) = men[0];
-            string change = CrowdModel.Honour(honor);
             return new ChatSlip(
-                $"The chat spoke of {name}",
-                $"{change[..1].ToUpperInvariant()}{change[1..]}, from {Words.Count(voices, "voice")}.{also}");
+                ChatTidingsText.SpokeOfMan.With(("name", name)),
+                And(ChatTidingsText.OneMan.With(("honour", CrowdModel.HonourFirst(honor)), ("n", voices))));
         }
 
-        string told = string.Join("  ·  ", men.Take(Names).Select(man => $"{man.Name} {CrowdModel.WithSign(man.Honor)}"));
+        string told = string.Join(
+            "  ·  ",
+            men.Take(Names).Select(man =>
+                ChatTidingsText.ManAndChange.With(("name", man.Name), ("change", CrowdModel.WithSign(man.Honor)))));
         int rest = men.Count - Names;
         return new ChatSlip(
-            $"The chat spoke of {Words.Men(men.Count)}",
-            $"Honour: {told}{(rest > 0 ? $"  ·  and {Words.Count(rest, "other")}" : string.Empty)}.{also}");
+            ChatTidingsText.SpokeOfMen.With(("n", men.Count)),
+            And(rest > 0
+                ? ChatTidingsText.HonoursAndOthers.With(("men", told), ("n", rest))
+                : ChatTidingsText.Honours.With(("men", told))));
     }
 }

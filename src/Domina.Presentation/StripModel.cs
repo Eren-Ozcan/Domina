@@ -1,14 +1,25 @@
 using System.Globalization;
 using Domina.Core.Dojo;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
+/// <summary>Which of the stores a figure on the strip is.</summary>
+public enum StoreKind
+{
+    Gold,
+    Rice,
+    Water,
+    Medicine,
+}
+
 /// <summary>One store as the strip prints it.</summary>
+/// <param name="Kind">Which store it is; its mark is drawn by this.</param>
 /// <param name="Figure">The stock itself — the thing read at a glance.</param>
 /// <param name="Name">What it is, and how long it lasts: <c>"rice · 13 days"</c>.</param>
 /// <param name="Days">How many days the stock covers at the present rate; <c>null</c> when nothing draws on it.</param>
 /// <param name="Pressing">Whether the days left are few enough that the figure is a problem today.</param>
-public readonly record struct StripStore(string Figure, string Name, int? Days, bool Pressing);
+public readonly record struct StripStore(StoreKind Kind, string Figure, string Name, int? Days, bool Pressing);
 
 /// <summary>The strip along the top of the world, as words.</summary>
 /// <param name="Day">The day — <c>"Day 23"</c>.</param>
@@ -47,27 +58,28 @@ public static class StripModel
         Resources draw = dojo.DailyDraw();
 
         return new StripLine(
-            Day: $"Day {dojo.Day.ToString(CultureInfo.InvariantCulture)}",
-            Term: $"of {dojo.Season.Tuning.Days.ToString(CultureInfo.InvariantCulture)}",
+            Day: StripText.Day.With(("day", dojo.Day)),
+            Term: StripText.OfDays.With(("days", dojo.Season.Tuning.Days)),
             Stores:
             [
-                Store(purse.Gold, "gold", draw.Gold),
-                Store(purse.Food, "rice", draw.Food),
-                Store(purse.Water, "water", draw.Water),
-                Store(purse.Medicine, "medicine", draw.Medicine),
+                Store(StoreKind.Gold, purse.Gold, StripText.Gold, draw.Gold),
+                Store(StoreKind.Rice, purse.Food, StripText.Rice, draw.Food),
+                Store(StoreKind.Water, purse.Water, StripText.Water, draw.Water),
+                Store(StoreKind.Medicine, purse.Medicine, StripText.Medicine, draw.Medicine),
             ]);
     }
 
     /// <summary>One store: the stock, its name, and what the name says about how long it lasts.</summary>
-    private static StripStore Store(int stock, string name, int draw)
+    private static StripStore Store(StoreKind kind, int stock, Phrase name, int draw)
     {
         if (draw <= 0)
         {
             // Nothing draws on it today. A rate invented for a store nothing is spending would be a
             // lie the player would plan around — the gold line does this whenever there is no payroll.
             return new StripStore(
+                kind,
                 stock.ToString(CultureInfo.InvariantCulture),
-                name,
+                name.ToString(),
                 Days: null,
                 Pressing: false);
         }
@@ -75,8 +87,9 @@ public static class StripModel
         int days = stock / draw;
 
         return new StripStore(
+            kind,
             stock.ToString(CultureInfo.InvariantCulture),
-            $"{name} · {Words.Days(days)}",
+            StripText.Runway.With(("store", name), ("n", days)),
             days,
             days <= Pressing);
     }

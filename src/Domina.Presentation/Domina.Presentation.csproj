@@ -13,6 +13,14 @@
   -->
 
   <ItemGroup>
+    <!-- The tests put names of their own in the table, to hear a language that is not written yet. -->
+    <InternalsVisibleTo Include="Domina.Presentation.Tests" />
+
+    <!-- The screens print the labels of the Text classes; what follows a rule they ask of a model. -->
+    <InternalsVisibleTo Include="Domina.Game" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Domina.Core\Domina.Core.csproj" />
     <!-- Engine-free as well: what the chat did is put into words here. -->
     <ProjectReference Include="..\Domina.Chat\Domina.Chat.csproj" />

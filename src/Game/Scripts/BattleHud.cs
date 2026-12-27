@@ -606,7 +606,7 @@ public sealed partial class BattleHud : CanvasLayer
                 : string.Empty;
         TellWhatHappened(battle);
 
-        TellPlace(HudModel.DescribeStatus(_seed, battle.ElapsedSeconds, battle.Result, _field));
+        TellPlace(HudModel.StatusParts(_seed, battle.ElapsedSeconds, battle.Result, _field));
         _crowd?.Refresh(battle.Events, over: battle.Result is not null, stalled: battle.Result?.Outcome == BattleOutcome.Stalled);
 
         if (battle.Result is not null)
@@ -623,12 +623,10 @@ public sealed partial class BattleHud : CanvasLayer
     /// The status line, with the seed set apart in the small letters: it is there to reopen the fight by, and
     /// not to be read during it.
     /// </summary>
-    private void TellPlace(string status)
+    private void TellPlace(IReadOnlyList<StatusPart> status)
     {
-        string[] said = status.Split("  ·  ");
-        string seed = Array.Find(said, part => part.StartsWith("seed ", StringComparison.Ordinal)) ?? string.Empty;
-        _place.Text = string.Join("  ·  ", said.Where(part => part != seed));
-        _seedLabel.Text = seed;
+        _place.Text = string.Join("  ·  ", status.Where(part => part.Kind != StatusPartKind.Seed).Select(part => part.Text));
+        _seedLabel.Text = status.FirstOrDefault(part => part.Kind == StatusPartKind.Seed).Text ?? string.Empty;
     }
 
     /// <summary>Prints whatever the fight has said since the last frame (see <see cref="FightTelling"/>).</summary>

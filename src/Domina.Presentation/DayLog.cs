@@ -1,6 +1,7 @@
 using Domina.Core.Campaign;
 using Domina.Core.Dojo;
 using Domina.Core.Honor;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
@@ -32,44 +33,43 @@ public static class DayLog
 
         List<string> lines =
         [
-            $"Day {report.Day} closed. {report.Upkeep.GoldSpent} gold paid for supplies.",
+            DayText.Closed.With(("day", report.Day), ("gold", report.Upkeep.GoldSpent)),
         ];
 
         if (report.Event is DayEvent happening)
         {
-            lines.Add($"Setback: {happening.Description}");
+            lines.Add(DayText.Setback.With(("what", MishapText.Of(happening))));
         }
 
         if (report.Upkeep.Hungry.Count > 0)
         {
-            lines.Add($"{Words.Men(report.Upkeep.Hungry.Count)} went hungry — they did not advance that day.");
+            lines.Add(DayText.WentHungry.With(("n", report.Upkeep.Hungry.Count)));
         }
 
         if (report.Upkeep.Walked is { Count: > 0 } walked)
         {
-            lines.Add("The payroll could not be met: "
-                + string.Join(", ", walked.Select(SchoolModel.RoleName))
-                + " walked out.");
+            lines.Add(DayText.WalkedOut.With(("staff", string.Join(", ", walked.Select(SchoolModel.RoleName)))));
         }
 
         if (report.Recovered.Count > 0)
         {
-            lines.Add($"{Words.Men(report.Recovered.Count)} left the infirmary.");
+            lines.Add(DayText.LeftInfirmary.With(("n", report.Recovered.Count)));
         }
 
         if (report.Opened is { Count: > 0 } opened)
         {
-            lines.Add("Work finished: " + string.Join(", ", opened.Select(id => SchoolTree.Find(id).Name)) + ".");
+            lines.Add(DayText.WorkFinished.With(
+                ("buildings", string.Join(", ", opened.Select(id => Names.Building(SchoolTree.Find(id).Name))))));
         }
 
         if (report.MissedWeek)
         {
-            lines.Add($"The week passed with no work filed: the roster lost {report.HonorLost:0} honour.");
+            lines.Add(DayText.MissedWeek.With(("honor", report.HonorLost)));
         }
 
         if (report.BountyBroken)
         {
-            lines.Add("The promise was broken: the roster lost honour.");
+            lines.Add(DayText.PromiseBroken.ToString());
         }
 
         if (report.RivalMove is ProvinceMove move)
@@ -79,14 +79,13 @@ public static class DayLog
 
         if (report.Sacked is SackReport sack)
         {
-            lines.Add($"The raid was not answered: {sack.Gold} gold and {sack.Food} food were taken.");
+            lines.Add(DayText.Sacked.With(("gold", sack.Gold), ("food", sack.Food)));
         }
 
         if (report.Tribunal is TribunalVerdict verdict)
         {
-            lines.Add(verdict.Outcome == SeppukuOutcome.Seppuku
-                ? $"The tribunal found against {verdict.Name}. He took his own life."
-                : $"The tribunal pardoned {verdict.Name}.");
+            lines.Add((verdict.Outcome == SeppukuOutcome.Seppuku ? DayText.Condemned : DayText.Pardoned)
+                .With(("name", verdict.Name)));
         }
 
         return lines;
@@ -94,8 +93,8 @@ public static class DayLog
 
     private static string MoveText(ProvinceMove move) => move.Kind switch
     {
-        ProvinceMoveKind.Taken => "Kurogane took a settlement.",
-        ProvinceMoveKind.Raid => "Kurogane's men came to the gate.",
-        _ => $"Kurogane pressed a settlement — its warning stands at {move.Warning}.",
+        ProvinceMoveKind.Taken => DayText.SettlementTaken.ToString(),
+        ProvinceMoveKind.Raid => DayText.Raid.ToString(),
+        _ => DayText.Pressed.With(("warning", move.Warning)),
     };
 }

@@ -82,4 +82,14 @@ public class StripModelTests
 
         Assert.False(water.Pressing);
     }
+
+    [Fact]
+    public void EachStoreSaysWhichItIs()
+    {
+        IReadOnlyList<StripStore> stores = StripModel.Describe(Quiet()).Stores;
+
+        Assert.Equal(
+            [StoreKind.Gold, StoreKind.Rice, StoreKind.Water, StoreKind.Medicine],
+            stores.Select(store => store.Kind));
+    }
 }

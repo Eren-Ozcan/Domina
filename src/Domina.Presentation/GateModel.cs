@@ -2,6 +2,7 @@ using System.Globalization;
 using Domina.Chat;
 using Domina.Core.Dojo;
 using Domina.Core.Model;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
@@ -58,40 +59,39 @@ public static class GateModel
         List<GateCard> cards =
         [
             new GateCard(
-                "he eats from tonight",
-                $"rice {Figure(riceNow)} → {Words.Days(riceThen)}",
-                $"He draws about {Figure(ricePer)} rice and {Figure(waterPer)} water a day, and the "
-                + $"water then holds {Words.Days(waterThen)}."
-                + (meal.Fed && meal.Buys > 0 ? $" Today the store is {Figure(meal.Buys)} rice short, and the purse buys it." : string.Empty),
+                GateText.EatsTonight.ToString(),
+                GateText.RiceRunway.With(("now", Figure(riceNow)), ("n", riceThen)),
+                meal.Fed && meal.Buys > 0
+                    ? GateText.DrawsAndShort.With(
+                        ("rice", Figure(ricePer)), ("water", Figure(waterPer)), ("n", waterThen), ("short", meal.Buys))
+                    : GateText.Draws.With(("rice", Figure(ricePer)), ("water", Figure(waterPer)), ("n", waterThen)),
                 Grave: riceThen <= StripModel.Pressing),
 
             new GateCard(
-                "he is worth, today",
+                GateText.WorthToday.ToString(),
                 Worth(dojo, man),
-                "Counted the way the cart counts a man: what he can do now, not what he might become.",
+                GateText.Counted.ToString(),
                 Grave: false),
 
             new GateCard(
-                "in six weeks, if he lives",
-                dojo.Staff.Has(StaffRole.DrillMaster) ? "a full step or two" : "half a step, or one",
-                dojo.Staff.Has(StaffRole.DrillMaster)
-                    ? "The drill master is on the post, so what he learns at it counts for more."
-                    : "There is no drill master on the post, so the yard trains at the bare rate.",
+                GateText.SixWeeks.ToString(),
+                (dojo.Staff.Has(StaffRole.DrillMaster) ? GateText.FullStep : GateText.HalfStep).ToString(),
+                (dojo.Staff.Has(StaffRole.DrillMaster) ? GateText.WithDrillMaster : GateText.NoDrillMaster).ToString(),
                 Grave: !dojo.Staff.Has(StaffRole.DrillMaster)),
 
             new GateCard(
-                "and if he dies",
-                "his name goes on the stone",
-                "He dies like anyone else in the yard, and the name he was given dies with him.",
+                GateText.IfHeDies.ToString(),
+                GateText.OnTheStone.ToString(),
+                GateText.LikeAnyone.ToString(),
                 Grave: true),
         ];
 
         return new GateSheet(
             man.Name,
-            $"{MarketModel.NameOf(MarketModel.BandOf(man.Talent))} talent · {Brings(man)}",
+            Brings(man).With(("band", MarketModel.NameOf(MarketModel.BandOf(man.Talent)))),
             cards,
             !dojo.HasRoomForAnother
-                ? "The quarters are full: there is no mat for him."
+                ? GateText.QuartersFull.ToString()
                 : meal.Fed
                     ? null
                     : NotFed(meal));
@@ -100,19 +100,16 @@ public static class GateModel
     /// <summary>Whose name is on the man, and why he stands here.</summary>
     public static string FromTheChat(GateArrival arrival) => arrival switch
     {
-        { OfTheGoal: true, Viewer: string giver } =>
-            $"The chat filled its goal, and the goal sends an ordinary recruit. He goes by {giver}, who gave towards it.",
-        { OfTheGoal: true } =>
-            "The chat filled its goal, and the goal sends an ordinary recruit. He goes by his own name.",
-        { Viewer: string viewer } =>
-            $"{viewer} is watching. The game gave the name to a man and put him in the gateway; it did not put a badge on him.",
-        _ => "A viewer's name was on him and was taken off. The man is the same man.",
+        { OfTheGoal: true, Viewer: string giver } => GateText.GoalGiver.With(("name", giver)),
+        { OfTheGoal: true } => GateText.GoalOwnName.ToString(),
+        { Viewer: string viewer } => GateText.Watching.With(("name", viewer)),
+        _ => GateText.NameTakenOff.ToString(),
     };
 
     /// <summary>Why he cannot be fed: what it takes, what is there, and what the gold would still buy.</summary>
-    private static string NotFed(OneMoreMouth meal) =>
-        $"With him the yard eats {Figure(meal.Needed)} rice today. The store holds {Figure(meal.Store)} and the purse can "
-        + (meal.Affords == 0 ? "buy none." : $"buy only {Figure(meal.Affords)} more.");
+    private static string NotFed(OneMoreMouth meal) => meal.Affords == 0
+        ? GateText.BuyNone.With(("needed", meal.Needed), ("store", meal.Store))
+        : GateText.BuyOnly.With(("needed", meal.Needed), ("store", meal.Store), ("more", meal.Affords));
 
     /// <summary>
     /// Where he would stand among the men the dojo has, by the score the cart ranks its candidates with.
@@ -124,16 +121,20 @@ public static class GateModel
         List<double> living = [.. dojo.Roster.Living.Select(e => MarketModel.Score(e.Warrior.BaseStats))];
         int better = living.Count(score => score > his);
 
-        return living.Count == 0 ? "the only man you would have"
-            : better == 0 ? "as good as your best"
-            : better == living.Count ? "less than any man you have"
-            : $"{Figure(better)} of your {Figure(living.Count)} are better";
+        return living.Count == 0 ? GateText.OnlyMan.ToString()
+            : better == 0 ? GateText.AsGoodAsBest.ToString()
+            : better == living.Count ? GateText.LessThanAny.ToString()
+            : GateText.Better.With(("better", better), ("all", living.Count));
     }
 
-    /// <summary>What he walks in with: a trade he has learned, or nothing.</summary>
-    private static string Brings(RecruitOffer man) => man.Class == WarriorClass.None
-        ? "a robe and nothing else"
-        : $"trained as a {man.Class.ToString().ToLowerInvariant()}";
+    /// <summary>His talent beside what he walks in with: a trade he has learned, or nothing.</summary>
+    private static Phrase Brings(RecruitOffer man) => man.Class switch
+    {
+        WarriorClass.Torite => GateText.Torite,
+        WarriorClass.Dokushi => GateText.Dokushi,
+        WarriorClass.Kyudo => GateText.Kyudo,
+        _ => GateText.NoTrade,
+    };
 
     private static string Figure(int value) => value.ToString(CultureInfo.InvariantCulture);
 }

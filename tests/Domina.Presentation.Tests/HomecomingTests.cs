@@ -146,8 +146,8 @@ public class HomecomingTests
         }
 
         Assert.All(MarketModel.Against(his, null), line => Assert.Equal(string.Empty, line.Told));
-        Assert.Equal("+4", new StatAgainst("speed", 10, 6).Told);
-        Assert.Equal("-4", new StatAgainst("speed", 6, 10).Told);
-        Assert.Equal("0", new StatAgainst("speed", 6, 6).Told);
+        Assert.Equal("+4", new StatAgainst(MarketStat.Speed, "speed", 10, 6).Told);
+        Assert.Equal("-4", new StatAgainst(MarketStat.Speed, "speed", 6, 10).Told);
+        Assert.Equal("0", new StatAgainst(MarketStat.Speed, "speed", 6, 6).Told);
     }
 }

@@ -200,7 +200,7 @@ public sealed class BountyBoard(BountyTuning? tuning = null, EncounterTuning? en
             ? Tuning.Parties[which]
             : Dojo.Patron.Clerk;
 
-        target.Name = $"{target.Name} — {epithet}";
+        target.Name = BountyName.Of(target.Name, epithet);
 
         int reward = (int)Math.Round(
             target.EffectiveStats.MaxHealth
@@ -255,5 +255,29 @@ public sealed class BountyBoard(BountyTuning? tuning = null, EncounterTuning? en
         x *= 0x9E3779B97F4A7C15;
         x ^= x >> 29;
         return x;
+    }
+}
+
+/// <summary>A wanted man's name: what kind of man he is, and what he is called by.</summary>
+/// <remarks>
+/// The two are kept as one string, because that is what the save, the journal and the fight know him by. Whoever
+/// needs them apart asks here, so the dash is written and read in one place.
+/// </remarks>
+public static class BountyName
+{
+    private const string Dash = " — ";
+
+    /// <summary>The name as it is kept: "Senior Student — Two-Faced".</summary>
+    public static string Of(string kind, string epithet) => kind + Dash + epithet;
+
+    /// <summary>Takes such a name apart; <c>false</c> for one that is not a wanted man's.</summary>
+    public static bool TryRead(string name, out string kind, out string epithet)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        int at = name.IndexOf(Dash, StringComparison.Ordinal);
+        kind = at > 0 ? name[..at] : name;
+        epithet = at > 0 ? name[(at + Dash.Length)..] : string.Empty;
+        return epithet.Length > 0;
     }
 }

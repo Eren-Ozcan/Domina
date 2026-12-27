@@ -166,4 +166,14 @@ public class MarketModelTests
             index: 0,
             gold: 0,
             livingScores: []).Band;
+
+    [Fact]
+    public void EachLineOfTheComparisonSaysWhichStatItIs()
+    {
+        IReadOnlyList<StatAgainst> lines = MarketModel.Against(WarriorStats.Recruit(), null);
+
+        Assert.Equal(Enum.GetValues<MarketStat>().Order(), lines.Select(line => line.Stat).Order());
+        Assert.Equal("health", lines.Single(line => line.Stat == MarketStat.Health).Name);
+        Assert.Equal("stamina", lines.Single(line => line.Stat == MarketStat.Stamina).Name);
+    }
 }

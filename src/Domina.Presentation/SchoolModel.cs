@@ -1,4 +1,5 @@
 using Domina.Core.Dojo;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
@@ -216,20 +217,20 @@ public static class SchoolModel
     }
 
     /// <summary>The role's name on screen.</summary>
-    public static string RoleName(StaffRole role) => role switch
+    public static string RoleName(StaffRole role) => (role switch
     {
-        StaffRole.DrillMaster => "Drill master",
-        StaffRole.KataMaster => "Kata master",
-        StaffRole.WeaponMaster => "Weapon master",
-        StaffRole.Physician => "Physician",
-        StaffRole.Smith => "Smith",
-        StaffRole.Steward => "Steward",
-        StaffRole.Broker => "Broker",
-        StaffRole.Bard => "Bard",
-        StaffRole.Monk => "Monk",
-        StaffRole.Cook => "Cook",
-        _ => "Diviner",
-    };
+        StaffRole.DrillMaster => SchoolText.DrillMaster,
+        StaffRole.KataMaster => SchoolText.KataMaster,
+        StaffRole.WeaponMaster => SchoolText.WeaponMaster,
+        StaffRole.Physician => SchoolText.Physician,
+        StaffRole.Smith => SchoolText.Smith,
+        StaffRole.Steward => SchoolText.Steward,
+        StaffRole.Broker => SchoolText.Broker,
+        StaffRole.Bard => SchoolText.Bard,
+        StaffRole.Monk => SchoolText.Monk,
+        StaffRole.Cook => SchoolText.Cook,
+        _ => SchoolText.Diviner,
+    }).ToString();
 
     /// <summary>The numbers at the top of the school.</summary>
     public static SchoolSummary Summarize(DojoState dojo)

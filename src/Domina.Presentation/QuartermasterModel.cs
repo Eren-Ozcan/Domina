@@ -1,6 +1,7 @@
 using System.Globalization;
 using Domina.Core.Dojo;
 using Domina.Core.Model;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
@@ -298,11 +299,12 @@ public static class QuartermasterModel
         double mastery = warrior.Mastery.Of(warrior.Weapon.Name);
         string share = (mastery * 100).ToString("0", CultureInfo.InvariantCulture);
 
-        return (mastery >= 0.005
-                ? $"{warrior.Name} loses his mastery of the {warrior.Weapon.Name}: he is {share}% of the way to "
-                    + "knowing it, and he starts the new blade at nothing."
-                : $"{warrior.Name} has no mastery of the {warrior.Weapon.Name} to lose yet.")
-            + $" It takes {price.ToString(CultureInfo.InvariantCulture)} gold, and a blade goes through the fire only once.";
+        (string, object?) name = ("name", warrior.Name);
+        (string, object?) weapon = ("weapon", Names.Weapon(warrior.Weapon.Name));
+
+        return mastery >= 0.005
+            ? QuartermasterText.ForgeLosesMastery.With(name, weapon, ("share", share), ("price", price))
+            : QuartermasterText.ForgeNoMastery.With(name, weapon, ("price", price));
     }
 
     private static CounterRefusal ForgeRefusal(

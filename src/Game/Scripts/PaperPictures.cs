@@ -1,4 +1,5 @@
 using Domina.Core.Dojo;
+using Domina.Presentation;
 using Godot;
 
 namespace Domina.Game;
@@ -523,21 +524,20 @@ public static class PaperPictures
     }
 
     /// <summary>What a store is, in a mark the size of a letter.</summary>
-    public static void StoreMark(PaperPen pen, Vector2 room, string store)
+    public static void StoreMark(PaperPen pen, Vector2 room, StoreKind store)
     {
         ArgumentNullException.ThrowIfNull(pen);
-        ArgumentNullException.ThrowIfNull(store);
         float s = Math.Min(room.X, room.Y) / 24f;
         Vector2 At(float x, float y) => new(x * s, y * s);
         Color line = UiKit.PaperInk;
 
-        if (store.StartsWith("gold", StringComparison.Ordinal))
+        if (store == StoreKind.Gold)
         {
             pen.Disc(UiKit.OchreLit, At(12, 12), 10 * s);
             pen.Ring(UiKit.Heading.Darkened(0.4f), At(12, 12), 8 * s, 1.2f * s);
             pen.Box(UiKit.Night, 8.6f * s, 8.6f * s, 6.8f * s, 6.8f * s);
         }
-        else if (store.StartsWith("rice", StringComparison.Ordinal))
+        else if (store == StoreKind.Rice)
         {
             pen.Fill(Straw, At(2, 8), At(5, 5), At(19, 5), At(22, 8), At(22, 17), At(19, 20), At(5, 20), At(2, 17));
             foreach (float x in new[] { 7f, 12f, 17f })
@@ -545,7 +545,7 @@ public static class PaperPictures
                 pen.Line(UiKit.Night, 1.8f * s, x * s, 4 * s, x * s, 21 * s, 0.2f);
             }
         }
-        else if (store.StartsWith("water", StringComparison.Ordinal))
+        else if (store == StoreKind.Water)
         {
             pen.Stroke(line, 1.8f * s, [At(5, 10), At(7, 3), At(17, 3), At(19, 10)], 0.2f);
             pen.Fill(TimberLit, At(3, 9), At(21, 9), At(19, 21), At(5, 21));

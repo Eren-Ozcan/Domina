@@ -1,4 +1,5 @@
 using System.Globalization;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
@@ -126,8 +127,8 @@ public sealed class KeyBook
         if (!Buttons.ContainsKey(button))
         {
             return new KeyAnswer(button is >= 11 and <= 14
-                ? "The D-pad goes from thing to thing and cannot be given away."
-                : "That button has no name here. Choose another.");
+                ? KeyText.DPad.ToString()
+                : KeyText.NamelessButton.ToString());
         }
 
         HandAct? had = Holder(other => other.Button == button);
@@ -188,14 +189,14 @@ public sealed class KeyBook
     }
 
     /// <summary>What the act is called on the sheet.</summary>
-    public static string NameOf(HandAct act) => act switch
+    public static string NameOf(HandAct act) => (act switch
     {
-        HandAct.Take => "Take what you are on",
-        HandAct.Close => "Close what is open",
-        HandAct.StopTheWorld => "Stop the world",
-        HandAct.PageUp => "Turn a page up",
-        _ => "Turn a page down",
-    };
+        HandAct.Take => KeyText.Take,
+        HandAct.Close => KeyText.Close,
+        HandAct.StopTheWorld => KeyText.StopTheWorld,
+        HandAct.PageUp => KeyText.PageUp,
+        _ => KeyText.PageDown,
+    }).ToString();
 
     /// <summary>What a pad button is called.</summary>
     public static string ButtonName(int button) =>
@@ -204,9 +205,9 @@ public sealed class KeyBook
     /// <summary>What a key is called, given the engine's own word for it.</summary>
     public static string KeyName(long key, string engine) => key switch
     {
-        Escape => "Esc",
-        PageUpKey => "Page Up",
-        PageDownKey => "Page Down",
+        Escape => KeyText.Escape.ToString(),
+        PageUpKey => KeyText.PageUpKey.ToString(),
+        PageDownKey => KeyText.PageDownKey.ToString(),
         _ => engine,
     };
 
@@ -214,19 +215,19 @@ public sealed class KeyBook
     {
         if (key is >= (Special | 0x0F) and <= (Special | 0x12) or Tab or BackTab)
         {
-            return "The arrows and Tab go from thing to thing and cannot be given away.";
+            return KeyText.ArrowsAndTab.ToString();
         }
 
         if (key is >= (Special | 0x15) and <= (Special | 0x1B))
         {
-            return "Shift, Ctrl, Alt and the lock keys do nothing on their own. Choose another.";
+            return KeyText.Modifiers.ToString();
         }
 
         // Every key below the engine's own block is named by the character on it, and the bundled face
         // carries only the plain ones: a prompt with a hole in it is worse than a key refused.
         bool printed = key is >= Space and < 127;
         bool named = key is >= Escape and < Special + 0x1000;
-        return printed || named ? null : "That key has no name here. Choose another.";
+        return printed || named ? null : KeyText.NamelessKey.ToString();
     }
 
     private HandAct? Holder(Func<(long Key, int Button), bool> has)

@@ -368,7 +368,7 @@ public sealed partial class MarketScreen : DojoScreen
             _against.AddChild(name);
 
             // His run, with the best man's mark across it. Health and wind go past a hundred and the rest do not.
-            double most = line.Name is "health" or "stamina" ? 180 : 100;
+            double most = line.Stat is MarketStat.Health or MarketStat.Stamina ? 180 : 100;
             _against.AddChild(ItemArtGauge.Of(line.His / most, UiKit.Muted, mark: line.Best is int held ? held / most : -1));
             _against.AddChild(Cell(Figure(line.His), UiKit.Ink, UiKit.BodySize + 1));
             _against.AddChild(Cell(line.Best is int other ? Figure(other) : string.Empty, UiKit.Muted, UiKit.BodySize + 1));

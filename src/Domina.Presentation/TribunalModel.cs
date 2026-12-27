@@ -2,6 +2,7 @@ using System.Globalization;
 using Domina.Chat;
 using Domina.Core.Dojo;
 using Domina.Core.Honor;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
@@ -69,10 +70,10 @@ public static class TribunalModel
         {
             if (entry.RecoveryDaysRemaining > 0)
             {
+                Phrase up = entry.Warrior.Disabilities.Count > 0 ? TribunalText.AbedMaimed : TribunalText.Abed;
                 abed.Add(new AbedLine(
                     entry.Name,
-                    $"up in {Words.Days(entry.RecoveryDaysRemaining)}"
-                    + (entry.Warrior.Disabilities.Count > 0 ? " · he will not come back whole" : string.Empty),
+                    up.With(("n", entry.RecoveryDaysRemaining)),
                     WarriorLook.FaceOf(entry.Warrior)));
             }
         }
@@ -94,13 +95,12 @@ public static class TribunalModel
     /// <summary>The line under his name: what he is worth and how far he has fallen.</summary>
     private static string Record(Summons called, int day)
     {
-        int days = Math.Max(0, day - called.OpenedDay);
+        (string, object?) honour = ("honour", called.Honor);
+        (string, object?) will = ("will", called.Willpower);
 
-        return $"honour {called.Honor.ToString("0", CultureInfo.InvariantCulture)} of 100 · "
-            + $"will {called.Willpower.ToString("0", CultureInfo.InvariantCulture)} · "
-            + (days == 0
-                ? "called at dusk tonight"
-                : $"standing since day {called.OpenedDay.ToString(CultureInfo.InvariantCulture)}");
+        return Math.Max(0, day - called.OpenedDay) == 0
+            ? TribunalText.RecordTonight.With(honour, will)
+            : TribunalText.RecordSince.With(honour, will, ("day", called.OpenedDay));
     }
 
     /// <summary>What the crowd has said, said back in words rather than as a ratio.</summary>
@@ -110,21 +110,22 @@ public static class TribunalModel
         {
             return stage switch
             {
-                ChatVoteStage.Open => $"The chat has been voting for {Ran(ran)}. Nobody has spoken yet, and one voice decides it.",
-                ChatVoteStage.Over => "The chat was asked and nobody spoke. The yard decides when the day closes.",
-                _ => "No chat is being read, so nobody outside speaks for him. The yard decides when the day closes.",
+                ChatVoteStage.Open => TribunalText.VotingSilent.With(("ran", Ran(ran))),
+                ChatVoteStage.Over => TribunalText.AskedSilent.ToString(),
+                _ => TribunalText.NotAsked.ToString(),
             };
         }
 
-        string count = verdict.FavorsMercy
-            ? $"bushi — {verdict.Bushi.ToString(CultureInfo.InvariantCulture)} "
-                + $"to {verdict.Ronin.ToString(CultureInfo.InvariantCulture)}"
-            : $"ronin — {verdict.Ronin.ToString(CultureInfo.InvariantCulture)} "
-                + $"to {verdict.Bushi.ToString(CultureInfo.InvariantCulture)}";
+        (string, object?) bushi = ("bushi", verdict.Bushi);
+        (string, object?) ronin = ("ronin", verdict.Ronin);
 
-        return stage == ChatVoteStage.Open
-            ? $"The chat is calling him {count}, after {Ran(ran)}."
-            : $"The chat has called him {count}. The verdict falls when the day closes.";
+        if (stage == ChatVoteStage.Open)
+        {
+            return (verdict.FavorsMercy ? TribunalText.CallingBushi : TribunalText.CallingRonin)
+                .With(bushi, ronin, ("ran", Ran(ran)));
+        }
+
+        return (verdict.FavorsMercy ? TribunalText.CalledBushi : TribunalText.CalledRonin).With(bushi, ronin);
     }
 
     /// <summary>How long a vote has been open, as a clock reads it: 0:07, 12:40, 1:02:09.</summary>
@@ -134,57 +135,50 @@ public static class TribunalModel
 
     /// <summary>The voices so far, short enough for the strip.</summary>
     public static string Count(CrowdVerdict verdict) =>
-        $"{verdict.Bushi.ToString(CultureInfo.InvariantCulture)} bushi, "
-        + $"{verdict.Ronin.ToString(CultureInfo.InvariantCulture)} ronin";
+        TribunalText.Count.With(("bushi", verdict.Bushi), ("ronin", verdict.Ronin));
 
     /// <summary>The open vote on the strip: how long it has run, and the count.</summary>
     /// <remarks>On whom is said in the yard, on the board and in the hut; the strip has no room for a long name.</remarks>
     public static string Strip(ChatVote vote)
     {
         ArgumentNullException.ThrowIfNull(vote);
-        return $"vote {Ran(vote.Ran)} · {Count(vote.Tally)}";
+        return TribunalText.Strip.With(
+            ("ran", Ran(vote.Ran)), ("bushi", vote.Tally.Bushi), ("ronin", vote.Tally.Ronin));
     }
 
     /// <summary>The same for a strip with no room left: bushi first, as on the slip.</summary>
     public static string StripShort(ChatVote vote)
     {
         ArgumentNullException.ThrowIfNull(vote);
-        return string.Create(CultureInfo.InvariantCulture, $"vote {vote.Tally.Bushi}–{vote.Tally.Ronin}");
+        return TribunalText.StripShort.With(("bushi", vote.Tally.Bushi), ("ronin", vote.Tally.Ronin));
     }
 
     /// <summary>The act that ends a vote, by the same words wherever it stands.</summary>
-    public const string EndVote = "End the vote";
+    public static string EndVote => TribunalText.EndVote.ToString();
 
     /// <summary>What ending the vote does, for the line under it.</summary>
-    public static string Ending(CrowdVerdict verdict) => verdict.HasVotes
-        ? "What the chat has said stands, and the verdict falls when the day closes."
-        : "Nobody has spoken. Ended now, the yard decides it when the day closes.";
+    public static string Ending(CrowdVerdict verdict) =>
+        (verdict.HasVotes ? TribunalText.EndingStands : TribunalText.EndingSilent).ToString();
 
     /// <summary>What the day waits for while the chat is voting, and how it goes on.</summary>
-    public static string Waits(string name) =>
-        $"The day waits for the chat's vote on {name}. It has no time limit: it closes when you end it.";
+    public static string Waits(string name) => TribunalText.Waits.With(("name", name));
 
     /// <summary>Who gives the verdict, and what the yard goes by when it falls to the yard.</summary>
-    public const string WhoDecides =
-        "The verdict is not yours to give. A live chat votes until you end it, and gives it if one viewer speaks. With no chat, "
-        + "or a silent one, the game draws it for the yard: the lower his honour, the likelier the blade, and a "
-        + "strong will helps him.";
+    public static string WhoDecides => TribunalText.WhoDecides.ToString();
 
     /// <summary>The two ends, each with what it costs.</summary>
     private static IReadOnlyList<TribunalEnd> Ends(HonorTuning tuning) =>
     [
         new TribunalEnd(
-            "He is called bushi",
-            "He keeps his name and stays in the yard. The store feeds him tomorrow as it did today.",
-            $"His honour is set back to {tuning.PardonedHonor.ToString("0", CultureInfo.InvariantCulture)}, "
-                + $"and he cannot be called again for "
-                + $"{Words.Days(tuning.PardonImmunityDays)}.",
+            TribunalText.Bushi.ToString(),
+            TribunalText.BushiWhat.ToString(),
+            TribunalText.BushiCost.With(("honour", tuning.PardonedHonor), ("n", tuning.PardonImmunityDays)),
             Irreversible: false),
 
         new TribunalEnd(
-            "He is granted the blade",
-            "He dies on the mat tonight, with the yard watching and his name intact.",
-            "There is no undoing it and no second asking. It is the only vermilion the game shows.",
+            TribunalText.Blade.ToString(),
+            TribunalText.BladeWhat.ToString(),
+            TribunalText.BladeCost.ToString(),
             Irreversible: true),
     ];
 }

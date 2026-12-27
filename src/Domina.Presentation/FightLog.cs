@@ -1,5 +1,6 @@
 using Domina.Core.Combat;
 using Domina.Core.Model;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
@@ -72,67 +73,73 @@ public static class FightLog
         ArgumentNullException.ThrowIfNull(names);
         ArgumentNullException.ThrowIfNull(ours);
 
-        string Name(WarriorId id) => names.TryGetValue(id, out string? found) ? found : "a man";
+        // Only the other side is named by the core; a man of ours is called what the player calls him.
+        string Name(WarriorId id) => !names.TryGetValue(id, out string? found) ? FightText.SomeMan.ToString()
+            : ours.Contains(id) ? found
+            : Names.Enemy(found);
         FightVoice Voice(WarriorId hurt) => ours.Contains(hurt) ? FightVoice.Ours : FightVoice.Plain;
 
         return happening switch
         {
             WarriorDied died => new FightLine(
-                died.Cause == DeathCause.GrievousBlow
-                    ? $"{Name(died.Warrior)} is cut down where he stands."
-                    : $"{Name(died.Warrior)} is killed.",
+                (died.Cause == DeathCause.GrievousBlow ? FightText.CutDown : FightText.Killed)
+                    .With(("name", Name(died.Warrior))),
                 Voice(died.Warrior))
             { Lost = ours.Contains(died.Warrior) },
 
             WarriorDismembered lost => new FightLine(
-                $"{Name(lost.Warrior)} loses {Part(lost.Part)}.",
+                Loses(lost.Part).With(("name", Name(lost.Warrior))),
                 Voice(lost.Warrior))
             { Lost = ours.Contains(lost.Warrior) },
 
             WarriorYielded yielded => new FightLine(
-                $"{Name(yielded.Warrior)} throws his weapon down and yields.",
+                FightText.Yields.With(("name", Name(yielded.Warrior))),
                 Voice(yielded.Warrior))
             { Lost = ours.Contains(yielded.Warrior) },
 
             RetreatStarted leaving => new FightLine(
-                $"{Name(leaving.Warrior)} is coming off the field.",
+                FightText.ComingOff.With(("name", Name(leaving.Warrior))),
                 Voice(leaving.Warrior)),
 
             RetreatBuffered held => new FightLine(
-                $"{Name(held.Warrior)} is mid-strike; he leaves when it finishes.",
+                FightText.MidStrike.With(("name", Name(held.Warrior))),
                 Voice(held.Warrior)),
 
             WarriorStunned stunned => new FightLine(
-                $"{Name(stunned.Attacker)} knocks {Name(stunned.Defender)} off his feet.",
+                FightText.KnocksDown.With(("attacker", Name(stunned.Attacker)), ("name", Name(stunned.Defender))),
                 Voice(stunned.Defender)),
 
             WeaponDropped dropped => new FightLine(
                 dropped.Disarmer is WarriorId taker
-                    ? $"{Name(taker)} strikes the {dropped.Weapon} out of {Name(dropped.Warrior)}'s hands."
-                    : $"{Name(dropped.Warrior)} loses his {dropped.Weapon}.",
+                    ? FightText.StruckFromHands.With(
+                        ("taker", Name(taker)),
+                        ("weapon", Names.Weapon(dropped.Weapon)),
+                        ("name", Name(dropped.Warrior)))
+                    : FightText.LosesWeapon.With(
+                        ("name", Name(dropped.Warrior)), ("weapon", Names.Weapon(dropped.Weapon))),
                 Voice(dropped.Warrior))
             { Lost = ours.Contains(dropped.Warrior) },
 
             WeaponPickedUp found => new FightLine(
-                $"{Name(found.Warrior)} takes up a {found.Weapon} from the ground.",
+                FightText.TakesUp.With(("name", Name(found.Warrior)), ("weapon", Names.Weapon(found.Weapon))),
                 FightVoice.Quiet),
 
             ArmorDestroyed broken => new FightLine(
-                $"{Name(broken.Warrior)}'s {broken.Piece} gives way.",
+                FightText.GivesWay.With(("name", Name(broken.Warrior)), ("piece", Names.Piece(broken.Piece))),
                 Voice(broken.Warrior))
             { Lost = ours.Contains(broken.Warrior) },
 
             AttackLanded landed when landed.DefenderHealthRemaining <= 0 => null,
 
             AttackLanded landed when ours.Contains(landed.Defender) => new FightLine(
-                $"{Name(landed.Defender)} takes a blow and does not step back.",
+                FightText.TakesBlow.With(("name", Name(landed.Defender))),
                 FightVoice.Ours,
-                new FightFold($"{Name(landed.Defender)} takes ", " blows and does not step back.")),
+                Folded(FightText.TakesBlows, Name(landed.Defender))),
 
             ProjectileHit hit when ours.Contains(hit.Defender) => new FightLine(
-                $"{Name(hit.Defender)} is hit at distance.",
+                FightText.HitAtDistance.With(("name", Name(hit.Defender))),
                 FightVoice.Ours,
-                new FightFold($"{Name(hit.Defender)} is hit at distance, ", " times.")),
+                Folded(FightText.HitAtDistanceTimes, Name(hit.Defender))),
 
             BattleEnded ended => new FightLine(Ending(ended.Outcome, sideYielded), FightVoice.Plain),
 
@@ -140,25 +147,34 @@ public static class FightLog
         };
     }
 
-    /// <summary>The end of it, in the words the aftermath will use again.</summary>
-    private static string Ending(BattleOutcome outcome, bool yielded) => outcome switch
+    /// <summary>The counting sentence, cut where the count goes, wherever its language puts that.</summary>
+    private static FightFold Folded(Phrase counting, string name)
     {
-        BattleOutcome.PlayerWithdrawal when yielded => "Your side has yielded. The bout is theirs.",
-        BattleOutcome.PlayerVictory => "The field is clear. It is yours.",
-        BattleOutcome.PlayerWipe => "Nobody of yours is left standing.",
-        BattleOutcome.PlayerWithdrawal => "Your men are off the field.",
-        BattleOutcome.Stalled => "The fight could not resolve itself; it is in the journal.",
-        _ => "It is over.",
-    };
+        const string Hole = "\u0001";
+        string said = counting.With(("name", name), ("count", Hole));
+        int at = said.IndexOf(Hole, StringComparison.Ordinal);
+        return new FightFold(said[..at], said[(at + Hole.Length)..]);
+    }
 
-    /// <summary>A limb, named the way the aftermath names it.</summary>
-    private static string Part(BodyPart part) => part switch
+    /// <summary>The end of it, in the words the aftermath will use again.</summary>
+    private static string Ending(BattleOutcome outcome, bool yielded) => (outcome switch
     {
-        BodyPart.SwordArm => "his sword arm",
-        BodyPart.OffArm => "his off arm",
-        BodyPart.RightLeg => "his right leg",
-        BodyPart.LeftLeg => "his left leg",
-        BodyPart.Eye => "an eye",
-        _ => "a limb",
+        BattleOutcome.PlayerWithdrawal when yielded => FightText.WeYielded,
+        BattleOutcome.PlayerVictory => FightText.FieldIsYours,
+        BattleOutcome.PlayerWipe => FightText.NobodyStanding,
+        BattleOutcome.PlayerWithdrawal => FightText.MenOffField,
+        BattleOutcome.Stalled => FightText.Unresolved,
+        _ => FightText.Over,
+    }).ToString();
+
+    /// <summary>A limb gone, named the way the aftermath names it.</summary>
+    private static Phrase Loses(BodyPart part) => part switch
+    {
+        BodyPart.SwordArm => FightText.LosesSwordArm,
+        BodyPart.OffArm => FightText.LosesOffArm,
+        BodyPart.RightLeg => FightText.LosesRightLeg,
+        BodyPart.LeftLeg => FightText.LosesLeftLeg,
+        BodyPart.Eye => FightText.LosesEye,
+        _ => FightText.LosesLimb,
     };
 }

@@ -79,4 +79,16 @@ public class TurningPointsTests
         Assert.Contains(dojo.Marks, mark => mark.Kind == TermMarkKind.WentHungry);
         Assert.Equal(1, dojo.Marks[0].Day);
     }
+
+    [Fact]
+    public void ADayIsHandedOverAsItsNumberAsWellAsItsName()
+    {
+        DojoState dojo = Starving();
+        dojo.Decline();
+
+        TurningPoint point = TurningPoints.Describe(dojo)[0];
+
+        Assert.Equal(1, point.Number);
+        Assert.Equal("day 1", point.Day);
+    }
 }

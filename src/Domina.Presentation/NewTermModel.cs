@@ -1,6 +1,7 @@
 using System.Globalization;
 using Domina.Core.Campaign;
 using Domina.Core.Dojo;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
@@ -33,20 +34,20 @@ public readonly record struct ProvinceChoice(DifficultyTier Tier, string Name, s
 public static class NewTermModel
 {
     /// <summary>The three provinces, in the order the sheet prints them.</summary>
-    public static IReadOnlyList<ProvinceChoice> Provinces { get; } =
+    public static IReadOnlyList<ProvinceChoice> Provinces =>
     [
         new(
             DifficultyTier.Apprentice,
-            "A quiet province",
-            "The enemy comes lighter and the work pays better. The ledger's own figures do not hold here."),
+            NewTermText.Apprentice.ToString(),
+            NewTermText.ApprenticeLine.ToString()),
         new(
             DifficultyTier.Master,
-            "As it is written",
-            "The term the ledger assumes: every number in the design was measured on this one."),
+            NewTermText.Master.ToString(),
+            NewTermText.MasterLine.ToString()),
         new(
             DifficultyTier.Legend,
-            "A bad year",
-            "The enemy comes heavier and the same work pays less. Nothing else is taken away."),
+            NewTermText.Legend.ToString(),
+            NewTermText.LegendLine.ToString()),
     ];
 
     /// <summary>Opens the term the seed describes and reads what it starts with.</summary>
@@ -58,15 +59,15 @@ public static class NewTermModel
 
         return
         [
-            new OpeningLine("Men in the yard", Words.Men(dojo.Roster.Living.Count())),
-            new OpeningLine("In the chest", $"{purse.Gold.ToString(CultureInfo.InvariantCulture)} gold"),
-            new OpeningLine("The store", Store(purse, draw)),
+            new OpeningLine(NewTermText.Men.ToString(), Words.Men(dojo.Roster.Living.Count())),
+            new OpeningLine(NewTermText.Chest.ToString(), NewTermText.Gold.With(("gold", purse.Gold))),
+            new OpeningLine(NewTermText.StoreLabel.ToString(), Store(purse, draw)),
             new OpeningLine(
-                "Heads to the gate",
-                Words.Count(dojo.Season.Tuning.BountyGate, "head")),
+                NewTermText.HeadsLabel.ToString(),
+                Words.Heads(dojo.Season.Tuning.BountyGate)),
             new OpeningLine(
-                "The term",
-                $"{Words.Days(dojo.Season.Tuning.Days)}, one save"),
+                NewTermText.TermLabel.ToString(),
+                NewTermText.OneSave.With(("n", dojo.Season.Tuning.Days))),
         ];
     }
 
@@ -88,13 +89,12 @@ public static class NewTermModel
     {
         if (draw.Food <= 0 || draw.Water <= 0)
         {
-            return "empty, and nothing drawing on it";
+            return NewTermText.EmptyStore.ToString();
         }
 
         int rice = purse.Food / draw.Food;
         int water = purse.Water / draw.Water;
 
-        return $"rice {Words.Days(rice)} · "
-            + $"water {water.ToString(CultureInfo.InvariantCulture)}";
+        return NewTermText.Store.With(("n", rice), ("water", water));
     }
 }

@@ -200,8 +200,8 @@ mishap Spoilage | Setback: Part of the provisions in the store spoiled.
 mishap FoulWell | Setback: The well went muddy, water had to be carried from afar.
 mishap SpoiledMedicine | Setback: The medicine went mouldy; the infirmary worked empty-handed today.
 mishap Illness | Setback: Goro fell ill; 2 days in the infirmary.
-mishap Illness | Setback: Hana fell ill; 1 days in the infirmary.
-mishap Illness | Setback: Goro fell ill; 1 days in the infirmary.
+mishap Illness | Setback: Hana fell ill; 1 day in the infirmary.
+mishap Illness | Setback: Goro fell ill; 1 day in the infirmary.
 mishap Illness | Setback: Hana fell ill; 2 days in the infirmary.
 mishap Illness | Setback: Illness went round the dojo but put nobody in bed.
 
@@ -478,7 +478,7 @@ tally NotAsked | []
 abed | Goro: up in 4 days
 abed | Hana: up in 9 days · he will not come back whole
 called | Ayame: honour 6 of 100 · will 50 · standing since day 1
-tally NotAsked | No chat is being read, so nobody outside speaks for him. The yard decides when the day closes.
+tally NotAsked | No chat is being read about him, so nobody outside speaks for him. The yard decides when the day closes.
 ends | He is called bushi. He keeps his name and stays in the yard. The store feeds him tomorrow as it did today. His honour is set back to 45, and he cannot be called again for 14 days.
 ends | He is granted the blade. He dies on the mat tonight, with the yard watching and his name intact. There is no undoing it and no second asking. It is the only vermilion the game shows.
 abed | Goro: up in 2 days

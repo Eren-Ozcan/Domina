@@ -308,23 +308,21 @@ public sealed partial class DayScreen : DojoScreen
     {
         Clear(_season);
         SeasonBanner banner = SeasonModel.Describe(_dojo);
-        string[] said = SeasonModel.Line(banner).Split("  ·  ");
-
-        for (int i = 0; i < said.Length; i++)
+        foreach (SeasonSlip said in SeasonModel.Slips(banner))
         {
-            Color ink = i switch
+            Color ink = said.Kind switch
             {
-                2 when banner.AtRisk => PendingColor,
-                2 when banner.FiledThisWeek => GoodColor,
-                3 when banner.GateOpen => GoodColor,
-                4 when banner.UnderRaid => WarningColor,
+                SeasonSlipKind.Fight when banner.AtRisk => PendingColor,
+                SeasonSlipKind.Fight when banner.FiledThisWeek => GoodColor,
+                SeasonSlipKind.Gate when banner.GateOpen => GoodColor,
+                SeasonSlipKind.Province when banner.UnderRaid => WarningColor,
                 _ => InkColor,
             };
             PanelContainer slip = new();
             slip.AddThemeStyleboxOverride("panel", UiKit.Leaf(UiKit.Surface, strip: ink == InkColor ? UiKit.Muted : ink, shadow: 3));
             MarginContainer room = UiKit.Padded(slip, 13, 3).GetParent<MarginContainer>();
             room.AddThemeConstantOverride("margin_left", 17);
-            room.GetChild(0).AddChild(UiKit.Body(said[i], ink, UiKit.NoteSize, wrap: false));
+            room.GetChild(0).AddChild(UiKit.Body(said.Text, ink, UiKit.NoteSize, wrap: false));
             _season.AddChild(slip);
         }
     }

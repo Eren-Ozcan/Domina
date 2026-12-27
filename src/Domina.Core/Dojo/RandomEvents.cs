@@ -43,6 +43,10 @@ public enum DayEventKind
 /// <param name="RecoveryDays">The days the illness put him down for.</param>
 /// <param name="FoodFactor">The multiplier on that day's food need (1 = normal).</param>
 /// <param name="WaterFactor">The multiplier on that day's water need (1 = normal).</param>
+/// <param name="TargetName">
+/// What that warrior was called on the day, so a screen can say it in its own words. It is not journalled: the
+/// journal keeps <paramref name="Description"/>.
+/// </param>
 public sealed record DayEvent(
     DayEventKind Kind,
     string Description,
@@ -50,7 +54,8 @@ public sealed record DayEvent(
     WarriorId? Target = null,
     int RecoveryDays = 0,
     double FoodFactor = 1,
-    double WaterFactor = 1)
+    double WaterFactor = 1,
+    string? TargetName = null)
 {
     /// <summary>Can medicine be used that day?</summary>
     public bool MedicineWorks => Kind != DayEventKind.SpoiledMedicine;
@@ -195,9 +200,10 @@ public sealed class DayEventTable(EventTuning? tuning = null)
         int days = 1 + random.NextInt(Math.Max(1, Tuning.MaxIllnessDays));
         return new DayEvent(
             DayEventKind.Illness,
-            $"{victim.Name} fell ill; {days} days in the infirmary.",
+            $"{victim.Name} fell ill; {days} {(days == 1 ? "day" : "days")} in the infirmary.",
             Target: victim.Id,
-            RecoveryDays: days);
+            RecoveryDays: days,
+            TargetName: victim.Name);
     }
 
     private static RosterEntry? PickWarrior(

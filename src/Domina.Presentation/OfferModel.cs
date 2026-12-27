@@ -1,8 +1,8 @@
-using System.Globalization;
 using Domina.Core.Campaign;
 using Domina.Core.Combat;
 using Domina.Core.Dojo;
 using Domina.Core.Model;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
@@ -51,25 +51,29 @@ public readonly record struct OfferCard(
 
     /// <summary>How long the job stands and, when it has stood since an earlier day, that its fee has fallen.</summary>
     public string Stands => IsStanding
-        ? $"{StandingWords} · {(LastDay ? "the last day" : Days)}"
-        : LastDay ? "the last day it can be taken" : Days;
+        ? $"{StandingWords} · {(LastDay ? OfferText.LastDay.ToString() : Days)}"
+        : LastDay ? OfferText.LastDayToTake.ToString() : Days;
 
     /// <summary>The days it can still be taken; today is one of them.</summary>
-    private string Days => DaysLeft == 2 ? "today and tomorrow" : $"{Words.Count(DaysLeft, "day")}, counting today";
+    private string Days => DaysLeft == 2
+        ? OfferText.TodayAndTomorrow.ToString()
+        : OfferText.DaysCountingToday.With(("n", DaysLeft));
 
     /// <summary>The rule in the board's own words (docs/GDD.md §10).</summary>
-    private string StandingWords => PromisedReward < FullReward ? "standing, reduced fee" : "standing";
+    private string StandingWords =>
+        (PromisedReward < FullReward ? OfferText.StandingForLess : OfferText.Standing).ToString();
 
     /// <summary>What it pays and how it stands, in the one line a row on the board has for it.</summary>
-    public string Row => $"{PromisedReward} gold · {(IsStanding || IsRaid ? Stands : "posted today")}"
+    public string Row => $"{OfferText.Gold.With(("n", PromisedReward))} · "
+        + (IsStanding || IsRaid ? Stands : OfferText.PostedToday.ToString())
         + (Words.Ground(Field) is string ground ? $" · {ground}" : string.Empty);
 
     /// <summary>The clause about its fee, for the sheet's chalk line.</summary>
     public string Clause => IsRaid
         ? string.Empty
         : IsStanding
-            ? $"Posted on day {Day} at {FullReward} gold. A job pays less for every day it stands."
-            : "Posted today, at its full fee. It pays less for every day it stands.";
+            ? OfferText.OldFee.With(("day", Day), ("gold", FullReward))
+            : OfferText.FullFee.ToString();
 }
 
 /// <summary>One posting the player can pick on the board.</summary>
@@ -119,8 +123,8 @@ public sealed class BoardChoice
 }
 
 /// <summary>One line of the diviner's reading of the day's offer.</summary>
-/// <param name="Name">The enemy's name.</param>
-/// <param name="Weapon">The weapon in his hand.</param>
+/// <param name="Name">The enemy's name, as the core has it: his face is drawn from it.</param>
+/// <param name="Weapon">The weapon in his hand, as the core has it: its drawing is found by it.</param>
 /// <param name="Stats">
 /// The numbers behind him — <c>null</c> when the hut stands empty. It is the one place the screen is
 /// allowed to see the enemy roster, and only because the dojo paid for the right to see it.
@@ -143,8 +147,13 @@ public readonly record struct PatronCard(
     bool CanGift);
 
 /// <summary>The contract on the board — as the screen reads it.</summary>
-/// <param name="TargetName">The target's name; a contract is written against a single named creature.</param>
-/// <param name="Patron">The party that issued the contract.</param>
+/// <param name="TargetName">
+/// The target's name as the core has it; a contract is written against a single named creature. A screen prints it
+/// through <see cref="Names.Enemy"/>.
+/// </param>
+/// <param name="Patron">
+/// The party that issued the contract, as the core has it. A screen prints it through <see cref="Names.Patron"/>.
+/// </param>
 /// <param name="Threat">The readable threat band.</param>
 /// <param name="Reward">The gold promised.</param>
 /// <param name="DaysLeft">The days left, the last day included.</param>
@@ -194,10 +203,12 @@ public readonly record struct Seats(int Most, bool Exact)
     public bool Full(int taken) => taken >= Most;
 
     /// <summary>The rule in words, for the line that refuses a party of the wrong size.</summary>
-    public string Rule => Exact ? $"This job takes exactly {Most}." : $"At most {Most} may walk this road.";
+    public string Rule => (Exact ? OfferText.TakesExactly : OfferText.TakesAtMost).With(("n", Most));
 
     /// <summary>How the seats stand, for the line beside the act.</summary>
-    public string Taken(int taken) => Full(taken) ? "The seats are full." : $"{taken} of {Most} seats taken.";
+    public string Taken(int taken) => Full(taken)
+        ? OfferText.SeatsFull.ToString()
+        : OfferText.SeatsTaken.With(("taken", taken), ("most", Most));
 }
 
 /// <summary>
@@ -277,15 +288,28 @@ public static class OfferModel
         List<string> men =
         [
             .. lines.GroupBy(line => (line.Name, line.Weapon)).Select(alike =>
-                (alike.Count() > 1 ? $"{alike.Count().ToString(CultureInfo.InvariantCulture)} " : string.Empty)
-                + $"{alike.Key.Name} ({alike.Key.Weapon})"),
+                Armed(Names.Enemy(alike.Key.Name), Names.Weapon(alike.Key.Weapon), alike.Count())),
         ];
 
-        return men.Count == 0
-            ? string.Empty
-            : "The hut reads the road: "
-                + (men.Count == 1 ? men[0] : $"{string.Join(", ", men[..^1])} and {men[^1]}") + ".";
+        if (men.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        string told = men[0];
+        for (int at = 1; at < men.Count; at++)
+        {
+            told = at < men.Count - 1
+                ? OfferText.Next.With(("first", told), ("next", men[at]))
+                : OfferText.Last.With(("first", told), ("last", men[at]));
+        }
+
+        return OfferText.HutReads.With(("men", told));
     }
+
+    private static string Armed(string man, string weapon, int many) => many > 1
+        ? OfferText.ArmedAlike.With(("n", many), ("man", man), ("weapon", weapon))
+        : OfferText.Armed.With(("man", man), ("weapon", weapon));
 
     /// <summary>
     /// What the diviner's hut says about one posting on the board — empty when there is no hut.
@@ -315,8 +339,12 @@ public static class OfferModel
                 line.Name,
                 line.Weapon,
                 line.Stats is WarriorStats stats
-                    ? $"{stats.MaxHealth:F0} health · {stats.Strength:F0} strength · "
-                      + $"{stats.Accuracy:F0} accuracy · {stats.Defense:F0} defence · {stats.Evasion:F0} evasion"
+                    ? OfferText.Stats.With(
+                        ("health", stats.MaxHealth),
+                        ("strength", stats.Strength),
+                        ("accuracy", stats.Accuracy),
+                        ("defence", stats.Defense),
+                        ("evasion", stats.Evasion))
                     : null));
         }
 
@@ -343,37 +371,37 @@ public static class OfferModel
         [
             new(
                 Patron.Clerk,
-                "The clerk's office",
+                OfferText.Clerk.ToString(),
                 standing.TierOf(Patron.Clerk),
-                $"work pays ×{standing.ClerkReward:0.00}",
+                OfferText.ClerkPays.With(("by", standing.ClerkReward)),
                 price,
                 afford),
             new(
                 Patron.Guild,
-                "The merchant guild",
+                OfferText.Guild.ToString(),
                 standing.TierOf(Patron.Guild),
-                $"prices ×{standing.GuildPrice:0.00}",
+                OfferText.GuildAsks.With(("by", standing.GuildPrice)),
                 price,
                 afford),
             new(
                 Patron.Temple,
-                "The temple",
+                OfferText.Temple.ToString(),
                 standing.TierOf(Patron.Temple),
-                $"charms ×{standing.TempleCharmPrice:0.00}",
+                OfferText.TempleAsks.With(("by", standing.TempleCharmPrice)),
                 price,
                 afford),
         ];
     }
 
     /// <summary>The tier's name on screen.</summary>
-    public static string TierName(StandingTier tier) => tier switch
+    public static string TierName(StandingTier tier) => (tier switch
     {
-        StandingTier.Hostile => "hostile",
-        StandingTier.Cold => "cold",
-        StandingTier.Pleased => "pleased",
-        StandingTier.Loyal => "loyal",
-        _ => "neutral",
-    };
+        StandingTier.Hostile => OfferText.Hostile,
+        StandingTier.Cold => OfferText.Cold,
+        StandingTier.Pleased => OfferText.Pleased,
+        StandingTier.Loyal => OfferText.Loyal,
+        _ => OfferText.Neutral,
+    }).ToString();
 
     /// <summary>The card if there is a contract on the board today, otherwise <c>null</c>.</summary>
     public static BountyCard? DescribeBounty(DojoState dojo)

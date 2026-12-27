@@ -1886,7 +1886,7 @@ public sealed partial class DojoHub : Node
             // The mark is the first thing to go when the large letters need the room.
             if (GetViewport().GetVisibleRect().Size.X >= 1800)
             {
-                string what = store.Name;
+                StoreKind what = store.Kind;
                 kept.AddChild(new PaperPicture(new Vector2(30, 30), (pen, room) => PaperPictures.StoreMark(pen, room, what))
                 {
                     SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,

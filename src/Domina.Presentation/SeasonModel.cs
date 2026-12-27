@@ -1,6 +1,7 @@
 using Domina.Core.Campaign;
 using Domina.Core.Dojo;
 using Domina.Core.Model;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
@@ -46,6 +47,30 @@ public readonly record struct SeasonBanner(
     /// <summary>Are the heads in?</summary>
     public bool GateOpen => Heads >= Gate;
 }
+
+/// <summary>What one thing the season's line says is about.</summary>
+public enum SeasonSlipKind
+{
+    /// <summary>Which day of the season it is.</summary>
+    Date,
+
+    /// <summary>When the week closes.</summary>
+    WeekClose,
+
+    /// <summary>Whether the week has its fight.</summary>
+    Fight,
+
+    /// <summary>The heads, or the last night they have opened.</summary>
+    Gate,
+
+    /// <summary>The map and the man's next move.</summary>
+    Province,
+}
+
+/// <summary>One thing the season's line says, with what it is about.</summary>
+/// <param name="Kind">What it is about; a screen chooses its ink by this and never by where it stands.</param>
+/// <param name="Text">The words as printed.</param>
+public readonly record struct SeasonSlip(SeasonSlipKind Kind, string Text);
 
 /// <summary>A bout of the last night as the screen reads it.</summary>
 /// <param name="Round">The bout that is next, from 1.</param>
@@ -157,40 +182,52 @@ public static class SeasonModel
             UnderRaid: dojo.UnderRaid);
     }
 
-    private static string Left(int days) => days <= 0 ? "today is the last day" : Words.Days(days);
-
     /// <summary>The line the day screen puts above everything else.</summary>
-    public static string Line(SeasonBanner banner)
+    public static string Line(SeasonBanner banner) =>
+        string.Join("  ·  ", Slips(banner).Select(slip => slip.Text));
+
+    /// <summary>The same line a thing at a time, in the order it is said.</summary>
+    public static IReadOnlyList<SeasonSlip> Slips(SeasonBanner banner)
     {
+        int left = banner.DaysToTick;
         string week = banner.FiledThisWeek
-            ? "this week's fight is filed"
+            ? SeasonText.Filed.ToString()
             : banner.AtRisk
-                ? $"no fight filed — {Left(banner.DaysToTick)}"
-                : $"nobody fit to send — {Left(banner.DaysToTick)}";
+                ? left <= 0 ? SeasonText.UnfiledToday.ToString() : SeasonText.Unfiled.With(("n", left))
+                : left <= 0 ? SeasonText.NobodyFitToday.ToString() : SeasonText.NobodyFit.With(("n", left));
 
         // What the player reads is the province — how much of it is his, how much is Kurogane's, and
         // when the man moves next. His own bound is never printed: a visible bar would turn the season's
         // one hidden pressure into arithmetic (GDD §10).
+        int all = banner.Yours + banner.His;
+        int off = banner.DaysToMove;
         string map = banner.UnderRaid
-            ? "Kurogane is at the gate"
+            ? SeasonText.AtTheGate.ToString()
             : banner.Pressed is string pressed
-                ? $"Province {banner.Yours}/{banner.Yours + banner.His} · he moves on {pressed} {Words.When(banner.DaysToMove)}"
-                : $"Province {banner.Yours}/{banner.Yours + banner.His} · he moves {Words.When(banner.DaysToMove)}";
+                ? off <= 0
+                    ? SeasonText.MovesOnToday.With(("yours", banner.Yours), ("all", all), ("village", pressed))
+                    : SeasonText.MovesOn.With(("yours", banner.Yours), ("all", all), ("village", pressed), ("n", off))
+                : off <= 0
+                    ? SeasonText.MovesToday.With(("yours", banner.Yours), ("all", all))
+                    : SeasonText.Moves.With(("yours", banner.Yours), ("all", all), ("n", off));
 
         // The counter alone was unreadable: a season was played through to day 131 with the gate open
         // since day 19, and the player never learned what the heads were for or that a last night was
         // coming. A number the player cannot act on is decoration, so the line says what it buys.
         string gate = banner.GateOpen
-            ? $"The last night is open — day {banner.Days}, {Words.Days(banner.DaysLeft)} off"
-            : $"Heads {banner.Heads}/{banner.Gate} — {banner.Gate} open the last night";
+            ? SeasonText.NightOpen.With(("day", banner.Days), ("n", banner.DaysLeft))
+            : SeasonText.Heads.With(("heads", banner.Heads), ("gate", banner.Gate));
 
-        return string.Join(
-            "  ·  ",
-            $"Day {banner.Day} of {banner.Days}",
-            $"Week closes {Words.When(banner.DaysToTick)}",
-            week,
-            gate,
-            map);
+        return
+        [
+            new(SeasonSlipKind.Date, SeasonText.Date.With(("day", banner.Day), ("days", banner.Days))),
+            new(SeasonSlipKind.WeekClose, left <= 0
+                ? SeasonText.WeekClosesToday.ToString()
+                : SeasonText.WeekCloses.With(("n", left))),
+            new(SeasonSlipKind.Fight, week),
+            new(SeasonSlipKind.Gate, gate),
+            new(SeasonSlipKind.Province, map),
+        ];
     }
 
     /// <summary>The bout that is next; <c>null</c> if the night is not being played.</summary>
@@ -293,22 +330,16 @@ public static class SeasonModel
 
     private static string Headline(SeasonPhase phase, DojoState dojo) => phase switch
     {
-        SeasonPhase.Triumph =>
-            "Five bouts, one night, and the licensing of the province is yours.",
-        SeasonPhase.Fallen =>
-            "The night ended before the fifth bout. The post goes to Kurogane.",
-        SeasonPhase.FinalNight =>
-            "The season is over and the last night is waiting.",
-        _ when !dojo.Roster.Living.Any() =>
-            "There is nobody left to open the gate. The school closes.",
+        SeasonPhase.Triumph => SeasonText.Triumph.ToString(),
+        SeasonPhase.Fallen => SeasonText.Fallen.ToString(),
+        SeasonPhase.FinalNight => SeasonText.NightWaiting.ToString(),
+        _ when !dojo.Roster.Living.Any() => SeasonText.NobodyLeft.ToString(),
 
         // Closed before its last day with men still in it: the balance trial's No. 27 (DojoState.Stranded).
-        SeasonPhase.Closed when dojo.Day <= dojo.Season.Tuning.Days =>
-            "Nobody can take the road, the store is empty and there is nothing left to sell. The school closes.",
-        _ when !dojo.Season.GateOpen =>
-            $"The season ran out with {dojo.Season.HeadsTaken} of "
-            + $"{Words.Count(dojo.Season.Tuning.BountyGate, "head")}. The contest is held without you.",
-        _ => "The season is over.",
+        SeasonPhase.Closed when dojo.Day <= dojo.Season.Tuning.Days => SeasonText.Stranded.ToString(),
+        _ when !dojo.Season.GateOpen => SeasonText.RanOut.With(
+            ("taken", dojo.Season.HeadsTaken), ("gate", dojo.Season.Tuning.BountyGate)),
+        _ => SeasonText.Over.ToString(),
     };
 
     private static double Share(RosterEntry entry, SeasonTuning tuning) =>

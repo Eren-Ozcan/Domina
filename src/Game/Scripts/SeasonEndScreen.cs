@@ -200,7 +200,7 @@ public sealed partial class SeasonEndScreen : DojoScreen
         foreach (IGrouping<(string Line, bool Grave), TurningPoint> same in points.GroupBy(point => (point.Line, point.Grave)))
         {
             TurningPoint point = same.First();
-            string[] dates = [.. same.Select(one => one.Day.Replace("day ", string.Empty, StringComparison.Ordinal))];
+            string[] dates = [.. same.Select(one => one.Number.ToString(System.Globalization.CultureInfo.InvariantCulture))];
 
             HBoxContainer row = new();
             row.AddThemeConstantOverride("separation", 12);

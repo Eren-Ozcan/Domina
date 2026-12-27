@@ -1,5 +1,6 @@
-using System.Globalization;
+using Domina.Core.Campaign;
 using Domina.Core.Combat;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
@@ -45,6 +46,20 @@ public readonly record struct RetreatRefusalNotice(
 /// <param name="What">What happens to it.</param>
 /// <param name="Clause">Why, or how badly.</param>
 public readonly record struct PullCost(string Label, string What, string Clause);
+
+/// <summary>What one part of the status line is.</summary>
+public enum StatusPartKind
+{
+    Ground,
+    Seed,
+    Time,
+    Ending,
+}
+
+/// <summary>One part of the status line at the top of a fight.</summary>
+/// <param name="Kind">What it is; the screen sets the seed apart by this.</param>
+/// <param name="Text">The words as printed.</param>
+public readonly record struct StatusPart(StatusPartKind Kind, string Text);
 
 /// <summary>
 /// Works out what the interface should say. It produces text, it does not draw.
@@ -102,17 +117,17 @@ public static class HudModel
             // No pulling out before the fight starts (§5). The key stays visible but cannot be pressed:
             // hidden, the rule's existence would never be learnt.
             return new RetreatPrompt(
-                "FIGHT NOT STARTED", Enabled: true, Locked: false, Shut: true);
+                HudText.NotStarted.ToString(), Enabled: true, Locked: false, Shut: true);
         }
 
         if (standing == 0)
         {
-            return new RetreatPrompt(leaving > 0 ? "PARTY PULLING OUT" : "—", Enabled: false, Locked: false);
+            return new RetreatPrompt(leaving > 0 ? HudText.PullingOut.ToString() : "—", Enabled: false, Locked: false);
         }
 
         string text = locked == 0
-            ? $"PULL THE PARTY ({standing})"
-            : $"PULL THE PARTY ({standing}) · {locked} locked";
+            ? HudText.Pull.With(("standing", standing))
+            : HudText.PullLocked.With(("standing", standing), ("locked", locked));
 
         return new RetreatPrompt(text, Enabled: true, Locked: locked > 0);
     }
@@ -129,15 +144,15 @@ public static class HudModel
     /// <param name="judged">Does the crowd decide whether a man who got away lives (docs/GDD.md §6)?</param>
     public static IReadOnlyList<PullCost> PullCosts(bool lastNight, bool judged = false) =>
     [
-        new("WHO GETS OUT", "not every man may",
-            "Every enemy in reach gets a free blow at a man who turns away. It can kill him."),
+        Cost(HudText.WhoGetsOut, HudText.NotEveryMan, HudText.FreeBlow),
         lastNight
-            ? new("THE NIGHT", "is over, and lost", "No bout is fought after this one.")
-            : new("THE WORK", "is given up, unpaid", "The day is spent and the reward is not taken."),
-        new("HONOUR", "less for all who leave", judged
-            ? "If most of the crowd is against them, a man who got away may still have to die."
-            : "The crowd came to see it finished."),
+            ? Cost(HudText.TheNight, HudText.NightLost, HudText.NoBoutAfter)
+            : Cost(HudText.TheWork, HudText.WorkGivenUp, HudText.DaySpent),
+        Cost(HudText.Honour, HudText.HonourLess, judged ? HudText.MayStillDie : HudText.SeeItFinished),
     ];
+
+    private static PullCost Cost(Phrase label, Phrase what, Phrase clause) =>
+        new(label.ToString(), what.ToString(), clause.ToString());
 
     /// <summary>Gives the order that pulls the party, if there is still a fight to be pulled out of.</summary>
     /// <remarks>
@@ -170,13 +185,11 @@ public static class HudModel
             }
         }
 
-        string after = held == 1 ? "after his strike" : "after their strike";
-
         return held == 0
-            ? $"{ready} can leave now"
+            ? HudText.CanLeaveNow.With(("ready", ready))
             : ready == 0
-                ? $"{held} can leave, {after}"
-                : $"{ready} can leave now, {held} {after}";
+                ? HudText.CanLeaveAfter.With(("held", held))
+                : HudText.SomeNowSomeAfter.With(("ready", ready), ("held", held));
     }
 
     /// <summary>The short form of a man's name, for the mark over his head.</summary>
@@ -198,19 +211,20 @@ public static class HudModel
     /// His school comes first and what he is called by last ("Senior Student — Two-Faced", "Kurogane Headman"), so
     /// cutting the end off would leave the part he shares with the rest.
     /// </remarks>
-    /// <param name="name">His full name.</param>
+    /// <param name="name">His full name, as the core has it. What comes back is what the screen calls him.</param>
     /// <param name="fits">Is there room for this text?</param>
     public static string NameThatFits(string name, Func<string, bool> fits)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(fits);
 
-        if (fits(name))
+        string full = Names.Enemy(name);
+        if (fits(full))
         {
-            return name;
+            return full;
         }
 
-        string called = name[(name.LastIndexOf('—') + 1)..].Trim();
+        string called = BountyName.TryRead(name, out _, out string epithet) ? Names.Epithet(epithet) : full;
         while (!fits(called) && called.IndexOf(' ', StringComparison.Ordinal) is > 0 and int first)
         {
             called = called[(first + 1)..];
@@ -240,8 +254,8 @@ public static class HudModel
 
         // A man off the field is counted apart from a man down: "1 of 3" would bury the two who got out.
         return away == 0
-            ? $"{standing} of {all} standing"
-            : $"{standing} of {all} standing, {away} got out";
+            ? HudText.Standing.With(("standing", standing), ("all", all))
+            : HudText.StandingAndOut.With(("standing", standing), ("all", all), ("away", away));
     }
 
     /// <summary>
@@ -257,38 +271,41 @@ public static class HudModel
         // Poison is not a state but a mark laid on top of the state: a poisoned warrior keeps walking,
         // striking and pulling out. That is why the panel writes it as an addition rather than a separate
         // line — and what the player needs to see is exactly "still fighting but losing health".
-        string mark = snapshot.Poisoned && snapshot.IsActive ? " · poisoned" : string.Empty;
+        bool poisoned = snapshot.Poisoned && snapshot.IsActive;
 
         // Being unarmed is a mark of the same kind: the warrior keeps fighting, only with his fists — and
         // while walking to the weapon on the ground. Both must be readable at once; a poisoned and
         // unarmed warrior is the player's decision to press the key itself.
-        if (snapshot.Disarmed && snapshot.IsActive)
-        {
-            mark += " · unarmed";
-        }
+        bool unarmed = snapshot.Disarmed && snapshot.IsActive;
+
+        Phrase? marked = poisoned
+            ? unarmed ? HudText.PoisonedUnarmed : HudText.Poisoned
+            : unarmed ? HudText.Unarmed : null;
 
         if (snapshot.RetreatRequested && snapshot.IsActive && snapshot.State != CombatState.Retreating)
         {
-            return "pulling out · when the strike ends" + mark;
+            return Marked(HudText.PullingWhenStruck);
         }
 
-        string label = snapshot.State switch
+        Phrase? label = snapshot.State switch
         {
-            CombatState.Idle => "waiting",
-            CombatState.AttackWindup => "attacking",
-            CombatState.AttackRecovery => "recovering",
-            CombatState.ChargeWindup => "gathering",
-            CombatState.Charging => "charging",
-            CombatState.Stunned => "stunned",
-            CombatState.WeaponBound => "weapon caught",
-            CombatState.Retreating => "pulling out",
-            CombatState.Escaped => "escaped",
-            CombatState.Yielded => "yielded",
-            CombatState.Dead => "dead",
-            _ => string.Empty,
+            CombatState.Idle => HudText.Waiting,
+            CombatState.AttackWindup => HudText.Attacking,
+            CombatState.AttackRecovery => HudText.Recovering,
+            CombatState.ChargeWindup => HudText.Gathering,
+            CombatState.Charging => HudText.Charging,
+            CombatState.Stunned => HudText.Stunned,
+            CombatState.WeaponBound => HudText.WeaponCaught,
+            CombatState.Retreating => HudText.Pulling,
+            CombatState.Escaped => HudText.Escaped,
+            CombatState.Yielded => HudText.Yielded,
+            CombatState.Dead => HudText.Dead,
+            _ => null,
         };
 
-        return label.Length == 0 ? label : label + mark;
+        return label is null ? string.Empty : Marked(label);
+
+        string Marked(Phrase state) => marked?.With(("state", state)) ?? state.ToString();
     }
 
     /// <summary>
@@ -299,26 +316,46 @@ public static class HudModel
     /// counterpart in batch simulation (see <c>Domina.Sim</c>).
     /// </remarks>
     public static string DescribeStatus(long seed, double elapsedSeconds, BattleOutcome? outcome) =>
-        Status(seed, elapsedSeconds, outcome is null ? null : DescribeOutcome(outcome.Value));
+        Joined(Parts(seed, elapsedSeconds, outcome is null ? null : DescribeOutcome(outcome.Value)));
 
     /// <summary>The same line for a fight in hand, which can tell a yield from a withdrawal.</summary>
     /// <param name="result">The finished fight; <c>null</c> while it runs.</param>
     /// <param name="field">The ground it is fought on; the open field goes unsaid.</param>
     public static string DescribeStatus(
+        long seed, double elapsedSeconds, BattleResult? result, FieldFeature field = FieldFeature.Open) =>
+        Joined(StatusParts(seed, elapsedSeconds, result, field));
+
+    /// <summary>The same line a part at a time, for a screen that sets one of them apart.</summary>
+    public static IReadOnlyList<StatusPart> StatusParts(
         long seed, double elapsedSeconds, BattleResult? result, FieldFeature field = FieldFeature.Open)
     {
-        string status = Status(seed, elapsedSeconds, result is null ? null : DescribeOutcome(result));
-        return Words.Ground(field) is string ground ? $"{ground}  ·  {status}" : status;
+        List<StatusPart> parts = Parts(seed, elapsedSeconds, result is null ? null : DescribeOutcome(result));
+
+        if (Words.Ground(field) is string ground)
+        {
+            parts.Insert(0, new StatusPart(StatusPartKind.Ground, ground));
+        }
+
+        return parts;
     }
 
-    private static string Status(long seed, double elapsedSeconds, string? ending)
+    private static List<StatusPart> Parts(long seed, double elapsedSeconds, string? ending)
     {
-        string head = string.Create(
-            CultureInfo.InvariantCulture,
-            $"seed {seed}  ·  {elapsedSeconds:F1} s");
+        List<StatusPart> parts =
+        [
+            new(StatusPartKind.Seed, HudText.Seed.With(("seed", seed))),
+            new(StatusPartKind.Time, HudText.Seconds.With(("seconds", elapsedSeconds))),
+        ];
 
-        return ending is null ? head : $"{head}  ·  {ending}";
+        if (ending is not null)
+        {
+            parts.Add(new StatusPart(StatusPartKind.Ending, ending));
+        }
+
+        return parts;
     }
+
+    private static string Joined(IEnumerable<StatusPart> parts) => string.Join("  ·  ", parts.Select(part => part.Text));
 
     /// <summary>The fight's ending in a word.</summary>
     /// <remarks>
@@ -328,23 +365,16 @@ public static class HudModel
     public static string DescribeOutcome(BattleResult result)
     {
         ArgumentNullException.ThrowIfNull(result);
-        return result.PlayerYielded ? "YIELDED" : DescribeOutcome(result.Outcome);
+        return result.PlayerYielded ? HudText.EndYielded.ToString() : DescribeOutcome(result.Outcome);
     }
 
-    public static string DescribeOutcome(BattleOutcome outcome) => outcome switch
+    public static string DescribeOutcome(BattleOutcome outcome) => (outcome switch
     {
-        BattleOutcome.PlayerVictory => "VICTORY",
-        BattleOutcome.PlayerWithdrawal => "WITHDREW",
-        BattleOutcome.PlayerWipe => "ROUT",
-        _ => "STALLED",
-    };
-
-    /// <summary>What is shown for a press waiting for the first hit before contact.</summary>
-    private const string TeachingText =
-        "There is no pulling out before the fight starts. The key opens when first blood is drawn.";
-
-    private const string TauntText =
-        "Nobody has touched you yet. Do not be such a coward.";
+        BattleOutcome.PlayerVictory => HudText.EndVictory,
+        BattleOutcome.PlayerWithdrawal => HudText.EndWithdrew,
+        BattleOutcome.PlayerWipe => HudText.EndRout,
+        _ => HudText.EndStalled,
+    }).ToString();
 
     /// <summary>The achievement that answers an insistent press.</summary>
     public const string CowardAchievementId = "dont-roll-up-your-trousers-before-you-see-the-stream";
@@ -377,12 +407,12 @@ public static class HudModel
     {
         if (consecutivePresses == TauntPressCount)
         {
-            return new RetreatRefusalNotice(RetreatNoticeKind.Taunt, TauntText, CowardAchievementId);
+            return new RetreatRefusalNotice(RetreatNoticeKind.Taunt, HudText.Taunt.ToString(), CowardAchievementId);
         }
 
         if (teachingNoticesShown < TeachingNoticeLimit)
         {
-            return new RetreatRefusalNotice(RetreatNoticeKind.Teaching, TeachingText, null);
+            return new RetreatRefusalNotice(RetreatNoticeKind.Teaching, HudText.Teaching.ToString(), null);
         }
 
         return new RetreatRefusalNotice(RetreatNoticeKind.None, string.Empty, null);
