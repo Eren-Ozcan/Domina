@@ -33,7 +33,10 @@ public static class DayLog
 
         List<string> lines =
         [
-            DayText.Closed.With(("day", report.Day), ("gold", report.Upkeep.GoldSpent)),
+            report.Upkeep.Wages > 0
+                ? DayText.ClosedWithWages.With(
+                    ("day", report.Day), ("gold", report.Upkeep.GoldSpent), ("wages", report.Upkeep.Wages))
+                : DayText.Closed.With(("day", report.Day), ("gold", report.Upkeep.GoldSpent)),
         ];
 
         if (report.Event is DayEvent happening)

@@ -43,15 +43,18 @@ state | pulling out
 state | escaped
 order | —
 ours | 0 of 3 standing, 1 got out
+told | Acemi takes 2 blows on his guard.
 told | Senior takes a blow and does not step back.
 told | Spearman takes a blow and does not step back.
-told | Senior knocks Collector off his feet.
+told | Senior stuns Collector.
 told | Senior strikes the Katana out of Collector's hands.
 told | Acemi takes a blow and does not step back.
-told | Kabukimono knocks Acemi off his feet.
+told | Kabukimono stuns Acemi.
 told | Spearman takes 3 blows and does not step back.
 told | Acemi is killed.
+told | Collector takes a blow on his guard.
 told | Spearman is killed.
+told | Senior's nerve breaks.
 told | Senior is mid-strike; he leaves when it finishes.
 told | Collector is killed.
 told | Senior is coming off the field.
@@ -97,12 +100,13 @@ state | escaped
 ours | 1 of 3 standing, 1 got out
 order | —
 ours | 0 of 3 standing, 2 got out
+told | Acemi takes 2 blows on his guard.
 told | Senior takes a blow and does not step back.
 told | Spearman takes a blow and does not step back.
-told | Senior knocks Collector off his feet.
+told | Senior stuns Collector.
 told | Senior strikes the Katana out of Collector's hands.
 told | Acemi takes a blow and does not step back.
-told | Kabukimono knocks Acemi off his feet.
+told | Kabukimono stuns Acemi.
 told | Acemi is mid-strike; he leaves when it finishes.
 told | Senior is coming off the field.
 told | Spearman is coming off the field.
@@ -149,7 +153,7 @@ told | Acemi takes a blow and does not step back.
 told | Senior takes a blow and does not step back.
 told | Collector is killed.
 told | Spearman takes a blow and does not step back.
-told | Kabukimono knocks Acemi off his feet.
+told | Kabukimono stuns Acemi.
 told | Acemi is killed.
 told | Duelist is killed.
 told | Kabukimono is killed.
@@ -239,12 +243,17 @@ order | —
 ours | 0 of 3 standing, 2 got out
 told | Spearman takes a blow and does not step back.
 told | Acemi takes a blow and does not step back.
-told | Kabukimono knocks Acemi off his feet.
+told | Kabukimono stuns Acemi.
 told | Senior takes 2 blows and does not step back.
+told | Duelist takes a blow on his guard.
 told | Acemi is killed.
 told | Senior takes a blow and does not step back.
 told | Spearman takes 2 blows and does not step back.
+told | Spearman takes a blow on his guard.
+told | Senior takes a blow on his guard.
+told | Senior's nerve breaks.
 told | Senior is coming off the field.
+told | Spearman's nerve breaks.
 told | Spearman is mid-strike; he leaves when it finishes.
 told | Duelist is killed.
 told | Spearman is coming off the field.
@@ -285,11 +294,12 @@ order | —
 ours | 0 of 3 standing, 1 got out
 told | Spearman takes a blow and does not step back.
 told | Acemi takes a blow and does not step back.
-told | Kabukimono knocks Acemi off his feet.
+told | Kabukimono stuns Acemi.
 told | Senior takes a blow and does not step back.
 told | Acemi is mid-strike; he leaves when it finishes.
 told | Senior is coming off the field.
 told | Spearman is mid-strike; he leaves when it finishes.
+told | Duelist takes a blow on his guard.
 told | Acemi is coming off the field.
 told | Acemi is killed.
 told | Spearman is coming off the field.
@@ -325,6 +335,7 @@ theirs | 1 of 3 standing
 onlookers | displeased
 theirs | 0 of 3 standing
 told | Senior takes a blow and does not step back.
+told | Collector takes a blow on his guard.
 told | Collector is killed.
 told | Acemi takes a blow and does not step back.
 told | Spearman takes a blow and does not step back.
@@ -370,6 +381,7 @@ ours | 1 of 3 standing, 1 got out
 order | —
 ours | 0 of 3 standing, 2 got out
 told | Senior takes a blow and does not step back.
+told | Collector takes a blow on his guard.
 told | Collector is killed.
 told | Acemi takes a blow and does not step back.
 told | Spearman takes a blow and does not step back.
@@ -422,10 +434,12 @@ told | Senior takes a blow and does not step back.
 told | Spearman takes a blow and does not step back.
 told | Acemi takes a blow and does not step back.
 told | Collector is killed.
+told | Acemi's nerve breaks.
 told | Acemi is coming off the field.
 told | Acemi is killed.
 told | Duelist is killed.
-told | Kabukimono knocks Senior off his feet.
+told | Kabukimono stuns Senior.
+told | Senior takes a blow on his guard.
 told | Kabukimono is killed.
 told | The field is clear. It is yours.
 status | seed 5  ·  18.8 s  ·  VICTORY
@@ -516,6 +530,7 @@ told | Senior takes 4 blows and does not step back.
 told | Spearman takes a blow and does not step back.
 told | Senior is killed.
 told | Duelist loses his sword arm.
+told | Spearman's nerve breaks.
 told | Spearman is coming off the field.
 told | Spearman is killed.
 told | Nobody of yours is left standing.
@@ -588,7 +603,7 @@ order | —
 pull | 0 can leave now
 ours | 0 of 1 standing
 told | Ayame takes 5 blows and does not step back.
-told | Kabukimono knocks Ayame off his feet.
+told | Kabukimono stuns Ayame.
 told | Kabukimono strikes the Nodachi out of Ayame's hands.
 told | Ayame takes a blow and does not step back.
 told | Ayame is killed.
@@ -626,6 +641,7 @@ pull | 0 can leave now
 ours | 0 of 2 standing
 told | Hana takes 4 blows and does not step back.
 told | Ren takes 4 blows and does not step back.
+told | Cutthroat takes a blow on his guard.
 told | Ren is killed.
 told | Hana takes 3 blows and does not step back.
 told | Hana is killed.
@@ -665,7 +681,9 @@ order | —
 ours | 0 of 2 standing
 told | Kenji takes 3 blows and does not step back.
 told | Goro takes 4 blows and does not step back.
+told | Kenji takes a blow on his guard.
 told | Goro is killed.
+told | Kenji's nerve breaks.
 told | Kenji is mid-strike; he leaves when it finishes.
 told | Kenji takes 2 blows and does not step back.
 told | Kenji is coming off the field.
@@ -730,7 +748,7 @@ order | —
 pull | 0 can leave now
 ours | 0 of 1 standing
 told | Ayame takes 2 blows and does not step back.
-told | Collector knocks Ayame off his feet.
+told | Collector stuns Ayame.
 told | Ayame takes 3 blows and does not step back.
 told | Ayame is killed.
 told | Nobody of yours is left standing.
@@ -765,6 +783,7 @@ theirs | 0 of 2 standing
 told | Ren is hit at distance.
 told | Hana takes 4 blows and does not step back.
 told | Ren takes 3 blows and does not step back.
+told | Cutthroat takes a blow on his guard.
 told | Cutthroat is killed.
 told | Collector is killed.
 told | The field is clear. It is yours.
@@ -797,9 +816,9 @@ theirs | 0 of 2 standing
 onlookers | unmoved
 told | Goro takes 2 blows and does not step back.
 told | Kenji takes a blow and does not step back.
-told | Kenji knocks Duelist off his feet.
+told | Kenji stuns Duelist.
 told | Goro takes a blow and does not step back.
-told | Goro knocks Duelist off his feet.
+told | Goro stuns Duelist.
 told | Duelist is killed.
 told | The field is clear. It is yours.
 status | seed 2  ·  11.3 s  ·  VICTORY
@@ -892,7 +911,8 @@ theirs | 0 of 2 standing
 told | Ren is hit at distance.
 told | Hana takes a blow and does not step back.
 told | Ren takes a blow and does not step back.
-told | Collector knocks Ren off his feet.
+told | Collector stuns Ren.
+told | Ren takes a blow on his guard.
 told | Hana takes 3 blows and does not step back.
 told | Ren takes 2 blows and does not step back.
 told | Collector is killed.
@@ -925,7 +945,7 @@ state | []
 theirs | 0 of 2 standing
 told | Kenji takes 2 blows and does not step back.
 told | Goro takes a blow and does not step back.
-told | Goro knocks Duelist off his feet.
+told | Goro stuns Duelist.
 told | Kenji takes a blow and does not step back.
 told | Duelist is killed.
 told | Kenji takes 4 blows and does not step back.
@@ -961,6 +981,7 @@ onlookers | scornful
 told | Ayame takes 2 blows and does not step back.
 told | Ayame is killed.
 told | Goro takes 2 blows and does not step back.
+told | Goro's nerve breaks.
 told | Goro throws his weapon down and yields.
 told | Nobody of yours is left standing.
 status | seed 3  ·  8.4 s  ·  ROUT

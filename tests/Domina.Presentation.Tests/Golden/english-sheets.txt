@@ -87,7 +87,7 @@ WarriorDismembered | Ayame loses an eye.
 WarriorYielded | Ayame throws his weapon down and yields.
 RetreatStarted | Ayame is coming off the field.
 RetreatBuffered | Ayame is mid-strike; he leaves when it finishes.
-WarriorStunned | Goro knocks Ayame off his feet.
+WarriorStunned | Goro stuns Ayame.
 WeaponDropped | Goro strikes the Katana out of Ayame's hands.
 WeaponDropped | Ayame loses his Katana.
 WeaponPickedUp | Ayame takes up a Throwing spear from the ground.
@@ -206,7 +206,7 @@ mishap Illness | Setback: Hana fell ill; 2 days in the infirmary.
 mishap Illness | Setback: Illness went round the dojo but put nobody in bed.
 
 ## coming home
-road, 0, whole | Walked back unhurt.
+road, 0, whole | Walked back on his feet.
 road, 0, whole | (nothing)
 road, 0, whole, condemned | The crowd wanted him dead; the physician kept him. 0 days in the hut.
 road, 0, whole, condemned | Ayame got off the field, and the crowd would not let him live. The physician kept him alive.
@@ -230,7 +230,7 @@ road, 9, maimed | Lost an arm — 9 days in the hut
 road, 9, maimed | Ayame lost an arm and will spend 9 days in the hut.
 road, 9, maimed, condemned | The crowd wanted him dead; the physician kept him. 9 days in the hut.
 road, 9, maimed, condemned | Ayame got off the field, and the crowd would not let him live. The physician kept him alive.
-night, 0, whole | Walked back unhurt.
+night, 0, whole | Walked back on his feet.
 night, 0, whole | (nothing)
 night, 0, whole, condemned | The crowd wanted him dead; the physician kept him.
 night, 0, whole, condemned | Ayame got off the field, and the crowd would not let him live. The physician kept him alive.

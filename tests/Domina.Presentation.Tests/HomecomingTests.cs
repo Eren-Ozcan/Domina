@@ -74,7 +74,7 @@ public class HomecomingTests
             new AftermathReport(BattleOutcome.PlayerVictory, [Man(men[0].Id, days: 1), Man(men[1].Id)]));
 
         Assert.Equal("Patched up, and on his feet.", told.Single(man => man.Name == "Ayame").Says);
-        Assert.Equal("Walked back unhurt.", told.Single(man => man.Name == "Hana").Says);
+        Assert.Equal("Walked back on his feet.", told.Single(man => man.Name == "Hana").Says);
     }
 
     /// <summary>Between two bouts of the last night there is no hut and no day to lie in it.</summary>

@@ -262,7 +262,7 @@ public sealed class Expedition(BattleAftermath? aftermath = null, IFightRunner? 
         state.ClosingMove = Dojo.Journal.MoveKind.Fight;
 
         DayReport day = state.AdvanceDay();
-        return new ExpeditionResult(battle, aftermath, reward, day);
+        return new ExpeditionResult(battle, aftermath, reward, day, spoils);
     }
 
     /// <summary>
@@ -435,7 +435,7 @@ public sealed class Expedition(BattleAftermath? aftermath = null, IFightRunner? 
         state.ClosingMove = Dojo.Journal.MoveKind.BountyFight;
 
         DayReport day = state.AdvanceDay();
-        return new BountyResult(contract, battle, aftermath, reward, claimed, day);
+        return new BountyResult(contract, battle, aftermath, reward, claimed, day, spoils);
     }
 }
 
@@ -446,24 +446,28 @@ public sealed class Expedition(BattleAftermath? aftermath = null, IFightRunner? 
 /// <param name="Reward">The gold that entered the treasury.</param>
 /// <param name="Claimed">Was the head taken — was the contract completed.</param>
 /// <param name="Day">The summary of the day the expedition ate.</param>
+/// <param name="Spoils">The food and water taken from the beaten band.</param>
 public sealed record BountyResult(
     BountyContract Contract,
     BattleResult Battle,
     AftermathReport Aftermath,
     int Reward,
     bool Claimed,
-    DayReport Day);
+    DayReport Day,
+    Resources Spoils = default);
 
 /// <summary>An expedition as it comes back to the dojo.</summary>
 /// <param name="Battle">The fight's raw result.</param>
 /// <param name="Aftermath">What was written to the roster.</param>
 /// <param name="Reward">The gold that entered the treasury (0 on a withdrawal or a rout).</param>
 /// <param name="Day">The summary of the day the expedition ate.</param>
+/// <param name="Spoils">The food and water taken from the beaten band.</param>
 public sealed record ExpeditionResult(
     BattleResult Battle,
     AftermathReport Aftermath,
     int Reward,
-    DayReport Day);
+    DayReport Day,
+    Resources Spoils = default);
 
 /// <summary>Seferin reddedilme sebebi.</summary>
 public enum ExpeditionRefusal

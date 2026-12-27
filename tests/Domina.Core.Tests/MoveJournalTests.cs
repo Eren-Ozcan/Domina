@@ -88,6 +88,27 @@ public class MoveJournalTests
         Assert.Equal(student.Name, drilled.Text("name"));
     }
 
+    /// <summary>The wages stand beside what the stores cost; they are not taken off it.</summary>
+    [Fact]
+    public void TheWagesAreNotTakenOffWhatTheStoresCost()
+    {
+        DojoState dojo = Dojo();
+        dojo.SetPurse(dojo.Resources with { Gold = 5000, Food = 400, Water = 400 });
+        Assert.True(dojo.BuySchoolNode(SchoolNodeId.TrainingGround));
+        while (!dojo.School.Has(SchoolNodeId.TrainingGround))
+        {
+            dojo.AdvanceDay();
+        }
+
+        Assert.True(dojo.Hire(StaffRole.DrillMaster));
+        dojo.AdvanceDay();
+
+        Move day = dojo.Journal.Moves.Last(m => m.Kind == MoveKind.AdvanceDay);
+        MoveRow bill = day.Detail.First(r => r.Text("what") == "upkeep");
+        Assert.True(day.Number("wages") > 0);
+        Assert.Equal(day.Number("spent").ToString(), bill.Text("supplies"));
+    }
+
     /// <summary>A fight writes a row per man: what he dealt, what he took, what it cost him.</summary>
     [Fact]
     public void AFightWritesEveryWarriorsBooks()

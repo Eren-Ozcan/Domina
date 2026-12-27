@@ -18,7 +18,7 @@ internal static class HomecomingText
     public static readonly Phrase LostOnHisFeet = Phrase.Todo("{lost} — on his feet");
     public static readonly Phrase StaysHurt = Phrase.Todo("Hurt, and stays hurt.");
     public static readonly Phrase PatchedUp = Phrase.Todo("Patched up, and on his feet.");
-    public static readonly Phrase Unhurt = Phrase.Todo("Walked back unhurt.");
+    public static readonly Phrase Unhurt = Phrase.Todo("Walked back on his feet.");
 
     // What he lost. "{what}" is one of the six limbs below, or several of them joined.
     public static readonly Phrase Lost = Phrase.Todo("Lost {what}");
@@ -60,6 +60,7 @@ internal static class HomecomingText
     public static readonly Phrase Unwatched =
         Phrase.Todo("The game was closed while they were out. They fought it to its end without you.");
     public static readonly Phrase Paid = Phrase.Todo("{gold} gold went into the purse.");
+    public static readonly Phrase Spoils = Phrase.Todo("{food} rice and {water} water came home from the field.");
     public static readonly Phrase NotPaid = Phrase.Todo("Nothing went into the purse.");
     public static readonly Phrase Victory = Phrase.Todo("Victory");
     public static readonly Phrase Withdrawal = Phrase.Todo("The party left the field");

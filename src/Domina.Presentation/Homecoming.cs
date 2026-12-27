@@ -190,7 +190,7 @@ public sealed record Homecoming(string Headline, IReadOnlyList<HomecomingMan> Me
         return new Homecoming(
             Ending(result.Aftermath.Outcome),
             MenOf(dojo, result.Aftermath),
-            [Paid(result.Reward), .. DayLog.Lines(result.Day)])
+            [Paid(result.Reward), .. Spoils(result.Spoils), .. DayLog.Lines(result.Day)])
         {
             Fee = result.Reward,
         };
@@ -209,6 +209,7 @@ public sealed record Homecoming(string Headline, IReadOnlyList<HomecomingMan> Me
                     ? HomecomingText.HeadTaken.With(("target", Names.Enemy(result.Contract.Target.Name)))
                     : HomecomingText.HeadNotTaken.ToString(),
                 Paid(result.Reward),
+                .. Spoils(result.Spoils),
                 .. DayLog.Lines(result.Day),
             ]);
     }
@@ -291,6 +292,11 @@ public sealed record Homecoming(string Headline, IReadOnlyList<HomecomingMan> Me
     private static string Paid(int reward) => reward > 0
         ? HomecomingText.Paid.With(("gold", reward))
         : HomecomingText.NotPaid.ToString();
+
+    /// <summary>What the beaten band had with it; nothing is said of an empty field.</summary>
+    private static IReadOnlyList<string> Spoils(Resources taken) => taken.Food > 0 || taken.Water > 0
+        ? [HomecomingText.Spoils.With(("food", taken.Food), ("water", taken.Water))]
+        : [];
 
     private static string Ending(BattleOutcome outcome) => (outcome switch
     {

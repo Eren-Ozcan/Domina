@@ -17,9 +17,10 @@ internal static class FightText
     public static readonly Phrase LosesLimb = Phrase.Todo("{name} loses a limb.");
 
     public static readonly Phrase Yields = Phrase.Todo("{name} throws his weapon down and yields.");
+    public static readonly Phrase NerveBreaks = Phrase.Todo("{name}'s nerve breaks.");
     public static readonly Phrase ComingOff = Phrase.Todo("{name} is coming off the field.");
     public static readonly Phrase MidStrike = Phrase.Todo("{name} is mid-strike; he leaves when it finishes.");
-    public static readonly Phrase KnocksDown = Phrase.Todo("{attacker} knocks {name} off his feet.");
+    public static readonly Phrase Stuns = Phrase.Todo("{attacker} stuns {name}.");
 
     public static readonly Phrase StruckFromHands = Phrase.Todo("{taker} strikes the {weapon} out of {name}'s hands.");
     public static readonly Phrase LosesWeapon = Phrase.Todo("{name} loses his {weapon}.");
@@ -30,6 +31,11 @@ internal static class FightText
 
     // The count is filled in by the report as the blows add up; it may stand anywhere, but takes no ending.
     public static readonly Phrase TakesBlows = Phrase.Todo("{name} takes {count} blows and does not step back.");
+
+    // A blow met on the guard still lands and can still kill: neither sentence may say it did nothing.
+    public static readonly Phrase BlocksBlow = Phrase.Todo("{name} takes a blow on his guard.");
+    public static readonly Phrase BlocksBlows = Phrase.Todo("{name} takes {count} blows on his guard.");
+
     public static readonly Phrase HitAtDistance = Phrase.Todo("{name} is hit at distance.");
     public static readonly Phrase HitAtDistanceTimes = Phrase.Todo("{name} is hit at distance, {count} times.");
 

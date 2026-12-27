@@ -7,6 +7,7 @@ namespace Domina.Presentation.Text;
 internal static class DayText
 {
     public static readonly Phrase Closed = Phrase.Todo("Day {day} closed. {gold} gold paid for supplies.");
+    public static readonly Phrase ClosedWithWages = Phrase.Todo("Day {day} closed. {gold} gold paid for supplies, {wages} in wages.");
     public static readonly Phrase Setback = Phrase.Todo("Setback: {what}");
     public static readonly Phrase WentHungry = Phrase.Todo("{n:man|men} went hungry — they did not advance that day.");
 

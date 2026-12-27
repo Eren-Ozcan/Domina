@@ -589,7 +589,7 @@ public sealed class DojoState
                 MoveArg.Of("what", "upkeep"),
                 MoveArg.Of("gold", upkeep.GoldSpent),
                 MoveArg.Of("wages", upkeep.Wages),
-                MoveArg.Of("supplies", upkeep.GoldSpent - upkeep.Wages),
+                MoveArg.Of("supplies", upkeep.GoldSpent),
                 MoveArg.Of("food", upkeep.Food),
                 MoveArg.Of("water", upkeep.Water),
                 MoveArg.Of("medicine", upkeep.Medicine)));

@@ -23,7 +23,7 @@ internal static class MarketText
     // The head of the sheet.
     public static readonly Phrase Title = Phrase.Todo("the cart");
     public static readonly Phrase Purpose = Phrase.Todo(
-        "Who the cart brought, what he is asking, and what he would be worth on a road. It is gone when the season moves on.");
+        "Who the cart brought, what he is asking, and what he would be worth on a road. He is gone when the cart moves on.");
     public static readonly Phrase Summary = Phrase.Todo(
         "{candidates:man|men} on the cart  ·  {affordable} you could buy today  ·  {roster} of {capacity} beds taken  ·  the cart changes in {days:day|days}");
     public static readonly Phrase SummaryWithBought = Phrase.Todo(

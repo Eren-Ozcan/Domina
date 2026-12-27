@@ -7,7 +7,7 @@ namespace Domina.Presentation;
 /// <summary>How loudly a line of the fight's report reads.</summary>
 public enum FightVoice
 {
-    /// <summary>The field itself: a weapon dropped, a man picking one up, an arrow gone wide.</summary>
+    /// <summary>The field itself: a weapon dropped, a man picking one up, a blow the other side met on its guard.</summary>
     Quiet,
 
     /// <summary>Something that changed the fight: a kill, a man yielding, the fight ending.</summary>
@@ -46,7 +46,7 @@ public readonly record struct FightFold(string Before, string After);
 /// <para>
 /// Not every event is told. A fight of two minutes emits hundreds, and a report that prints all of them
 /// is a report nobody reads — the ones kept are the ones that change what the player is looking at:
-/// a landing blow, a limb, a death, a man yielding or pulling out, a weapon lost or found.
+/// a landing blow, a blow met on the guard, a limb, a death, a man yielding or pulling out, a weapon lost or found.
 /// </para>
 /// <para>
 /// It takes the names rather than the roster so that the enemy side, which has no roster, can be told
@@ -97,6 +97,11 @@ public static class FightLog
                 Voice(yielded.Warrior))
             { Lost = ours.Contains(yielded.Warrior) },
 
+            // Said before he leaves or yields: nobody gave that order, and the player must not read it as his own.
+            WarriorPanicked broken => new FightLine(
+                FightText.NerveBreaks.With(("name", Name(broken.Warrior))),
+                Voice(broken.Warrior)),
+
             RetreatStarted leaving => new FightLine(
                 FightText.ComingOff.With(("name", Name(leaving.Warrior))),
                 Voice(leaving.Warrior)),
@@ -106,7 +111,7 @@ public static class FightLog
                 Voice(held.Warrior)),
 
             WarriorStunned stunned => new FightLine(
-                FightText.KnocksDown.With(("attacker", Name(stunned.Attacker)), ("name", Name(stunned.Defender))),
+                FightText.Stuns.With(("attacker", Name(stunned.Attacker)), ("name", Name(stunned.Defender))),
                 Voice(stunned.Defender)),
 
             WeaponDropped dropped => new FightLine(
@@ -135,6 +140,13 @@ public static class FightLog
                 FightText.TakesBlow.With(("name", Name(landed.Defender))),
                 FightVoice.Ours,
                 Folded(FightText.TakesBlows, Name(landed.Defender))),
+
+            // Told for both sides: a guard on the other side is why a blow of ours did little. The event does not
+            // carry the health left, so a blow that kills through the guard is told too, and the death after it.
+            AttackBlocked blocked => new FightLine(
+                FightText.BlocksBlow.With(("name", Name(blocked.Defender))),
+                ours.Contains(blocked.Defender) ? FightVoice.Ours : FightVoice.Quiet,
+                Folded(FightText.BlocksBlows, Name(blocked.Defender))),
 
             ProjectileHit hit when ours.Contains(hit.Defender) => new FightLine(
                 FightText.HitAtDistance.With(("name", Name(hit.Defender))),

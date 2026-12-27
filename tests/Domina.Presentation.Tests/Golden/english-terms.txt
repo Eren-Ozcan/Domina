@@ -52,10 +52,11 @@ evening 2 | Victory
 evening 2 | Kenji will spend 4 days in the hut.
 evening 2 | The head was taken: Senior Student — Bone-Gatherer.
 evening 2 | 134 gold went into the purse.
+evening 2 | 4 rice and 1 water came home from the field.
 evening 2 | Day 1 closed. 12 gold paid for supplies.
 evening 2 | Kenji: 4 days in the hut
-evening 2 | Ayame: Walked back unhurt.
-evening 2 | Rin: Walked back unhurt.
+evening 2 | Ayame: Walked back on his feet.
+evening 2 | Rin: Walked back on his feet.
 strip | Day 2 of 180
 strip | water · 2 days
 strip | medicine · 0 days
@@ -71,9 +72,10 @@ fee | 30
 evening 3 | Victory
 evening 3 | The party came back on its feet.
 evening 3 | 30 gold went into the purse.
+evening 3 | 4 rice and 1 water came home from the field.
 evening 3 | Day 2 closed. 12 gold paid for supplies.
-evening 3 | Ayame: Walked back unhurt.
-evening 3 | Rin: Walked back unhurt.
+evening 3 | Ayame: Walked back on his feet.
+evening 3 | Rin: Walked back on his feet.
 strip | Day 3 of 180
 strip | water · 1 day
 season | Day 3 of 180  ·  Week closes in 4 days  ·  this week's fight is filed  ·  Heads 1/3 — 3 open the last night  ·  Province 0/6 · he moves in 6 days
@@ -96,6 +98,7 @@ fee | 31
 evening 5 | Victory
 evening 5 | The party came back on its feet.
 evening 5 | 31 gold went into the purse.
+evening 5 | 4 rice and 1 water came home from the field.
 evening 5 | Day 4 closed. 12 gold paid for supplies.
 evening 5 | 1 man left the infirmary.
 evening 5 | Ayame: Patched up, and on his feet.
@@ -111,11 +114,12 @@ evening 6 | Victory
 evening 6 | Kenji will spend 1 day in the hut.
 evening 6 | The head was taken: Senior Student — Two-Faced.
 evening 6 | 131 gold went into the purse.
+evening 6 | 4 rice and 1 water came home from the field.
 evening 6 | Day 5 closed. 2 gold paid for supplies.
 evening 6 | 1 man left the infirmary.
 evening 6 | Kenji: 1 day in the hut
 evening 6 | Ayame: Patched up, and on his feet.
-evening 6 | Rin: Walked back unhurt.
+evening 6 | Rin: Walked back on his feet.
 strip | Day 6 of 180
 strip | medicine · 1 day
 season | Day 6 of 180  ·  Week closes in 1 day  ·  this week's fight is filed  ·  Heads 2/3 — 3 open the last night  ·  Province 1/7 · he moves in 3 days
@@ -140,10 +144,11 @@ fee | 86
 evening 8 | Victory
 evening 8 | The party came back on its feet.
 evening 8 | 86 gold went into the purse.
-evening 8 | Day 7 closed. 1 gold paid for supplies.
+evening 8 | 8 rice and 2 water came home from the field.
+evening 8 | Day 7 closed. 1 gold paid for supplies, 6 in wages.
 evening 8 | 1 man left the infirmary.
-evening 8 | Ayame: Walked back unhurt.
-evening 8 | Kenji: Walked back unhurt.
+evening 8 | Ayame: Walked back on his feet.
+evening 8 | Kenji: Walked back on his feet.
 evening 8 | Rin: Patched up, and on his feet.
 strip | Day 8 of 180
 strip | gold · 108 days
@@ -156,10 +161,11 @@ fee | 24
 evening 9 | Victory
 evening 9 | The party came back on its feet.
 evening 9 | 24 gold went into the purse.
-evening 9 | Day 8 closed. 2 gold paid for supplies.
-evening 9 | Ayame: Walked back unhurt.
-evening 9 | Kenji: Walked back unhurt.
-evening 9 | Rin: Walked back unhurt.
+evening 9 | 4 rice and 1 water came home from the field.
+evening 9 | Day 8 closed. 2 gold paid for supplies, 6 in wages.
+evening 9 | Ayame: Walked back on his feet.
+evening 9 | Kenji: Walked back on his feet.
+evening 9 | Rin: Walked back on his feet.
 strip | Day 9 of 180
 strip | gold · 111 days
 season | Day 9 of 180  ·  Week closes in 5 days  ·  this week's fight is filed  ·  Heads 2/3 — 3 open the last night  ·  Province 1/7 · he moves today
@@ -168,7 +174,7 @@ sortie | gold: 73
 sortie | The head of Kabukimono — Two-Faced
 sortie | Kabukimono — Two-Faced, and whatever stands with him — the roster should prepare.
 sortie | gold: 157
-evening 9 | Day 9 closed. 3 gold paid for supplies.
+evening 9 | Day 9 closed. 3 gold paid for supplies, 6 in wages.
 evening 9 | Kurogane pressed a settlement — its warning stands at 1.
 strip | Day 10 of 180
 strip | gold · 109 days
@@ -183,11 +189,12 @@ evening 11 | Victory
 evening 11 | The party came back on its feet.
 evening 11 | The head was taken: Kabukimono — Two-Faced.
 evening 11 | 162 gold went into the purse.
-evening 11 | Day 10 closed. 2 gold paid for supplies.
+evening 11 | 4 rice and 1 water came home from the field.
+evening 11 | Day 10 closed. 2 gold paid for supplies, 6 in wages.
 evening 11 | 2 men left the infirmary.
 evening 11 | Ayame: Patched up, and on his feet.
 evening 11 | Kenji: Patched up, and on his feet.
-evening 11 | Rin: Walked back unhurt.
+evening 11 | Rin: Walked back on his feet.
 strip | Day 11 of 180
 strip | gold · 135 days
 season | Day 11 of 180  ·  Week closes in 3 days  ·  this week's fight is filed  ·  The last night is open — day 180, 170 days off  ·  Province 1/7 · he moves in 7 days
@@ -200,15 +207,16 @@ fee | 36
 evening 12 | Victory
 evening 12 | The party came back on its feet.
 evening 12 | 36 gold went into the purse.
-evening 12 | Day 11 closed. 2 gold paid for supplies.
-evening 12 | Ayame: Walked back unhurt.
-evening 12 | Kenji: Walked back unhurt.
-evening 12 | Rin: Walked back unhurt.
+evening 12 | 4 rice and 1 water came home from the field.
+evening 12 | Day 11 closed. 2 gold paid for supplies, 6 in wages.
+evening 12 | Ayame: Walked back on his feet.
+evening 12 | Kenji: Walked back on his feet.
+evening 12 | Rin: Walked back on his feet.
 strip | Day 12 of 180
 strip | gold · 140 days
 season | Day 12 of 180  ·  Week closes in 2 days  ·  this week's fight is filed  ·  The last night is open — day 180, 169 days off  ·  Province 1/7 · he moves in 6 days
 board | Cutthroat: 27 gold · posted today
-evening 12 | Day 12 closed. 3 gold paid for supplies.
+evening 12 | Day 12 closed. 3 gold paid for supplies, 6 in wages.
 evening 12 | Work finished: Training ground.
 strip | Day 13 of 180
 strip | gold · 138 days
@@ -224,10 +232,11 @@ evening 14 | Victory
 evening 14 | The party came back on its feet.
 evening 14 | The head was taken: Senior Student — Blind Fury.
 evening 14 | 134 gold went into the purse.
-evening 14 | Day 13 closed. 2 gold paid for supplies.
-evening 14 | Ayame: Walked back unhurt.
-evening 14 | Kenji: Walked back unhurt.
-evening 14 | Rin: Walked back unhurt.
+evening 14 | 4 rice and 1 water came home from the field.
+evening 14 | Day 13 closed. 2 gold paid for supplies, 6 in wages.
+evening 14 | Ayame: Walked back on his feet.
+evening 14 | Kenji: Walked back on his feet.
+evening 14 | Rin: Walked back on his feet.
 strip | Day 14 of 180
 strip | gold · 159 days
 season | Day 14 of 180  ·  Week closes today  ·  this week's fight is filed  ·  The last night is open — day 180, 167 days off  ·  Province 2/8 · he moves on Higashi in 4 days
@@ -239,14 +248,15 @@ patron | The clerk's office, loyal: work pays ×1.12
 evening 15 | Victory
 evening 15 | The party came back on its feet.
 evening 15 | 36 gold went into the purse.
-evening 15 | Day 14 closed. 2 gold paid for supplies.
-evening 15 | Ayame: Walked back unhurt.
-evening 15 | Kenji: Walked back unhurt.
-evening 15 | Rin: Walked back unhurt.
+evening 15 | 4 rice and 1 water came home from the field.
+evening 15 | Day 14 closed. 2 gold paid for supplies, 6 in wages.
+evening 15 | Ayame: Walked back on his feet.
+evening 15 | Kenji: Walked back on his feet.
+evening 15 | Rin: Walked back on his feet.
 strip | Day 15 of 180
 strip | gold · 164 days
 season | Day 15 of 180  ·  Week closes in 6 days  ·  this week's fight is filed  ·  The last night is open — day 180, 166 days off  ·  Province 2/8 · he moves on Higashi in 3 days
-evening 15 | Day 15 closed. 3 gold paid for supplies.
+evening 15 | Day 15 closed. 3 gold paid for supplies, 6 in wages.
 strip | Day 16 of 180
 strip | gold · 162 days
 season | Day 16 of 180  ·  Week closes in 5 days  ·  this week's fight is filed  ·  The last night is open — day 180, 165 days off  ·  Province 2/8 · he moves on Higashi in 2 days
@@ -259,8 +269,9 @@ fee | 29
 evening 17 | Victory
 evening 17 | The party came back on its feet.
 evening 17 | 29 gold went into the purse.
-evening 17 | Day 16 closed. 2 gold paid for supplies.
-evening 17 | Ayame: Walked back unhurt.
+evening 17 | 4 rice and 1 water came home from the field.
+evening 17 | Day 16 closed. 2 gold paid for supplies, 6 in wages.
+evening 17 | Ayame: Walked back on his feet.
 strip | Day 17 of 180
 strip | gold · 166 days
 season | Day 17 of 180  ·  Week closes in 4 days  ·  this week's fight is filed  ·  The last night is open — day 180, 164 days off  ·  Province 2/8 · he moves on Higashi in 1 day
@@ -274,11 +285,12 @@ evening 18 | Victory
 evening 18 | Kenji lost an eye and will spend 6 days in the hut.
 evening 18 | The head was taken: Senior Student — Temple-Burner.
 evening 18 | 158 gold went into the purse.
-evening 18 | Day 17 closed. 2 gold paid for supplies.
+evening 18 | 4 rice and 1 water came home from the field.
+evening 18 | Day 17 closed. 2 gold paid for supplies, 6 in wages.
 evening 18 | 1 man left the infirmary.
 evening 18 | Kenji: Lost an eye — 6 days in the hut
 evening 18 | Ayame: Patched up, and on his feet.
-evening 18 | Rin: Walked back unhurt.
+evening 18 | Rin: Walked back on his feet.
 strip | Day 18 of 180
 strip | gold · 191 days
 season | Day 18 of 180  ·  Week closes in 3 days  ·  this week's fight is filed  ·  The last night is open — day 180, 163 days off  ·  Province 2/8 · he moves on Higashi today
@@ -287,7 +299,7 @@ board | Posted on day 17 at 29 gold. A job pays less for every day it stands.
 sortie | gold: 24
 village | Nishino — pays nobody, 1/2 contracts
 hut | Kenji: up in 6 days · he will not come back whole
-evening 18 | Day 18 closed. 3 gold paid for supplies.
+evening 18 | Day 18 closed. 3 gold paid for supplies, 6 in wages.
 evening 18 | Kurogane pressed a settlement — its warning stands at 1.
 strip | Day 19 of 180
 strip | gold · 189 days
@@ -301,11 +313,12 @@ fee | 34
 evening 20 | Victory
 evening 20 | The party came back on its feet.
 evening 20 | 34 gold went into the purse.
-evening 20 | Day 19 closed. 2 gold paid for supplies.
+evening 20 | 4 rice and 1 water came home from the field.
+evening 20 | Day 19 closed. 2 gold paid for supplies, 6 in wages.
 evening 20 | Setback: Rin fell ill; 2 days in the infirmary.
 evening 20 | 2 men left the infirmary.
-evening 20 | Ayame: Walked back unhurt.
-evening 20 | Rin: Walked back unhurt.
+evening 20 | Ayame: Walked back on his feet.
+evening 20 | Rin: Walked back on his feet.
 strip | Day 20 of 180
 strip | gold · 194 days
 season | Day 20 of 180  ·  Week closes in 1 day  ·  this week's fight is filed  ·  The last night is open — day 180, 161 days off  ·  Province 2/8 · he moves on Higashi in 7 days
@@ -315,10 +328,11 @@ fee | 38
 evening 21 | Victory
 evening 21 | The party came back on its feet.
 evening 21 | 38 gold went into the purse.
-evening 21 | Day 20 closed. 2 gold paid for supplies.
-evening 21 | Ayame: Walked back unhurt.
-evening 21 | Kenji: Walked back unhurt.
-evening 21 | Rin: Walked back unhurt.
+evening 21 | 4 rice and 1 water came home from the field.
+evening 21 | Day 20 closed. 2 gold paid for supplies, 6 in wages.
+evening 21 | Ayame: Walked back on his feet.
+evening 21 | Kenji: Walked back on his feet.
+evening 21 | Rin: Walked back on his feet.
 strip | Day 21 of 180
 strip | gold · 199 days
 season | Day 21 of 180  ·  Week closes today  ·  this week's fight is filed  ·  The last night is open — day 180, 160 days off  ·  Province 2/8 · he moves in 6 days
@@ -328,7 +342,7 @@ sortie | The head of Senior Student — Mouth of the Mist
 sortie | Senior Student — Mouth of the Mist, and whatever stands with him — the roster should prepare.
 sortie | gold: 129
 sortie | the party: the regional lord is watching this one
-evening 21 | Day 21 closed. 3 gold paid for supplies.
+evening 21 | Day 21 closed. 3 gold paid for supplies, 6 in wages.
 strip | Day 22 of 180
 strip | gold · 197 days
 season | Day 22 of 180  ·  Week closes in 6 days  ·  this week's fight is filed  ·  The last night is open — day 180, 159 days off  ·  Province 2/8 · he moves in 5 days
@@ -338,11 +352,12 @@ evening 23 | Victory
 evening 23 | The party came back on its feet.
 evening 23 | The head was taken: Senior Student — Mouth of the Mist.
 evening 23 | 137 gold went into the purse.
-evening 23 | Day 22 closed. 2 gold paid for supplies.
+evening 23 | 4 rice and 1 water came home from the field.
+evening 23 | Day 22 closed. 2 gold paid for supplies, 6 in wages.
 evening 23 | 1 man left the infirmary.
-evening 23 | Ayame: Walked back unhurt.
+evening 23 | Ayame: Walked back on his feet.
 evening 23 | Kenji: Patched up, and on his feet.
-evening 23 | Rin: Walked back unhurt.
+evening 23 | Rin: Walked back on his feet.
 strip | Day 23 of 180
 strip | gold · 219 days
 strip | rice · 5 days
@@ -353,10 +368,11 @@ fee | 37
 evening 24 | Victory
 evening 24 | The party came back on its feet.
 evening 24 | 37 gold went into the purse.
-evening 24 | Day 23 closed. 2 gold paid for supplies.
-evening 24 | Ayame: Walked back unhurt.
-evening 24 | Kenji: Walked back unhurt.
-evening 24 | Rin: Walked back unhurt.
+evening 24 | 4 rice and 1 water came home from the field.
+evening 24 | Day 23 closed. 2 gold paid for supplies, 6 in wages.
+evening 24 | Ayame: Walked back on his feet.
+evening 24 | Kenji: Walked back on his feet.
+evening 24 | Rin: Walked back on his feet.
 strip | Day 24 of 180
 strip | gold · 224 days
 strip | rice · 6 days
@@ -364,7 +380,7 @@ season | Day 24 of 180  ·  Week closes in 4 days  ·  this week's fight is file
 board | Duelist and Cutthroat: 97 gold · posted today
 sortie | Duelist and Cutthroat — an ordinary day.
 sortie | gold: 97
-evening 24 | Day 24 closed. 3 gold paid for supplies.
+evening 24 | Day 24 closed. 3 gold paid for supplies, 6 in wages.
 strip | Day 25 of 180
 strip | gold · 222 days
 season | Day 25 of 180  ·  Week closes in 3 days  ·  this week's fight is filed  ·  The last night is open — day 180, 156 days off  ·  Province 3/9 · he moves in 2 days
@@ -377,10 +393,11 @@ evening 26 | Victory
 evening 26 | Kenji will spend 3 days in the hut.
 evening 26 | The head was taken: Senior Student — Bone-Gatherer.
 evening 26 | 172 gold went into the purse.
-evening 26 | Day 25 closed. 2 gold paid for supplies.
+evening 26 | 4 rice and 1 water came home from the field.
+evening 26 | Day 25 closed. 2 gold paid for supplies, 6 in wages.
 evening 26 | Kenji: 3 days in the hut
-evening 26 | Ayame: Walked back unhurt.
-evening 26 | Rin: Walked back unhurt.
+evening 26 | Ayame: Walked back on his feet.
+evening 26 | Rin: Walked back on his feet.
 strip | Day 26 of 180
 strip | gold · 249 days
 season | Day 26 of 180  ·  Week closes in 2 days  ·  this week's fight is filed  ·  The last night is open — day 180, 155 days off  ·  Province 3/9 · he moves in 1 day
@@ -394,7 +411,8 @@ fee | 44
 evening 27 | Victory
 evening 27 | Ayame will spend 2 days in the hut.
 evening 27 | 44 gold went into the purse.
-evening 27 | Day 26 closed. 2 gold paid for supplies.
+evening 27 | 4 rice and 1 water came home from the field.
+evening 27 | Day 26 closed. 2 gold paid for supplies, 6 in wages.
 evening 27 | 1 man left the infirmary.
 evening 27 | Ayame: 2 days in the hut
 strip | Day 27 of 180
@@ -403,7 +421,7 @@ season | Day 27 of 180  ·  Week closes in 1 day  ·  this week's fight is filed
 board | Collector: 38 gold · posted today
 sortie | gold: 38
 hut | Ayame: up in 2 days
-evening 27 | Day 27 closed. 3 gold paid for supplies.
+evening 27 | Day 27 closed. 3 gold paid for supplies, 6 in wages.
 evening 27 | Kurogane pressed a settlement — its warning stands at 1.
 strip | Day 28 of 180
 strip | gold · 254 days
@@ -414,10 +432,11 @@ fee | 40
 evening 29 | Victory
 evening 29 | The party came back on its feet.
 evening 29 | 40 gold went into the purse.
-evening 29 | Day 28 closed. 2 gold paid for supplies.
-evening 29 | Ayame: Walked back unhurt.
-evening 29 | Kenji: Walked back unhurt.
-evening 29 | Rin: Walked back unhurt.
+evening 29 | 4 rice and 1 water came home from the field.
+evening 29 | Day 28 closed. 2 gold paid for supplies, 6 in wages.
+evening 29 | Ayame: Walked back on his feet.
+evening 29 | Kenji: Walked back on his feet.
+evening 29 | Rin: Walked back on his feet.
 strip | Day 29 of 180
 strip | gold · 259 days
 season | Day 29 of 180  ·  Week closes in 6 days  ·  this week's fight is filed  ·  The last night is open — day 180, 152 days off  ·  Province 3/9 · he moves in 7 days
@@ -430,19 +449,20 @@ evening 30 | Victory
 evening 30 | Kenji will spend 2 days in the hut.
 evening 30 | The head was taken: Senior Student — Rib-Breaker.
 evening 30 | 145 gold went into the purse.
-evening 30 | Day 29 closed. 2 gold paid for supplies.
+evening 30 | 4 rice and 1 water came home from the field.
+evening 30 | Day 29 closed. 2 gold paid for supplies, 6 in wages.
 evening 30 | Setback: Ayame fell ill; 2 days in the infirmary.
 evening 30 | 1 man left the infirmary.
 evening 30 | Kenji: 2 days in the hut
-evening 30 | Ayame: Walked back unhurt.
-evening 30 | Rin: Walked back unhurt.
+evening 30 | Ayame: Walked back on his feet.
+evening 30 | Rin: Walked back on his feet.
 strip | Day 30 of 180
 strip | gold · 282 days
 season | Day 30 of 180  ·  Week closes in 5 days  ·  this week's fight is filed  ·  The last night is open — day 180, 151 days off  ·  Province 4/10 · he moves on Higashi in 6 days
 board | Posted on day 29 at 34 gold. A job pays less for every day it stands.
 village | Mitsuse — yours
 hut | Kenji: up in 2 days · he will not come back whole
-evening 30 | Day 30 closed. 3 gold paid for supplies.
+evening 30 | Day 30 closed. 3 gold paid for supplies, 6 in wages.
 strip | Day 31 of 180
 strip | gold · 281 days
 season | Day 31 of 180  ·  Week closes in 4 days  ·  this week's fight is filed  ·  The last night is open — day 180, 150 days off  ·  Province 4/10 · he moves on Higashi in 5 days
@@ -454,10 +474,11 @@ fee | 103
 evening 32 | Victory
 evening 32 | The party came back on its feet.
 evening 32 | 103 gold went into the purse.
-evening 32 | Day 31 closed. 1 gold paid for supplies.
-evening 32 | Ayame: Walked back unhurt.
-evening 32 | Kenji: Walked back unhurt.
-evening 32 | Rin: Walked back unhurt.
+evening 32 | 8 rice and 2 water came home from the field.
+evening 32 | Day 31 closed. 1 gold paid for supplies, 6 in wages.
+evening 32 | Ayame: Walked back on his feet.
+evening 32 | Kenji: Walked back on his feet.
+evening 32 | Rin: Walked back on his feet.
 strip | Day 32 of 180
 strip | gold · 297 days
 season | Day 32 of 180  ·  Week closes in 3 days  ·  this week's fight is filed  ·  The last night is open — day 180, 149 days off  ·  Province 4/10 · he moves on Higashi in 4 days
@@ -468,11 +489,12 @@ fee | 128
 evening 33 | Victory
 evening 33 | The party came back on its feet.
 evening 33 | 128 gold went into the purse.
-evening 33 | Day 32 closed. 1 gold paid for supplies.
+evening 33 | 8 rice and 2 water came home from the field.
+evening 33 | Day 32 closed. 1 gold paid for supplies, 6 in wages.
 evening 33 | 1 man left the infirmary.
 evening 33 | Ayame: Patched up, and on his feet.
-evening 33 | Kenji: Walked back unhurt.
-evening 33 | Rin: Walked back unhurt.
+evening 33 | Kenji: Walked back on his feet.
+evening 33 | Rin: Walked back on his feet.
 strip | Day 33 of 180
 strip | gold · 317 days
 strip | rice · 7 days
@@ -482,7 +504,7 @@ sortie | gold: 41
 sortie | The head of Senior Student — Night-Walker
 sortie | Senior Student — Night-Walker, and whatever stands with him — men do not always come back from this one.
 sortie | gold: 154
-evening 33 | Day 33 closed. 3 gold paid for supplies.
+evening 33 | Day 33 closed. 3 gold paid for supplies, 6 in wages.
 strip | Day 34 of 180
 strip | gold · 315 days
 season | Day 34 of 180  ·  Week closes in 1 day  ·  this week's fight is filed  ·  The last night is open — day 180, 147 days off  ·  Province 4/10 · he moves on Higashi in 2 days
@@ -492,11 +514,12 @@ evening 35 | Victory
 evening 35 | The party came back on its feet.
 evening 35 | The head was taken: Senior Student — Night-Walker.
 evening 35 | 172 gold went into the purse.
-evening 35 | Day 34 closed. 2 gold paid for supplies.
+evening 35 | 4 rice and 1 water came home from the field.
+evening 35 | Day 34 closed. 2 gold paid for supplies, 6 in wages.
 evening 35 | 1 man left the infirmary.
-evening 35 | Ayame: Walked back unhurt.
+evening 35 | Ayame: Walked back on his feet.
 evening 35 | Kenji: Patched up, and on his feet.
-evening 35 | Rin: Walked back unhurt.
+evening 35 | Rin: Walked back on his feet.
 strip | Day 35 of 180
 strip | gold · 343 days
 season | Day 35 of 180  ·  Week closes today  ·  this week's fight is filed  ·  The last night is open — day 180, 146 days off  ·  Province 4/10 · he moves on Higashi in 1 day
@@ -509,19 +532,20 @@ fee | 99
 evening 36 | Victory
 evening 36 | The party came back on its feet.
 evening 36 | 99 gold went into the purse.
-evening 36 | Day 35 closed. 1 gold paid for supplies.
+evening 36 | 8 rice and 2 water came home from the field.
+evening 36 | Day 35 closed. 1 gold paid for supplies, 6 in wages.
 evening 36 | Setback: Kenji fell ill; 1 day in the infirmary.
 evening 36 | 1 man left the infirmary.
-evening 36 | Ayame: Walked back unhurt.
-evening 36 | Kenji: Walked back unhurt.
-evening 36 | Rin: Walked back unhurt.
+evening 36 | Ayame: Walked back on his feet.
+evening 36 | Kenji: Walked back on his feet.
+evening 36 | Rin: Walked back on his feet.
 strip | Day 36 of 180
 strip | gold · 358 days
 strip | rice · 8 days
 season | Day 36 of 180  ·  Week closes in 6 days  ·  this week's fight is filed  ·  The last night is open — day 180, 145 days off  ·  Province 4/10 · he moves on Higashi today
 board | Cutthroat: 37 gold · posted today
 sortie | gold: 37
-evening 36 | Day 36 closed. 3 gold paid for supplies.
+evening 36 | Day 36 closed. 3 gold paid for supplies, 6 in wages.
 evening 36 | Kurogane pressed a settlement — its warning stands at 1.
 strip | Day 37 of 180
 strip | gold · 356 days
@@ -536,11 +560,12 @@ evening 38 | Victory
 evening 38 | The party came back on its feet.
 evening 38 | The head was taken: Senior Student — Bone-Gatherer.
 evening 38 | 157 gold went into the purse.
-evening 38 | Day 37 closed. 2 gold paid for supplies.
+evening 38 | 4 rice and 1 water came home from the field.
+evening 38 | Day 37 closed. 2 gold paid for supplies, 6 in wages.
 evening 38 | 1 man left the infirmary.
-evening 38 | Ayame: Walked back unhurt.
+evening 38 | Ayame: Walked back on his feet.
 evening 38 | Kenji: Patched up, and on his feet.
-evening 38 | Rin: Walked back unhurt.
+evening 38 | Rin: Walked back on his feet.
 strip | Day 38 of 180
 strip | gold · 381 days
 season | Day 38 of 180  ·  Week closes in 4 days  ·  this week's fight is filed  ·  The last night is open — day 180, 143 days off  ·  Province 5/11 · he moves in 7 days
@@ -551,15 +576,16 @@ fee | 45
 evening 39 | Victory
 evening 39 | The party came back on its feet.
 evening 39 | 45 gold went into the purse.
-evening 39 | Day 38 closed. 2 gold paid for supplies.
-evening 39 | Ayame: Walked back unhurt.
-evening 39 | Kenji: Walked back unhurt.
-evening 39 | Rin: Walked back unhurt.
+evening 39 | 4 rice and 1 water came home from the field.
+evening 39 | Day 38 closed. 2 gold paid for supplies, 6 in wages.
+evening 39 | Ayame: Walked back on his feet.
+evening 39 | Kenji: Walked back on his feet.
+evening 39 | Rin: Walked back on his feet.
 strip | Day 39 of 180
 strip | gold · 387 days
 season | Day 39 of 180  ·  Week closes in 3 days  ·  this week's fight is filed  ·  The last night is open — day 180, 142 days off  ·  Province 5/11 · he moves in 6 days
 board | Cutthroat: 32 gold · posted today
-evening 39 | Day 39 closed. 3 gold paid for supplies.
+evening 39 | Day 39 closed. 3 gold paid for supplies, 6 in wages.
 evening 39 | Setback: The medicine went mouldy; the infirmary worked empty-handed today.
 strip | Day 40 of 180
 strip | gold · 386 days
@@ -572,11 +598,12 @@ fee | 110
 evening 41 | Victory
 evening 41 | The party came back on its feet.
 evening 41 | 110 gold went into the purse.
-evening 41 | Day 40 closed. 1 gold paid for supplies.
+evening 41 | 8 rice and 2 water came home from the field.
+evening 41 | Day 40 closed. 1 gold paid for supplies, 6 in wages.
 evening 41 | 1 man left the infirmary.
 evening 41 | Ayame: Patched up, and on his feet.
-evening 41 | Kenji: Walked back unhurt.
-evening 41 | Rin: Walked back unhurt.
+evening 41 | Kenji: Walked back on his feet.
+evening 41 | Rin: Walked back on his feet.
 strip | Day 41 of 180
 strip | gold · 403 days
 strip | rice · 9 days
@@ -590,10 +617,11 @@ evening 42 | Victory
 evening 42 | Kenji died.
 evening 42 | The head was taken: Senior Student — Two-Faced.
 evening 42 | 209 gold went into the purse.
-evening 42 | Day 41 closed. 1 gold paid for supplies.
+evening 42 | 4 rice and 1 water came home from the field.
+evening 42 | Day 41 closed. 1 gold paid for supplies, 6 in wages.
 evening 42 | 1 man left the infirmary.
 evening 42 | Kenji: Did not come back.
-evening 42 | Ayame: Walked back unhurt.
+evening 42 | Ayame: Walked back on his feet.
 evening 42 | Rin: Patched up, and on his feet.
 strip | Day 42 of 180
 strip | gold · 437 days
@@ -606,7 +634,7 @@ sortie | Cutthroat and Duelist — an ordinary day.
 sortie | gold: 94
 sortie | the day: one day · 6 gold, 2 food, 2 water
 village | Asagiri — pays nobody, 1/2 contracts
-evening 42 | Day 42 closed. 2 gold paid for supplies.
+evening 42 | Day 42 closed. 2 gold paid for supplies, 6 in wages.
 strip | Day 43 of 180
 strip | gold · 435 days
 strip | rice · 13 days
@@ -620,9 +648,10 @@ fee | 59
 evening 44 | Victory
 evening 44 | The party came back on its feet.
 evening 44 | 59 gold went into the purse.
-evening 44 | Day 43 closed. 1 gold paid for supplies.
+evening 44 | 4 rice and 1 water came home from the field.
+evening 44 | Day 43 closed. 1 gold paid for supplies, 6 in wages.
 evening 44 | 1 man left the infirmary.
-evening 44 | Ayame: Walked back unhurt.
+evening 44 | Ayame: Walked back on his feet.
 evening 44 | Rin: Patched up, and on his feet.
 strip | Day 44 of 180
 strip | gold · 444 days
@@ -633,7 +662,8 @@ fee | 53
 evening 45 | Victory
 evening 45 | The party came back on its feet.
 evening 45 | 53 gold went into the purse.
-evening 45 | Day 44 closed. 1 gold paid for supplies.
+evening 45 | 4 rice and 1 water came home from the field.
+evening 45 | Day 44 closed. 1 gold paid for supplies, 6 in wages.
 evening 45 | 1 man left the infirmary.
 evening 45 | Ayame: Patched up, and on his feet.
 strip | Day 45 of 180
@@ -644,7 +674,7 @@ board | Collector: 47 gold · posted today
 sortie | gold: 47
 sortie | gold: 132
 sortie | the party: the merchants' guild is watching this one
-evening 45 | Day 45 closed. 2 gold paid for supplies.
+evening 45 | Day 45 closed. 2 gold paid for supplies, 6 in wages.
 evening 45 | Kurogane pressed a settlement — its warning stands at 1.
 end | The season is over.
 dead | Kenji
@@ -706,11 +736,12 @@ evening 2 | Victory
 evening 2 | The party came back on its feet.
 evening 2 | The head was taken: Duelist — Mouth of the Mist.
 evening 2 | 77 gold went into the purse.
+evening 2 | 4 rice and 1 water came home from the field.
 evening 2 | Day 1 closed. 0 gold paid for supplies.
-evening 2 | Ayame: Walked back unhurt.
-evening 2 | Nozomi: Walked back unhurt.
-evening 2 | Ren: Walked back unhurt.
-evening 2 | Takeshi: Walked back unhurt.
+evening 2 | Ayame: Walked back on his feet.
+evening 2 | Nozomi: Walked back on his feet.
+evening 2 | Ren: Walked back on his feet.
+evening 2 | Takeshi: Walked back on his feet.
 strip | Day 2 of 180
 strip | rice · 2 days
 strip | water · 2 days
@@ -724,11 +755,12 @@ fee | 22
 evening 3 | Victory
 evening 3 | The party came back on its feet.
 evening 3 | 22 gold went into the purse.
+evening 3 | 4 rice and 1 water came home from the field.
 evening 3 | Day 2 closed. 0 gold paid for supplies.
-evening 3 | Ayame: Walked back unhurt.
-evening 3 | Nozomi: Walked back unhurt.
-evening 3 | Ren: Walked back unhurt.
-evening 3 | Takeshi: Walked back unhurt.
+evening 3 | Ayame: Walked back on his feet.
+evening 3 | Nozomi: Walked back on his feet.
+evening 3 | Ren: Walked back on his feet.
+evening 3 | Takeshi: Walked back on his feet.
 strip | Day 3 of 180
 strip | water · 1 day
 season | Day 3 of 180  ·  Week closes in 4 days  ·  this week's fight is filed  ·  Heads 1/3 — 3 open the last night  ·  Province 0/6 · he moves in 6 days
@@ -750,11 +782,12 @@ fee | 37
 evening 5 | Victory
 evening 5 | The party came back on its feet.
 evening 5 | 37 gold went into the purse.
+evening 5 | 4 rice and 1 water came home from the field.
 evening 5 | Day 4 closed. 4 gold paid for supplies.
-evening 5 | Ayame: Walked back unhurt.
-evening 5 | Nozomi: Walked back unhurt.
-evening 5 | Ren: Walked back unhurt.
-evening 5 | Takeshi: Walked back unhurt.
+evening 5 | Ayame: Walked back on his feet.
+evening 5 | Nozomi: Walked back on his feet.
+evening 5 | Ren: Walked back on his feet.
+evening 5 | Takeshi: Walked back on his feet.
 strip | Day 5 of 180
 season | Day 5 of 180  ·  Week closes in 2 days  ·  this week's fight is filed  ·  Heads 1/3 — 3 open the last night  ·  Province 0/6 · he moves in 4 days
 board | Cutthroat: 27 gold · posted today
@@ -768,13 +801,14 @@ evening 6 | Victory
 evening 6 | The party came back on its feet.
 evening 6 | The head was taken: Duelist — Blind Fury.
 evening 6 | 75 gold went into the purse.
+evening 6 | 4 rice and 1 water came home from the field.
 evening 6 | Day 5 closed. 9 gold paid for supplies.
 evening 6 | Setback: The well went muddy, water had to be carried from afar.
 evening 6 | 1 man left the infirmary.
 evening 6 | Ayame: Patched up, and on his feet.
-evening 6 | Nozomi: Walked back unhurt.
-evening 6 | Ren: Walked back unhurt.
-evening 6 | Takeshi: Walked back unhurt.
+evening 6 | Nozomi: Walked back on his feet.
+evening 6 | Ren: Walked back on his feet.
+evening 6 | Takeshi: Walked back on his feet.
 strip | Day 6 of 180
 season | Day 6 of 180  ·  Week closes in 1 day  ·  this week's fight is filed  ·  Heads 2/3 — 3 open the last night  ·  Province 1/7 · he moves in 3 days
 board | Cutthroat calls you to a duel: 31 gold · posted today
@@ -795,12 +829,13 @@ fee | 38
 evening 8 | Victory
 evening 8 | The party came back on its feet.
 evening 8 | 38 gold went into the purse.
-evening 8 | Day 7 closed. 4 gold paid for supplies.
+evening 8 | 4 rice and 1 water came home from the field.
+evening 8 | Day 7 closed. 4 gold paid for supplies, 6 in wages.
 evening 8 | 1 man left the infirmary.
-evening 8 | Ayame: Walked back unhurt.
+evening 8 | Ayame: Walked back on his feet.
 evening 8 | Nozomi: Patched up, and on his feet.
-evening 8 | Ren: Walked back unhurt.
-evening 8 | Takeshi: Walked back unhurt.
+evening 8 | Ren: Walked back on his feet.
+evening 8 | Takeshi: Walked back on his feet.
 strip | Day 8 of 180
 strip | gold · 86 days
 season | Day 8 of 180  ·  Week closes in 6 days  ·  this week's fight is filed  ·  Heads 2/3 — 3 open the last night  ·  Province 1/7 · he moves in 1 day
@@ -810,12 +845,13 @@ fee | 23
 evening 9 | Victory
 evening 9 | The party came back on its feet.
 evening 9 | 23 gold went into the purse.
-evening 9 | Day 8 closed. 6 gold paid for supplies.
+evening 9 | 4 rice and 1 water came home from the field.
+evening 9 | Day 8 closed. 6 gold paid for supplies, 6 in wages.
 evening 9 | Setback: 61 gold was stolen from the treasury.
-evening 9 | Ayame: Walked back unhurt.
-evening 9 | Nozomi: Walked back unhurt.
-evening 9 | Ren: Walked back unhurt.
-evening 9 | Takeshi: Walked back unhurt.
+evening 9 | Ayame: Walked back on his feet.
+evening 9 | Nozomi: Walked back on his feet.
+evening 9 | Ren: Walked back on his feet.
+evening 9 | Takeshi: Walked back on his feet.
 strip | Day 9 of 180
 strip | gold · 78 days
 season | Day 9 of 180  ·  Week closes in 5 days  ·  this week's fight is filed  ·  Heads 2/3 — 3 open the last night  ·  Province 1/7 · he moves today
@@ -824,7 +860,7 @@ sortie | The head of Senior Student — Two-Faced
 sortie | Senior Student — Two-Faced, and whatever stands with him — the roster should prepare.
 sortie | gold: 136
 sortie | the party: the merchants' guild is watching this one
-evening 9 | Day 9 closed. 15 gold paid for supplies.
+evening 9 | Day 9 closed. 15 gold paid for supplies, 6 in wages.
 evening 9 | Kurogane pressed a settlement — its warning stands at 1.
 strip | Day 10 of 180
 strip | gold · 74 days
@@ -839,11 +875,12 @@ evening 11 | Victory
 evening 11 | The party came back on its feet.
 evening 11 | The head was taken: Senior Student — Two-Faced.
 evening 11 | 140 gold went into the purse.
-evening 11 | Day 10 closed. 6 gold paid for supplies.
+evening 11 | 4 rice and 1 water came home from the field.
+evening 11 | Day 10 closed. 6 gold paid for supplies, 6 in wages.
 evening 11 | 2 men left the infirmary.
-evening 11 | Ayame: Walked back unhurt.
+evening 11 | Ayame: Walked back on his feet.
 evening 11 | Nozomi: Patched up, and on his feet.
-evening 11 | Ren: Walked back unhurt.
+evening 11 | Ren: Walked back on his feet.
 evening 11 | Takeshi: Patched up, and on his feet.
 strip | Day 11 of 180
 strip | gold · 95 days
@@ -854,17 +891,18 @@ village | Shioya — pays nobody, 1/2 contracts
 evening 12 | Victory
 evening 12 | The party came back on its feet.
 evening 12 | 23 gold went into the purse.
-evening 12 | Day 11 closed. 6 gold paid for supplies.
-evening 12 | Ayame: Walked back unhurt.
-evening 12 | Nozomi: Walked back unhurt.
-evening 12 | Ren: Walked back unhurt.
-evening 12 | Takeshi: Walked back unhurt.
+evening 12 | 4 rice and 1 water came home from the field.
+evening 12 | Day 11 closed. 6 gold paid for supplies, 6 in wages.
+evening 12 | Ayame: Walked back on his feet.
+evening 12 | Nozomi: Walked back on his feet.
+evening 12 | Ren: Walked back on his feet.
+evening 12 | Takeshi: Walked back on his feet.
 strip | Day 12 of 180
 strip | gold · 97 days
 season | Day 12 of 180  ·  Week closes in 2 days  ·  this week's fight is filed  ·  The last night is open — day 180, 169 days off  ·  Province 1/7 · he moves in 6 days
 board | Cutthroat calls you to a duel: 29 gold · posted today
 sortie | gold: 29
-evening 12 | Day 12 closed. 15 gold paid for supplies.
+evening 12 | Day 12 closed. 15 gold paid for supplies, 6 in wages.
 evening 12 | Work finished: Training ground.
 strip | Day 13 of 180
 strip | gold · 94 days
@@ -880,11 +918,12 @@ evening 14 | Victory
 evening 14 | Nozomi will spend 1 day in the hut.
 evening 14 | The head was taken: Senior Student — Nine Wounds.
 evening 14 | 143 gold went into the purse.
-evening 14 | Day 13 closed. 6 gold paid for supplies.
+evening 14 | 4 rice and 1 water came home from the field.
+evening 14 | Day 13 closed. 6 gold paid for supplies, 6 in wages.
 evening 14 | 1 man left the infirmary.
 evening 14 | Nozomi: 1 day in the hut
-evening 14 | Ayame: Walked back unhurt.
-evening 14 | Ren: Walked back unhurt.
+evening 14 | Ayame: Walked back on his feet.
+evening 14 | Ren: Walked back on his feet.
 evening 14 | Takeshi: Patched up, and on his feet.
 strip | Day 14 of 180
 strip | gold · 116 days
@@ -902,12 +941,13 @@ fee | 85
 evening 15 | Victory
 evening 15 | Ren will spend 3 days in the hut.
 evening 15 | 85 gold went into the purse.
-evening 15 | Day 14 closed. 3 gold paid for supplies.
+evening 15 | 8 rice and 2 water came home from the field.
+evening 15 | Day 14 closed. 3 gold paid for supplies, 6 in wages.
 evening 15 | 1 man left the infirmary.
 evening 15 | Ren: 3 days in the hut
-evening 15 | Ayame: Walked back unhurt.
-evening 15 | Takeshi: Walked back unhurt.
-evening 15 | Takeshi 2: Walked back unhurt.
+evening 15 | Ayame: Walked back on his feet.
+evening 15 | Takeshi: Walked back on his feet.
+evening 15 | Takeshi 2: Walked back on his feet.
 strip | Day 15 of 180
 strip | gold · 128 days
 season | Day 15 of 180  ·  Week closes in 6 days  ·  this week's fight is filed  ·  The last night is open — day 180, 166 days off  ·  Province 2/8 · he moves in 3 days
@@ -915,7 +955,7 @@ board | Cutthroat: 32 gold · posted today
 sortie | Cutthroat — an ordinary day.
 sortie | gold: 32
 hut | Ren: up in 3 days
-evening 15 | Day 15 closed. 9 gold paid for supplies.
+evening 15 | Day 15 closed. 9 gold paid for supplies, 6 in wages.
 strip | Day 16 of 180
 strip | gold · 126 days
 season | Day 16 of 180  ·  Week closes in 5 days  ·  this week's fight is filed  ·  The last night is open — day 180, 165 days off  ·  Province 2/8 · he moves in 2 days
@@ -926,11 +966,12 @@ fee | 31
 evening 17 | Victory
 evening 17 | The party came back on its feet.
 evening 17 | 31 gold went into the purse.
-evening 17 | Day 16 closed. 6 gold paid for supplies.
-evening 17 | Ayame: Walked back unhurt.
-evening 17 | Nozomi: Walked back unhurt.
-evening 17 | Ren: Walked back unhurt.
-evening 17 | Takeshi: Walked back unhurt.
+evening 17 | 4 rice and 1 water came home from the field.
+evening 17 | Day 16 closed. 6 gold paid for supplies, 6 in wages.
+evening 17 | Ayame: Walked back on his feet.
+evening 17 | Nozomi: Walked back on his feet.
+evening 17 | Ren: Walked back on his feet.
+evening 17 | Takeshi: Walked back on his feet.
 strip | Day 17 of 180
 strip | gold · 129 days
 season | Day 17 of 180  ·  Week closes in 4 days  ·  this week's fight is filed  ·  The last night is open — day 180, 164 days off  ·  Province 2/8 · he moves in 1 day
@@ -943,9 +984,10 @@ evening 18 | Victory
 evening 18 | The party came back on its feet.
 evening 18 | The head was taken: Senior Student — Night-Walker.
 evening 18 | 151 gold went into the purse.
-evening 18 | Day 17 closed. 6 gold paid for supplies.
+evening 18 | 4 rice and 1 water came home from the field.
+evening 18 | Day 17 closed. 6 gold paid for supplies, 6 in wages.
 evening 18 | 3 men left the infirmary.
-evening 18 | Ayame: Walked back unhurt.
+evening 18 | Ayame: Walked back on his feet.
 evening 18 | Nozomi: Patched up, and on his feet.
 evening 18 | Ren: Patched up, and on his feet.
 evening 18 | Takeshi: Patched up, and on his feet.
@@ -958,7 +1000,7 @@ sortie | Duelist calls you to a duel — an ordinary day.
 sortie | gold: 41
 village | Nishino — pays nobody, 1/2 contracts
 patron | The temple, pleased: charms ×0.90
-evening 18 | Day 18 closed. 15 gold paid for supplies.
+evening 18 | Day 18 closed. 15 gold paid for supplies, 6 in wages.
 evening 18 | Kurogane pressed a settlement — its warning stands at 1.
 strip | Day 19 of 180
 strip | gold · 149 days
@@ -972,13 +1014,14 @@ fee | 46
 evening 20 | Victory
 evening 20 | The party came back on its feet.
 evening 20 | 46 gold went into the purse.
-evening 20 | Day 19 closed. 11 gold paid for supplies.
+evening 20 | 4 rice and 1 water came home from the field.
+evening 20 | Day 19 closed. 11 gold paid for supplies, 6 in wages.
 evening 20 | Setback: The well went muddy, water had to be carried from afar.
 evening 20 | 1 man left the infirmary.
-evening 20 | Ayame: Walked back unhurt.
+evening 20 | Ayame: Walked back on his feet.
 evening 20 | Nozomi: Patched up, and on his feet.
-evening 20 | Ren: Walked back unhurt.
-evening 20 | Takeshi: Walked back unhurt.
+evening 20 | Ren: Walked back on his feet.
+evening 20 | Takeshi: Walked back on his feet.
 strip | Day 20 of 180
 strip | gold · 153 days
 season | Day 20 of 180  ·  Week closes in 1 day  ·  this week's fight is filed  ·  The last night is open — day 180, 161 days off  ·  Province 2/8 · he moves in 7 days
@@ -988,7 +1031,8 @@ sortie | gold: 36
 evening 21 | Victory
 evening 21 | The party came back on its feet.
 evening 21 | 38 gold went into the purse.
-evening 21 | Day 20 closed. 6 gold paid for supplies.
+evening 21 | 4 rice and 1 water came home from the field.
+evening 21 | Day 20 closed. 6 gold paid for supplies, 6 in wages.
 evening 21 | 1 man left the infirmary.
 evening 21 | Ayame: Patched up, and on his feet.
 strip | Day 21 of 180
@@ -999,7 +1043,7 @@ sortie | gold: 26
 sortie | The head of Senior Student — The Red Marsh
 sortie | Senior Student — The Red Marsh, and whatever stands with him — men do not always come back from this one.
 sortie | gold: 162
-evening 21 | Day 21 closed. 15 gold paid for supplies.
+evening 21 | Day 21 closed. 15 gold paid for supplies, 6 in wages.
 strip | Day 22 of 180
 strip | gold · 154 days
 season | Day 22 of 180  ·  Week closes in 6 days  ·  this week's fight is filed  ·  The last night is open — day 180, 159 days off  ·  Province 2/8 · he moves in 5 days
@@ -1008,12 +1052,13 @@ evening 23 | Victory
 evening 23 | Nozomi will spend 9 days in the hut.
 evening 23 | The head was taken: Senior Student — The Red Marsh.
 evening 23 | 172 gold went into the purse.
-evening 23 | Day 22 closed. 4 gold paid for supplies.
+evening 23 | 4 rice and 1 water came home from the field.
+evening 23 | Day 22 closed. 4 gold paid for supplies, 6 in wages.
 evening 23 | 2 men left the infirmary.
 evening 23 | Nozomi: 9 days in the hut
 evening 23 | Ayame: Patched up, and on his feet.
 evening 23 | Ren: Patched up, and on his feet.
-evening 23 | Takeshi: Walked back unhurt.
+evening 23 | Takeshi: Walked back on his feet.
 strip | Day 23 of 180
 strip | gold · 181 days
 season | Day 23 of 180  ·  Week closes in 5 days  ·  this week's fight is filed  ·  The last night is open — day 180, 158 days off  ·  Province 3/9 · he moves in 4 days
@@ -1028,19 +1073,20 @@ fee | 121
 evening 24 | Victory
 evening 24 | The party came back on its feet.
 evening 24 | 121 gold went into the purse.
-evening 24 | Day 23 closed. 8 gold paid for supplies.
+evening 24 | 8 rice and 2 water came home from the field.
+evening 24 | Day 23 closed. 8 gold paid for supplies, 6 in wages.
 evening 24 | Setback: The well went muddy, water had to be carried from afar.
-evening 24 | Ayame: Walked back unhurt.
-evening 24 | Ren: Walked back unhurt.
-evening 24 | Takeshi: Walked back unhurt.
-evening 24 | Takeshi 2: Walked back unhurt.
+evening 24 | Ayame: Walked back on his feet.
+evening 24 | Ren: Walked back on his feet.
+evening 24 | Takeshi: Walked back on his feet.
+evening 24 | Takeshi 2: Walked back on his feet.
 strip | Day 24 of 180
 strip | gold · 199 days
 season | Day 24 of 180  ·  Week closes in 4 days  ·  this week's fight is filed  ·  The last night is open — day 180, 157 days off  ·  Province 3/9 · he moves in 3 days
 board | Collector: 38 gold · posted today
 sortie | gold: 38
 hut | Nozomi: up in 6 days
-evening 24 | Day 24 closed. 5 gold paid for supplies.
+evening 24 | Day 24 closed. 5 gold paid for supplies, 6 in wages.
 strip | Day 25 of 180
 strip | gold · 197 days
 season | Day 25 of 180  ·  Week closes in 3 days  ·  this week's fight is filed  ·  The last night is open — day 180, 156 days off  ·  Province 3/9 · he moves in 2 days
@@ -1053,12 +1099,13 @@ evening 26 | Victory
 evening 26 | Takeshi died.
 evening 26 | The head was taken: Senior Student — Two-Faced.
 evening 26 | 157 gold went into the purse.
-evening 26 | Day 25 closed. 3 gold paid for supplies.
+evening 26 | 4 rice and 1 water came home from the field.
+evening 26 | Day 25 closed. 3 gold paid for supplies, 6 in wages.
 evening 26 | 1 man left the infirmary.
 evening 26 | Takeshi: Did not come back.
-evening 26 | Ayame: Walked back unhurt.
-evening 26 | Ren: Walked back unhurt.
-evening 26 | Takeshi 2: Walked back unhurt.
+evening 26 | Ayame: Walked back on his feet.
+evening 26 | Ren: Walked back on his feet.
+evening 26 | Takeshi 2: Walked back on his feet.
 strip | Day 26 of 180
 strip | gold · 222 days
 season | Day 26 of 180  ·  Week closes in 2 days  ·  this week's fight is filed  ·  The last night is open — day 180, 155 days off  ·  Province 3/9 · he moves in 1 day
@@ -1073,17 +1120,18 @@ fee | 88
 evening 27 | Victory
 evening 27 | The party came back on its feet.
 evening 27 | 88 gold went into the purse.
-evening 27 | Day 26 closed. 2 gold paid for supplies.
-evening 27 | Ayame: Walked back unhurt.
-evening 27 | Nozomi: Walked back unhurt.
-evening 27 | Ren: Walked back unhurt.
-evening 27 | Takeshi 2: Walked back unhurt.
+evening 27 | 8 rice and 2 water came home from the field.
+evening 27 | Day 26 closed. 2 gold paid for supplies, 6 in wages.
+evening 27 | Ayame: Walked back on his feet.
+evening 27 | Nozomi: Walked back on his feet.
+evening 27 | Ren: Walked back on his feet.
+evening 27 | Takeshi 2: Walked back on his feet.
 strip | Day 27 of 180
 strip | gold · 235 days
 season | Day 27 of 180  ·  Week closes in 1 day  ·  this week's fight is filed  ·  The last night is open — day 180, 154 days off  ·  Province 3/9 · he moves today
 board | Cutthroat and Collector: 93 gold · posted today
 sortie | gold: 93
-evening 27 | Day 27 closed. 4 gold paid for supplies.
+evening 27 | Day 27 closed. 4 gold paid for supplies, 6 in wages.
 evening 27 | Kurogane pressed a settlement — its warning stands at 1.
 strip | Day 28 of 180
 strip | gold · 234 days
@@ -1096,11 +1144,12 @@ fee | 49
 evening 29 | Victory
 evening 29 | The party came back on its feet.
 evening 29 | 49 gold went into the purse.
-evening 29 | Day 28 closed. 3 gold paid for supplies.
-evening 29 | Ayame: Walked back unhurt.
-evening 29 | Nozomi: Walked back unhurt.
-evening 29 | Ren: Walked back unhurt.
-evening 29 | Takeshi 2: Walked back unhurt.
+evening 29 | 4 rice and 1 water came home from the field.
+evening 29 | Day 28 closed. 3 gold paid for supplies, 6 in wages.
+evening 29 | Ayame: Walked back on his feet.
+evening 29 | Nozomi: Walked back on his feet.
+evening 29 | Ren: Walked back on his feet.
+evening 29 | Takeshi 2: Walked back on his feet.
 strip | Day 29 of 180
 strip | gold · 240 days
 season | Day 29 of 180  ·  Week closes in 6 days  ·  this week's fight is filed  ·  The last night is open — day 180, 152 days off  ·  Province 3/9 · he moves in 7 days
@@ -1111,11 +1160,12 @@ evening 30 | Victory
 evening 30 | Nozomi will spend 2 days in the hut.
 evening 30 | The head was taken: Senior Student — Mouth of the Mist.
 evening 30 | 140 gold went into the purse.
-evening 30 | Day 29 closed. 3 gold paid for supplies.
+evening 30 | 4 rice and 1 water came home from the field.
+evening 30 | Day 29 closed. 3 gold paid for supplies, 6 in wages.
 evening 30 | Nozomi: 2 days in the hut
-evening 30 | Ayame: Walked back unhurt.
-evening 30 | Ren: Walked back unhurt.
-evening 30 | Takeshi 2: Walked back unhurt.
+evening 30 | Ayame: Walked back on his feet.
+evening 30 | Ren: Walked back on his feet.
+evening 30 | Takeshi 2: Walked back on his feet.
 strip | Day 30 of 180
 strip | gold · 262 days
 season | Day 30 of 180  ·  Week closes in 5 days  ·  this week's fight is filed  ·  The last night is open — day 180, 151 days off  ·  Province 4/10 · he moves in 6 days
@@ -1125,7 +1175,7 @@ sortie | gold: 70
 sortie | the party: 3 going, of at most 4
 village | Sugihara — yours
 hut | Nozomi: up in 2 days
-evening 30 | Day 30 closed. 4 gold paid for supplies.
+evening 30 | Day 30 closed. 4 gold paid for supplies, 6 in wages.
 evening 30 | 1 man left the infirmary.
 strip | Day 31 of 180
 strip | gold · 260 days
@@ -1139,13 +1189,14 @@ fee | 118
 evening 32 | Victory
 evening 32 | The party came back on its feet.
 evening 32 | 118 gold went into the purse.
-evening 32 | Day 31 closed. 2 gold paid for supplies.
+evening 32 | 8 rice and 2 water came home from the field.
+evening 32 | Day 31 closed. 2 gold paid for supplies, 6 in wages.
 evening 32 | Setback: Part of the provisions in the store spoiled.
 evening 32 | 1 man left the infirmary.
 evening 32 | Ayame: Patched up, and on his feet.
-evening 32 | Nozomi: Walked back unhurt.
-evening 32 | Ren: Walked back unhurt.
-evening 32 | Takeshi 2: Walked back unhurt.
+evening 32 | Nozomi: Walked back on his feet.
+evening 32 | Ren: Walked back on his feet.
+evening 32 | Takeshi 2: Walked back on his feet.
 strip | Day 32 of 180
 strip | gold · 279 days
 season | Day 32 of 180  ·  Week closes in 3 days  ·  this week's fight is filed  ·  The last night is open — day 180, 149 days off  ·  Province 4/10 · he moves in 4 days
@@ -1153,19 +1204,20 @@ board | Collector: 41 gold · posted today
 evening 33 | Victory
 evening 33 | The party came back on its feet.
 evening 33 | 49 gold went into the purse.
-evening 33 | Day 32 closed. 7 gold paid for supplies.
+evening 33 | 4 rice and 1 water came home from the field.
+evening 33 | Day 32 closed. 7 gold paid for supplies, 6 in wages.
 evening 33 | Setback: The well went muddy, water had to be carried from afar.
-evening 33 | Ayame: Walked back unhurt.
-evening 33 | Nozomi: Walked back unhurt.
-evening 33 | Ren: Walked back unhurt.
-evening 33 | Takeshi 2: Walked back unhurt.
+evening 33 | Ayame: Walked back on his feet.
+evening 33 | Nozomi: Walked back on his feet.
+evening 33 | Ren: Walked back on his feet.
+evening 33 | Takeshi 2: Walked back on his feet.
 strip | Day 33 of 180
 strip | gold · 285 days
 season | Day 33 of 180  ·  Week closes in 2 days  ·  this week's fight is filed  ·  The last night is open — day 180, 148 days off  ·  Province 4/10 · he moves in 3 days
 sortie | Senior Student — Night-Walker, and whatever stands with him — men do not always come back from this one.
 sortie | gold: 156
 sortie | the party: the clerk's office is watching this one
-evening 33 | Day 33 closed. 6 gold paid for supplies.
+evening 33 | Day 33 closed. 6 gold paid for supplies, 6 in wages.
 evening 33 | Setback: 78 gold was stolen from the treasury.
 strip | Day 34 of 180
 strip | gold · 270 days
@@ -1178,12 +1230,13 @@ evening 35 | Victory
 evening 35 | The party came back on its feet.
 evening 35 | The head was taken: Senior Student — Night-Walker.
 evening 35 | 175 gold went into the purse.
-evening 35 | Day 34 closed. 3 gold paid for supplies.
+evening 35 | 4 rice and 1 water came home from the field.
+evening 35 | Day 34 closed. 3 gold paid for supplies, 6 in wages.
 evening 35 | 1 man left the infirmary.
-evening 35 | Ayame: Walked back unhurt.
+evening 35 | Ayame: Walked back on his feet.
 evening 35 | Nozomi: Patched up, and on his feet.
-evening 35 | Ren: Walked back unhurt.
-evening 35 | Takeshi 2: Walked back unhurt.
+evening 35 | Ren: Walked back on his feet.
+evening 35 | Takeshi 2: Walked back on his feet.
 strip | Day 35 of 180
 strip | gold · 297 days
 season | Day 35 of 180  ·  Week closes today  ·  this week's fight is filed  ·  The last night is open — day 180, 146 days off  ·  Province 4/10 · he moves in 1 day
@@ -1194,19 +1247,20 @@ fee | 40
 evening 36 | Victory
 evening 36 | The party came back on its feet.
 evening 36 | 40 gold went into the purse.
-evening 36 | Day 35 closed. 3 gold paid for supplies.
+evening 36 | 4 rice and 1 water came home from the field.
+evening 36 | Day 35 closed. 3 gold paid for supplies, 6 in wages.
 evening 36 | 1 man left the infirmary.
-evening 36 | Ayame: Walked back unhurt.
+evening 36 | Ayame: Walked back on his feet.
 evening 36 | Nozomi: Patched up, and on his feet.
-evening 36 | Ren: Walked back unhurt.
-evening 36 | Takeshi 2: Walked back unhurt.
+evening 36 | Ren: Walked back on his feet.
+evening 36 | Takeshi 2: Walked back on his feet.
 strip | Day 36 of 180
 strip | gold · 303 days
 season | Day 36 of 180  ·  Week closes in 6 days  ·  this week's fight is filed  ·  The last night is open — day 180, 145 days off  ·  Province 4/10 · he moves today
 board | 2 Duelists: 113 gold · posted today
 sortie | 2 Duelists — an ordinary day.
 sortie | gold: 113
-evening 36 | Day 36 closed. 12 gold paid for supplies.
+evening 36 | Day 36 closed. 12 gold paid for supplies, 6 in wages.
 evening 36 | Kurogane pressed a settlement — its warning stands at 1.
 strip | Day 37 of 180
 strip | gold · 300 days
@@ -1222,12 +1276,13 @@ evening 38 | Victory
 evening 38 | The party came back on its feet.
 evening 38 | The head was taken: Senior Student — Bone-Gatherer.
 evening 38 | 177 gold went into the purse.
-evening 38 | Day 37 closed. 3 gold paid for supplies.
+evening 38 | 4 rice and 1 water came home from the field.
+evening 38 | Day 37 closed. 3 gold paid for supplies, 6 in wages.
 evening 38 | 1 man left the infirmary.
-evening 38 | Ayame: Walked back unhurt.
+evening 38 | Ayame: Walked back on his feet.
 evening 38 | Nozomi: Patched up, and on his feet.
-evening 38 | Ren: Walked back unhurt.
-evening 38 | Takeshi 2: Walked back unhurt.
+evening 38 | Ren: Walked back on his feet.
+evening 38 | Takeshi 2: Walked back on his feet.
 strip | Day 38 of 180
 strip | gold · 328 days
 season | Day 38 of 180  ·  Week closes in 4 days  ·  this week's fight is filed  ·  The last night is open — day 180, 143 days off  ·  Province 5/11 · he moves on Higashi in 7 days
@@ -1241,19 +1296,20 @@ fee | 36
 evening 39 | Victory
 evening 39 | The party came back on its feet.
 evening 39 | 36 gold went into the purse.
-evening 39 | Day 38 closed. 3 gold paid for supplies.
+evening 39 | 4 rice and 1 water came home from the field.
+evening 39 | Day 38 closed. 3 gold paid for supplies, 6 in wages.
 evening 39 | Setback: 130 gold was stolen from the treasury.
-evening 39 | Ayame: Walked back unhurt.
-evening 39 | Nozomi: Walked back unhurt.
-evening 39 | Ren: Walked back unhurt.
-evening 39 | Takeshi 2: Walked back unhurt.
+evening 39 | Ayame: Walked back on his feet.
+evening 39 | Nozomi: Walked back on his feet.
+evening 39 | Ren: Walked back on his feet.
+evening 39 | Takeshi 2: Walked back on his feet.
 strip | Day 39 of 180
 strip | gold · 310 days
 season | Day 39 of 180  ·  Week closes in 3 days  ·  this week's fight is filed  ·  The last night is open — day 180, 142 days off  ·  Province 5/11 · he moves on Higashi in 6 days
 board | 2 Collectors: 104 gold · posted today
 sortie | 2 Collectors — an ordinary day.
 sortie | gold: 104
-evening 39 | Day 39 closed. 12 gold paid for supplies.
+evening 39 | Day 39 closed. 12 gold paid for supplies, 6 in wages.
 strip | Day 40 of 180
 strip | gold · 307 days
 season | Day 40 of 180  ·  Week closes in 2 days  ·  this week's fight is filed  ·  The last night is open — day 180, 141 days off  ·  Province 5/11 · he moves on Higashi in 5 days
@@ -1264,12 +1320,13 @@ fee | 138
 evening 41 | Victory
 evening 41 | The party came back on its feet.
 evening 41 | 138 gold went into the purse.
-evening 41 | Day 40 closed. 2 gold paid for supplies.
+evening 41 | 8 rice and 2 water came home from the field.
+evening 41 | Day 40 closed. 2 gold paid for supplies, 6 in wages.
 evening 41 | 1 man left the infirmary.
-evening 41 | Ayame: Walked back unhurt.
-evening 41 | Nozomi: Walked back unhurt.
+evening 41 | Ayame: Walked back on his feet.
+evening 41 | Nozomi: Walked back on his feet.
 evening 41 | Ren: Patched up, and on his feet.
-evening 41 | Takeshi 2: Walked back unhurt.
+evening 41 | Takeshi 2: Walked back on his feet.
 strip | Day 41 of 180
 strip | gold · 329 days
 season | Day 41 of 180  ·  Week closes in 1 day  ·  this week's fight is filed  ·  The last night is open — day 180, 140 days off  ·  Province 5/11 · he moves on Higashi in 4 days
@@ -1278,12 +1335,13 @@ evening 42 | Victory
 evening 42 | Takeshi 2 died.
 evening 42 | The head was taken: Senior Student — Night-Walker.
 evening 42 | 197 gold went into the purse.
-evening 42 | Day 41 closed. 2 gold paid for supplies.
+evening 42 | 4 rice and 1 water came home from the field.
+evening 42 | Day 41 closed. 2 gold paid for supplies, 6 in wages.
 evening 42 | Setback: 186 gold was stolen from the treasury.
 evening 42 | Takeshi 2: Did not come back.
-evening 42 | Ayame: Walked back unhurt.
-evening 42 | Nozomi: Walked back unhurt.
-evening 42 | Ren: Walked back unhurt.
+evening 42 | Ayame: Walked back on his feet.
+evening 42 | Nozomi: Walked back on his feet.
+evening 42 | Ren: Walked back on his feet.
 strip | Day 42 of 180
 strip | gold · 330 days
 season | Day 42 of 180  ·  Week closes today  ·  this week's fight is filed  ·  The last night is open — day 180, 139 days off  ·  Province 5/11 · he moves on Higashi in 3 days
@@ -1293,7 +1351,7 @@ sortie | gold: 107
 sortie | the day: one day · 6 gold, 3 food, 3 water
 village | Asagiri — pays nobody, 1/2 contracts
 patron | The clerk's office, loyal: work pays ×1.12
-evening 42 | Day 42 closed. 3 gold paid for supplies.
+evening 42 | Day 42 closed. 3 gold paid for supplies, 6 in wages.
 strip | Day 43 of 180
 season | Day 43 of 180  ·  Week closes in 6 days  ·  this week's fight is filed  ·  The last night is open — day 180, 138 days off  ·  Province 5/11 · he moves on Higashi in 2 days
 board | Duelist: 45 gold · posted today
@@ -1304,11 +1362,12 @@ fee | 58
 evening 44 | Victory
 evening 44 | The party came back on its feet.
 evening 44 | 58 gold went into the purse.
-evening 44 | Day 43 closed. 2 gold paid for supplies.
+evening 44 | 4 rice and 1 water came home from the field.
+evening 44 | Day 43 closed. 2 gold paid for supplies, 6 in wages.
 evening 44 | 1 man left the infirmary.
-evening 44 | Ayame: Walked back unhurt.
+evening 44 | Ayame: Walked back on his feet.
 evening 44 | Nozomi: Patched up, and on his feet.
-evening 44 | Ren: Walked back unhurt.
+evening 44 | Ren: Walked back on his feet.
 strip | Day 44 of 180
 strip | gold · 336 days
 season | Day 44 of 180  ·  Week closes in 5 days  ·  this week's fight is filed  ·  The last night is open — day 180, 137 days off  ·  Province 5/11 · he moves on Higashi in 1 day
@@ -1317,10 +1376,11 @@ sortie | gold: 91
 evening 45 | Victory
 evening 45 | Nozomi lost an arm and will spend 4 days in the hut.
 evening 45 | 118 gold went into the purse.
-evening 45 | Day 44 closed. 1 gold paid for supplies.
+evening 45 | 8 rice and 2 water came home from the field.
+evening 45 | Day 44 closed. 1 gold paid for supplies, 6 in wages.
 evening 45 | Nozomi: Lost an arm — 4 days in the hut
-evening 45 | Ayame: Walked back unhurt.
-evening 45 | Ren: Walked back unhurt.
+evening 45 | Ayame: Walked back on his feet.
+evening 45 | Ren: Walked back on his feet.
 strip | Day 45 of 180
 strip | gold · 355 days
 season | Day 45 of 180  ·  Week closes in 4 days  ·  this week's fight is filed  ·  The last night is open — day 180, 136 days off  ·  Province 5/11 · he moves today
@@ -1332,7 +1392,7 @@ sortie | Senior Student — Temple-Burner, and whatever stands with him — the 
 sortie | gold: 133
 sortie | the party: a village headman is watching this one
 hut | Nozomi: up in 4 days · he will not come back whole
-evening 45 | Day 45 closed. 3 gold paid for supplies.
+evening 45 | Day 45 closed. 3 gold paid for supplies, 6 in wages.
 evening 45 | Kurogane pressed a settlement — its warning stands at 1.
 end | The season is over.
 dead | Takeshi
@@ -1512,7 +1572,7 @@ season | Day 7 of 180  ·  Week closes today  ·  no fight filed — today is th
 board | Cutthroat: 20 gold · posted today
 board | Posted on day 6 at 28 gold. A job pays less for every day it stands.
 sortie | gold: 20
-evening 7 | Day 7 closed. 12 gold paid for supplies.
+evening 7 | Day 7 closed. 12 gold paid for supplies, 6 in wages.
 evening 7 | The week passed with no work filed: the roster lost 0 honour.
 evening 7 | The promise was broken: the roster lost honour.
 evening 7 | Kurogane pressed a settlement — its warning stands at 1.
@@ -1526,7 +1586,7 @@ sortie | gold: 29
 sortie | the day: one day · 6 gold, 4 food, 4 water
 village | Higashi — pays nobody, pressed 1/2
 village | he has pressed it, 1 of 2
-evening 8 | Day 8 closed. 12 gold paid for supplies.
+evening 8 | Day 8 closed. 12 gold paid for supplies, 6 in wages.
 evening 8 | Setback: 27 gold was stolen from the treasury.
 strip | Day 9 of 180
 strip | gold · 58 days
@@ -1539,7 +1599,7 @@ sortie | The head of Duelist — Temple-Burner
 sortie | Duelist — Temple-Burner, and whatever stands with him — an ordinary day.
 sortie | gold: 70
 sortie | the party: a temple priest is watching this one
-evening 9 | Day 9 closed. 12 gold paid for supplies.
+evening 9 | Day 9 closed. 12 gold paid for supplies, 6 in wages.
 strip | Day 10 of 180
 strip | gold · 55 days
 season | Day 10 of 180  ·  Week closes in 4 days  ·  no fight filed — 4 days  ·  Heads 0/3 — 3 open the last night  ·  Province 0/6 · he moves in 4 days
@@ -1548,14 +1608,14 @@ board | Collector: 18 gold · standing, reduced fee · the last day
 board | Posted on day 9 at 24 gold. A job pays less for every day it stands.
 sortie | Cutthroat and Collector — an ordinary day.
 sortie | gold: 81
-evening 10 | Day 10 closed. 12 gold paid for supplies.
+evening 10 | Day 10 closed. 12 gold paid for supplies, 6 in wages.
 strip | Day 11 of 180
 strip | gold · 52 days
 season | Day 11 of 180  ·  Week closes in 3 days  ·  no fight filed — 3 days  ·  Heads 0/3 — 3 open the last night  ·  Province 0/6 · he moves in 3 days
 board | Cutthroat: 24 gold · posted today
 board | Cutthroat and Collector: 61 gold · standing, reduced fee · the last day
 board | Posted on day 10 at 81 gold. A job pays less for every day it stands.
-evening 11 | Day 11 closed. 12 gold paid for supplies.
+evening 11 | Day 11 closed. 12 gold paid for supplies, 6 in wages.
 evening 11 | The promise was broken: the roster lost honour.
 strip | Day 12 of 180
 strip | gold · 49 days
@@ -1567,7 +1627,7 @@ sortie | gold: 31
 patron | The temple, cold: charms ×1.10
 hut | Sato: honour 24 of 100 · will 50 · standing since day 11
 hut | No chat is being read about him, so nobody outside speaks for him. The yard decides when the day closes.
-evening 12 | Day 12 closed. 12 gold paid for supplies.
+evening 12 | Day 12 closed. 12 gold paid for supplies, 6 in wages.
 evening 12 | The tribunal found against Sato. He took his own life.
 strip | Day 13 of 180
 strip | gold · 46 days
@@ -1583,7 +1643,7 @@ sortie | The head of Senior Student — Blind Fury
 sortie | Senior Student — Blind Fury, and whatever stands with him — the roster should prepare.
 sortie | gold: 134
 hut | Kaede: honour 24 of 100 · will 50 · standing since day 12
-evening 13 | Day 13 closed. 9 gold paid for supplies.
+evening 13 | Day 13 closed. 9 gold paid for supplies, 6 in wages.
 evening 13 | The tribunal found against Kaede. He took his own life.
 strip | Day 14 of 180
 strip | gold · 44 days
@@ -1596,7 +1656,7 @@ sortie | gold: 35
 sortie | the day: one day · 6 gold, 2 food, 2 water
 sortie | the party: 2 going, of at most 4
 hut | Michi: honour 24 of 100 · will 50 · standing since day 13
-evening 14 | Day 14 closed. 6 gold paid for supplies.
+evening 14 | Day 14 closed. 6 gold paid for supplies, 6 in wages.
 evening 14 | The week passed with no work filed: the roster lost 5 honour.
 evening 14 | Kurogane pressed a settlement — its warning stands at 2.
 evening 14 | The tribunal pardoned Michi.
@@ -1610,7 +1670,7 @@ sortie | gold: 27
 village | Higashi — pays nobody, pressed 2/2
 village | he has pressed it, 2 of 2
 hut | Kenji: honour 24 of 100 · will 50 · standing since day 14
-evening 15 | Day 15 closed. 6 gold paid for supplies.
+evening 15 | Day 15 closed. 6 gold paid for supplies, 6 in wages.
 evening 15 | The promise was broken: the roster lost honour.
 evening 15 | The tribunal found against Kenji. He took his own life.
 strip | Day 16 of 180
@@ -1623,7 +1683,7 @@ sortie | gold: 26
 sortie | the day: one day · 6 gold, 1 food, 1 water
 sortie | the party: 1 going, of at most 4
 patron | The merchant guild, hostile: prices ×1.10
-evening 16 | Day 16 closed. 3 gold paid for supplies.
+evening 16 | Day 16 closed. 3 gold paid for supplies, 6 in wages.
 strip | Day 17 of 180
 strip | gold · 38 days
 season | Day 17 of 180  ·  Week closes in 4 days  ·  no fight filed — 4 days  ·  Heads 0/3 — 3 open the last night  ·  Province 0/6 · he moves in 4 days
@@ -1634,13 +1694,13 @@ sortie | The head of Kabukimono — Night-Walker
 sortie | Kabukimono — Night-Walker, and whatever stands with him — the roster should prepare.
 sortie | gold: 157
 sortie | the party: the regional lord is watching this one
-evening 17 | Day 17 closed. 3 gold paid for supplies.
+evening 17 | Day 17 closed. 3 gold paid for supplies, 6 in wages.
 strip | Day 18 of 180
 strip | gold · 37 days
 season | Day 18 of 180  ·  Week closes in 3 days  ·  no fight filed — 3 days  ·  Heads 0/3 — 3 open the last night  ·  Province 0/6 · he moves in 3 days
 board | Collector calls you to a duel: 20 gold · standing, reduced fee · the last day
 board | Posted on day 17 at 26 gold. A job pays less for every day it stands.
-evening 18 | Day 18 closed. 3 gold paid for supplies.
+evening 18 | Day 18 closed. 3 gold paid for supplies, 6 in wages.
 strip | Day 19 of 180
 strip | gold · 35 days
 season | Day 19 of 180  ·  Week closes in 2 days  ·  no fight filed — 2 days  ·  Heads 0/3 — 3 open the last night  ·  Province 0/6 · he moves in 2 days
@@ -1648,7 +1708,7 @@ board | Duelist and Collector: 100 gold · posted today
 board | Posted on day 18 at 27 gold. A job pays less for every day it stands.
 sortie | Duelist and Collector — an ordinary day.
 sortie | gold: 100
-evening 19 | Day 19 closed. 3 gold paid for supplies.
+evening 19 | Day 19 closed. 3 gold paid for supplies, 6 in wages.
 evening 19 | The promise was broken: the roster lost honour.
 strip | Day 20 of 180
 strip | gold · 34 days
@@ -1657,7 +1717,7 @@ board | Collector: 32 gold · posted today
 board | Duelist and Collector: 75 gold · standing, reduced fee · the last day
 board | Posted on day 19 at 100 gold. A job pays less for every day it stands.
 patron | The clerk's office, cold: work pays ×0.94
-evening 20 | Day 20 closed. 3 gold paid for supplies.
+evening 20 | Day 20 closed. 3 gold paid for supplies, 6 in wages.
 strip | Day 21 of 180
 strip | gold · 32 days
 season | Day 21 of 180  ·  Week closes today  ·  no fight filed — today is the last day  ·  Heads 0/3 — 3 open the last night  ·  Province 0/6 · he moves today
@@ -1667,7 +1727,7 @@ sortie | The head of Senior Student — Silent Step
 sortie | Senior Student — Silent Step, and whatever stands with him — men do not always come back from this one.
 sortie | gold: 162
 sortie | the party: a village headman is watching this one
-evening 21 | Day 21 closed. 3 gold paid for supplies.
+evening 21 | Day 21 closed. 3 gold paid for supplies, 6 in wages.
 evening 21 | The week passed with no work filed: the roster lost 5 honour.
 evening 21 | Kurogane took a settlement.
 strip | Day 22 of 180
@@ -1678,7 +1738,7 @@ board | Posted on day 21 at 30 gold. A job pays less for every day it stands.
 sortie | 2 Collectors — an ordinary day.
 sortie | gold: 85
 village | Higashi — Kurogane's, 0/3 contracts
-evening 22 | Day 22 closed. 3 gold paid for supplies.
+evening 22 | Day 22 closed. 3 gold paid for supplies, 6 in wages.
 evening 22 | Setback: 5 gold was stolen from the treasury.
 strip | Day 23 of 180
 strip | gold · 28 days
@@ -1686,7 +1746,7 @@ season | Day 23 of 180  ·  Week closes in 5 days  ·  no fight filed — 5 days
 board | Cutthroat: 28 gold · posted today
 board | 2 Collectors: 64 gold · standing, reduced fee · the last day
 board | Posted on day 22 at 85 gold. A job pays less for every day it stands.
-evening 23 | Day 23 closed. 3 gold paid for supplies.
+evening 23 | Day 23 closed. 3 gold paid for supplies, 6 in wages.
 evening 23 | The promise was broken: the roster lost honour.
 strip | Day 24 of 180
 strip | gold · 27 days
@@ -1695,7 +1755,7 @@ board | Collector: 34 gold · posted today
 board | Cutthroat: 21 gold · standing, reduced fee · the last day
 board | Posted on day 23 at 28 gold. A job pays less for every day it stands.
 sortie | gold: 34
-evening 24 | Day 24 closed. 3 gold paid for supplies.
+evening 24 | Day 24 closed. 3 gold paid for supplies, 6 in wages.
 strip | Day 25 of 180
 strip | gold · 25 days
 season | Day 25 of 180  ·  Week closes in 3 days  ·  no fight filed — 3 days  ·  Heads 0/3 — 3 open the last night  ·  Province 0/7 · he moves in 3 days
@@ -1704,19 +1764,19 @@ board | Posted on day 24 at 34 gold. A job pays less for every day it stands.
 sortie | The head of Senior Student — Nine Wounds
 sortie | Senior Student — Nine Wounds, and whatever stands with him — the roster should prepare.
 sortie | gold: 149
-evening 25 | Day 25 closed. 3 gold paid for supplies.
+evening 25 | Day 25 closed. 3 gold paid for supplies, 6 in wages.
 strip | Day 26 of 180
 strip | gold · 24 days
 season | Day 26 of 180  ·  Week closes in 2 days  ·  no fight filed — 2 days  ·  Heads 0/3 — 3 open the last night  ·  Province 0/7 · he moves in 2 days
 board | Cutthroat: 30 gold · posted today
 board | Collector calls you to a duel: 26 gold · standing, reduced fee · the last day
 board | Posted on day 25 at 35 gold. A job pays less for every day it stands.
-evening 26 | Day 26 closed. 3 gold paid for supplies.
+evening 26 | Day 26 closed. 3 gold paid for supplies, 6 in wages.
 strip | Day 27 of 180
 strip | gold · 22 days
 season | Day 27 of 180  ·  Week closes in 1 day  ·  no fight filed — 1 day  ·  Heads 0/3 — 3 open the last night  ·  Province 0/7 · he moves in 1 day
 board | Posted on day 26 at 30 gold. A job pays less for every day it stands.
-evening 27 | Day 27 closed. 3 gold paid for supplies.
+evening 27 | Day 27 closed. 3 gold paid for supplies, 6 in wages.
 evening 27 | The promise was broken: the roster lost honour.
 strip | Day 28 of 180
 strip | gold · 21 days
@@ -1726,7 +1786,7 @@ board | Posted on day 27 at 34 gold. A job pays less for every day it stands.
 sortie | Collector and Duelist — an ordinary day.
 sortie | gold: 99
 patron | The clerk's office, hostile: work pays ×0.88
-evening 28 | Day 28 closed. 3 gold paid for supplies.
+evening 28 | Day 28 closed. 3 gold paid for supplies, 6 in wages.
 evening 28 | The week passed with no work filed: the roster lost 5 honour.
 evening 28 | Kurogane pressed a settlement — its warning stands at 1.
 strip | Day 29 of 180
@@ -1741,7 +1801,7 @@ sortie | gold: 163
 sortie | the party: the clerk's office is watching this one
 village | Shioya — pays nobody, pressed 1/2
 hut | Michi: honour 2 of 100 · will 50 · standing since day 28
-evening 29 | Day 29 closed. 3 gold paid for supplies.
+evening 29 | Day 29 closed. 3 gold paid for supplies, 6 in wages.
 evening 29 | The tribunal found against Michi. He took his own life.
 turning point | day 3: A bounty was accepted and not brought in. The office files a broken promise under the school's own name.
 turning point | day 7: A bounty was accepted and not brought in. The office files a broken promise under the school's own name.
@@ -1795,7 +1855,7 @@ village | Asagiri — Kurogane's, 0/3 contracts
 patron | The clerk's office, neutral: work pays ×1.00
 patron | The merchant guild, neutral: prices ×1.00
 patron | The temple, neutral: charms ×1.00
-evening 7 | Day 7 closed. 0 gold paid for supplies.
+evening 7 | Day 7 closed. 0 gold paid for supplies, 5 in wages.
 evening 7 | The payroll could not be met: Physician walked out.
 evening 7 | The week passed with no work filed: the roster lost 0 honour.
 evening 7 | The promise was broken: the roster lost honour.
@@ -2101,39 +2161,39 @@ end | The season is over and the last night is waiting.
 bout | 1 of 5: 2 Senior Students
 after bout 1 | Bout 1 is won
 after bout 1 | The party came back on its feet.
-after bout 1 | Ayame: Walked back unhurt.
-after bout 1 | Kenji: Walked back unhurt.
-after bout 1 | Sora: Walked back unhurt.
-after bout 1 | Ren: Walked back unhurt.
+after bout 1 | Ayame: Walked back on his feet.
+after bout 1 | Kenji: Walked back on his feet.
+after bout 1 | Sora: Walked back on his feet.
+after bout 1 | Ren: Walked back on his feet.
 bout | 2 of 5: 3 Senior Students
 after bout 2 | Bout 2 is won
 after bout 2 | The party came back on its feet.
-after bout 2 | Ayame: Walked back unhurt.
-after bout 2 | Kenji: Walked back unhurt.
-after bout 2 | Sora: Walked back unhurt.
-after bout 2 | Ren: Walked back unhurt.
+after bout 2 | Ayame: Walked back on his feet.
+after bout 2 | Kenji: Walked back on his feet.
+after bout 2 | Sora: Walked back on his feet.
+after bout 2 | Ren: Walked back on his feet.
 bout | 3 of 5: 3 Senior Students
 after bout 3 | Bout 3 is won
 after bout 3 | The party came back on its feet.
-after bout 3 | Ayame: Walked back unhurt.
-after bout 3 | Kenji: Walked back unhurt.
-after bout 3 | Sora: Walked back unhurt.
-after bout 3 | Ren: Walked back unhurt.
+after bout 3 | Ayame: Walked back on his feet.
+after bout 3 | Kenji: Walked back on his feet.
+after bout 3 | Sora: Walked back on his feet.
+after bout 3 | Ren: Walked back on his feet.
 bout | 4 of 5: 4 Senior Students
 after bout 4 | Bout 4 is won
 after bout 4 | The party came back on its feet.
-after bout 4 | Ayame: Walked back unhurt.
-after bout 4 | Kenji: Walked back unhurt.
-after bout 4 | Sora: Walked back unhurt.
-after bout 4 | Ren: Walked back unhurt.
+after bout 4 | Ayame: Walked back on his feet.
+after bout 4 | Kenji: Walked back on his feet.
+after bout 4 | Sora: Walked back on his feet.
+after bout 4 | Ren: Walked back on his feet.
 bout | 5 of 5: Kurogane
 after bout 5 | Bout 5 is won
 after bout 5 | The party came back on its feet.
 after bout 5 | Five bouts, one night. The licensing of the province is yours.
-after bout 5 | Ayame: Walked back unhurt.
-after bout 5 | Kenji: Walked back unhurt.
-after bout 5 | Sora: Walked back unhurt.
-after bout 5 | Ren: Walked back unhurt.
+after bout 5 | Ayame: Walked back on his feet.
+after bout 5 | Kenji: Walked back on his feet.
+after bout 5 | Sora: Walked back on his feet.
+after bout 5 | Ren: Walked back on his feet.
 end | Five bouts, one night, and the licensing of the province is yours.
 
 ## the last night, lost
