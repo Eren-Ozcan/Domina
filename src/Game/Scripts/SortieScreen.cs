@@ -187,7 +187,8 @@ public sealed partial class SortieScreen : CanvasLayer
             Text = SortieText.WhoWalksOut.ToString(),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
         });
-        _heading.AddChild(UiKit.Counter(SortieText.Chosen.ToString(), _party.Count, _seats.Most));
+        _heading.AddChild(UiKit.Counter(
+            _party.Count, _seats.Most, SortieText.OfChosen.With(("limit", _seats.Most))));
 
         FillList();
         Judge();

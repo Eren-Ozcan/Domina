@@ -27,7 +27,7 @@ internal static class TribunalText
     public static readonly Phrase CalledRonin =
         Phrase.Todo("The chat has called him ronin — {ronin} to {bushi}. The verdict falls when the day closes.");
 
-    public static readonly Phrase Count = Phrase.Todo("{bushi} bushi, {ronin} ronin");
+    public static readonly Phrase Count = Phrase.Todo("{bushi} bushi, {ronin} ronin · open for {ran}");
     public static readonly Phrase Strip = Phrase.Todo("vote {ran} · {bushi} bushi, {ronin} ronin");
     public static readonly Phrase StripShort = Phrase.Todo("vote {bushi}–{ronin}");
 

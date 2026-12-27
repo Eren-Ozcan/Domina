@@ -64,7 +64,7 @@ public sealed class TermFile(string path)
     {
         if (!Exists)
         {
-            return LoadResult.Failed("The slot is empty.");
+            return LoadResult.Failed(new LoadWarning(LoadTrouble.EmptySlot));
         }
 
         // A game closed between the two halves of the old swap left the save under the name it was written to.
@@ -80,7 +80,7 @@ public sealed class TermFile(string path)
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
         {
             // Held by another program, and not broken: opening the copy instead would cost the player a day.
-            return LoadResult.Failed($"The term could not be opened: {problem.Message}");
+            return LoadResult.Failed(new LoadWarning(LoadTrouble.CannotOpen) { Problem = problem.Message });
         }
 
         return DojoSaveFile.LoadWithBackup(text, backup);

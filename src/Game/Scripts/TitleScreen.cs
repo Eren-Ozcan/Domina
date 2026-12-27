@@ -1,6 +1,7 @@
-using System.Globalization;
 using Domina.Core.Dojo;
 using Domina.Core.Dojo.Save;
+using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -140,7 +141,7 @@ public sealed partial class TitleScreen : CanvasLayer
         VBoxContainer named = new() { SizeFlagsVertical = Control.SizeFlags.ShrinkEnd };
         named.AddThemeConstantOverride("separation", 6);
         named.AddChild(UiKit.OnNight("Domina", UiKit.PaperInk, 96, display: true));
-        Control term = UiKit.SectionLabel("One term of a fighting school", onNight: true);
+        Control term = UiKit.SectionLabel(TitleText.Subtitle.ToString(), onNight: true);
         term.AddThemeColorOverride("font_color", UiKit.OchreLit.Lerp(UiKit.PaperInk, 0.25f));
         named.AddChild(term);
         row.AddChild(named);
@@ -163,35 +164,33 @@ public sealed partial class TitleScreen : CanvasLayer
             SaveSlot.Current = kept;
             goesOn = true;
 
-            Button resume = new() { Text = "Continue" };
+            Button resume = new() { Text = TitleText.Continue.ToString() };
             resume.Pressed += () => Continued?.Invoke();
-            column.AddChild(Stacked(UiKit.Act(resume), Describe(dojo), UiKit.IndigoInk));
+            column.AddChild(Stacked(UiKit.Act(resume), TermLines.Standing(dojo), UiKit.IndigoInk));
         }
 
         // The kept terms stay reachable even when the newest one cannot be read: the others may be fine.
         if (SaveSlot.LastWritten() is not null)
         {
-            Button terms = new() { Text = "Terms kept" };
+            Button terms = new() { Text = SavesText.Title.ToString() };
             terms.Pressed += () => Keeping?.Invoke();
             column.AddChild(Stacked(UiKit.WayOut(terms), Kept(), Small));
         }
 
-        Button fresh = new() { Text = "A new term" };
+        Button fresh = new() { Text = TitleText.NewTerm.ToString() };
         fresh.Pressed += () => Opening?.Invoke();
         column.AddChild(Stacked(
             goesOn ? UiKit.WayOut(fresh) : UiKit.Act(fresh),
-            SaveSlot.FirstEmpty() is int free
-                ? $"a dojo, a name, a seed — it writes itself into slot {free}"
-                : "every slot is kept; one of them has to be written over",
+            TermLines.Opens(SaveSlot.FirstEmpty()),
             goesOn ? Small : UiKit.IndigoInk));
 
-        Button settings = new() { Text = "Settings" };
+        Button settings = new() { Text = TitleText.Settings.ToString() };
         settings.Pressed += () => Settings?.Invoke();
-        column.AddChild(Stacked(UiKit.WayOut(settings), "the picture, the hands, and reading it", Small));
+        column.AddChild(Stacked(UiKit.WayOut(settings), TitleText.SettingsHold.ToString(), Small));
 
-        Button leave = new() { Text = "Leave" };
+        Button leave = new() { Text = TitleText.Leave.ToString() };
         leave.Pressed += () => GetTree().Quit();
-        column.AddChild(Stacked(UiKit.WayOut(leave), "the term is saved at each dawn", Small));
+        column.AddChild(Stacked(UiKit.WayOut(leave), TitleText.SavedAtDawn.ToString(), Small));
 
         if (Warning is string warning && warning.Length > 0)
         {
@@ -212,24 +211,7 @@ public sealed partial class TitleScreen : CanvasLayer
             many += SaveSlot.Exists(slot) ? 1 : 0;
         }
 
-        return many == 1
-            ? "one kept · three slots"
-            : $"{many.ToString(CultureInfo.InvariantCulture)} kept · {SaveSlot.Slots.ToString(CultureInfo.InvariantCulture)} slots";
-    }
-
-    /// <summary>The term in the slot, in one line: where it stands and what it is holding.</summary>
-    private static string Describe(DojoState dojo)
-    {
-        int living = dojo.Roster.Living.Count();
-
-        return string.Format(
-            CultureInfo.InvariantCulture,
-            "{0} · day {1} of {2} · {3} on the roster · {4} gold",
-            dojo.Name,
-            dojo.Day,
-            dojo.Season.Tuning.Days,
-            living,
-            dojo.Resources.Gold);
+        return TermLines.Kept(many, SaveSlot.Slots);
     }
 
     /// <summary>An act with its consequence set under it rather than inside it.</summary>
@@ -256,9 +238,9 @@ public sealed partial class TitleScreen : CanvasLayer
             OffsetBottom = -63,
         };
         row.AddThemeConstantOverride("separation", 30);
-        row.AddChild(UiKit.Body("a sample build", Small, UiKit.NoteSize, wrap: false));
+        row.AddChild(UiKit.Body(TitleText.Build.ToString(), Small, UiKit.NoteSize, wrap: false));
         row.AddChild(UiKit.Body(
-            $"{SaveSlot.Slots.ToString(CultureInfo.InvariantCulture)} slots, each written at its own dawn",
+            TitleText.SlotsAtDawn.With(("slots", SaveSlot.Slots)),
             Small,
             UiKit.NoteSize,
             wrap: false));

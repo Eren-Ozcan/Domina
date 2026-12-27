@@ -55,8 +55,7 @@ public partial class ProseScanTests
     /// <summary>The screens whose sentences are not in phrases yet. A name is only ever taken off this list.</summary>
     private static readonly string[] Unconverted =
     [
-        "DojoHub.cs", "DojoScreen.cs", "NewTermScreen.cs", "PauseScreen.cs", "SaveSlot.cs", "SavesScreen.cs",
-        "SettingsScreen.cs", "TitleScreen.cs", "UiKit.cs", "Yard.cs",
+        "SettingsScreen.cs",
     ];
 
     /// <summary>
@@ -102,6 +101,36 @@ public partial class ProseScanTests
         // An analyser's rule and why it is silenced: said to whoever builds the game.
         ["ScreenCulture.cs"] =
             ["Usage", "CA2255", "The assembly is the game itself: Godot loads it and there is no Main to put this in."],
+
+        // The game's own name, and the names the carved blocks of the night are kept under.
+        ["TitleScreen.cs"] =
+        [
+            "Domina", "title night", "title path", "title trees", "title shade", "title foot", "title lantern", "Hall",
+            "Lamp", "Rack", "Board", "Gate", "NearLeft", "NearRight",
+        ],
+
+        // The names the clock is held under, a theme's word for a typeface, and what a fault is filed under in the
+        // journal, which is English in every language.
+        ["DojoHub.cs"] =
+        [
+            "arena", "focus", "introduction", "gate", "vote", "font", "day", "save", "expedition",
+            "the save loaded incompletely", "the fight the term was saved on could not be put together again",
+        ],
+
+        // The files of the faces, the theme's names of the controls and their states, and a piece of metadata.
+        ["UiKit.cs"] =
+        [
+            "ShipporiMinchoB1-Regular", "ShipporiMinchoB1-SemiBold", "ZenKakuGothicNew-Medium",
+            "Label", "Button", "ScrollContainer", "PanelContainer", "ProgressBar", "OptionButton", "LineEdit",
+            "font", "panel", "normal", "hover", "pressed", "disabled", "focus", "background", "fill", "clause",
+        ],
+
+        // The names the carved blocks of the yard are kept under.
+        ["Yard.cs"] =
+        [
+            "yard night", "yard path", "yard trees", "yard lantern", "Hall", "Lamp", "Hut", "Board", "Rack", "Post",
+            "Cart", "Ground", "Gate", "NearLeft", "NearRight",
+        ],
 
         // The key a stroke's picture marks its landing with.
         ["Strokes.cs"] = ["Land"],

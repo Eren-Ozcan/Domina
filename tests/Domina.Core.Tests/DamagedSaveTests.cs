@@ -130,9 +130,12 @@ public class DamagedSaveTests
         LoadResult loaded = DojoSaveFile.LoadWithBackup(today.ToJsonString(), yesterday);
 
         Assert.False(alone.Succeeded);
-        Assert.StartsWith("The save could not be restored", Assert.Single(alone.Warnings), StringComparison.Ordinal);
+        LoadWarning why = Assert.Single(alone.Warnings);
+        Assert.Equal(LoadTrouble.CannotRestore, why.Trouble);
+        Assert.NotEmpty(why.Problem);
         Assert.Equal(dojo.Day, loaded.State!.Day);
-        Assert.Equal(alone.Warnings[0], loaded.Warnings[1]);
+        Assert.Equal(new LoadWarning(LoadTrouble.OlderLoaded), loaded.Warnings[0]);
+        Assert.Equal(why, loaded.Warnings[1]);
     }
 
     /// <summary>A verdict on a man who did not load threw every time the day was closed, so it never closed.</summary>
@@ -148,7 +151,7 @@ public class DamagedSaveTests
         LoadResult loaded = DojoSaveFile.Load(file.ToJsonString());
 
         Assert.Null(loaded.State!.Tribunal.Standing);
-        Assert.Contains(loaded.Warnings, warning => warning.Contains("summons", StringComparison.Ordinal));
+        Assert.Contains(loaded.Warnings, warning => warning.Trouble == LoadTrouble.SummonsDropped);
         loaded.State.AdvanceDay();
         Assert.Equal(dojo.Day + 1, loaded.State.Day);
     }

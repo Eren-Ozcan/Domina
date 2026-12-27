@@ -7,6 +7,7 @@ using Domina.Core.Honor;
 using Domina.Core.Model;
 using Domina.Game.Combat;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -279,7 +280,7 @@ public sealed partial class DojoHub : Node
 
             if (renamed > 0)
             {
-                NamesTaken($"A viewer's name you block was on {Words.Men(renamed)}. Nobody goes by it now.");
+                NamesTaken(HubText.BlockedNameWasOn.With(("n", renamed)));
             }
         }
     }
@@ -299,7 +300,7 @@ public sealed partial class DojoHub : Node
         {
             yard.PostChat(null);
             yard.ClearNotices();
-            yard.Post("A name was taken off", line, "now");
+            yard.Post(HubText.NameTakenOff.ToString(), line, HubText.Now.ToString());
         }
 
         _screen?.Refresh();
@@ -312,7 +313,7 @@ public sealed partial class DojoHub : Node
 
         if (now is not null)
         {
-            NamesTaken($"The man goes by {now} now, and that viewer is not drawn again until the game closes.");
+            NamesTaken(HubText.ManGoesBy.With(("name", now)));
         }
 
         return now;
@@ -406,7 +407,8 @@ public sealed partial class DojoHub : Node
 
             if (!stays)
             {
-                _yard?.Post("The gateway is empty", "The viewer took his name back, and the man went with it.", "now");
+                _yard?.Post(
+                    HubText.GatewayEmpty.ToString(), HubText.TookHisNameBack.ToString(), HubText.Now.ToString());
             }
         }
 
@@ -462,7 +464,9 @@ public sealed partial class DojoHub : Node
             if (_chat.VoteStage == ChatVoteStage.Over && _dojo is DojoState dojo)
             {
                 _yard?.Post(
-                    "The vote is over", TribunalModel.Describe(dojo, ChatVoteStage.Over).Tally, "now");
+                    HubText.VoteOver.ToString(),
+                    TribunalModel.Describe(dojo, ChatVoteStage.Over).Tally,
+                    HubText.Now.ToString());
             }
         }
 
@@ -619,7 +623,7 @@ public sealed partial class DojoHub : Node
                 dojo.RecordFault("day", broken);
                 Save();
                 _clock.Pause();
-                log.Add("The day could not be closed; the clock stopped. It is in the journal.");
+                log.Add(HubText.DayBroken.ToString());
                 break;
             }
 
@@ -635,7 +639,7 @@ public sealed partial class DojoHub : Node
                 // Said out loud: the player has to know the flow stopped on purpose rather than
                 // wonder whether he paused it himself somewhere.
                 _clock.Pause();
-                log.Add("The clock stopped here.");
+                log.Add(HubText.ClockStopped.ToString());
                 break;
             }
         }
@@ -660,11 +664,11 @@ public sealed partial class DojoHub : Node
         // in it rather than on the board's sheet when a day turns (design canvas → 7b).
         if (_yard is YardScreen yard && IsInstanceValid(yard))
         {
-            string hour = $"day {dojo.Day.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+            string hour = HubText.OnDay.With(("day", dojo.Day));
 
             foreach (string told in log)
             {
-                yard.Post("The day closed", told, hour);
+                yard.Post(HubText.DayClosed.ToString(), told, hour);
             }
         }
 
@@ -834,19 +838,20 @@ public sealed partial class DojoHub : Node
         LoadResult result = SaveSlot.Load();
         if (result.State is not DojoState dojo)
         {
-            ShowTitle(string.Join('\n', result.Warnings));
+            ShowTitle(LoadLines.Say(result.Warnings));
             return;
         }
 
         // Merge-on-load must not stay silent: a save that loaded incompletely says so in the day
         // screen's report, and the player sees what he lost (GDD §2).
-        _report = result.Warnings.Count == 0 ? null : string.Join('\n', result.Warnings);
+        _report = result.Warnings.Count == 0 ? null : LoadLines.Say(result.Warnings);
 
         // And it goes into the journal as a fault: what a save could not carry is the kind of thing
-        // that shows up as a strange run three days later, and by then nothing remembers why.
+        // that shows up as a strange run three days later, and by then nothing remembers why. The journal keeps
+        // the core's English line, whatever the screen speaks.
         if (result.Warnings.Count > 0)
         {
-            dojo.RecordFault("save", "the save loaded incompletely", result.Warnings);
+            dojo.RecordFault("save", "the save loaded incompletely", result.Warnings.Select(lost => lost.ToString()));
         }
 
         // A term saved under another set of the trial's rules goes on under this build's, and its journal says from where.
@@ -1063,7 +1068,10 @@ public sealed partial class DojoHub : Node
 
         _unwritten = written || _yard is not YardScreen yard || !IsInstanceValid(yard)
             ? null
-            : yard.Post("The term was not written down", $"Slot {SaveSlot.Current} could not be written. Your last save stands.", "now");
+            : yard.Post(
+                HubText.NotWritten.ToString(),
+                HubText.SlotNotWritten.With(("slot", SaveSlot.Current)),
+                HubText.Now.ToString());
         return written;
     }
 
@@ -1376,7 +1384,7 @@ public sealed partial class DojoHub : Node
             // is left standing and the failure is filed with the fight's own seed beside it.
             hurt.ComeHome();
             hurt.RecordFault("expedition", broken);
-            return Homecoming.Only("The expedition's books could not be closed. It is in the journal.");
+            return Homecoming.Only(HubText.BooksBroken.ToString());
         }
     }
 
@@ -1418,7 +1426,7 @@ public sealed partial class DojoHub : Node
         }
 
         dojo.ComeHome();
-        _report = string.Join('\n', new[] { _report, "A party was out when the game closed, and its fight could not be finished. The men are home." }.OfType<string>());
+        _report = string.Join('\n', new[] { _report, HubText.FightLost.ToString() }.OfType<string>());
         Save();
         return false;
     }
@@ -1442,7 +1450,7 @@ public sealed partial class DojoHub : Node
 
         Button back = new()
         {
-            Text = "Back through the gate",
+            Text = HubText.BackThroughTheGate.ToString(),
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
             SizeFlagsVertical = Control.SizeFlags.ShrinkEnd,
             CustomMinimumSize = new Vector2(420, 76),
@@ -1613,7 +1621,8 @@ public sealed partial class DojoHub : Node
             {
                 if (Save())
                 {
-                    _yard?.Post("The term was written down", $"It is kept in slot {SaveSlot.Current}.", "now");
+                    _yard?.Post(
+                        HubText.Written.ToString(), HubText.KeptInSlot.With(("slot", SaveSlot.Current)), HubText.Now.ToString());
                 }
 
                 CloseStopped();
@@ -1706,16 +1715,14 @@ public sealed partial class DojoHub : Node
             {
                 // The sheet refuses the act when there is no bed, so this is a bed lost while it was open.
                 _leftWaitingOn = dojo.Day;
-                _yard?.Post("Nobody was let in", "There is no mat for him. He goes on standing at the gate.", "dusk");
+                _yard?.Post(HubText.NobodyLetIn.ToString(), HubText.NoMat.ToString(), HubText.Dusk.ToString());
                 return;
             }
 
             RefreshStrip();
             RefreshYardMen();
             _yard?.Post(
-                "Someone was let in",
-                $"{man.Name} sleeps in the hut tonight, and eats from the store tomorrow.",
-                "dusk");
+                HubText.LetIn.ToString(), HubText.SleepsInTheHut.With(("name", man.Name)), HubText.Dusk.ToString());
         };
 
         gate.LeftWaiting = () =>
@@ -1730,9 +1737,7 @@ public sealed partial class DojoHub : Node
             Save();
             CloseGate();
             _yard?.Post(
-                "Someone was sent away",
-                $"{arrival.Man.Name} walked back down the road. The store holds.",
-                "dusk");
+                HubText.SentAway.ToString(), HubText.WalkedBack.With(("name", arrival.Man.Name)), HubText.Dusk.ToString());
         };
 
         gate.Struck = () =>
@@ -1740,7 +1745,7 @@ public sealed partial class DojoHub : Node
             // The sheet opens again on the same man in the next frame, under the name he has now.
             if (_chat.StrikeAtGate() is string now)
             {
-                NamesTaken($"The man at the gate goes by {now} now, and that viewer is not drawn again until the game closes.");
+                NamesTaken(HubText.ManAtTheGateGoesBy.With(("name", now)));
             }
         };
 
@@ -2010,17 +2015,7 @@ public sealed partial class DojoHub : Node
             return;
         }
 
-        _hourLabel.Text = _clock.IsHeldBy(VoteHold)
-            ? "the day waits for the vote"
-            : _clock.IsHeld
-            ? "the yard waits for you"
-            : _clock.Speed switch
-            {
-                ClockSpeed.Normal => "the hour turns",
-                ClockSpeed.Fast => "the hour turns · 2x",
-                ClockSpeed.Fastest => "the hour turns · 4x",
-                _ => "the hour is held",
-            };
+        _hourLabel.Text = HubLines.Hour(_clock.IsHeldBy(VoteHold), _clock.IsHeld, _clock.Speed);
 
         foreach ((ColorRect mark, ClockSpeed speed) in _speedMarks)
         {

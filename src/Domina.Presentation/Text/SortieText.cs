@@ -62,9 +62,9 @@ internal static class SortieText
     public static readonly Phrase RoadUnread = Phrase.Todo(
         "The hut has not read this road. The band above is all that can be known before the gate opens.");
 
-    // The men to pick from. "chosen" ends the count beside the heading: "2 of 4 chosen".
+    // The men to pick from. OfChosen follows the count of them, which is set larger: "2 of 4 chosen".
     public static readonly Phrase WhoWalksOut = Phrase.Todo("Who walks out");
-    public static readonly Phrase Chosen = Phrase.Todo("chosen");
+    public static readonly Phrase OfChosen = Phrase.Todo("of {limit} chosen");
     public static readonly Phrase NobodyLeft = Phrase.Todo("Nobody left on the roster.");
     public static readonly Phrase Power = Phrase.Todo("power {power:0}");
     public static readonly Phrase InInfirmary = Phrase.Todo("infirmary, {n:day|days}");

@@ -1,6 +1,6 @@
-using System.Globalization;
 using Domina.Core.Dojo;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -81,58 +81,45 @@ public sealed partial class PauseScreen : CanvasLayer
         stack.CustomMinimumSize = new Vector2(440, 0);
         stack.AddThemeConstantOverride("separation", 10);
 
-        Button on = new() { Text = "Let the day run on" };
+        Button on = new() { Text = PauseText.RunOn.ToString() };
         on.Pressed += () => Resumed?.Invoke();
         Control resume = Stacked(UiKit.Act(on), RunOn(), UiKit.IndigoInk);
         _runOn = resume.GetChild<Label>(1);
         stack.AddChild(resume);
 
-        Button write = new() { Text = "Write the term down" };
+        Button write = new() { Text = PauseText.WriteDown.ToString() };
         write.Pressed += () => Wrote?.Invoke();
         stack.AddChild(Stacked(
             UiKit.WayOut(write),
-            $"slot {SaveSlot.Current} · it is written at every dawn as well",
+            PauseText.WrittenInSlot.With(("slot", SaveSlot.Current)),
             UiKit.NightMuted));
 
-        Button leave = new() { Text = "Leave for the title" };
+        Button leave = new() { Text = PauseText.Leave.ToString() };
         leave.Pressed += () => Left?.Invoke();
-        stack.AddChild(Stacked(UiKit.WayOut(leave), "the term is written down first", UiKit.NightMuted));
+        stack.AddChild(Stacked(UiKit.WayOut(leave), PauseText.WrittenFirst.ToString(), UiKit.NightMuted));
 
-        Button settings = new() { Text = "Settings" };
+        Button settings = new() { Text = TitleText.Settings.ToString() };
         settings.Pressed += () => Settings?.Invoke();
-        stack.AddChild(Stacked(UiKit.WayOut(settings), "the picture, the hands, the chat, and reading it", UiKit.NightMuted));
+        stack.AddChild(Stacked(UiKit.WayOut(settings), PauseText.SettingsHold.ToString(), UiKit.NightMuted));
 
         // The one act here that cannot be taken back is asked about on a sheet of its own.
-        Button give = new() { Text = "Abandon the term" };
+        Button give = new() { Text = PauseText.Abandon.ToString() };
         give.Pressed += () => CutConfirm.Ask(
             page,
-            $"Abandoning {Dojo.Name}",
-            Cost(),
-            "Abandon it",
-            "Keep the term",
+            PauseText.Abandoning.With(("school", Dojo.Name)),
+            TermLines.GivenUp(Dojo),
+            PauseText.AbandonIt.ToString(),
+            PauseText.KeepTheTerm.ToString(),
             () => Abandoned?.Invoke());
-        stack.AddChild(Stacked(UiKit.Cut(give), Cost(), UiKit.NightMuted));
+        stack.AddChild(Stacked(UiKit.Cut(give), TermLines.GivenUp(Dojo), UiKit.NightMuted));
     }
 
     /// <summary>Prints the keys again; the settings sheet opens over this one and can change them.</summary>
     public void Reword() => _runOn.Text = RunOn();
 
     /// <summary>The ways to let the day run on, with the keys as they are set now.</summary>
-    private static string RunOn() =>
-        $"{Hands.KeyName(HandAct.StopTheWorld)}, pad {Hands.ButtonName(HandAct.StopTheWorld)}, "
-        + "or click anywhere in the yard";
-
-    /// <summary>What giving the term up costs, counted in the things it is made of.</summary>
-    private string Cost()
-    {
-        int men = Dojo.Roster.Living.Count();
-
-        return string.Format(
-            CultureInfo.InvariantCulture,
-            "{0}, {1} and the seed are gone. The slot is freed.",
-            Words.Days(Dojo.Day),
-            Words.Men(men));
-    }
+    private static string RunOn() => PauseText.RunOnWith.With(
+        ("key", Hands.KeyName(HandAct.StopTheWorld)), ("button", Hands.ButtonName(HandAct.StopTheWorld)));
 
     /// <summary>An act with its consequence set under it rather than inside it.</summary>
     private static Control Stacked(Button act, string clause, Color colour)

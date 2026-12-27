@@ -158,4 +158,17 @@ public class PhraseTests
         Assert.Equal("Ilık", Speech.Capital("ılık", Language.Turkish));
         Assert.Equal(string.Empty, Speech.Capital(string.Empty));
     }
+
+    [Fact]
+    public void AHeadingInCapitalsIsTheLanguagesOwn()
+    {
+        Assert.Equal("THE THROWING SLOT — ONE THING ONLY", Speech.Upper("The throwing slot — one thing only"));
+        Assert.Equal("Ō-YOROI", Speech.Upper("Ō-yoroi"));
+        Assert.Equal("İKİ KILIÇ", Speech.Upper("iki kılıç", Language.Turkish));
+
+        using (OneLanguageAtATime.Speak(Language.Turkish))
+        {
+            Assert.Equal("İŞ", Speech.Upper("iş"));
+        }
+    }
 }

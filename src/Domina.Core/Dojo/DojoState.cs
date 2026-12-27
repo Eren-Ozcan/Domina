@@ -2819,7 +2819,7 @@ public sealed class DojoState
     /// from before 2026-12-24 could have, keeps the first of them, and the player is told which he lost.
     /// </remarks>
     /// <param name="warnings">Where the loader tells the player what was dropped.</param>
-    internal void VerifyPosts(ICollection<string> warnings)
+    internal void VerifyPosts(ICollection<Save.LoadWarning> warnings)
     {
         HashSet<WarriorId> placed = [];
         foreach ((StaffRole role, WarriorId? master) in Staff.Posts.ToList())
@@ -2837,7 +2837,7 @@ public sealed class DojoState
             else if (!placed.Add(id))
             {
                 Staff.Remove(role);
-                warnings.Add($"{entry.Name} can hold only one post now; one of his others ({role}) stands empty.");
+                warnings.Add(new Save.LoadWarning(Save.LoadTrouble.PostEmptied) { Name = entry.Name, Post = role });
             }
         }
 

@@ -1,5 +1,6 @@
 using Domina.Core.Model;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -311,7 +312,7 @@ public static class UiKit
 
         head.AddChild(named);
 
-        back.Text = back.Text.Length > 0 ? back.Text : "back to the yard ×";
+        back.Text = back.Text.Length > 0 ? back.Text : KitText.BackToTheYard.ToString();
         SheetHold.MarkCorner(back);
 
         // As tall as its own word and no taller, however many lines the heading beside it takes.
@@ -463,14 +464,13 @@ public static class UiKit
     public static Button Strike(Action strike)
     {
         ArgumentNullException.ThrowIfNull(strike);
-        Button button = new() { Text = "Strike this name" };
+        Button button = new() { Text = KitText.Strike.ToString() };
         button.Pressed += strike;
         return WayOut(button);
     }
 
     /// <summary>What <see cref="Strike"/> does, for the line that says it.</summary>
-    public const string StrikeClause =
-        "The man takes a name of the game's at once, and this viewer is not drawn again until the game closes.";
+    public static string StrikeClause => KitText.StrikeClause.ToString();
 
     /// <summary>The colour the state of the chat is written in, on the night.</summary>
     public static Color ChatColour(ChatMood? mood) => mood switch
@@ -564,7 +564,11 @@ public static class UiKit
     /// player has to read. The count says the same thing in two characters, and it is the one piece of
     /// the reference game's gating that we had in the model and never put on screen.
     /// </remarks>
-    public static Control Counter(string label, int count, int limit, Color? color = null)
+    /// <param name="count">How many are chosen; it is set larger than the rest.</param>
+    /// <param name="limit">How many there can be.</param>
+    /// <param name="after">What follows the figure, whole: "of 3 chosen".</param>
+    /// <param name="color">The figure's ink; it follows the count when it is not given.</param>
+    public static Control Counter(int count, int limit, string after, Color? color = null)
     {
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 7);
@@ -573,7 +577,7 @@ public static class UiKit
             color ?? (count == limit ? Ink : Muted),
             FigureSize,
             display: true));
-        row.AddChild(Note($"of {limit.ToString(System.Globalization.CultureInfo.InvariantCulture)} {label}", wrap: false));
+        row.AddChild(Note(after, wrap: false));
         return row;
     }
 
@@ -659,7 +663,7 @@ public static class UiKit
 
         VBoxContainer inside = Padded(quoted, 24, 14);
         inside.AddThemeConstantOverride("separation", 4);
-        inside.AddChild(Letterspaced("what was ordered", Muted, NoteSize));
+        inside.AddChild(Letterspaced(KitText.WhatWasOrdered.ToString(), Muted, NoteSize));
         inside.AddChild(OnPaper(ordered, Brick, HeadSize + 2, display: true));
         inside.AddChild(Body(struckBy, Muted, NoteSize));
         return column;
@@ -913,7 +917,7 @@ public static class UiKit
             caption.AddChild(Emblem(mark, Muted, NoteSize));
         }
 
-        Label named = Body(name.ToUpperInvariant(), Muted, NoteSize, wrap: false);
+        Label named = Body(Speech.Upper(name), Muted, NoteSize, wrap: false);
         caption.AddChild(named);
         column.AddChild(caption);
 
@@ -1432,7 +1436,7 @@ public static class UiKit
     /// <summary>A letterspaced line in small caps — a section's name, a label over a quoted order.</summary>
     private static Label Letterspaced(string text, Color colour, int size, bool display = false)
     {
-        Label label = OnPaper(text.ToUpperInvariant(), colour, size, display);
+        Label label = OnPaper(Speech.Upper(text), colour, size, display);
         if (Spaced is Font face)
         {
             label.AddThemeFontOverride("font", face);

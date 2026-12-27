@@ -40,6 +40,16 @@ public static class Speech
     public static NumberFormatInfo Numbers(Language language) =>
         language == Language.Turkish ? _turkish : NumberFormatInfo.InvariantInfo;
 
+    /// <summary>The text all in capitals, as <see cref="Now"/> writes them.</summary>
+    public static string Upper(string text) => Upper(text, Now);
+
+    /// <summary>The text all in capitals, as <paramref name="language"/> writes them.</summary>
+    public static string Upper(string text, Language language)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return language == Language.Turkish ? TurkishCase.Upper(text) : text.ToUpperInvariant();
+    }
+
     /// <summary>The text with its first letter made a capital, as <see cref="Now"/> writes one.</summary>
     /// <remarks>
     /// The last resort. A whole phrase written with its capital is better: one that opens with a hole may be
@@ -56,7 +66,6 @@ public static class Speech
             return text;
         }
 
-        string first = text[..1];
-        return (language == Language.Turkish ? TurkishCase.Upper(first) : first.ToUpperInvariant()) + text[1..];
+        return Upper(text[..1], language) + text[1..];
     }
 }

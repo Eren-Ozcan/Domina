@@ -133,9 +133,13 @@ public static class TribunalModel
         ? ran.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture)
         : ran.ToString(@"m\:ss", CultureInfo.InvariantCulture);
 
-    /// <summary>The voices so far, short enough for the strip.</summary>
-    public static string Count(CrowdVerdict verdict) =>
-        TribunalText.Count.With(("bushi", verdict.Bushi), ("ronin", verdict.Ronin));
+    /// <summary>The voices so far and how long they have been asked for, on the vote's slip in the yard.</summary>
+    public static string Count(ChatVote vote)
+    {
+        ArgumentNullException.ThrowIfNull(vote);
+        return TribunalText.Count.With(
+            ("bushi", vote.Tally.Bushi), ("ronin", vote.Tally.Ronin), ("ran", Ran(vote.Ran)));
+    }
 
     /// <summary>The open vote on the strip: how long it has run, and the count.</summary>
     /// <remarks>On whom is said in the yard, on the board and in the hut; the strip has no room for a long name.</remarks>

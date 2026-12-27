@@ -139,7 +139,7 @@ public static class DojoSaveFile
     {
         if (string.IsNullOrWhiteSpace(json))
         {
-            return LoadResult.Failed("The save is empty.");
+            return LoadResult.Failed(new LoadWarning(LoadTrouble.EmptySave));
         }
 
         DojoSnapshot? snapshot;
@@ -149,12 +149,12 @@ public static class DojoSaveFile
         }
         catch (JsonException e)
         {
-            return LoadResult.Failed($"The save could not be read: {e.Message}");
+            return LoadResult.Failed(new LoadWarning(LoadTrouble.Unreadable) { Problem = e.Message });
         }
 
         if (snapshot is null)
         {
-            return LoadResult.Failed("The save resolved to an empty object.");
+            return LoadResult.Failed(new LoadWarning(LoadTrouble.EmptyObject));
         }
 
         try
@@ -164,7 +164,7 @@ public static class DojoSaveFile
         catch (Exception e)
         {
             // Whole as JSON and impossible in what it says. Thrown on, it would keep the backup from being tried.
-            return LoadResult.Failed($"The save could not be restored: {e.Message}");
+            return LoadResult.Failed(new LoadWarning(LoadTrouble.CannotRestore) { Problem = e.Message });
         }
     }
 
@@ -209,7 +209,7 @@ public static class DojoSaveFile
         return new LoadResult(
             older.State,
             [
-                "The last save could not be read; the day before it was loaded instead.",
+                new LoadWarning(LoadTrouble.OlderLoaded),
                 .. current.Warnings,
                 .. older.Warnings,
             ]);
@@ -220,12 +220,10 @@ public static class DojoSaveFile
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
-        List<string> warnings = [];
+        List<LoadWarning> warnings = [];
         if (snapshot.Version > DojoSnapshot.CurrentVersion)
         {
-            warnings.Add(
-                $"The save is from a newer version ({snapshot.Version} > {DojoSnapshot.CurrentVersion}); "
-                + "unrecognised fields were ignored.");
+            warnings.Add(new LoadWarning(LoadTrouble.NewerVersion) { Number = snapshot.Version });
         }
 
         // The tier is the one balance-shaped thing that does come out of the file, because it is a
@@ -245,7 +243,7 @@ public static class DojoSaveFile
 
         if (snapshot.Day < 1)
         {
-            warnings.Add($"The day counter was invalid ({snapshot.Day}); it was pulled back to day 1.");
+            warnings.Add(new LoadWarning(LoadTrouble.InvalidDay) { Number = snapshot.Day });
         }
 
         state.RestoreDay(Math.Max(1, snapshot.Day));
@@ -300,7 +298,7 @@ public static class DojoSaveFile
         {
             if (record is null)
             {
-                warnings.Add("An empty warrior record was skipped.");
+                warnings.Add(new LoadWarning(LoadTrouble.EmptyRecord));
                 continue;
             }
 
@@ -310,7 +308,7 @@ public static class DojoSaveFile
             }
             catch (Exception e) when (e is ArgumentException or InvalidOperationException)
             {
-                warnings.Add($"A warrior record was skipped (Id {record.Id}): {e.Message}");
+                warnings.Add(new LoadWarning(LoadTrouble.ManSkipped) { Number = record.Id, Problem = e.Message });
             }
         }
 
@@ -327,7 +325,7 @@ public static class DojoSaveFile
     }
 
     /// <summary>Takes a man who did not load off the tribunal's books: a day with a verdict on him cannot close.</summary>
-    private static void ForgetTheMissing(DojoState state, List<string> warnings)
+    private static void ForgetTheMissing(DojoState state, List<LoadWarning> warnings)
     {
         List<Summons> called = [.. state.Tribunal.Queue];
         if (state.Tribunal.Standing is Summons standing)
@@ -338,12 +336,12 @@ public static class DojoSaveFile
         foreach (Summons summons in called.Where(s => state.Roster.Find(s.Warrior) is null))
         {
             state.Tribunal.Forget(summons.Warrior);
-            warnings.Add($"The summons of '{summons.Name}' was dropped: he is not on the roster.");
+            warnings.Add(new LoadWarning(LoadTrouble.SummonsDropped) { Name = summons.Name });
         }
     }
 
     /// <summary>The trial's rules the file names; an unreadable set loads as none, and says so.</summary>
-    private static TrialRules TrialOf(DojoSnapshot snapshot, List<string> warnings)
+    private static TrialRules TrialOf(DojoSnapshot snapshot, List<LoadWarning> warnings)
     {
         if (snapshot.Trial is null)
         {
@@ -355,30 +353,32 @@ public static class DojoSaveFile
             return trial;
         }
 
-        warnings.Add($"The trial rules '{snapshot.Trial}' are not known to this version; the term loaded with none.");
+        warnings.Add(new LoadWarning(LoadTrouble.UnknownTrial) { Name = snapshot.Trial });
         return TrialRules.None;
     }
 
-    private static void RestoreWarrior(DojoState state, WarriorSnapshot record, List<string> warnings)
+    /// <summary>Puts one man back on the roster, or says why he is left out.</summary>
+    private static void RestoreWarrior(DojoState state, WarriorSnapshot record, List<LoadWarning> warnings)
     {
         if (record.Armor is { } worn
             && (worn.Head is null || worn.Torso is null || worn.SwordArm is null
                 || worn.OffArm is null || worn.RightLeg is null || worn.LeftLeg is null))
         {
-            throw new ArgumentException("a piece of his armour is missing.");
+            warnings.Add(new LoadWarning(LoadTrouble.ArmourMissing) { Number = record.Id });
+            return;
         }
 
         string name = record.Name;
         if (string.IsNullOrWhiteSpace(name))
         {
             name = $"Nameless {record.Id}";
-            warnings.Add($"Id {record.Id} had no name; it was given '{name}'.");
+            warnings.Add(new LoadWarning(LoadTrouble.Unnamed) { Number = record.Id, Given = name });
         }
 
         if (record.IsAlive && state.Roster.IsNameTaken(name))
         {
             string unique = $"{name} ({record.Id})";
-            warnings.Add($"The name '{name}' appeared on two living warriors; the second became '{unique}'.");
+            warnings.Add(new LoadWarning(LoadTrouble.NameTaken) { Name = name, Given = unique });
             name = unique;
         }
 
@@ -419,6 +419,12 @@ public static class DojoSaveFile
             warrior.AddDisability(part);
         }
 
+        if (state.Roster.Find(warrior.Id) is not null)
+        {
+            warnings.Add(new LoadWarning(LoadTrouble.IdTaken) { Number = record.Id });
+            return;
+        }
+
         RosterEntry entry = state.Roster.Add(warrior);
         entry.Injure(Math.Max(0, record.RecoveryDaysRemaining));
         entry.TrainingDays = Math.Max(0, record.TrainingDays);
@@ -452,9 +458,9 @@ public static class DojoSaveFile
 /// The warnings are carried so that they <b>do not stay silent</b>: the price of merge-on-load is the
 /// file loading incompletely without a word. The interface must be able to show them to the player.
 /// </remarks>
-public sealed record LoadResult(DojoState? State, IReadOnlyList<string> Warnings)
+public sealed record LoadResult(DojoState? State, IReadOnlyList<LoadWarning> Warnings)
 {
     public bool Succeeded => State is not null;
 
-    public static LoadResult Failed(string reason) => new(null, [reason]);
+    public static LoadResult Failed(LoadWarning reason) => new(null, [reason]);
 }

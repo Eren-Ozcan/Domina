@@ -454,7 +454,7 @@ public class TrialRulesTests
         LoadResult loaded = DojoSaveFile.Load(save.Replace("\"28\"", "\"28,99\"", StringComparison.Ordinal));
 
         Assert.Equal(TrialRules.None, loaded.State!.Trial);
-        Assert.Contains(loaded.Warnings, w => w.Contains("28,99", StringComparison.Ordinal));
+        Assert.Contains(loaded.Warnings, w => w is { Trouble: LoadTrouble.UnknownTrial, Name: "28,99" });
     }
 
     // ------------------------------------------------------------------ No. 24, the crowd and the man who fled

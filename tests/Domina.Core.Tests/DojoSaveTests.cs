@@ -327,7 +327,7 @@ public class DojoSaveTests
         LoadResult result = DojoSaveFile.Restore(fromTheFuture);
 
         Assert.True(result.Succeeded);
-        Assert.Contains(result.Warnings, w => w.Contains("newer version", StringComparison.Ordinal));
+        Assert.Contains(result.Warnings, w => w.Trouble == LoadTrouble.NewerVersion);
     }
 
     [Fact]
@@ -482,7 +482,7 @@ public class DojoSaveTests
 
         Assert.True(loaded.Succeeded);
         Assert.Equal(321, loaded.State!.Resources.Gold);
-        Assert.Contains(loaded.Warnings, w => w.Contains("day before", StringComparison.Ordinal));
+        Assert.Contains(loaded.Warnings, w => w.Trouble == LoadTrouble.OlderLoaded);
     }
 
     /// <summary>A save that loads is never replaced by the backup, warnings or not.</summary>

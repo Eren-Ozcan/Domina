@@ -151,7 +151,7 @@ public static class SaveSlot
     }
 
     /// <summary>Reads the save. If the file is missing or unreadable, it returns a failed result.</summary>
-    public static LoadResult Load() => Exists() ? Peek(Current) : LoadResult.Failed("No save found.");
+    public static LoadResult Load() => Exists() ? Peek(Current) : LoadResult.Failed(new LoadWarning(LoadTrouble.NoSave));
 
     /// <summary>Deletes the term in the slot being played, with its backup and its journal.</summary>
     public static void Delete()

@@ -1,5 +1,6 @@
 using Domina.Core.Dojo;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -187,7 +188,7 @@ public abstract partial class DojoScreen : CanvasLayer
 
             if (Back is Action away)
             {
-                Button back = new() { Text = "back to the yard" };
+                Button back = new() { Text = DojoText.BackToTheYard.ToString() };
                 back.Pressed += away;
                 back.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
                 SheetHold.MarkCorner(back);
@@ -281,8 +282,8 @@ public abstract partial class DojoScreen : CanvasLayer
         VBoxContainer column = UiKit.Padded(sheet, 28, 24);
         column.AddThemeConstantOverride("separation", 16);
 
-        column.AddChild(UiKit.Body("it came back undone, at the counter", UiKit.Muted, UiKit.NoteSize));
-        column.AddChild(UiKit.OnPaper("The work was not taken", UiKit.Ink, UiKit.TitleSize + 4, display: true));
+        column.AddChild(UiKit.Body(DojoText.CameBack.ToString(), UiKit.Muted, UiKit.NoteSize));
+        column.AddChild(UiKit.OnPaper(DojoText.NotTaken.ToString(), UiKit.Ink, UiKit.TitleSize + 4, display: true));
 
         UiKit.Returned(column, ordered, struckBy);
 
@@ -290,18 +291,18 @@ public abstract partial class DojoScreen : CanvasLayer
         cards.AddThemeConstantOverride("separation", 12);
         column.AddChild(cards);
 
-        cards.AddChild(Told("WHAT IT COST", cost, UiKit.Brick));
-        cards.AddChild(Told("WHAT IT DID NOT COST", notCost, UiKit.Muted));
+        cards.AddChild(Told(DojoText.WhatItCost.ToString(), cost, UiKit.Brick));
+        cards.AddChild(Told(DojoText.WhatItDidNotCost.ToString(), notCost, UiKit.Muted));
 
         HBoxContainer acts = new() { Alignment = BoxContainer.AlignmentMode.End };
         acts.AddThemeConstantOverride("separation", 10);
         column.AddChild(acts);
 
-        Button again = new() { Text = "Ask again" };
+        Button again = new() { Text = DojoText.AskAgain.ToString() };
         again.Pressed += () => page.QueueFree();
         acts.AddChild(UiKit.Act(again));
 
-        Button stand = new() { Text = "Let it stand" };
+        Button stand = new() { Text = DojoText.LetItStand.ToString() };
         stand.Pressed += () => page.QueueFree();
         acts.AddChild(UiKit.WayOut(stand));
     }

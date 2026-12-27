@@ -1,5 +1,6 @@
 using Domina.Chat;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -350,7 +351,7 @@ public sealed partial class YardScreen : CanvasLayer
         _chalk.AddChild(_band);
 
         Stand(stage, SceneryBlock.Once("Hut", () => YardArt.Hut(abed: 0)), new Vector2(44, 352), new Vector2(300, 300),
-            YardPlace.Hut, "the hut", "the men on the mats, and whoever is called to stand",
+            YardPlace.Hut, TribunalText.Title, YardText.HutClause,
             new Vector2(110, -66));
 
         // Each name is chalked beside its own post, and the offsets are chosen so that two things
@@ -358,30 +359,30 @@ public sealed partial class YardScreen : CanvasLayer
         // the men drill: the hut's is over its roof, and the post's and the gate's are up on the wall of
         // the yard.
         Stand(stage, SceneryBlock.Once("Board", YardArt.Board), new Vector2(706, 596), new Vector2(216, 268),
-            YardPlace.Board, "the board", "take the day's work, and choose who walks it",
+            YardPlace.Board, DayText.Title, YardText.BoardClause,
             new Vector2(4, 286));
 
         Stand(stage, SceneryBlock.Once("Rack", YardArt.Rack), new Vector2(1128, 520), new Vector2(258, 290),
-            YardPlace.Rack, "the rack", "change what a man carries",
+            YardPlace.Rack, ArmouryText.Title, YardText.RackClause,
             new Vector2(8, 308));
 
         Stand(stage, SceneryBlock.Once("Post", YardArt.Post), new Vector2(378, 470), new Vector2(176, 300),
-            YardPlace.Post, "the post", "give a day to the drill instead of to the road",
+            YardPlace.Post, SchoolText.Title, YardText.PostClause,
             new Vector2(34, -76));
 
         Stand(stage, SceneryBlock.Once("Cart", YardArt.Cart), new Vector2(1424, 618), new Vector2(320, 246),
-            YardPlace.Cart, "the cart", "buy a man, while the cart is still here",
+            YardPlace.Cart, MarketText.Title, YardText.CartClause,
             new Vector2(-24, 264));
 
         // The men are the one destination that is not a thing built in the yard: it is the ground they
         // stand on, and the men standing on it are the real figures (see YardMen below).
         // The ground is drawn wider than it is taken: its edge would run through the board's own name.
         Stand(stage, SceneryBlock.Once("Ground", YardArt.Ground), new Vector2(180, 690), new Vector2(516, 184),
-            YardPlace.Men, "the men", "read one of them, and see what he has become",
+            YardPlace.Men, RosterText.Title, YardText.MenClause,
             new Vector2(214, 250));
 
         Stand(stage, SceneryBlock.Once("Gate", YardArt.Gate), new Vector2(1612, 432), new Vector2(200, 260),
-            YardPlace.Gate, "the gate", "walk out, and see how far the province reaches",
+            YardPlace.Gate, YardText.Gate, YardText.GateClause,
             new Vector2(-152, -56));
 
         // The men stand over the yard's own drawing rather than in it: they are nodes that move, and the
@@ -413,7 +414,7 @@ public sealed partial class YardScreen : CanvasLayer
         // The corner nothing stands in. While the slips speak they carry the same act themselves.
         _skip = new Button
         {
-            Text = "Skip the guide",
+            Text = YardText.SkipTheGuide.ToString(),
             AnchorTop = 1,
             AnchorBottom = 1,
             OffsetLeft = 96,
@@ -530,11 +531,9 @@ public sealed partial class YardScreen : CanvasLayer
 
         if (vote is ChatVote open)
         {
-            _voteTitle.Text = $"The chat is voting on {open.Name}";
-            _voteCount.Text = $"{TribunalModel.Count(open.Tally)} · open for {TribunalModel.Ran(open.Ran)}";
-            _voteLine.Text = lost
-                ? "The connection to the chat is lost. The vote stays open for whoever comes back, and the day waits until you end it."
-                : "!bushi lets him live, !ronin gives him the blade, one voice each. There is no time limit: the day waits until you end it.";
+            _voteTitle.Text = YardText.VotingOn.With(("name", open.Name));
+            _voteCount.Text = TribunalModel.Count(open);
+            _voteLine.Text = HubLines.Vote(lost);
         }
     }
 
@@ -593,7 +592,7 @@ public sealed partial class YardScreen : CanvasLayer
 
         if (slip is ChatSlip told)
         {
-            place.AddChild(UiKit.Notice(told.Title, told.Line, "chat"));
+            place.AddChild(UiKit.Notice(told.Title, told.Line, YardText.FromTheChat.ToString()));
         }
     }
 
@@ -772,7 +771,7 @@ public sealed partial class YardScreen : CanvasLayer
             acts.AddThemeConstantOverride("separation", 14);
             column.AddChild(acts);
 
-            Button on = new() { Text = "Go on" };
+            Button on = new() { Text = HudText.GoOn.ToString() };
             on.Pressed += () =>
             {
                 at++;
@@ -782,7 +781,7 @@ public sealed partial class YardScreen : CanvasLayer
             acts.AddChild(UiKit.Act(on));
             _goOn = on;
 
-            Button known = new() { Text = "Skip the guide" };
+            Button known = new() { Text = YardText.SkipTheGuide.ToString() };
             known.Pressed += () =>
             {
                 // Before the last slip goes: what follows the opening asks whether the guide is still on.
@@ -796,9 +795,7 @@ public sealed partial class YardScreen : CanvasLayer
             // gate. Said on its own line. Beside the two buttons it had no width left to wrap in, stood up one
             // letter to a line, and pushed the buttons off the foot of the screen.
             column.AddChild(UiKit.Body(
-                $"{(at + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)} of "
-                + $"{slips.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)} — skipped, the names "
-                + "show only when you reach a place. Settings brings them back.",
+                YardText.GuideAt.With(("at", at + 1), ("count", slips.Count)),
                 UiKit.NightMuted,
                 UiKit.NoteSize));
         }
@@ -843,11 +840,11 @@ public sealed partial class YardScreen : CanvasLayer
         Vector2 at,
         Vector2 size,
         YardPlace place,
-        string name,
-        string clause,
+        Phrase name,
+        Phrase clause,
         Vector2 chalkAt)
     {
-        Control chalk = UiKit.Chalk(name, clause);
+        Control chalk = UiKit.Chalk(name.ToString(), clause.ToString());
         chalk.Position = at + chalkAt;
         chalk.Visible = false;
         chalk.MouseFilter = Control.MouseFilterEnum.Ignore;
@@ -857,8 +854,8 @@ public sealed partial class YardScreen : CanvasLayer
         YardObject thing = new()
         {
             Block = block,
-            ChalkName = name,
-            Clause = clause,
+            ChalkName = name.ToString(),
+            Clause = clause.ToString(),
             Place = place,
             Position = at,
             Size = size,

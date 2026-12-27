@@ -193,6 +193,8 @@ public class RetirementTests
 
         Assert.True(loaded.State!.Staff.HeldByMaster(StaffRole.WeaponMaster));
         Assert.False(loaded.State!.Staff.Has(StaffRole.DrillMaster));
-        Assert.Contains(loaded.Warnings, line => line.Contains("one post", StringComparison.Ordinal));
+        Assert.Contains(
+            new LoadWarning(LoadTrouble.PostEmptied) { Name = veteran.Name, Post = StaffRole.DrillMaster },
+            loaded.Warnings);
     }
 }

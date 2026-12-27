@@ -1,5 +1,6 @@
 using Domina.Core.Campaign;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -38,7 +39,7 @@ public sealed partial class NewTermScreen : CanvasLayer
         page.AddChild(UiKit.Dim(0.8f));
 
         // The hand starts on the act: every choice on this sheet is already made, and may be changed.
-        Button open = new() { Text = "Open the gates on day 1" };
+        Button open = new() { Text = NewTermText.Open.ToString() };
         SheetHold.On(page, cancel: Closed, first: () => open);
 
         Button back = new();
@@ -48,13 +49,13 @@ public sealed partial class NewTermScreen : CanvasLayer
             back.Pressed += closed;
         }
 
-        back.Text = "back to the title ×";
+        back.Text = TitleText.BackCorner.ToString();
 
         VBoxContainer sheet = UiKit.Sheet(
             page,
-            "Open a school",
+            NewTermText.Title.ToString(),
             back,
-            "A term runs its whole length and cannot be restarted near the end of it.");
+            NewTermText.Purpose.ToString());
 
         VBoxContainer left = new()
         {
@@ -64,13 +65,13 @@ public sealed partial class NewTermScreen : CanvasLayer
         left.AddThemeConstantOverride("separation", 14);
         sheet.AddChild(left);
 
-        _provinces = UiKit.Section(left, "How hard the province is", fill: true);
+        _provinces = UiKit.Section(left, NewTermText.HowHard.ToString(), fill: true);
         BuildProvinces();
 
         BuildNames(left);
 
         open.Pressed += () => Opened?.Invoke(DojoName, Instructor, _tier, _seed);
-        sheet.AddChild(Foot(UiKit.Act(open), "one term, one save, and the ledger starts empty"));
+        sheet.AddChild(Foot(UiKit.Act(open), NewTermText.OneTerm.ToString()));
     }
 
     /// <summary>The three provinces as three cards; the one chosen is printed on ink.</summary>
@@ -151,23 +152,23 @@ public sealed partial class NewTermScreen : CanvasLayer
     /// <summary>The names: what the school is called, and the seed it is drawn from.</summary>
     private void BuildNames(Control parent)
     {
-        VBoxContainer section = UiKit.Section(parent, "Names");
+        VBoxContainer section = UiKit.Section(parent, NewTermText.NamesLabel.ToString());
 
         _name = new LineEdit
         {
-            Text = "The Ashigara dojo",
-            PlaceholderText = "the dojo",
+            Text = NewTermText.DojoName.ToString(),
+            PlaceholderText = NewTermText.NamelessDojo.ToString(),
         };
         Written(_name);
-        section.AddChild(Field("The dojo", _name, "the province will call it this in every letter"));
+        section.AddChild(Field(NewTermText.TheDojo.ToString(), _name, NewTermText.DojoNote.ToString()));
 
         _instructor = new LineEdit
         {
-            Text = "Master Ashigara",
-            PlaceholderText = "the instructor",
+            Text = NewTermText.InstructorName.ToString(),
+            PlaceholderText = NewTermText.NamelessInstructor.ToString(),
         };
         Written(_instructor);
-        section.AddChild(Field("The instructor", _instructor, "the province writes to him by name when the term closes"));
+        section.AddChild(Field(NewTermText.TheInstructor.ToString(), _instructor, NewTermText.InstructorNote.ToString()));
 
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 12);
@@ -178,14 +179,14 @@ public sealed partial class NewTermScreen : CanvasLayer
         UiKit.Padded(written, 12, 6).AddChild(_seedLabel);
         row.AddChild(written);
 
-        Button again = new() { Text = "Draw another" };
+        Button again = new() { Text = NewTermText.DrawAnother.ToString() };
         again.Pressed += () =>
         {
             _seed = unchecked((ulong)Random.Shared.NextInt64());
             _seedLabel.Text = NewTermModel.Spell(_seed);
         };
         row.AddChild(UiKit.WayOut(again));
-        section.AddChild(Field("The seed", row, "the same seed gives the same province and the same men"));
+        section.AddChild(Field(NewTermText.TheSeed.ToString(), row, NewTermText.SeedNote.ToString()));
     }
 
     /// <summary>A name is written large, in the face the province will print it in.</summary>

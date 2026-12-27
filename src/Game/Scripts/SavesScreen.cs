@@ -2,6 +2,7 @@ using System.Globalization;
 using Domina.Core.Dojo;
 using Domina.Core.Dojo.Save;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -53,15 +54,13 @@ public sealed partial class SavesScreen : CanvasLayer
             back.Pressed += closed;
         }
 
-        back.Text = "back to the title ×";
+        back.Text = TitleText.BackCorner.ToString();
 
         VBoxContainer sheet = UiKit.Sheet(
             _page,
-            "Terms kept",
+            SavesText.Title.ToString(),
             back,
-            ChoosingRoom
-                ? "Every slot holds a term. A new one has to be written over one of them."
-                : "A term writes itself into its slot at every dawn.");
+            (ChoosingRoom ? SavesText.PurposeOfRoom : SavesText.Purpose).ToString());
 
         _rows = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         _rows.AddThemeConstantOverride("separation", 12);
@@ -108,13 +107,12 @@ public sealed partial class SavesScreen : CanvasLayer
 
         if (read.State is not DojoState kept)
         {
-            said.AddChild(UiKit.OnPaper($"Slot {Figure(slot)}", UiKit.Ink, UiKit.HeadSize + 4, display: true));
+            said.AddChild(UiKit.OnPaper(SavesText.Slot.With(("slot", slot)), UiKit.Ink, UiKit.HeadSize + 4, display: true));
             said.AddChild(UiKit.Body(
-                "The file is there and cannot be read. Writing a new term over it is the only thing "
-                + "left to do with it.",
+                SavesText.Unreadable.ToString(),
                 UiKit.Brick,
                 UiKit.NoteSize));
-            row.AddChild(Over(slot, "the file is unreadable"));
+            row.AddChild(Over(slot, SavesText.UnreadableCost.ToString()));
             return card;
         }
 
@@ -122,25 +120,25 @@ public sealed partial class SavesScreen : CanvasLayer
 
         // Two terms of the same school are told apart by the man keeping it, so the card names him
         // under the school (design canvas → 6b).
-        said.AddChild(UiKit.Body($"kept by {kept.Instructor}", UiKit.Muted, UiKit.NoteSize, wrap: false));
+        said.AddChild(UiKit.Body(SavesText.KeptBy.With(("instructor", kept.Instructor)), UiKit.Muted, UiKit.NoteSize, wrap: false));
 
         HBoxContainer figures = new();
         figures.AddThemeConstantOverride("separation", 26);
         said.AddChild(figures);
 
         figures.AddChild(UiKit.OnPaper(
-            $"Day {Figure(kept.Day)} of {Figure(kept.Season.Tuning.Days)}",
+            SeasonText.Date.With(("day", kept.Day), ("days", kept.Season.Tuning.Days)),
             UiKit.Ink,
             UiKit.HeadSize,
             display: true));
         figures.AddChild(UiKit.Body(
-            $"{Figure(kept.Roster.Living.Count())} on the roster",
+            SavesText.OnTheRoster.With(("living", kept.Roster.Living.Count())),
             UiKit.Ink,
             UiKit.BodySize,
             wrap: false));
-        figures.AddChild(UiKit.Body($"{Figure(kept.Resources.Gold)} gold", UiKit.Ink, UiKit.BodySize, wrap: false));
+        figures.AddChild(UiKit.Body(OfferText.Gold.With(("n", kept.Resources.Gold)), UiKit.Ink, UiKit.BodySize, wrap: false));
         figures.AddChild(UiKit.Body(
-            $"{Figure(kept.Season.HeadsTaken)} of {Figure(kept.Season.Tuning.BountyGate)} heads",
+            SavesText.Heads.With(("taken", kept.Season.HeadsTaken), ("gate", kept.Season.Tuning.BountyGate)),
             UiKit.Ink,
             UiKit.BodySize,
             wrap: false));
@@ -148,15 +146,15 @@ public sealed partial class SavesScreen : CanvasLayer
         // How much of the term is behind it, read before any of the figures is.
         Control gone = UiKit.Bar(kept.Day / (double)Math.Max(1, kept.Season.Tuning.Days), UiKit.Indigo, 8);
         said.AddChild(gone);
-        said.AddChild(UiKit.Note($"written at dawn on day {Figure(kept.Day)} · slot {Figure(slot)}"));
+        said.AddChild(UiKit.Note(SavesText.WrittenAt.With(("day", kept.Day), ("slot", slot))));
 
         if (ChoosingRoom)
         {
-            row.AddChild(Over(slot, Cost(kept)));
+            row.AddChild(Over(slot, TermLines.WrittenOver(kept)));
             return card;
         }
 
-        Button load = new() { Text = "Continue this term" };
+        Button load = new() { Text = SavesText.ContinueThis.ToString() };
         int chosen = slot;
         load.Pressed += () => Loaded?.Invoke(chosen);
         load.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
@@ -176,17 +174,17 @@ public sealed partial class SavesScreen : CanvasLayer
         UiKit.Padded(card, 22, 14).AddChild(row);
         row.AddChild(Book(slot, written: false));
 
-        Label named = UiKit.OnPaper($"Slot {Figure(slot)}, empty", UiKit.Muted, UiKit.HeadSize + 2, display: true);
+        Label named = UiKit.OnPaper(SavesText.SlotEmpty.With(("slot", slot)), UiKit.Muted, UiKit.HeadSize + 2, display: true);
         named.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         named.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         row.AddChild(named);
-        Label waits = UiKit.Note("a new term writes itself here without asking", wrap: false);
+        Label waits = UiKit.Note(SavesText.WritesItself.ToString(), wrap: false);
         waits.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         row.AddChild(waits);
 
         if (ChoosingRoom)
         {
-            Button take = new() { Text = "Open the term here" };
+            Button take = new() { Text = SavesText.OpenHere.ToString() };
             int chosen = slot;
             take.Pressed += () => Freed?.Invoke(chosen);
             take.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
@@ -216,14 +214,14 @@ public sealed partial class SavesScreen : CanvasLayer
     /// <summary>The cut act: writing a new term over a kept one.</summary>
     private Control Over(int slot, string cost)
     {
-        Button over = new() { Text = "Write over it" };
+        Button over = new() { Text = SavesText.WriteOver.ToString() };
         int chosen = slot;
         over.Pressed += () => CutConfirm.Ask(
             _page,
-            $"Writing over slot {Figure(chosen)}",
+            SavesText.WritingOver.With(("slot", chosen)),
             cost,
-            "Write over it",
-            "Keep it",
+            SavesText.WriteOver.ToString(),
+            SavesText.KeepIt.ToString(),
             () =>
             {
                 SaveSlot.Delete(chosen);
@@ -233,11 +231,6 @@ public sealed partial class SavesScreen : CanvasLayer
         over.CustomMinimumSize = new Vector2(220, 64);
         return UiKit.Cut(over);
     }
-
-    /// <summary>What a kept term is worth, said in what it is made of.</summary>
-    private static string Cost(DojoState kept) =>
-        $"{Words.Days(kept.Day)}, {Words.Men(kept.Roster.Living.Count())} and the seed are gone for "
-        + "good. It cannot be got back.";
 
     private static string Figure(int value) => value.ToString(CultureInfo.InvariantCulture);
 }
