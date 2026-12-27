@@ -96,7 +96,7 @@ public sealed partial class SeasonEndScreen : DojoScreen
         };
         said.AddThemeConstantOverride("separation", 0);
         said.AddChild(UiKit.Body(
-            (won ? SeasonText.EndedOnTheLastDay : SeasonText.EndedEarly).ToString(),
+            SeasonEndLines.Ended(RanOut(dojo)),
             won ? UiKit.Muted : UiKit.NightMuted,
             UiKit.NoteSize));
         said.AddChild(won
@@ -117,6 +117,9 @@ public sealed partial class SeasonEndScreen : DojoScreen
             : UiKit.OnNight(called, UiKit.PaperInk, UiKit.HeadSize + 6, display: true));
         row.AddChild(calls);
     }
+
+    /// <summary>Did the last day of the term close? The counter has moved past it by then.</summary>
+    private static bool RanOut(DojoState dojo) => dojo.Day > dojo.Season.Tuning.Days;
 
     private static Label Headline(Label line)
     {
@@ -148,7 +151,7 @@ public sealed partial class SeasonEndScreen : DojoScreen
         VBoxContainer said = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         said.AddThemeConstantOverride("separation", 4);
         said.AddChild(UiKit.Body(
-            SeasonText.LetterFrom.ToString(),
+            SeasonEndLines.From(RanOut(dojo)),
             UiKit.Muted,
             UiKit.NoteSize));
 

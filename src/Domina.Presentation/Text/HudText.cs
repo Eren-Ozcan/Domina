@@ -92,7 +92,7 @@ internal static class HudText
     public static readonly Phrase OrderRule =
         Phrase.Todo("They fight it themselves. You can pull the whole party off the field, and nothing else.");
     public static readonly Phrase MidStrike =
-        Phrase.Todo("some of them are mid-strike; they leave when it finishes");
+        Phrase.Todo("whoever is mid-strike leaves when it finishes");
     public static readonly Phrase NotMet = Phrase.Todo("nothing to pull out of yet — the sides have not met");
 
     // The question before the order is given.

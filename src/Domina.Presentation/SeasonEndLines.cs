@@ -8,6 +8,15 @@ namespace Domina.Presentation;
 /// </summary>
 public static class SeasonEndLines
 {
+    /// <summary>Whether the term ran out or was cut short, over the headline.</summary>
+    /// <param name="ranOut">Did the last day of the term close?</param>
+    public static string Ended(bool ranOut) =>
+        (ranOut ? SeasonText.EndedOnTheLastDay : SeasonText.EndedEarly).ToString();
+
+    /// <summary>Who the letter is from, and when it came.</summary>
+    /// <param name="ranOut">Did the last day of the term close?</param>
+    public static string From(bool ranOut) => (ranOut ? SeasonText.LetterFrom : SeasonText.LetterFromEarly).ToString();
+
     /// <summary>What the province calls the dojo, off the clerk's own standing.</summary>
     public static string Called(StandingTier tier) => (tier switch
     {

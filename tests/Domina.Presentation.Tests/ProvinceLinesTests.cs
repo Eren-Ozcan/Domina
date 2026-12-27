@@ -5,9 +5,9 @@ namespace Domina.Presentation.Tests;
 public class ProvinceLinesTests
 {
     [Theory]
-    [InlineData(Patron.Clerk, "the offer queue")]
+    [InlineData(Patron.Clerk, "what the work pays")]
     [InlineData(Patron.Guild, "what the market asks")]
-    [InlineData(Patron.Temple, "charms, and the rite")]
+    [InlineData(Patron.Temple, "what its charms cost")]
     public void APartyIsNamedWithHowItStandsAndWhatItHolds(Patron who, string holds)
     {
         Assert.All(

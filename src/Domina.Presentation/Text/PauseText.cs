@@ -11,7 +11,7 @@ internal static class PauseText
     public static readonly Phrase WrittenInSlot = Phrase.Todo("slot {slot} · it is written at every dawn as well");
     public static readonly Phrase Leave = Phrase.Todo("Leave for the title");
     public static readonly Phrase WrittenFirst = Phrase.Todo("the term is written down first");
-    public static readonly Phrase SettingsHold = Phrase.Todo("the picture, the hands, the chat, and reading it");
+    public static readonly Phrase SettingsHold = Phrase.Todo("the picture, the sound, the hands, the chat, and reading it");
 
     // Giving the term up, and the question before it. A "{school}" is whatever the player wrote.
     public static readonly Phrase Abandon = Phrase.Todo("Abandon the term");

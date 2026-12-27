@@ -56,8 +56,7 @@ public class NewTermModelTests
     [Fact]
     public void TheSeedIsSpelledSoItCanBeWrittenDown()
     {
-        string spelled = NewTermModel.Spell(41_882_06);
-
-        Assert.Matches(@"^\d{2}-\d{3}-\d{2}$", spelled);
+        Assert.Equal("004-188-206", NewTermModel.Spell(4_188_206));
+        Assert.Equal("999-999-999", NewTermModel.Spell(NewTermModel.Seeds - 1));
     }
 }

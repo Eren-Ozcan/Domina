@@ -77,7 +77,7 @@ internal static class HomecomingText
     public static readonly Phrase GoOnCorner = Phrase.Todo("go on ×");
     public static readonly Phrase GoOn = Phrase.Todo("Go on");
     public static readonly Phrase IntoTheYard = Phrase.Todo("Into the yard");
-    public static readonly Phrase Morale = Phrase.Todo("morale");
+    public static readonly Phrase Spirits = Phrase.Todo("spirits");
 
     // The path a man walks, beside his name.
     public static readonly Phrase Blade = Phrase.Todo("blade");

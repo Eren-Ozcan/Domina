@@ -71,17 +71,20 @@ public static class NewTermModel
         ];
     }
 
+    /// <summary>How many seeds there are to draw from: as many as <see cref="Spell"/> can tell apart.</summary>
+    public const ulong Seeds = 1_000_000_000;
+
     /// <summary>The seed as the sheet writes it: three groups, so it can be read aloud and typed back.</summary>
     public static string Spell(ulong seed)
     {
-        ulong shown = seed % 1_000_000_000UL;
+        ulong shown = seed % Seeds;
 
         return string.Format(
             CultureInfo.InvariantCulture,
-            "{0:00}-{1:000}-{2:00}",
-            shown / 10_000_000UL,
-            shown / 10_000UL % 1_000UL,
-            shown % 100UL);
+            "{0:000}-{1:000}-{2:000}",
+            shown / 1_000_000UL,
+            shown / 1_000UL % 1_000UL,
+            shown % 1_000UL);
     }
 
     /// <summary>The store in days rather than in units — a stock says nothing until it is set against the men.</summary>

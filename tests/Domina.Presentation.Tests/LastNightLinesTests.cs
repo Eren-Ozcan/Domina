@@ -47,7 +47,7 @@ public class LastNightLinesTests
     }
 
     [Theory]
-    [InlineData(null, "3 take the field.")]
+    [InlineData(null, "3 men take the field.")]
     [InlineData(FinalRefusal.EmptyParty, "Nobody selected.")]
     [InlineData(FinalRefusal.WrongPartySize, "Too many for one bout.")]
     [InlineData(FinalRefusal.Unfit, "One of those selected cannot answer the bell.")]
@@ -55,4 +55,8 @@ public class LastNightLinesTests
     [InlineData(FinalRefusal.NotInRoster, "One of those selected is not on the roster.")]
     public void TheVerdictSaysHowManyGoOrWhyTheyCannot(FinalRefusal? refusal, string said) =>
         Assert.Equal(said, LastNightLines.Verdict(new NightVerdict(refusal, 3)));
+
+    [Fact]
+    public void OneManTakesTheFieldAlone() =>
+        Assert.Equal("One man takes the field.", LastNightLines.Verdict(new NightVerdict(null, 1)));
 }

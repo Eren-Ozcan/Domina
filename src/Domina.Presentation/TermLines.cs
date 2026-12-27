@@ -24,7 +24,7 @@ public static class TermLines
 
     /// <summary>How many terms are kept, and in how many slots.</summary>
     public static string Kept(int kept, int slots) => kept == 1
-        ? TitleText.OneKept.ToString()
+        ? TitleText.OneKept.With(("slots", slots))
         : TitleText.ManyKept.With(("kept", kept), ("slots", slots));
 
     /// <summary>Where a new term goes.</summary>

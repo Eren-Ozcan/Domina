@@ -19,7 +19,7 @@ internal static class GuideText
     public static readonly Phrase Term = Phrase.Todo(
         "You have {days:day|days}. Bring in {heads:head|heads} from the contracts on the board, and the term ends in one night of {bouts:bout|bouts}, each to be won. With fewer heads, the term is lost.");
     public static readonly Phrase Board =
-        Phrase.Todo("Work is posted here each morning. Nothing else in this yard earns you anything.");
+        Phrase.Todo("Work is posted here each morning. It is what the school lives on.");
     public static readonly Phrase Rack = Phrase.Todo("What a man carries is most of what he is worth on a road.");
     public static readonly Phrase Post =
         Phrase.Todo("A day given to the post is a day not earning. It is also how a man stops dying.");

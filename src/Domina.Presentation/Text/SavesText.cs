@@ -14,7 +14,7 @@ internal static class SavesText
     public static readonly Phrase KeptBy = Phrase.Todo("kept by {instructor}");
     public static readonly Phrase OnTheRoster = Phrase.Todo("{living} on the roster");
     public static readonly Phrase Heads = Phrase.Todo("{taken} of {gate} heads");
-    public static readonly Phrase WrittenAt = Phrase.Todo("written at dawn on day {day} · slot {slot}");
+    public static readonly Phrase WrittenAt = Phrase.Todo("written on day {day} · slot {slot}");
     public static readonly Phrase ContinueThis = Phrase.Todo("Continue this term");
 
     // A file that cannot be read.

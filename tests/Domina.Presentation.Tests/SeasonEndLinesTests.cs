@@ -27,6 +27,15 @@ public class SeasonEndLinesTests
     }
 
     [Fact]
+    public void OnlyATermCutShortIsSaidToHaveClosedEarly()
+    {
+        Assert.Equal("the last day of the term, and the book is closed on it", SeasonEndLines.Ended(ranOut: true));
+        Assert.Equal("THE CLERK'S OFFICE, BY LETTER, ON THE LAST DAY", SeasonEndLines.From(ranOut: true));
+        Assert.Equal("the book closed early", SeasonEndLines.Ended(ranOut: false));
+        Assert.Equal("THE CLERK'S OFFICE, BY LETTER", SeasonEndLines.From(ranOut: false));
+    }
+
+    [Fact]
     public void AThingThatHappenedTwiceHasBothItsDays()
     {
         Assert.Equal("day 22", SeasonEndLines.When([22]));

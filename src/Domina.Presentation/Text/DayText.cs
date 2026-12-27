@@ -33,7 +33,7 @@ internal static class DayText
     // The head of the board.
     public static readonly Phrase Title = Phrase.Todo("the board");
     public static readonly Phrase Purpose = Phrase.Todo(
-        "Work is posted here each morning. Take what the board offers, choose who walks it, and nothing else in this yard earns you anything.");
+        "Work is posted here each morning. Take what the board offers and choose who walks it. It is what the school lives on.");
     public static readonly Phrase NoWork = Phrase.Todo("No work is posted today.");
 
     // The day's work, and what a line of its terms is called.

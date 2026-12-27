@@ -33,9 +33,9 @@ internal static class ProvinceText
     public static readonly Phrase Guild = Phrase.Todo("Guild");
     public static readonly Phrase Temple = Phrase.Todo("Temple");
     public static readonly Phrase PartyStands = Phrase.Todo("{party} · {tier}");
-    public static readonly Phrase ClerkHolds = Phrase.Todo("the offer queue");
+    public static readonly Phrase ClerkHolds = Phrase.Todo("what the work pays");
     public static readonly Phrase GuildHolds = Phrase.Todo("what the market asks");
-    public static readonly Phrase TempleHolds = Phrase.Todo("charms, and the rite");
+    public static readonly Phrase TempleHolds = Phrase.Todo("what its charms cost");
     public static readonly Phrase Standing = Phrase.Todo("standing {worth:0} of 100");
 
     // The bounty gate.

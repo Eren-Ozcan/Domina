@@ -16,7 +16,7 @@ internal static class SortieText
     public static readonly Phrase ComingToTheGate = Phrase.Todo("They are coming to the gate");
     public static readonly Phrase RoadOut = Phrase.Todo("The road out");
 
-    public static readonly Phrase HonourToTaker = Phrase.Todo("+{honour:0.0} to the man who takes the head");
+    public static readonly Phrase HonourToParty = Phrase.Todo("+{honour:0.0} to each man who comes home with the head");
     public static readonly Phrase PatronWatches = Phrase.Todo("{patron} is watching this one");
     public static readonly Phrase Promise = Phrase.Todo("the promise");
     public static readonly Phrase Broken = Phrase.Todo("broken, the roster loses {honour:0.0} honour");
@@ -61,6 +61,8 @@ internal static class SortieText
     public static readonly Phrase Unread = Phrase.Todo("unread");
     public static readonly Phrase RoadUnread = Phrase.Todo(
         "The hut has not read this road. The band above is all that can be known before the gate opens.");
+    public static readonly Phrase HeadUnread = Phrase.Todo(
+        "The hut does not read the road to a head. The band above is all that can be known before the gate opens.");
 
     // The men to pick from. OfChosen follows the count of them, which is set larger: "2 of 4 chosen".
     public static readonly Phrase WhoWalksOut = Phrase.Todo("Who walks out");

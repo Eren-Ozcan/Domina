@@ -194,7 +194,7 @@ public sealed partial class AftermathScreen : CanvasLayer
         {
             HBoxContainer spirit = new();
             spirit.AddThemeConstantOverride("separation", 10);
-            spirit.AddChild(UiKit.Note(HomecomingText.Morale.ToString(), wrap: false));
+            spirit.AddChild(UiKit.Note(HomecomingText.Spirits.ToString(), wrap: false));
             Control bar = UiKit.Bar(MoraleScale.Clamp(man.Morale) / MoraleScale.Max, Tint(man), 7);
             bar.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             bar.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;

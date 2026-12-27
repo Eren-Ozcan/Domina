@@ -17,7 +17,7 @@ sortie | the offer: it will still be there tomorrow
 sortie | The head of Senior Student — Bone-Gatherer
 sortie | Senior Student — Bone-Gatherer, and whatever stands with him — the roster should prepare.
 sortie | gold: 134
-sortie | honour: +6.0 to the man who takes the head
+sortie | honour: +6.0 to each man who comes home with the head
 sortie | the party: the clerk's office is watching this one
 sortie | the promise: broken, the roster loses 10.0 honour
 village | Kawabe — Kurogane's, 0/3 contracts
@@ -668,7 +668,7 @@ sortie | the offer: it will still be there tomorrow
 sortie | The head of Duelist — Mouth of the Mist
 sortie | Duelist — Mouth of the Mist, and whatever stands with him — an ordinary day.
 sortie | gold: 77
-sortie | honour: +6.0 to the man who takes the head
+sortie | honour: +6.0 to each man who comes home with the head
 sortie | the party: a temple priest is watching this one
 sortie | the promise: broken, the roster loses 10.0 honour
 village | Kawabe — Kurogane's, 0/3 contracts
@@ -1357,7 +1357,7 @@ sortie | the offer: it will still be there tomorrow
 sortie | The head of Kabukimono — Nine Wounds
 sortie | Kabukimono — Nine Wounds, and whatever stands with him — the roster should prepare.
 sortie | gold: 158
-sortie | honour: +6.0 to the man who takes the head
+sortie | honour: +6.0 to each man who comes home with the head
 sortie | the party: a temple priest is watching this one
 sortie | the promise: broken, the roster loses 10.0 honour
 village | Kawabe — Kurogane's, 0/3 contracts
@@ -1423,7 +1423,7 @@ sortie | the offer: it will still be there tomorrow
 sortie | The head of Senior Student — Mouth of the Mist
 sortie | Senior Student — Mouth of the Mist, and whatever stands with him — the roster should prepare.
 sortie | gold: 139
-sortie | honour: +6.0 to the man who takes the head
+sortie | honour: +6.0 to each man who comes home with the head
 sortie | the party: the merchants' guild is watching this one
 sortie | the party: 4 going, of at most 4
 sortie | the promise: broken, the roster loses 10.0 honour
@@ -1775,7 +1775,7 @@ sortie | the offer: it will still be there tomorrow
 sortie | The head of Senior Student — Two-Faced
 sortie | Senior Student — Two-Faced, and whatever stands with him — the roster should prepare.
 sortie | gold: 133
-sortie | honour: +6.0 to the man who takes the head
+sortie | honour: +6.0 to each man who comes home with the head
 sortie | the party: the merchants' guild is watching this one
 sortie | the offer: the last day it can be taken
 sortie | the promise: broken, the roster loses 10.0 honour

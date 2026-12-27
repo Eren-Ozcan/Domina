@@ -25,6 +25,7 @@ public readonly record struct SortieTerm(string Label, string Value, bool Grave 
 /// </param>
 /// <param name="Read">Was the road read at all?</param>
 /// <param name="Threat">The readable threat band, for the colour the sheet prints the road in.</param>
+/// <param name="Unread">What stands in the enemies' place when the road was not read.</param>
 public readonly record struct SortieSheet(
     string Heading,
     string Line,
@@ -33,7 +34,8 @@ public readonly record struct SortieSheet(
     IReadOnlyList<RosterRow> Party,
     IReadOnlyList<EnemyLine> Enemies,
     bool Read,
-    ThreatBand Threat);
+    ThreatBand Threat,
+    string Unread);
 
 /// <summary>
 /// The sheet the player reads before sending men out.
@@ -99,7 +101,8 @@ public static class SortieModel
             Party: Men(dojo, party),
             Enemies: read,
             Read: read.Count > 0,
-            Threat: offer.Threat);
+            Threat: offer.Threat,
+            Unread: SortieText.RoadUnread.ToString());
     }
 
     /// <summary>The terms of a promise already given — the head the dojo is bound to bring in.</summary>
@@ -112,7 +115,7 @@ public static class SortieModel
         [
             new SortieTerm(SortieText.Gold.ToString(), $"{bounty.Reward}"),
             new SortieTerm(
-                SortieText.Honour.ToString(), SortieText.HonourToTaker.With(("honour", bounty.HonorReward))),
+                SortieText.Honour.ToString(), SortieText.HonourToParty.With(("honour", bounty.HonorReward))),
             new SortieTerm(
                 SortieText.Party.ToString(),
                 SortieText.PatronWatches.With(("patron", Names.Patron(bounty.Patron)))),
@@ -136,7 +139,8 @@ public static class SortieModel
             Party: Men(dojo, party),
             Enemies: [],
             Read: false,
-            Threat: bounty.Threat);
+            Threat: bounty.Threat,
+            Unread: SortieText.HeadUnread.ToString());
     }
 
     /// <summary>The words a threat band is read in. The band is never printed as a number.</summary>

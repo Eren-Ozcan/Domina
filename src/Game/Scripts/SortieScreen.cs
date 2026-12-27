@@ -273,7 +273,7 @@ public sealed partial class SortieScreen : CanvasLayer
             // An unread road is not an empty one. A blank column would say the road is clear; the card
             // marked unread says the dojo never paid to have it read (GDD §10 — only the band is free).
             road.AddChild(Unread());
-            theirs.AddChild(UiKit.Body(SortieText.RoadUnread.ToString(), UiKit.Muted));
+            theirs.AddChild(UiKit.Body(sheet.Unread, UiKit.Muted));
             return;
         }
 

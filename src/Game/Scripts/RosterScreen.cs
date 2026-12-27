@@ -128,7 +128,7 @@ public sealed partial class RosterScreen : DojoScreen
         PaperFold.On(detail, UiKit.Mount);
         split.AddChild(detail);
         detail.GetVScrollBar().ValueChanged += _ => KeepCharmsInSight(detail);
-        _charmColumn.Resized += () => KeepCharmsInSight(detail);
+        _charmColumn.GetParent<Control>().ItemRectChanged += () => KeepCharmsInSight(detail);
 
         // The next man's rack can be shorter, and the charms standing low would hold the page at the old length.
         RackPaper.MinimumSizeChanged += () => KeepCharmsInSight(detail);
@@ -233,7 +233,9 @@ public sealed partial class RosterScreen : DojoScreen
     private void KeepCharmsInSight(ScrollContainer page)
     {
         Control paper = _charmColumn.GetChild<Control>(1);
-        float gone = page.GlobalPosition.Y - _charmColumn.GlobalPosition.Y;
+        // The bar's own figure: the page itself has not moved yet when the bar says it has.
+        float starts = _charmColumn.GlobalPosition.Y - page.GetChild<Control>(0).GlobalPosition.Y;
+        float gone = page.ScrollVertical - starts;
         float room = RackPaper.GetCombinedMinimumSize().Y - paper.GetCombinedMinimumSize().Y;
         float drop = Mathf.Round(Mathf.Clamp(gone, 0, Mathf.Max(0, room)));
         if (!Mathf.IsEqualApprox(drop, _charmDrop.CustomMinimumSize.Y))

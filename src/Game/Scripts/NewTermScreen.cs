@@ -17,7 +17,7 @@ namespace Domina.Game;
 /// </remarks>
 public sealed partial class NewTermScreen : CanvasLayer
 {
-    private ulong _seed = unchecked((ulong)Random.Shared.NextInt64());
+    private ulong _seed = (ulong)Random.Shared.NextInt64((long)NewTermModel.Seeds);
     private DifficultyTier _tier = DifficultyTier.Master;
     private LineEdit _name = null!;
     private LineEdit _instructor = null!;
@@ -182,7 +182,7 @@ public sealed partial class NewTermScreen : CanvasLayer
         Button again = new() { Text = NewTermText.DrawAnother.ToString() };
         again.Pressed += () =>
         {
-            _seed = unchecked((ulong)Random.Shared.NextInt64());
+            _seed = (ulong)Random.Shared.NextInt64((long)NewTermModel.Seeds);
             _seedLabel.Text = NewTermModel.Spell(_seed);
         };
         row.AddChild(UiKit.WayOut(again));

@@ -19,7 +19,7 @@ public class TermLinesTests
 
     [Theory]
     [InlineData(0, "0 kept · 3 slots")]
-    [InlineData(1, "one kept · three slots")]
+    [InlineData(1, "one kept · 3 slots")]
     [InlineData(2, "2 kept · 3 slots")]
     [InlineData(3, "3 kept · 3 slots")]
     public void TheKeptTermsAreCounted(int kept, string said) => Assert.Equal(said, TermLines.Kept(kept, 3));
@@ -62,7 +62,7 @@ public class TermLinesTests
         Assert.Equal("kept by Master Heron", SavesText.KeptBy.With(("instructor", "Master Heron")));
         Assert.Equal("4 on the roster", SavesText.OnTheRoster.With(("living", 4)));
         Assert.Equal("3 of 10 heads", SavesText.Heads.With(("taken", 3), ("gate", 10)));
-        Assert.Equal("written at dawn on day 41 · slot 2", SavesText.WrittenAt.With(("day", 41), ("slot", 2)));
+        Assert.Equal("written on day 41 · slot 2", SavesText.WrittenAt.With(("day", 41), ("slot", 2)));
         Assert.Equal(
             "slot 2 · it is written at every dawn as well", PauseText.WrittenInSlot.With(("slot", 2)));
         Assert.Equal("Abandoning The Heron dojo", PauseText.Abandoning.With(("school", "The Heron dojo")));

@@ -76,7 +76,7 @@ internal static class SeasonText
     public static readonly Phrase ManHurt = Phrase.Todo("{stands}  ·  hurt, {share:0}% of him left");
 
     // Beside the button.
-    public static readonly Phrase TakeTheField = Phrase.Todo("{n} take the field.");
+    public static readonly Phrase TakeTheField = Phrase.Todo("{n?One man takes|# men take} the field.");
     public static readonly Phrase NobodySelected = Phrase.Todo("Nobody selected.");
     public static readonly Phrase TooMany = Phrase.Todo("Too many for one bout.");
     public static readonly Phrase OneUnfit = Phrase.Todo("One of those selected cannot answer the bell.");
@@ -100,6 +100,7 @@ internal static class SeasonText
 
     // The clerk's letter, by how he thinks of the school.
     public static readonly Phrase LetterFrom = Phrase.Todo("THE CLERK'S OFFICE, BY LETTER, ON THE LAST DAY");
+    public static readonly Phrase LetterFromEarly = Phrase.Todo("THE CLERK'S OFFICE, BY LETTER");
     public static readonly Phrase LetterTo = Phrase.Todo("To {instructor}, who keeps {school}");
     public static readonly Phrase LetterLoyal =
         Phrase.Todo("“The province asked and you answered, and it will say so where it matters. Keep the dojo.”");
@@ -134,13 +135,13 @@ internal static class SeasonText
 
     // The stone.
     public static readonly Phrase WhoIsNotHere = Phrase.Todo("Who is not here");
-    public static readonly Phrase NobodyDied = Phrase.Todo("Nobody. Every man who started the term finished it.");
+    public static readonly Phrase NobodyDied = Phrase.Todo("Nobody. No man was buried this term.");
     public static readonly Phrase InTheGround = Phrase.Todo("in the ground");
     public static readonly Phrase CutIntoTheStone = Phrase.Todo("Their names are cut into the stone at the shrine.");
 
     // What is left.
     public static readonly Phrase EndsHolding = Phrase.Todo("What the school ends holding");
-    public static readonly Phrase MenStanding = Phrase.Todo("Men still standing");
+    public static readonly Phrase MenStanding = Phrase.Todo("Men who came out of it alive");
     public static readonly Phrase TheChest = Phrase.Todo("The chest");
     public static readonly Phrase RackAndBuildings = Phrase.Todo("The rack and the buildings");
     public static readonly Phrase KeptUntilClosed = Phrase.Todo("kept until the book is closed");

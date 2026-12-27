@@ -572,7 +572,7 @@ raid, unanswered | The raid was not answered: 666 gold and 64 food were taken.
 sheet | The head of Jubei — Two-Faced
 sheet | Jubei — Two-Faced, and whatever stands with him — men do not always come back from this one.
 term | gold: 300
-term | honour: +6.5 to the man who takes the head
+term | honour: +6.5 to each man who comes home with the head
 term | the party: a temple priest is watching this one
 term | the promise: broken, the roster loses 10.0 honour
 wanted | Kabukimono — Nine Wounds, by a temple priest
@@ -674,7 +674,7 @@ Yours | his next move takes it
 ## the guide
 mark | the guide
 Term | the term: You have 180 days. Bring in 3 heads from the contracts on the board, and the term ends in one night of 5 bouts, each to be won. With fewer heads, the term is lost.
-Board | the board: Work is posted here each morning. Nothing else in this yard earns you anything.
+Board | the board: Work is posted here each morning. It is what the school lives on.
 Rack | the rack: What a man carries is most of what he is worth on a road.
 Post | the post: A day given to the post is a day not earning. It is also how a man stops dying.
 Hour | The hour: Space, or the strip above, lets the hour run and holds it. A day that runs out is spent, work or no work.
@@ -813,7 +813,7 @@ preview Legend | In the chest: 600 gold
 preview Legend | The store: rice 3 days · water 3
 preview Legend | Heads to the gate: 3 heads
 preview Legend | The term: 180 days, one save
-seed | 23-456-90
+seed | 234-567-890
 
 ## the keys
 act | Take what you are on
