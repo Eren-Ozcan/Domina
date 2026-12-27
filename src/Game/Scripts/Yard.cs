@@ -61,10 +61,10 @@ public sealed partial class YardObject : Control
     public required SceneryBlock Block { get; init; }
 
     /// <summary>What the thing calls itself — "the rack", "the board". Lower case: it is a thing, not a screen.</summary>
-    public required string ChalkName { get; init; }
+    public required Phrase ChalkName { get; init; }
 
     /// <summary>The single thing it does. One clause, never two.</summary>
-    public required string Clause { get; init; }
+    public required Phrase Clause { get; init; }
 
     /// <summary>Where it goes.</summary>
     public required YardPlace Place { get; init; }
@@ -114,6 +114,19 @@ public sealed partial class YardObject : Control
     }
 
     public override void _Draw() => Block.Print(this, _lit);
+
+    /// <summary>Chalks the name and the clause over again, in the language spoken now.</summary>
+    public void Rewrite()
+    {
+        if (Label is Control chalk && IsInstanceValid(chalk))
+        {
+            chalk.GetChild<Label>(0).Text = ChalkName.ToString();
+            chalk.GetChild<Label>(1).Text = Clause.ToString();
+
+            // Nothing holds the chalk to a width, and it would keep that of the longer language.
+            chalk.ResetSize();
+        }
+    }
 
     private void OnInput(InputEvent @event)
     {
@@ -252,6 +265,10 @@ public sealed partial class YardScreen : CanvasLayer
     private SheetHold _hold = null!;
     private Button? _goOn;
     private Button? _skip;
+    private Button _endVote = null!;
+
+    /// <summary>Prints the slip the yard is introducing itself on over again; <c>null</c> when it is not.</summary>
+    private Action? _sayAgain;
     private bool _alwaysNamed;
     private bool _offersToSkip;
 
@@ -480,9 +497,9 @@ public sealed partial class YardScreen : CanvasLayer
         _voteLine = UiKit.Body(string.Empty, UiKit.Ink, UiKit.NoteSize + 1);
         said.AddChild(_voteLine);
 
-        Button end = new() { Text = TribunalModel.EndVote };
-        end.Pressed += () => VoteEnded?.Invoke();
-        said.AddChild(UiKit.Act(end));
+        _endVote = new Button { Text = TribunalModel.EndVote };
+        _endVote.Pressed += () => VoteEnded?.Invoke();
+        said.AddChild(UiKit.Act(_endVote));
         _vote = panel;
     }
 
@@ -515,6 +532,30 @@ public sealed partial class YardScreen : CanvasLayer
         _goalLine = UiKit.Body(string.Empty, UiKit.Ink, UiKit.NoteSize);
         said.AddChild(_goalLine);
         _goal = panel;
+    }
+
+    /// <summary>
+    /// Writes what stands in the yard over again, in the language spoken now.
+    /// </summary>
+    /// <remarks>
+    /// The yard is not built anew: the slips on the ground, an open vote and the introduction would go with it. The
+    /// vote's count and the goal are printed every frame and need nothing here. A slip that tells what happened stays
+    /// as it was written.
+    /// </remarks>
+    public void Rewrite()
+    {
+        foreach (YardObject thing in _objects)
+        {
+            thing.Rewrite();
+        }
+
+        if (_skip is Button skip && IsInstanceValid(skip))
+        {
+            skip.Text = YardText.SkipTheGuide.ToString();
+        }
+
+        _endVote.Text = TribunalModel.EndVote;
+        _sayAgain?.Invoke();
     }
 
     /// <summary>Prints the open vote as it stands, or takes it away. Called every frame.</summary>
@@ -700,11 +741,14 @@ public sealed partial class YardScreen : CanvasLayer
     /// </para>
     /// </remarks>
     /// <param name="slips">What speaks, in order.</param>
+    /// <param name="says">What each of them says. Asked as its slip is laid down, so that it can be said again in another language.</param>
     /// <param name="heard">Called for each as the player goes on from it.</param>
     /// <param name="done">Called when the last has been heard, or when the player skips the guide.</param>
-    public void Introduce(IReadOnlyList<(GuideMoment Moment, string Says)> slips, Action<GuideMoment> heard, Action done)
+    public void Introduce(
+        IReadOnlyList<GuideMoment> slips, Func<GuideMoment, string> says, Action<GuideMoment> heard, Action done)
     {
         ArgumentNullException.ThrowIfNull(slips);
+        ArgumentNullException.ThrowIfNull(says);
         ArgumentNullException.ThrowIfNull(heard);
         ArgumentNullException.ThrowIfNull(done);
 
@@ -735,6 +779,7 @@ public sealed partial class YardScreen : CanvasLayer
             if (at >= slips.Count)
             {
                 _goOn = null;
+                _sayAgain = null;
                 _hold.StartOver();
                 said.QueueFree();
                 _spoken = null;
@@ -743,7 +788,7 @@ public sealed partial class YardScreen : CanvasLayer
                 return;
             }
 
-            (GuideMoment moment, string says) = slips[at];
+            GuideMoment moment = slips[at];
 
             PanelContainer panel = new();
             panel.AddThemeStyleboxOverride("panel", UiKit.NightSlip(solid: 1, shadow: 7));
@@ -765,7 +810,7 @@ public sealed partial class YardScreen : CanvasLayer
             head.AddChild(counted);
             head.AddChild(UiKit.OnNight(GuideWords.Title(moment), UiKit.PaperInk, UiKit.TitleSize, display: true));
 
-            column.AddChild(UiKit.Body(says, UiKit.PaperInk, UiKit.NoteSize + 2));
+            column.AddChild(UiKit.Body(says(moment), UiKit.PaperInk, UiKit.NoteSize + 2));
 
             HBoxContainer acts = new();
             acts.AddThemeConstantOverride("separation", 14);
@@ -800,6 +845,7 @@ public sealed partial class YardScreen : CanvasLayer
                 UiKit.NoteSize));
         }
 
+        _sayAgain = Show;
         Show();
     }
 
@@ -854,8 +900,8 @@ public sealed partial class YardScreen : CanvasLayer
         YardObject thing = new()
         {
             Block = block,
-            ChalkName = name.ToString(),
-            Clause = clause.ToString(),
+            ChalkName = name,
+            Clause = clause,
             Place = place,
             Position = at,
             Size = size,

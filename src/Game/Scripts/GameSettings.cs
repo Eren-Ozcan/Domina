@@ -1,5 +1,6 @@
 using Domina.Chat;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -40,6 +41,16 @@ public static class GameSettings
 
     /// <summary>One step up, for a player who cannot comfortably read the base.</summary>
     public const float LargeScale = 1.12f;
+
+    /// <summary>
+    /// What the game speaks. It is kept here and never in a term: a save and a journal are the same file in every
+    /// language.
+    /// </summary>
+    public static Language Language
+    {
+        get => Speech.Now;
+        set => Speech.Now = value;
+    }
 
     /// <summary>Whether the interface is set one step larger than it is drawn.</summary>
     public static bool LargeText { get; set; }
@@ -123,6 +134,8 @@ public static class GameSettings
             return;
         }
 
+        Language = Speech.Read(
+            file.GetValue(Section, "language", string.Empty) is { VariantType: Variant.Type.String } spoken ? spoken.AsString() : null);
         LargeText = (bool)file.GetValue(Section, "large_text", LargeText);
         ReadGuide(file);
         ReducedMotion = (bool)file.GetValue(Section, "reduced_motion", ReducedMotion);
@@ -258,6 +271,7 @@ public static class GameSettings
     public static void Save()
     {
         ConfigFile file = new();
+        file.SetValue(Section, "language", Speech.Write(Language));
         file.SetValue(Section, "large_text", LargeText);
         file.SetValue(Section, "yard_guide", Guide.On);
         file.SetValue(Section, "first_term_over", Guide.FirstTermOver);
@@ -295,6 +309,8 @@ public static class GameSettings
     /// <remarks>
     /// Nor are the blocked names: they are a guard and not a taste, and a streamer who puts his window back must not
     /// find on the next stream that the guard went with it. The list has its own way to take a word off.
+    /// Nor is the language: the question before this does not name it, and a game that answered in a language the
+    /// player may not read would hide the way back.
     /// </remarks>
     public static void PutBack()
     {

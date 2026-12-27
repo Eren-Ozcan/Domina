@@ -36,6 +36,13 @@ public static class Speech
     /// </remarks>
     public static Language Now { get; set; } = Language.English;
 
+    /// <summary>The word a language is kept under in the settings file.</summary>
+    public static string Write(Language language) => language == Language.Turkish ? "tr" : "en";
+
+    /// <summary>The language the settings file says; English when what it says is none.</summary>
+    public static Language Read(string? written) =>
+        written == Write(Language.Turkish) ? Language.Turkish : Language.English;
+
     /// <summary>How a language writes its numbers.</summary>
     public static NumberFormatInfo Numbers(Language language) =>
         language == Language.Turkish ? _turkish : NumberFormatInfo.InvariantInfo;

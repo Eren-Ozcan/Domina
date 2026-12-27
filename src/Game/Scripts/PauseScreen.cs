@@ -39,12 +39,15 @@ public sealed partial class PauseScreen : CanvasLayer
     /// <summary>Give the term up. It cannot be got back.</summary>
     public Action? Abandoned { get; set; }
 
+    private Control _page = null!;
+    private VBoxContainer _stack = null!;
     private Label _runOn = null!;
 
     public override void _Ready()
     {
         Control page = new() { AnchorRight = 1, AnchorBottom = 1, Theme = UiKit.Theme };
         AddChild(page);
+        _page = page;
         SheetHold.On(page, cancel: () => Resumed?.Invoke());
 
         // The yard is not covered, only drained: what is behind this is a place, and the player is
@@ -77,41 +80,57 @@ public sealed partial class PauseScreen : CanvasLayer
         backing.AddThemeStyleboxOverride("panel", new PaperScroll());
         NightStage.On(page).AddChild(backing);
 
-        VBoxContainer stack = UiKit.Padded(backing, 32, 30);
-        stack.CustomMinimumSize = new Vector2(440, 0);
-        stack.AddThemeConstantOverride("separation", 10);
+        _stack = UiKit.Padded(backing, 32, 30);
+        _stack.CustomMinimumSize = new Vector2(440, 0);
+        _stack.AddThemeConstantOverride("separation", 10);
+        Write();
+    }
 
+    /// <summary>Writes the acts over again, in the language spoken now.</summary>
+    public void Rewrite()
+    {
+        foreach (Node old in _stack.GetChildren())
+        {
+            _stack.RemoveChild(old);
+            old.QueueFree();
+        }
+
+        Write();
+    }
+
+    private void Write()
+    {
         Button on = new() { Text = PauseText.RunOn.ToString() };
         on.Pressed += () => Resumed?.Invoke();
         Control resume = Stacked(UiKit.Act(on), RunOn(), UiKit.IndigoInk);
         _runOn = resume.GetChild<Label>(1);
-        stack.AddChild(resume);
+        _stack.AddChild(resume);
 
         Button write = new() { Text = PauseText.WriteDown.ToString() };
         write.Pressed += () => Wrote?.Invoke();
-        stack.AddChild(Stacked(
+        _stack.AddChild(Stacked(
             UiKit.WayOut(write),
             PauseText.WrittenInSlot.With(("slot", SaveSlot.Current)),
             UiKit.NightMuted));
 
         Button leave = new() { Text = PauseText.Leave.ToString() };
         leave.Pressed += () => Left?.Invoke();
-        stack.AddChild(Stacked(UiKit.WayOut(leave), PauseText.WrittenFirst.ToString(), UiKit.NightMuted));
+        _stack.AddChild(Stacked(UiKit.WayOut(leave), PauseText.WrittenFirst.ToString(), UiKit.NightMuted));
 
         Button settings = new() { Text = TitleText.Settings.ToString() };
         settings.Pressed += () => Settings?.Invoke();
-        stack.AddChild(Stacked(UiKit.WayOut(settings), PauseText.SettingsHold.ToString(), UiKit.NightMuted));
+        _stack.AddChild(Stacked(UiKit.WayOut(settings), PauseText.SettingsHold.ToString(), UiKit.NightMuted));
 
         // The one act here that cannot be taken back is asked about on a sheet of its own.
         Button give = new() { Text = PauseText.Abandon.ToString() };
         give.Pressed += () => CutConfirm.Ask(
-            page,
+            _page,
             PauseText.Abandoning.With(("school", Dojo.Name)),
             TermLines.GivenUp(Dojo),
             PauseText.AbandonIt.ToString(),
             PauseText.KeepTheTerm.ToString(),
             () => Abandoned?.Invoke());
-        stack.AddChild(Stacked(UiKit.Cut(give), TermLines.GivenUp(Dojo), UiKit.NightMuted));
+        _stack.AddChild(Stacked(UiKit.Cut(give), TermLines.GivenUp(Dojo), UiKit.NightMuted));
     }
 
     /// <summary>Prints the keys again; the settings sheet opens over this one and can change them.</summary>

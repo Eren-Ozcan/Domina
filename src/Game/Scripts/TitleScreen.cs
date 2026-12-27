@@ -37,8 +37,15 @@ public sealed partial class TitleScreen : CanvasLayer
     /// <summary>Open the sheet of kept terms.</summary>
     public Action? Keeping { get; set; }
 
-    /// <summary>The warning shown under the acts; written if the load was incomplete.</summary>
-    public string? Warning { get; set; }
+    /// <summary>
+    /// The warning shown under the acts; given if the load was incomplete. It is asked for each time the acts are
+    /// written, so that it is said in the language they are.
+    /// </summary>
+    public Func<string>? Warning { get; set; }
+
+    private Control _stage = null!;
+    private MarginContainer _margin = null!;
+    private Control _foot = null!;
 
     public override void _Ready()
     {
@@ -53,12 +60,30 @@ public sealed partial class TitleScreen : CanvasLayer
         margin.AddThemeConstantOverride("margin_right", 150);
         margin.AddThemeConstantOverride("margin_bottom", 150);
         stage.AddChild(margin);
+        _stage = stage;
+        _margin = margin;
 
         // A lower page starts higher, or its last line lies on the foot's.
         void Hang() => margin.AddThemeConstantOverride("margin_top", (int)(250 - (Mathf.Max(0, 1080 - page.Size.Y) * 0.55f)));
         page.Resized += Hang;
         Hang();
+        Write();
+    }
 
+    /// <summary>Writes everything over again, in the language spoken now. The yard behind it stays.</summary>
+    public void Rewrite()
+    {
+        foreach (Node old in _margin.GetChildren().Append(_foot))
+        {
+            old.GetParent().RemoveChild(old);
+            old.QueueFree();
+        }
+
+        Write();
+    }
+
+    private void Write()
+    {
         VBoxContainer column = new()
         {
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
@@ -66,12 +91,13 @@ public sealed partial class TitleScreen : CanvasLayer
             CustomMinimumSize = new Vector2(560, 0),
         };
         column.AddThemeConstantOverride("separation", 40);
-        margin.AddChild(column);
+        _margin.AddChild(column);
 
         column.AddChild(BuildName());
         column.AddChild(BuildActs());
-        BuildFooter(stage);
-        Inked(stage);
+        _foot = BuildFooter();
+        _stage.AddChild(_foot);
+        Inked(_stage);
     }
 
     /// <summary>The small lines here stand on a drawn yard and not on a flat dark: they take a lighter chalk.</summary>
@@ -192,7 +218,7 @@ public sealed partial class TitleScreen : CanvasLayer
         leave.Pressed += () => GetTree().Quit();
         column.AddChild(Stacked(UiKit.WayOut(leave), TitleText.SavedAtDawn.ToString(), Small));
 
-        if (Warning is string warning && warning.Length > 0)
+        if (Warning?.Invoke() is string warning && warning.Length > 0)
         {
             column.AddChild(new Control { CustomMinimumSize = new Vector2(0, 10) });
             column.AddChild(UiKit.Body(warning, UiKit.BrickLit, UiKit.NoteSize));
@@ -227,7 +253,7 @@ public sealed partial class TitleScreen : CanvasLayer
     }
 
     /// <summary>The build and the seed, small, at the foot of the night.</summary>
-    private void BuildFooter(Control page)
+    private static Control BuildFooter()
     {
         HBoxContainer row = new()
         {
@@ -244,6 +270,6 @@ public sealed partial class TitleScreen : CanvasLayer
             Small,
             UiKit.NoteSize,
             wrap: false));
-        page.AddChild(row);
+        return row;
     }
 }

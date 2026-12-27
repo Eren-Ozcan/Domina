@@ -158,6 +158,10 @@ public sealed partial class DojoHub : Node
     private PauseScreen? _stopped;
     private AftermathScreen? _aftermath;
     private SettingsScreen? _settings;
+
+    /// <summary>The language what is on screen is written in, so that no other setting writes it over again.</summary>
+    private Language _writtenIn;
+
     private YardScreen? _yard;
     private CanvasLayer? _strip;
     private Node2D? _arena;
@@ -252,6 +256,7 @@ public sealed partial class DojoHub : Node
     public override void _Ready()
     {
         GameSettings.Load();
+        _writtenIn = GameSettings.Language;
         GameSettings.Apply(GetTree().Root);
         _chat = new ChatSession(ChatSource, printable: ChatLetters.Print);
         ApplyChat();
@@ -261,6 +266,40 @@ public sealed partial class DojoHub : Node
 
     /// <summary>The game is closing; the connection closes behind it.</summary>
     public override void _ExitTree() => _chat.Dispose();
+
+    /// <summary>
+    /// Writes what is on screen over again when the settings speak another language than it is written in.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The settings open from the title and from the acts beside the stopped yard and from nowhere else, so no sheet
+    /// of the dojo and no fight is ever under them. Each screen keeps its page and writes on it again: nothing is
+    /// closed, so the clock, its holds, the vote and the pile of sheets never hear of it.
+    /// </para>
+    /// <para>
+    /// The report of a fight can lie under the stopped yard's acts. It stays as it was written, as a slip does: its
+    /// sentences were made when the books were closed.
+    /// </para>
+    /// </remarks>
+    private void ApplyLanguage()
+    {
+        if (_writtenIn == GameSettings.Language)
+        {
+            return;
+        }
+
+        _writtenIn = GameSettings.Language;
+        RefreshStrip();
+
+        if (_yard is YardScreen yard && IsInstanceValid(yard))
+        {
+            yard.Rewrite();
+        }
+
+        _title?.Rewrite();
+        _stopped?.Rewrite();
+        _settings?.Rewrite();
+    }
 
     /// <summary>Connects the chat, or lets it go, when the settings say something else than they did.</summary>
     private void ApplyChat()
@@ -521,7 +560,8 @@ public sealed partial class DojoHub : Node
         _clock.Hold(IntroductionHold);
         _introducing = true;
         yard.Introduce(
-            [.. opening.Select(moment => (moment, GameSettings.Line(moment, today)))],
+            opening,
+            moment => GameSettings.Line(moment, today),
             GameSettings.Told,
             () =>
             {
@@ -705,7 +745,7 @@ public sealed partial class DojoHub : Node
     }
 
     /// <summary>Shows the title screen; an expedition starts or is loaded from here.</summary>
-    private void ShowTitle(string? warning)
+    private void ShowTitle(Func<string>? warning)
     {
         // Leaving a term (or switching slot) closes its open day in the ledger, so a day of another
         // slot is never booked onto it.
@@ -838,7 +878,7 @@ public sealed partial class DojoHub : Node
         LoadResult result = SaveSlot.Load();
         if (result.State is not DojoState dojo)
         {
-            ShowTitle(LoadLines.Say(result.Warnings));
+            ShowTitle(() => LoadLines.Say(result.Warnings));
             return;
         }
 
@@ -1799,6 +1839,7 @@ public sealed partial class DojoHub : Node
 
             ApplyPaper();
             ApplyChat();
+            ApplyLanguage();
         };
 
         _settings = settings;

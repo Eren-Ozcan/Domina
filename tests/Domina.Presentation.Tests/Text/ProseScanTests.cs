@@ -45,18 +45,15 @@ public partial class ProseScanTests
         // Formats of a length of time.
         ["TribunalModel.cs"] = [@"h\:mm\:ss", @"m\:ss"],
 
+        // Each language by its own name, which is the same in every one of them.
+        ["SettingsLines.cs"] = ["English", "Türkçe"],
+
         // The core's names of the weapons, compared to choose a shape.
         ["WarriorKit.cs"] = ["Fists", "Nodachi", "Yari", "Tetsubo", "Jitte", "Sai", "Tantō", "Tanto", "Katana"],
 
         // The core's own sentences, compared to know which one it wrote.
         ["Words.cs"] = [" and ", "{} calls you to a duel", "{} of Kurogane's men are at the gate"],
     };
-
-    /// <summary>The screens whose sentences are not in phrases yet. A name is only ever taken off this list.</summary>
-    private static readonly string[] Unconverted =
-    [
-        "SettingsScreen.cs",
-    ];
 
     /// <summary>
     /// Files that only draw: their literals are bones, parts, art files, outlines and shaders, and no word of them
@@ -81,7 +78,7 @@ public partial class ProseScanTests
         // The sections and keys of the settings file, and of the engine's own settings.
         ["GameSettings.cs"] =
         [
-            "domina", "hands", "chat", "borderless", "vsync", "gore", "on", "{}_key", "{}_button",
+            "domina", "hands", "chat", "borderless", "vsync", "gore", "language", "on", "{}_key", "{}_button",
             "display/window/size/window_width_override", "display/window/size/window_height_override",
         ],
 
@@ -156,13 +153,12 @@ public partial class ProseScanTests
     }
 
     [Fact]
-    public void NoSentenceIsWrittenOnAConvertedScreen()
+    public void NoSentenceIsWrittenOnAScreen()
     {
         List<string> found =
         [
             .. GameLiterals()
-                .Where(at => !Unconverted.Contains(at.File)
-                    && !AllowedInTheGame.GetValueOrDefault(at.File, []).Contains(at.Literal))
+                .Where(at => !AllowedInTheGame.GetValueOrDefault(at.File, []).Contains(at.Literal))
                 .Select(at => $"{at.File}: \"{at.Literal}\""),
         ];
 
@@ -170,11 +166,10 @@ public partial class ProseScanTests
     }
 
     [Fact]
-    public void TheGamesListsHoldNothingThatIsGone()
+    public void TheGamesListHoldsNothingThatIsGone()
     {
         HashSet<(string File, string Literal)> there = [.. GameLiterals()];
 
-        Assert.Empty(Unconverted.Except(there.Select(at => at.File)));
         Assert.DoesNotContain(
             AllowedInTheGame.SelectMany(entry => entry.Value.Select(literal => (entry.Key, literal))),
             allowed => !there.Contains(allowed));
