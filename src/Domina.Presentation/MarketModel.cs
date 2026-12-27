@@ -55,7 +55,10 @@ public readonly record struct MarketRow(
 /// <summary>The numbers standing at the top of the market.</summary>
 /// <param name="Gold">The gold in the treasury.</param>
 /// <param name="Candidates">The number of candidates standing in the market today.</param>
-/// <param name="Affordable">The number of candidates that can be bought today — those already bought do not count.</param>
+/// <param name="Affordable">
+/// How many men can be bought today with this purse and these beds, the cheapest first; those already bought do
+/// not count.
+/// </param>
 /// <param name="Bought">The number of candidates bought today.</param>
 /// <param name="DaysToRefresh">
 /// In how many days the market refreshes; a full period if it refreshed today.
@@ -160,16 +163,33 @@ public static class MarketModel
         return new MarketSummary(
             Gold: dojo.Resources.Gold,
             Candidates: stock.Count,
-            Affordable: dojo.HasRoomForAnother
-                ? stock
-                    .Where((o, i) => o.Price <= dojo.Resources.Gold && !dojo.HiredToday.Contains(i))
-                    .Count()
-                : 0,
+            Affordable: Buyable(
+                stock.Where((_, i) => !dojo.HiredToday.Contains(i)).Select(offer => offer.Price),
+                dojo.Resources.Gold,
+                dojo.Capacity - living.Count),
             Bought: dojo.HiredToday.Count,
             DaysToRefresh: DaysToRefresh(dojo),
             BestLivingScore: living.Count == 0 ? 0 : living.Max(),
             Roster: living.Count,
             Capacity: dojo.Capacity);
+    }
+
+    /// <summary>The purse is spent from one man to the next: gold for any one of ten is not gold for ten.</summary>
+    private static int Buyable(IEnumerable<int> prices, int gold, int beds)
+    {
+        int men = 0;
+        foreach (int price in prices.Order())
+        {
+            if (men >= beds || price > gold)
+            {
+                break;
+            }
+
+            gold -= price;
+            men++;
+        }
+
+        return men;
     }
 
     /// <summary>The days left until the market refreshes — today not included.</summary>

@@ -115,6 +115,59 @@ public class MarketModelTests
         Assert.Equal(affordable - 1, summary.Affordable);
     }
 
+    /// <summary>The purse covers the whole stall, and there is one bed: one man can be bought.</summary>
+    [Fact]
+    public void OneFreeBedIsOneManHoweverRichThePurse()
+    {
+        DojoState dojo = Funded(gold: 100_000);
+        FillAllBut(dojo, beds: 1);
+
+        Assert.True(dojo.Recruits.Count > 1);
+        Assert.Equal(1, MarketModel.Summarize(dojo).Affordable);
+    }
+
+    [Fact]
+    public void NoFreeBedIsNobody()
+    {
+        DojoState dojo = Funded(gold: 100_000);
+        FillAllBut(dojo, beds: 0);
+
+        Assert.Equal(0, MarketModel.Summarize(dojo).Affordable);
+    }
+
+    /// <summary>The dead keep their record and give up their bed.</summary>
+    [Fact]
+    public void ADeadManLeavesHisBedFree()
+    {
+        DojoState dojo = Funded(gold: 100_000);
+        FillAllBut(dojo, beds: 0);
+        dojo.Roster.Kill(dojo.Roster.Living.First().Id);
+
+        Assert.Equal(1, MarketModel.Summarize(dojo).Affordable);
+    }
+
+    [Fact]
+    public void ThePurseIsSpentFromOneManToTheNext()
+    {
+        DojoState dojo = Funded(gold: 0);
+        int[] prices = [.. dojo.Recruits.Select(offer => offer.Price).Order()];
+
+        // Gold for either of the two cheapest, and one coin short of both.
+        dojo.SetPurse(new Resources(Gold: prices[0] + prices[1] - 1));
+        Assert.Equal(1, MarketModel.Summarize(dojo).Affordable);
+
+        dojo.SetPurse(new Resources(Gold: prices[0] + prices[1]));
+        Assert.Equal(2, MarketModel.Summarize(dojo).Affordable);
+    }
+
+    private static void FillAllBut(DojoState dojo, int beds)
+    {
+        while (dojo.Roster.Living.Count() < dojo.Capacity - beds)
+        {
+            dojo.Roster.Recruit($"Man{dojo.Roster.Living.Count()}");
+        }
+    }
+
     /// <summary>With the default setting the stall refreshes every day.</summary>
     [Fact]
     public void TheDefaultStallStandsForASingleDay()
