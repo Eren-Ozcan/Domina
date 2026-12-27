@@ -55,10 +55,9 @@ public partial class ProseScanTests
     /// <summary>The screens whose sentences are not in phrases yet. A name is only ever taken off this list.</summary>
     private static readonly string[] Unconverted =
     [
-        "AftermathScreen.cs", "ArmouryScreen.cs", "BattleHud.cs", "DayScreen.cs", "DojoHub.cs", "DojoScreen.cs",
-        "FinalNightScreen.cs", "GateScreen.cs", "HutScreen.cs", "MarketScreen.cs", "NewTermScreen.cs",
-        "PauseScreen.cs", "ProvinceScreen.cs", "SaveSlot.cs", "SavesScreen.cs", "SchoolScreen.cs",
-        "SeasonEndScreen.cs", "SettingsScreen.cs", "SortieScreen.cs", "TitleScreen.cs", "UiKit.cs", "Yard.cs",
+        "AftermathScreen.cs", "BattleHud.cs", "DayScreen.cs", "DojoHub.cs", "DojoScreen.cs", "FinalNightScreen.cs",
+        "GateScreen.cs", "HutScreen.cs", "NewTermScreen.cs", "PauseScreen.cs", "ProvinceScreen.cs", "SaveSlot.cs",
+        "SavesScreen.cs", "SeasonEndScreen.cs", "SettingsScreen.cs", "SortieScreen.cs", "TitleScreen.cs", "UiKit.cs", "Yard.cs",
     ];
 
     /// <summary>
@@ -87,6 +86,10 @@ public partial class ProseScanTests
             "domina", "hands", "chat", "borderless", "vsync", "gore", "on", "{}_key", "{}_button",
             "display/window/size/window_width_override", "display/window/size/window_height_override",
         ],
+
+        // The names a carved block of the scenery is kept under.
+        ["MarketScreen.cs"] = ["Cart"],
+        ["SchoolScreen.cs"] = ["Post"],
 
         // An analyser's rule and why it is silenced: said to whoever builds the game.
         ["ScreenCulture.cs"] =

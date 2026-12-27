@@ -1,6 +1,7 @@
 using Domina.Core.Dojo;
 using Domina.Core.Model;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -42,9 +43,8 @@ public sealed partial class ArmouryScreen : DojoScreen
         _dojo = dojo;
 
         VBoxContainer page = BuildPage(
-            "the rack",
-            "One man at a time: what he wears on each of his six parts, what his kit costs to mend, "
-            + "and what he carries to throw. Pick a man on the left, buy on the right. Nothing is bought back.");
+            ArmouryText.Title.ToString(),
+            ArmouryText.Purpose.ToString());
 
         // One line and no panel: a purse and a headcount are read once, and the height is the kit's.
         _summaryRow = UiKit.ChipRow();
@@ -67,7 +67,7 @@ public sealed partial class ArmouryScreen : DojoScreen
         split.AddThemeConstantOverride("separation", 12);
         page.AddChild(split);
 
-        VBoxContainer men = UiKit.Section(split, "The men", fill: true);
+        VBoxContainer men = UiKit.Section(split, ArmouryText.TheMen.ToString(), fill: true);
 
         ScrollContainer names = new()
         {
@@ -82,7 +82,7 @@ public sealed partial class ArmouryScreen : DojoScreen
         names.AddChild(_list);
         PaperFold.On(names, UiKit.Surface);
 
-        VBoxContainer kit = UiKit.Section(split, "His kit", fill: true, ratio: 2.4f);
+        VBoxContainer kit = UiKit.Section(split, ArmouryText.HisKit.ToString(), fill: true, ratio: 2.4f);
 
         ScrollContainer counter = new()
         {
@@ -114,12 +114,12 @@ public sealed partial class ArmouryScreen : DojoScreen
         IReadOnlyList<RosterRow> rows = [.. RosterModel.Describe(_dojo).Where(r => r.IsAlive)];
 
         Clear(_summaryRow);
-        _summaryRow.AddChild(Counted(ItemArtIcon.Of(ItemArtKind.Gold, ItemArtIcon.PurseSize, plate: false), $"{_dojo.Resources.Gold}", "gold", _dojo.Resources.Gold > 0));
-        _summaryRow.AddChild(Counted(UiKit.Emblem(Mark.Person, UiKit.Muted, 24), $"{rows.Count}", "men to equip", true));
+        _summaryRow.AddChild(Counted(ItemArtIcon.Of(ItemArtKind.Gold, ItemArtIcon.PurseSize, plate: false), $"{_dojo.Resources.Gold}", StripText.Gold.ToString(), _dojo.Resources.Gold > 0));
+        _summaryRow.AddChild(Counted(UiKit.Emblem(Mark.Person, UiKit.Muted, 24), $"{rows.Count}", ArmouryText.MenToEquip.ToString(), true));
 
         if (rows.Count == 0)
         {
-            _counter.AddChild(UiKit.Body("Nobody left to equip.", UiKit.Warning));
+            _counter.AddChild(UiKit.Body(ArmouryText.NobodyLeft.ToString(), UiKit.Warning));
             return;
         }
 
@@ -134,7 +134,7 @@ public sealed partial class ArmouryScreen : DojoScreen
             int covered = Covered(row.Id);
             Button button = UiKit.UnitButton(
                 row.Name,
-                row.ArmorName,
+                Names.Armour(row.ArmorName),
                 covered / 6.0,
                 ThrownName(row.Id),
                 bar: covered >= 5 ? UiKit.Good : covered >= 2 ? PendingColor : WarningColor,
@@ -185,20 +185,20 @@ public sealed partial class ArmouryScreen : DojoScreen
         named.ClipText = true;
         named.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         beside.AddChild(named);
-        beside.AddChild(UiKit.Note(man.ArmorName, wrap: false));
+        beside.AddChild(UiKit.Note(Names.Armour(man.ArmorName), wrap: false));
         beside.AddChild(ItemArtIcon.Of(ItemArtKinds.OfWeapon(man.WeaponName), ItemArtIcon.HeldPlate));
-        beside.AddChild(UiKit.Note(man.WeaponName, wrap: false));
+        beside.AddChild(UiKit.Note(Names.Weapon(man.WeaponName), wrap: false));
 
         // The rows below say what is on each part; the figure says where he is bare, which is the question
         // that is actually asked before a man is sent out, so it stands beside the man it is about.
         VBoxContainer covered = new() { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
         covered.AddThemeConstantOverride("separation", 6);
-        covered.AddChild(UiKit.SectionLabel("Where he is covered"));
+        covered.AddChild(UiKit.SectionLabel(ArmouryText.WhereCovered.ToString()));
         covered.AddChild(new SlotMap { Slots = card.Slots });
         standing.AddChild(covered);
 
         _counter.AddChild(UiKit.Rule());
-        _counter.AddChild(UiKit.SectionLabel("Armour — six parts, each hit on its own"));
+        _counter.AddChild(UiKit.SectionLabel(ArmouryText.Armour.ToString()));
 
         // Two to a line, so an arm stands beside an arm and a leg beside a leg.
         GridContainer parts = new() { Columns = 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -211,16 +211,14 @@ public sealed partial class ArmouryScreen : DojoScreen
         }
 
         _counter.AddChild(UiKit.Rule());
-        _counter.AddChild(UiKit.SectionLabel("The blade"));
+        _counter.AddChild(UiKit.SectionLabel(ArmouryText.TheBlade.ToString()));
         _counter.AddChild(ForgeRow(card));
 
         _counter.AddChild(UiKit.Rule());
-        _counter.AddChild(UiKit.SectionLabel("The throwing slot — one thing only"));
+        _counter.AddChild(UiKit.SectionLabel(ArmouryText.ThrowingSlot.ToString()));
 
         _counter.AddChild(UiKit.Body(
-            card.Carrying is ThrownWeapon thrown
-                ? $"He carries {thrown.Name} — {thrown.Ammo} throws of {thrown.Damage:0} damage."
-                : "His throwing slot is empty.",
+            ArmouryLines.Carrying(card.Carrying),
             card.Carrying is null ? MutedColor : InkColor));
 
         foreach (ThrownOffer offer in card.Thrown)
@@ -275,13 +273,13 @@ public sealed partial class ArmouryScreen : DojoScreen
         };
         said.AddThemeConstantOverride("separation", 2);
         worn.AddChild(said);
-        said.AddChild(UiKit.Note(SlotName(slot.Slot), wrap: false));
-        Label piece = UiKit.OnPaper(slot.Worn.IsWorn ? slot.Worn.Name : "bare", slot.Worn.IsWorn ? InkColor : MutedColor, UiKit.BodySize + 1, display: true);
+        said.AddChild(UiKit.Note(ArmouryLines.Part(slot.Slot), wrap: false));
+        Label piece = UiKit.OnPaper(ArmouryLines.Worn(slot.Worn), slot.Worn.IsWorn ? InkColor : MutedColor, UiKit.BodySize + 1, display: true);
         said.AddChild(piece);
         if (slot.Worn.IsWorn)
         {
             Color state = slot.WornShare >= 0.75 ? WarningColor : MutedColor;
-            said.AddChild(UiKit.Note($"worn {slot.Wear:0.0} of {slot.Worn.Durability:0}", state, wrap: false));
+            said.AddChild(UiKit.Note(ArmouryText.Worn.With(("wear", slot.Wear), ("durability", slot.Worn.Durability)), state, wrap: false));
             said.AddChild(ItemArtGauge.Of(1 - slot.WornShare, slot.WornShare >= 0.75 ? WarningColor : UiKit.Good, built: 1));
         }
 
@@ -292,9 +290,9 @@ public sealed partial class ArmouryScreen : DojoScreen
 
         Button repair = new()
         {
-            Text = slot.RepairPrice > 0 ? $"Mend ({slot.RepairPrice})" : "Mend",
+            Text = ArmouryLines.Mend(slot.RepairPrice),
         };
-        Shut(repair, slot.CanRepair ? null : slot.RepairPrice > 0 ? "The purse will not cover it." : "There is nothing to mend.");
+        Shut(repair, ArmouryLines.MendRefusal(slot));
         HitLocation region = slot.Slot;
         repair.Pressed += Guarded(_dojo, () => Repair(region));
         buttons.AddChild(repair);
@@ -303,9 +301,9 @@ public sealed partial class ArmouryScreen : DojoScreen
         {
             Button buy = new()
             {
-                Text = $"{offer.Piece.Name} ({offer.Price})",
+                Text = ArmouryText.PieceFor.With(("piece", Names.Piece(offer.Piece.Name)), ("price", offer.Price)),
             };
-            Shut(buy, offer.CanBuy ? null : Reason(offer.Refusal));
+            Shut(buy, offer.CanBuy ? null : ArmouryLines.Refusal(offer.Refusal));
 
             ArmorOffer chosen = offer;
             buy.Pressed += Guarded(_dojo, () => Fit(chosen));
@@ -326,17 +324,18 @@ public sealed partial class ArmouryScreen : DojoScreen
         row.AddThemeConstantOverride("separation", 14);
         row.AddChild(ItemArtIcon.Of(ItemArtKinds.OfWeapon(card.WeaponName), ItemArtIcon.HeldPlate));
 
-        Label label = UiKit.Body($"{card.WeaponName}  ·  mending the whole kit costs {card.FullRepairPrice} gold");
+        Label label = UiKit.Body(ArmouryText.KitMending.With(
+            ("weapon", Names.Weapon(card.WeaponName)), ("price", card.FullRepairPrice)));
         label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         label.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         row.AddChild(label);
 
         Button forge = new()
         {
-            Text = $"Reforge ({card.ForgePrice})",
+            Text = ArmouryText.Reforge.With(("price", card.ForgePrice)),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
         };
-        Shut(forge, card.CanForge ? null : Reason(card.ForgeRefusal));
+        Shut(forge, card.CanForge ? null : ArmouryLines.Refusal(card.ForgeRefusal));
         forge.Pressed += Guarded(_dojo, AskForge);
         row.AddChild(forge);
 
@@ -351,8 +350,7 @@ public sealed partial class ArmouryScreen : DojoScreen
         ThrownWeapon thrown = offer.Thrown;
         row.AddChild(ItemArtIcon.Of(ItemArtKinds.Of(thrown), ItemArtIcon.ThrownPlate, grey: !offer.CanBuy && offer.Refusal != CounterRefusal.AlreadyCarried));
         Label label = UiKit.Body(
-            $"{thrown.Name}  ·  {thrown.Ammo} × {thrown.Damage:0} damage  ·  range {thrown.Range:0}"
-            + (offer.ClassGated ? "  ·  wasted in an untrained hand" : string.Empty),
+            ArmouryLines.ThrownTerms(offer),
             offer.ClassGated ? PendingColor : InkColor);
         label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         label.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
@@ -360,10 +358,10 @@ public sealed partial class ArmouryScreen : DojoScreen
 
         Button buy = new()
         {
-            Text = $"Buy ({offer.Price})",
+            Text = RosterText.Buy.With(("price", offer.Price)),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
         };
-        Shut(buy, offer.CanBuy ? null : Reason(offer.Refusal));
+        Shut(buy, offer.CanBuy ? null : ArmouryLines.Refusal(offer.Refusal));
 
         buy.Pressed += Guarded(_dojo, () => Carry(card.Id, thrown));
         row.AddChild(buy);
@@ -380,8 +378,8 @@ public sealed partial class ArmouryScreen : DojoScreen
 
         Say(
             _dojo.Quartermaster.Equip(_dojo, warrior, offer.Slot, offer.Piece),
-            $"{offer.Piece.Name} fitted for {offer.Price} gold.",
-            "The counter would not sell it.");
+            ArmouryText.Fitted.With(("piece", Names.Piece(offer.Piece.Name)), ("price", offer.Price)),
+            ArmouryText.NotSold.ToString());
 
         After();
     }
@@ -399,16 +397,16 @@ public sealed partial class ArmouryScreen : DojoScreen
 
         Say(
             mended,
-            $"{SlotName(slot)} mended for {price} gold.",
-            "It could not be mended.");
+            ArmouryText.Mended.With(("part", ArmouryLines.Part(slot)), ("price", price)),
+            ArmouryText.NotMended.ToString());
 
         if (!mended)
         {
             Undone(
-                $"{warrior.Name} · {SlotName(slot)} mended · {price} gold",
-                "The counter would not mend it: there is nothing worn enough to mend there, or the "
-                + "purse will not cover the work.",
-                $"He marches with the {SlotName(slot).ToLowerInvariant()} as it is.");
+                ArmouryText.MendOrdered.With(
+                    ("name", warrior.Name), ("part", ArmouryLines.Part(slot)), ("price", price)),
+                ArmouryText.MendRefused.ToString(),
+                ArmouryLines.AsItIs(slot));
         }
 
         After();
@@ -427,10 +425,10 @@ public sealed partial class ArmouryScreen : DojoScreen
 
         CutConfirm.Ask(
             Page,
-            $"Reforge the {warrior.Weapon.Name} of {warrior.Name}",
+            ArmouryText.Reforging.With(("weapon", Names.Weapon(warrior.Weapon.Name)), ("name", warrior.Name)),
             QuartermasterModel.ForgeCosts(warrior, _dojo.Quartermaster.ForgePrice(warrior)),
-            "Reforge it",
-            "Leave it as it is",
+            ArmouryText.ReforgeIt.ToString(),
+            ArmouryText.LeaveIt.ToString(),
             Guarded(_dojo, Forge));
     }
 
@@ -449,16 +447,15 @@ public sealed partial class ArmouryScreen : DojoScreen
 
         Say(
             forged,
-            $"Reforged for {price} gold — the years he spent on the old blade are gone with it.",
-            "The forge would not take it.");
+            ArmouryText.Reforged.With(("price", price)),
+            ArmouryText.NotReforged.ToString());
 
         if (!forged)
         {
             Undone(
-                $"{warrior.Name} · the blade reforged · {price} gold",
-                "The forge would not take it: there is no sword forge with a smith in it, or the blade "
-                + "has been through the fire once already.",
-                "He marches with the blade he has.");
+                ArmouryText.ForgeOrdered.With(("name", warrior.Name), ("price", price)),
+                ArmouryText.ForgeRefused.ToString(),
+                ArmouryText.ForgeCost.ToString());
         }
 
         After();
@@ -472,13 +469,12 @@ public sealed partial class ArmouryScreen : DojoScreen
         }
 
         int price = _dojo.Quartermaster.ThrownPrice(thrown);
-        string had = warrior.Thrown?.Name ?? string.Empty;
+        string? had = warrior.Thrown?.Name;
 
         Say(
             _dojo.Quartermaster.EquipThrown(_dojo, warrior, thrown),
-            $"{thrown.Name} bought for {price} gold."
-            + (had.Length == 0 ? string.Empty : $" What he carried ({had}) is gone."),
-            "The stall would not sell it.");
+            ArmouryLines.ThrownBought(thrown.Name, price, had),
+            ArmouryText.ThrownNotSold.ToString());
 
         After();
     }
@@ -513,29 +509,8 @@ public sealed partial class ArmouryScreen : DojoScreen
             ordered,
             struckBy,
             cost,
-            "Nothing. The money never left the chest, no day of the term was spent on it, and the "
-            + "counter will take the same order again tomorrow.");
+            ArmouryText.NotCost.ToString());
 
     private string ThrownName(WarriorId id) =>
-        _dojo.Roster.Find(id)?.Warrior.Thrown?.Name ?? "nothing to throw";
-
-    private static string Reason(CounterRefusal refusal) => refusal switch
-    {
-        CounterRefusal.TooExpensive => "The purse will not cover it.",
-        CounterRefusal.AlreadyCarried => "He already has it.",
-        CounterRefusal.NeedsSmith => "Plate is fitted by a smith of your own, in a plate works.",
-        CounterRefusal.NeedsForge => "The sword forge and its smith — and a blade forged once is not forged twice.",
-        CounterRefusal.Nothing => "There is nothing to mend.",
-        _ => string.Empty,
-    };
-
-    private static string SlotName(HitLocation slot) => slot switch
-    {
-        HitLocation.Head => "Head",
-        HitLocation.Torso => "Torso",
-        HitLocation.SwordArm => "Sword arm",
-        HitLocation.OffArm => "Off arm",
-        HitLocation.RightLeg => "Right leg",
-        _ => "Left leg",
-    };
+        ArmouryLines.Throws(_dojo.Roster.Find(id)?.Warrior.Thrown?.Name);
 }

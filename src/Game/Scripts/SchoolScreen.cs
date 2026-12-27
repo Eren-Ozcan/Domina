@@ -1,5 +1,6 @@
 using Domina.Core.Dojo;
 using Domina.Presentation;
+using Domina.Presentation.Text;
 using Godot;
 
 namespace Domina.Game;
@@ -21,11 +22,10 @@ namespace Domina.Game;
 public sealed partial class SchoolScreen : DojoScreen
 {
     /// <inheritdoc/>
-    protected override string SheetTitle => "the post";
+    protected override string SheetTitle => SchoolText.Title.ToString();
 
     /// <inheritdoc/>
-    protected override string SheetLine =>
-        "A day given to the post is a day not earning. It is also how a man stops dying — and what the dojo builds for him to train against.";
+    protected override string SheetLine => SchoolText.Purpose.ToString();
 
     private DojoState _dojo = null!;
     private GridContainer _columns = null!;
@@ -86,7 +86,7 @@ public sealed partial class SchoolScreen : DojoScreen
     private Control BuildStaffColumn()
     {
         HBoxContainer room = new() { CustomMinimumSize = new Vector2(GameSettings.LargeText ? 420 : 430, 0) };
-        VBoxContainer column = UiKit.Section(room, "the payroll", fill: true);
+        VBoxContainer column = UiKit.Section(room, SchoolText.Payroll.ToString(), fill: true);
 
         ScrollContainer scroll = new()
         {
@@ -124,13 +124,7 @@ public sealed partial class SchoolScreen : DojoScreen
             row.AddChild(told);
             told.AddChild(UiKit.OnPaper(post.Name, post.Standing ? InkColor : MutedColor, UiKit.BodySize + 1, display: true));
             told.AddChild(UiKit.Note(
-                post.Standing
-                    ? post.Filled
-                        ? post.HeldByMaster
-                            ? "a master of the house, no wage"
-                            : $"{post.Wage} gold/day  ·  in post"
-                        : $"{post.Wage} gold/day  ·  empty"
-                    : $"waits for the {post.Building.ToLowerInvariant()}",
+                SchoolLines.Post(post),
                 post.Filled ? GoodColor : MutedColor));
 
             if (!post.Standing)
@@ -142,7 +136,7 @@ public sealed partial class SchoolScreen : DojoScreen
             bool filled = post.Filled;
             Button button = new()
             {
-                Text = filled ? "Let him go" : $"Hire ({post.Wage} a day)",
+                Text = SchoolLines.PostButton(post),
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             };
             button.Pressed += Guarded(_dojo, () =>
@@ -206,7 +200,7 @@ public sealed partial class SchoolScreen : DojoScreen
 
         _buyButton = new Button
         {
-            Text = "Buy",
+            Text = MarketText.Buy.ToString(),
             CustomMinimumSize = new Vector2(300, 64),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
         };
@@ -238,11 +232,11 @@ public sealed partial class SchoolScreen : DojoScreen
             VBoxContainer named = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             named.AddThemeConstantOverride("separation", -2);
             head.AddChild(named);
-            Label title = UiKit.OnPaper(BranchName(branch), InkColor, UiKit.HeadSize - 1, display: true);
+            Label title = UiKit.OnPaper(SchoolLines.Branch(branch), InkColor, UiKit.HeadSize - 1, display: true);
             title.ClipText = true;
             title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             named.AddChild(title);
-            named.AddChild(UiKit.Note($"{column.Owned} of {column.Nodes.Count}", wrap: false));
+            named.AddChild(UiKit.Note(SchoolText.OwnedOf.With(("owned", column.Owned), ("total", column.Nodes.Count)), wrap: false));
 
             foreach (SchoolNodeRow node in column.Nodes)
             {
@@ -253,7 +247,7 @@ public sealed partial class SchoolScreen : DojoScreen
 
                 Button button = new()
                 {
-                    Text = node.Name,
+                    Text = Names.Building(node.Name),
                     Alignment = HorizontalAlignment.Left,
                     ToggleMode = true,
                     ButtonPressed = node.Id == _selected,
@@ -263,7 +257,7 @@ public sealed partial class SchoolScreen : DojoScreen
                 button.AddThemeFontSizeOverride("font_size", UiKit.NoteSize);
 
                 // The name gives way to the figure when the row is too short for both.
-                Label price = UiKit.Body(NodeText(node), StateColor(node.State), UiKit.NoteSize, wrap: false);
+                Label price = UiKit.Body(SchoolLines.Tile(node), StateColor(node.State), UiKit.NoteSize, wrap: false);
                 float figure = price.GetCombinedMinimumSize().X + 12;
                 button.AddThemeStyleboxOverride("normal", Tile(node.State, node.Id == _selected, over: false, figure));
                 button.AddThemeStyleboxOverride("hover", Tile(node.State, node.Id == _selected, over: true, figure));
@@ -300,17 +294,17 @@ public sealed partial class SchoolScreen : DojoScreen
 
         SchoolSummary summary = SchoolModel.Summarize(_dojo);
         Clear(_summary);
-        Tell("purse", $"{summary.Gold} gold");
-        Tell("facilities", $"{summary.Owned} of {summary.Total}");
+        Tell(SchoolText.Purse, OfferText.Gold.With(("n", summary.Gold)));
+        Tell(SchoolText.Facilities, SchoolText.OwnedOf.With(("owned", summary.Owned), ("total", summary.Total)));
 
         if (summary.Building > 0)
         {
-            Tell("going up", $"{summary.Building}");
+            Tell(SchoolText.GoingUp, $"{summary.Building}");
         }
 
-        Tell("posts", $"{summary.Staffed} at {summary.DailyWage} gold/day");
-        Tell("affordable today", $"{summary.Affordable}");
-        Tell("next cost", summary.NextCost is int next ? $"{next} gold" : "the tree is complete");
+        Tell(SchoolText.Posts, SchoolText.StaffedAt.With(("n", summary.Staffed), ("wage", summary.DailyWage)));
+        Tell(SchoolText.AffordableToday, $"{summary.Affordable}");
+        Tell(SchoolText.NextCost, SchoolLines.NextCost(summary.NextCost));
 
         ShowDetail(columns.SelectMany(c => c.Nodes).Single(n => n.Id == _selected));
     }
@@ -319,25 +313,16 @@ public sealed partial class SchoolScreen : DojoScreen
     {
         _shown = node.Branch;
         _drawn.QueueRedraw();
-        _named.Text = node.Name;
-        _branch.Text = $"{node.Cost} gold  ·  {BranchName(node.Branch)} branch, tier {node.Tier}";
-        _detail.Text = Effect(node.Id);
-        _stands.Text = StateText(node);
+        _named.Text = Names.Building(node.Name);
+        _branch.Text = SchoolText.Terms.With(
+            ("cost", node.Cost), ("branch", SchoolLines.Branch(node.Branch)), ("tier", node.Tier));
+        _detail.Text = SchoolLines.Effect(node.Id);
+        _stands.Text = SchoolLines.State(node);
 
-        Shut(_buyButton, node.State switch
-        {
-            SchoolNodeState.Affordable => null,
-            SchoolNodeState.Owned => "It is already bought.",
-            SchoolNodeState.Building => $"It is going up: {Words.Count(node.DaysLeft, "more day")}.",
-            SchoolNodeState.Locked => $"{Required(node)} must be bought first.",
-            _ => $"The purse is short: {node.GoldShort} gold missing.",
-        });
-        _buyButton.Text = node.State == SchoolNodeState.Owned
-            ? "Bought"
-            : $"Buy ({node.Cost} gold)";
-        _notice.Text = node.State == SchoolNodeState.TooExpensive
-            ? $"The purse is short: {node.GoldShort} gold missing."
-            : string.Empty;
+        string? because = SchoolLines.Refusal(node);
+        Shut(_buyButton, because);
+        _buyButton.Text = MarketLines.Buy(node.State == SchoolNodeState.Owned, node.Cost);
+        _notice.Text = (node.State == SchoolNodeState.TooExpensive ? because : null) ?? string.Empty;
         _notice.Visible = _notice.Text.Length > 0;
     }
 
@@ -345,7 +330,7 @@ public sealed partial class SchoolScreen : DojoScreen
     {
         if (_selected is SchoolNodeId id && !_dojo.BuySchoolNode(id))
         {
-            _notice.Text = "This facility cannot be bought now.";
+            _notice.Text = SchoolText.NotNow.ToString();
             _notice.Visible = true;
             return;
         }
@@ -387,73 +372,14 @@ public sealed partial class SchoolScreen : DojoScreen
     private static readonly Color Stands = new(0.784f, 0.788f, 0.651f);
 
     /// <summary>One figure of the line over the tree, its name before it.</summary>
-    private void Tell(string what, string figure)
+    private void Tell(Phrase what, string figure)
     {
         HBoxContainer pair = new();
         pair.AddThemeConstantOverride("separation", 8);
-        pair.AddChild(UiKit.Note(what, wrap: false));
+        pair.AddChild(UiKit.Note(what.ToString(), wrap: false));
         pair.AddChild(UiKit.OnPaper(figure, UiKit.Ink, UiKit.BodySize + 1, display: true));
         _summary.AddChild(pair);
     }
-
-    private static string NodeText(SchoolNodeRow node) => node.State switch
-    {
-        SchoolNodeState.Owned => "bought",
-        SchoolNodeState.Building => $"up in {Words.Days(node.DaysLeft)}",
-        SchoolNodeState.Locked => "locked",
-        _ => $"{node.Cost} gold",
-    };
-
-    private static string StateText(SchoolNodeRow node) => node.State switch
-    {
-        SchoolNodeState.Owned => "This facility is bought; its bonus works every day.",
-        SchoolNodeState.Locked => $"{Required(node)} must be bought first.",
-        SchoolNodeState.TooExpensive => "Its turn has come; the purse is short.",
-        _ => "Affordable today. A facility is paid up front and cannot be sold back.",
-    };
-
-    private static string Required(SchoolNodeRow node) =>
-        node.Requires is SchoolNodeId id ? SchoolTree.Find(id).Name : "the previous tier";
-
-    /// <summary>What the node sells — in one sentence.</summary>
-    /// <remarks>
-    /// The text stands on screen and the number lives in <see cref="SchoolTuning"/>: the size of the bonuses
-    /// is a balance number and changes with measurement; the sentence does not.
-    /// </remarks>
-    private static string Effect(SchoolNodeId id) => id switch
-    {
-        SchoolNodeId.TrainingGround => "A training day gains more.",
-        SchoolNodeId.FormsMaster => "The stat ceiling a warrior can approach rises.",
-        SchoolNodeId.InnerDojo => "Training speeds up again, and the weapon master teaches mastery.",
-        SchoolNodeId.Infirmary => "Natural healing takes off one more day.",
-        SchoolNodeId.Herbalist => "Medicine takes off one more day.",
-        SchoolNodeId.BoneSetter => "More damage counts as a scratch — fewer infirmary days.",
-        SchoolNodeId.Steward => "Daily food, water and medicine get cheaper.",
-        SchoolNodeId.Patron => "Victory pays more.",
-        SchoolNodeId.Broker => "Hiring warriors and repairing armour get cheaper.",
-        SchoolNodeId.Forge => "Repairs cost less, and the smith's post opens.",
-        SchoolNodeId.PlateWorks => "Full ō-yoroi can be fitted — the smith has to be in post.",
-        SchoolNodeId.SwordForge => "A weapon can be reforged into a better one of its own kind.",
-        SchoolNodeId.Kitchen => "The day's food need falls.",
-        SchoolNodeId.Shrine => "Temple charms can be bought and worn.",
-        SchoolNodeId.BardHall => "The roster's spirits rise every day.",
-        SchoolNodeId.DivinerHut => "The day's offer can be read before going in.",
-        SchoolNodeId.ToriteHall => "The catching class can be trained.",
-        SchoolNodeId.PoisonGarden => "The poison class can be trained.",
-        SchoolNodeId.ArcheryRange => "The range class can be trained.",
-        _ => "The dojo can house more men.",
-    };
-
-    private static string BranchName(SchoolBranch branch) => branch switch
-    {
-        SchoolBranch.Training => "Training ground",
-        SchoolBranch.Infirmary => "Infirmary",
-        SchoolBranch.Steward => "Steward",
-        SchoolBranch.Equipment => "Forge",
-        SchoolBranch.Support => "Support",
-        SchoolBranch.Class => "Class halls",
-        _ => "Quarters",
-    };
 
     private static Color StateColor(SchoolNodeState state) => state switch
     {
