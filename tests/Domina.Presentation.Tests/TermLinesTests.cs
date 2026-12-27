@@ -1,4 +1,4 @@
-﻿using Domina.Core.Dojo;
+using Domina.Core.Dojo;
 using Domina.Presentation.Text;
 
 namespace Domina.Presentation.Tests;
