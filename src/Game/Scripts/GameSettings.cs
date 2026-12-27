@@ -108,6 +108,9 @@ public static class GameSettings
     /// <summary>The words the streamer keeps out of the men's names, beside the ones the game came with.</summary>
     public static IReadOnlyList<string> BlockedNames { get; set; } = [];
 
+    /// <summary>The chat commands that are answered.</summary>
+    public static ChatCommands Commands { get; set; } = ChatCommands.All;
+
     private static bool _opened;
 
     /// <summary>Reads the settings back, or leaves the defaults standing when there is no file yet.</summary>
@@ -157,6 +160,8 @@ public static class GameSettings
         }
 
         BlockedNames = words;
+        Variant off = file.GetValue(ChatSection, "commands_off", System.Array.Empty<string>());
+        Commands = ChatCommandSwitches.ReadOff(off.VariantType == Variant.Type.PackedStringArray ? off.AsStringArray() : []);
 
         // A size written on a larger screen than the one the game is on now would open a window whose way
         // out is off the edge of it.
@@ -275,6 +280,7 @@ public static class GameSettings
         file.SetValue(ChatSection, "on", Chat.Enabled);
         file.SetValue(ChatSection, "twitch_channel", Chat.Channel);
         file.SetValue(ChatSection, "blocked_names", BlockedNames.ToArray());
+        file.SetValue(ChatSection, "commands_off", ChatCommandSwitches.WriteOff(Commands));
 
         foreach (HandAct act in KeyBook.Acts)
         {
@@ -304,6 +310,7 @@ public static class GameSettings
         MusicVolume = MusicAsItCame;
         WindowSize = null;
         Chat = ChatSettings.Off;
+        Commands = ChatCommands.All;
         Hands.Book.PutBack();
     }
 

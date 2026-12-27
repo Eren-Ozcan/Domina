@@ -270,6 +270,8 @@ public sealed partial class DojoHub : Node
             _chat.Connect(_chatSet);
         }
 
+        _chat.Commands = GameSettings.Commands;
+
         if (!_blocked.SequenceEqual(GameSettings.BlockedNames))
         {
             _blocked = GameSettings.BlockedNames;
@@ -470,7 +472,7 @@ public sealed partial class DojoHub : Node
         }
     }
 
-    private ChatMark? MarkChat() => _standing.Read(_chatSet, _chat.State, _chat.Problem);
+    private ChatMark? MarkChat() => _standing.Read(_chatSet, _chat.State, ChatStanding.Say(_chat.Problem));
 
     /// <summary>Is the yard what the player is looking at, with no sheet over it?</summary>
     private bool InTheYard => _dojo is not null && _yard is not null && _screen is null && _arena is null
@@ -1318,7 +1320,7 @@ public sealed partial class DojoHub : Node
             Bout = bout.Setup,
             Seed = unchecked((long)bout.Seed),
             LastNight = _boutOfTheNight,
-            Crowd = watched is null ? null : new FightCrowd(watched.Now, MarkChat, bout.CrowdMovesFee),
+            Crowd = watched is null ? null : new FightCrowd(watched.Now, MarkChat, bout.CrowdMovesFee) { CanSpeak = _chat.TakesVoices },
             Gore = GameSettings.Gore,
         };
 
@@ -1492,7 +1494,7 @@ public sealed partial class DojoHub : Node
             Returned = returned,
             OfTheNight = _boutOfTheNight,
             Crowd = _crowd?.Audience is AudienceReading judged
-                ? CrowdModel.Aftermath(judged, told, _chat.IsOn)
+                ? CrowdModel.Aftermath(judged, told, _chat.TakesVoices)
                 : CrowdModel.Aftermath(_crowd?.Voices, told),
             CrowdHeading = CrowdModel.Heading(_crowd),
         };
@@ -1770,9 +1772,9 @@ public sealed partial class DojoHub : Node
         SettingsScreen settings = new()
         {
             Layer = 3,
-            ChatSaid = () => ChatStanding.Explain(GameSettings.Chat, _chat.State, _chat.Problem),
+            ChatSaid = () => ChatStanding.Explain(GameSettings.Chat, _chat.State, ChatStanding.Say(_chat.Problem)),
             ChatTrouble = () => ChatStanding.Trouble(
-                GameSettings.Chat, _chat.Problem, _chat.LastProblem, _chat.Dropped),
+                GameSettings.Chat, ChatStanding.Say(_chat.Problem), ChatStanding.Say(_chat.LastProblem), _chat.Dropped),
         };
         settings.Closed = () =>
         {

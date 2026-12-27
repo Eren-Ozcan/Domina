@@ -152,9 +152,12 @@ public sealed partial class SettingsScreen : CanvasLayer
         _chatTrouble = UiKit.Note(string.Empty);
         panel.AddChild(_chatTrouble);
 
-        Button words = new() { Text = "What viewers can type" };
+        Button words = new();
+        void Name() => words.Text = ChatWords.Title(GameSettings.Commands);
+        Name();
+        _reprints.Add(Name);
         words.Pressed += ShowWords;
-        UiKit.Explains(words, _line, "The words the game answers to, and what each of them does.");
+        UiKit.Explains(words, _line, "The words the game answers to and what each of them does. Any of them but !no can be switched off.");
 
         Button blocked = new();
         void Count() => blocked.Text = GameSettings.BlockedNames.Count == 0
@@ -165,8 +168,10 @@ public sealed partial class SettingsScreen : CanvasLayer
         blocked.Pressed += () => ShowBlocked(Count);
         UiKit.Explains(blocked, _line, "Words no man is named after, whichever viewer has them in his name.");
 
-        HBoxContainer slips = new();
-        slips.AddThemeConstantOverride("separation", 12);
+        // With both counts on them and the large letters the two do not stand on one line.
+        HFlowContainer slips = new();
+        slips.AddThemeConstantOverride("h_separation", 12);
+        slips.AddThemeConstantOverride("v_separation", 9);
         slips.AddChild(UiKit.WayOut(words));
         slips.AddChild(UiKit.WayOut(blocked));
         panel.AddChild(slips);
@@ -265,7 +270,7 @@ public sealed partial class SettingsScreen : CanvasLayer
 
         void Add()
         {
-            string? refused = UsernameFilter.Refuses(typed.Text, out string word)
+            string? refused = ChatStanding.Say(UsernameFilter.Refuses(typed.Text, out string word))
                 ?? (GameSettings.BlockedNames.Contains(word) ? "It is on the list already."
                     : GameSettings.BlockedNames.Count >= UsernameFilter.MostEntries ? "The list is full. Take a word off first."
                     : null);
@@ -292,7 +297,9 @@ public sealed partial class SettingsScreen : CanvasLayer
         SheetHold.On(veil, cancel: Close, first: () => typed);
     }
 
-    /// <summary>The commands, on a slip of their own: with the large letters the sheet has no room for them.</summary>
+    /// <summary>
+    /// The commands with a switch each, on a slip of their own: with the large letters the sheet has no room for them.
+    /// </summary>
     private void ShowWords()
     {
         Control veil = new() { AnchorRight = 1, AnchorBottom = 1 };
@@ -306,25 +313,62 @@ public sealed partial class SettingsScreen : CanvasLayer
         }
 
         VBoxContainer slip = UiKit.Slip(veil, "in the channel's chat", "What viewers can type");
-        slip.CustomMinimumSize = new Vector2(1060, 0);
+        slip.CustomMinimumSize = new Vector2(1180, 0);
         slip.AddThemeConstantOverride("separation", 14);
 
-        GridContainer list = new() { Columns = 2 };
+        GridContainer list = new() { Columns = 3 };
         list.AddThemeConstantOverride("h_separation", 28);
         list.AddThemeConstantOverride("v_separation", 12);
         slip.AddChild(list);
 
-        foreach ((string typed, string does) in ChatWords.All)
+        foreach (ChatWord one in ChatWords.All)
         {
-            Label word = UiKit.OnPaper(typed, UiKit.Ink, UiKit.HeadSize, display: true);
+            Label word = UiKit.OnPaper(one.Typed, UiKit.Ink, UiKit.HeadSize, display: true);
             word.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
             list.AddChild(word);
-            Label meaning = UiKit.Body(does, UiKit.Ink, UiKit.BodySize);
+            Label meaning = UiKit.Body(one.Does, UiKit.Ink, UiKit.BodySize);
             meaning.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+
+            // As deep off as on, or the slip would move under the hand that is on its switches.
+            meaning.CustomMinimumSize = new Vector2(0, 54);
             list.AddChild(meaning);
+
+            if (one.Switch is not ChatCommands command)
+            {
+                // It has no switch, and the place where one would be says why there is none.
+                Label always = UiKit.Body("always on", UiKit.Muted, UiKit.BodySize, wrap: false);
+                always.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+                always.HorizontalAlignment = HorizontalAlignment.Center;
+                list.AddChild(always);
+                continue;
+            }
+
+            Button set = new() { CustomMinimumSize = new Vector2(96, 0) };
+            void Print()
+            {
+                bool on = one.IsOn(GameSettings.Commands);
+                set.Text = on ? "on" : "off";
+                word.AddThemeColorOverride("font_color", on ? UiKit.Ink : UiKit.Muted);
+                meaning.Text = one.Says(GameSettings.Commands);
+                meaning.AddThemeColorOverride("font_color", on ? UiKit.Ink : UiKit.Muted);
+            }
+
+            set.Pressed += () =>
+            {
+                GameSettings.Commands ^= command;
+                GameSettings.Save();
+                Print();
+                Reprint();
+                Changed?.Invoke();
+            };
+            Print();
+            Control place = UiKit.WayOut(set);
+            place.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+            list.AddChild(place);
         }
 
-        slip.AddChild(UiKit.Note("The voices in a fight count once for each viewer. Kenji stands for the man's own name."));
+        slip.AddChild(UiKit.Note("The voices in a fight count once for each viewer. Kenji stands for the man's own name. "
+            + "!no is a viewer's own way out, so it has no switch."));
 
         Button close = new() { Text = "close ×", SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
         close.Pressed += Close;
@@ -534,7 +578,7 @@ public sealed partial class SettingsScreen : CanvasLayer
         back.Pressed += () => CutConfirm.Ask(
             _page,
             "Every setting as the game came",
-            "The window, the letters and the keys all go back, and the chat is off with no channel. The names you block stay blocked. "
+            "The window, the letters and the keys all go back, and the chat is off with no channel and every command on. The names you block stay blocked. "
                 + "The terms you keep are not touched.",
             "Put them back",
             "Leave them",

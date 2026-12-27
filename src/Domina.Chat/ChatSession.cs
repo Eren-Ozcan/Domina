@@ -7,6 +7,34 @@ using Domina.Core.Rng;
 
 namespace Domina.Chat;
 
+/// <summary>What is wrong with the chat connection. The words for it are the screen's.</summary>
+public enum ChatTrouble
+{
+    /// <summary>What was written is not a channel's name.</summary>
+    BadChannelName,
+
+    /// <summary>The source would not start.</summary>
+    NotStarted,
+
+    /// <summary>The connection was lost and is being tried again.</summary>
+    ConnectionLost,
+
+    /// <summary>The channel did not answer, and is being tried again.</summary>
+    JoinTimedOut,
+
+    /// <summary>Twitch refused the connection for good.</summary>
+    LoginRefused,
+
+    /// <summary>The channel is suspended or closed.</summary>
+    ChannelUnavailable,
+
+    /// <summary>Connected, but what carries the Bits was refused.</summary>
+    TagsRefused,
+
+    /// <summary>Something that has no name here.</summary>
+    Unknown,
+}
+
 /// <summary>
 /// Chat as the game sees it: one object that holds the connection, reads the lines and carries what they do
 /// into the dojo.
@@ -66,7 +94,7 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
     private IChatSource? _source;
     private Task _starting = Task.CompletedTask;
     private Task _stopping = Task.CompletedTask;
-    private string? _refused;
+    private ChatTrouble? _refused;
     private bool _disposed;
 
     /// <summary>Makes a session with chat off.</summary>
@@ -114,19 +142,35 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
     public ChatConnectionState State => _source?.State ?? ChatConnectionState.Stopped;
 
     /// <summary>What is wrong now, in words for the streamer; <c>null</c> if nothing is.</summary>
-    public string? Problem => _refused ?? (_source is null ? null : Describe(_source));
+    public ChatTrouble? Problem => _refused ?? (_source is null ? null : Describe(_source));
 
     /// <summary>
     /// The last thing that was wrong since chat was turned on, even if it has passed. Read by
     /// <see cref="Process"/>.
     /// </summary>
-    public string? LastProblem { get; private set; }
+    public ChatTrouble? LastProblem { get; private set; }
 
     /// <summary>How many lines were lost because the game did not read them in time.</summary>
     public long Dropped => _inbox.Dropped;
 
     /// <summary>The voices of the fight being watched, for a live indicator; <c>null</c> between fights.</summary>
     public LiveHonorResult? Crowd => _engine.Fight?.Result;
+
+    /// <summary>
+    /// The commands that are answered; <c>!no</c> always is. What was said before one was switched off still counts.
+    /// </summary>
+    /// <remarks>
+    /// Nothing of it goes into the journal, and nothing has to: the journal holds what the chat did to the dojo and
+    /// not what was typed, so a term walked again comes to the same end whatever is on now.
+    /// </remarks>
+    public ChatCommands Commands
+    {
+        get => _engine.Commands;
+        set => _engine.Commands = value;
+    }
+
+    /// <summary>Can a viewer speak on a fight or on a man who is called? Not while those two words are off.</summary>
+    public bool TakesVoices => IsOn && Commands.HasFlag(ChatCommands.Voices);
 
     /// <summary>The men donations have paid for who are not in the dojo yet, oldest first.</summary>
     /// <remarks>They are kept over a change of term, and lost when the game closes.</remarks>
@@ -150,7 +194,7 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
 
         if (!TwitchChatSource.TryReadChannel(settings.Channel, out string? channel))
         {
-            Refuse("That is not a channel name. It is the last part of the channel's address.");
+            Refuse(ChatTrouble.BadChannelName);
             return;
         }
 
@@ -165,7 +209,7 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
         {
             // Whatever a source throws on its way up, the game goes on without chat and says so.
             Disconnect();
-            Refuse("Chat could not be started.");
+            Refuse(ChatTrouble.NotStarted);
         }
     }
 
@@ -341,7 +385,7 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
     /// stream, can see that he has been called.
     /// </summary>
     /// <remarks>
-    /// A chat that is not connected is not asked, and the tribunal answers for the yard. The vote has no clock: it
+    /// A chat that is not connected, or whose word is switched off, is not asked, and the tribunal answers for the yard. The vote has no clock: it
     /// stays open until <see cref="EndVote"/>, through a lost connection as well, and a chat that comes back can
     /// go on speaking.
     /// </remarks>
@@ -350,6 +394,7 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
     {
         if (_disposed
             || State != ChatConnectionState.Connected
+            || !TakesVoices
             || _engine.Fight is not null
             || _dojo is not
             {
@@ -390,7 +435,7 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
     }
 
     /// <summary>
-    /// Counts how long the vote has been open, and ends it if chat was turned off: nobody could speak any more.
+    /// Counts how long the vote has been open, and ends it if chat or its word was turned off: nobody could speak any more.
     /// </summary>
     private void MindVote()
     {
@@ -398,7 +443,7 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
         {
             _voteSeen = null;
         }
-        else if (!IsOn)
+        else if (!TakesVoices)
         {
             _voteSeen = null;
             _dojo?.EndVote();
@@ -812,17 +857,17 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
 
     private bool CanBeWorn(string name) => ViewerName.Fits(name) && _printable(name);
 
-    private void Refuse(string why)
+    private void Refuse(ChatTrouble why)
     {
         _refused = why;
         LastProblem = why;
     }
 
-    private string? Describe(IChatSource source)
+    private ChatTrouble? Describe(IChatSource source)
     {
         if (_starting.IsFaulted)
         {
-            return "Chat could not be started.";
+            return ChatTrouble.NotStarted;
         }
 
         return source is not TwitchChatSource twitch
@@ -830,13 +875,12 @@ public sealed class ChatSession : IDisposable, IAsyncDisposable
             : twitch.Problem switch
             {
                 TwitchChatProblem.None => null,
-                TwitchChatProblem.ConnectionLost => "The connection to chat was lost. Trying again.",
-                TwitchChatProblem.JoinTimedOut =>
-                    "The channel did not answer. Check its name; trying again.",
-                TwitchChatProblem.LoginRefused => "Twitch refused the connection. Chat is off.",
-                TwitchChatProblem.ChannelUnavailable => "The channel is suspended or closed. Chat is off.",
-                TwitchChatProblem.TagsRefused => "Chat is connected, but Bits cannot be seen.",
-                _ => "Something is wrong with the chat connection.",
+                TwitchChatProblem.ConnectionLost => ChatTrouble.ConnectionLost,
+                TwitchChatProblem.JoinTimedOut => ChatTrouble.JoinTimedOut,
+                TwitchChatProblem.LoginRefused => ChatTrouble.LoginRefused,
+                TwitchChatProblem.ChannelUnavailable => ChatTrouble.ChannelUnavailable,
+                TwitchChatProblem.TagsRefused => ChatTrouble.TagsRefused,
+                _ => ChatTrouble.Unknown,
             };
     }
 

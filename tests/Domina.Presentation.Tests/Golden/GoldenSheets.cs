@@ -498,7 +498,7 @@ internal static class GoldenSheets
 
         foreach (string typed in new[] { "", new string('a', 200), "123", "word" })
         {
-            page.Say("filter", UsernameFilter.Refuses(typed, out _));
+            page.Say("filter", ChatStanding.Say(UsernameFilter.Refuses(typed, out _)));
         }
     }
 

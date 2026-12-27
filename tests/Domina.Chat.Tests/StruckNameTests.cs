@@ -197,11 +197,10 @@ public class StruckNameTests
     [InlineData("abcdefghijklmnopqrstuvwxyzabcdefghij", "abcdefghijklmnopqrstuvwxyzabcdefghij", false)]
     public void AnEntryIsReadAndAUselessOneRefused(string typed, string kept, bool taken)
     {
-        string? refused = UsernameFilter.Refuses(typed, out string entry);
+        UsernameRefusal? refused = UsernameFilter.Refuses(typed, out string entry);
 
         Assert.Equal(kept, entry);
         Assert.Equal(taken, refused is null);
-        Assert.NotEqual(string.Empty, refused);
     }
 
     /// <summary>The seven words the game came with hold whatever the streamer adds.</summary>

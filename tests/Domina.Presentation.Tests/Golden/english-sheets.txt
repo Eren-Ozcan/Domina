@@ -444,7 +444,7 @@ sheet, bad channel | That is not a channel name. It is the last part of the chan
 trouble | Earlier: It was lost. 1 line came too fast to be read.
 trouble | 40 lines came too fast to be read.
 words | !bushi  !ronin: For your men in the fight, or against them. When a man is called to the hut, for or against him: one voice each, until the streamer ends the vote.
-words | !bushi-Kenji  !ronin-Kenji: The same for one man who is not fighting. It moves his honour a little, and counts once a minute from each viewer.
+words | !bushi-Kenji  !ronin-Kenji: For or against one man who is not fighting. It moves his honour a little, and counts once a minute from each viewer.
 words | !join: First in line when a man is named after a viewer.
 words | !no: No man gets this viewer's name until the game is closed.
 filter | Write a word first.

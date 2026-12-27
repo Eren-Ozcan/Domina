@@ -876,7 +876,7 @@ public class ChatSessionTests
             session.BeginTerm(Dojo());
 
             Assert.Empty(session.Process(_clock.GetUtcNow()));
-            Assert.Equal("Chat could not be started.", session.LastProblem);
+            Assert.Equal(ChatTrouble.NotStarted, session.LastProblem);
             Assert.Equal(ChatConnectionState.Stopped, session.State);
         }
     }
@@ -913,7 +913,7 @@ public class ChatSessionTests
         await UntilAsync(() => session.Problem is not null && clock.Waits(TimeSpan.FromSeconds(0.5)));
         Assert.Empty(session.Process(clock.GetUtcNow()));
         Assert.True(session.IsOn);
-        Assert.Contains("Trying again", session.LastProblem);
+        Assert.Equal(ChatTrouble.ConnectionLost, session.LastProblem);
         dojo.AdvanceDay();
 
         clock.Advance(TimeSpan.FromSeconds(1));

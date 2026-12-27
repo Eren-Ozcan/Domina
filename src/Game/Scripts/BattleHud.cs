@@ -13,7 +13,11 @@ namespace Domina.Game;
 /// </param>
 /// <param name="Mark">How the connection to chat stands; <c>null</c> with chat off.</param>
 /// <param name="MovesFee">Does this fight pay a fee the crowd can move?</param>
-public sealed record FightCrowd(Func<IReadOnlyList<BattleEvent>, CrowdSaid> Said, Func<ChatMark?> Mark, bool MovesFee);
+public sealed record FightCrowd(Func<IReadOnlyList<BattleEvent>, CrowdSaid> Said, Func<ChatMark?> Mark, bool MovesFee)
+{
+    /// <summary>Is a viewer's voice counted? With its word switched off he is not told how to speak.</summary>
+    public bool CanSpeak { get; init; } = true;
+}
 
 /// <summary>
 /// The fight, read across a room: the two sides, the stream the simulation emits, and one order.
@@ -769,7 +773,7 @@ public sealed partial class BattleHud : CanvasLayer
             if (said.Voices is not LiveHonorResult heard)
             {
                 AudienceLine line = CrowdModel.Live(
-                    said.Audience ?? default, _of.MovesFee, canSpeak: mark is not null && !over, stalled);
+                    said.Audience ?? default, _of.MovesFee, canSpeak: _of.CanSpeak && mark is not null && !over, stalled);
                 _bushi.Text = $"The onlookers: {line.Mood}";
                 _bushi.AddThemeColorOverride("font_color", line.Leaning switch
                 {

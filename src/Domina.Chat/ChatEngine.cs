@@ -63,6 +63,9 @@ public sealed class ChatEngine
     /// <summary>The seppuku vote and its queue.</summary>
     public SeppukuVoting Voting { get; }
 
+    /// <summary>The commands that are answered. One that is off is read as any other line of chat.</summary>
+    public ChatCommands Commands { get; set; } = ChatCommands.All;
+
     /// <summary>The count of the fight being fought; <c>null</c> between fights.</summary>
     public LiveHonorTally? Fight { get; private set; }
 
@@ -156,7 +159,8 @@ public sealed class ChatEngine
 
         Pool.Hear(user, at);
 
-        if (isCommand)
+        // Nothing is reported of one that is off, and nothing would answer it: to the viewer the word does not exist.
+        if (isCommand && Commands.Answers(command))
         {
             outcomes.Add(Obey(user, command, at, roster));
         }

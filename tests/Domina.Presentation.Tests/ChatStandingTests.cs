@@ -98,4 +98,37 @@ public class ChatStandingTests
 
         Assert.Equal(Enum.GetValues<ChatVerb>().Order(), verbs.Distinct().Order());
     }
+
+    /// <summary>Every word but <c>!no</c> has a switch, and it is the switch the engine asks about that word.</summary>
+    [Fact]
+    public void EveryWordButNoHasItsSwitch()
+    {
+        foreach (ChatWord word in ChatWords.All)
+        {
+            foreach (string typed in word.Typed.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                Assert.True(ChatCommand.TryParse(typed, out ChatCommand command));
+                Assert.Equal(ChatCommandSwitches.Of(command), word.Switch);
+            }
+        }
+
+        Assert.Equal(ChatCommandSwitches.Each, ChatWords.All.Select(w => w.Switch).OfType<ChatCommands>());
+        Assert.Equal("!no", Assert.Single(ChatWords.All, w => w.Switch is null).Typed);
+    }
+
+    /// <summary>The list says which words are off and what happens without them; with all on it is as it was.</summary>
+    [Fact]
+    public void TheListSaysWhatIsOff()
+    {
+        Assert.Equal("What viewers can type", ChatWords.Title(ChatCommands.All));
+        Assert.All(ChatWords.All, word => Assert.Equal(word.Does, word.Says(ChatCommands.All)));
+
+        Assert.Equal("What viewers can type · 3 off", ChatWords.Title(ChatCommands.None));
+        foreach (ChatWord word in ChatWords.All)
+        {
+            string said = word.Says(ChatCommands.None);
+            Assert.Equal(word.Switch is null, said == word.Does);
+            Assert.Equal(word.Switch is not null, said.StartsWith("Switched off", StringComparison.Ordinal) && word.Instead.Length > 0);
+        }
+    }
 }

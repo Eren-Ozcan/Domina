@@ -2,6 +2,19 @@ using System.Text;
 
 namespace Domina.Chat;
 
+/// <summary>Why a word cannot go on the streamer's list. The words for it are the screen's.</summary>
+public enum UsernameRefusal
+{
+    /// <summary>Nothing was written.</summary>
+    Empty,
+
+    /// <summary>Longer than <see cref="UsernameFilter.LongestEntry"/>.</summary>
+    TooLong,
+
+    /// <summary>It has no letter, and would match nothing.</summary>
+    NoLetter,
+}
+
 /// <summary>
 /// Keeps profane names out of the game (docs/GDD.md §8, "a username filter is mandatory").
 /// </summary>
@@ -77,24 +90,24 @@ public sealed class UsernameFilter
     /// </summary>
     /// <param name="typed">What was typed.</param>
     /// <param name="entry">The entry as it is kept, or an empty text.</param>
-    /// <returns>What refuses it, in words for the streamer; <c>null</c> if nothing does.</returns>
-    public static string? Refuses(string? typed, out string entry)
+    /// <returns>What refuses it; <c>null</c> if nothing does.</returns>
+    public static UsernameRefusal? Refuses(string? typed, out string entry)
     {
         entry = (typed ?? string.Empty).Trim().ToLowerInvariant();
 
         if (entry.Length == 0)
         {
-            return "Write a word first.";
+            return UsernameRefusal.Empty;
         }
 
         if (entry.Length > LongestEntry)
         {
-            return $"That is longer than any name. {LongestEntry} letters at most.";
+            return UsernameRefusal.TooLong;
         }
 
         // A word is held to its letters alone, so one without any would match nothing.
         return Letters(entry, readSigns: false).Length == 0
-            ? "There is no letter in it, and a word is matched by its letters alone."
+            ? UsernameRefusal.NoLetter
             : null;
     }
 

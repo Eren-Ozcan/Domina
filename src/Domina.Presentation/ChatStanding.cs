@@ -1,5 +1,5 @@
-using System.Globalization;
 using Domina.Chat;
+using Domina.Presentation.Text;
 
 namespace Domina.Presentation;
 
@@ -55,19 +55,19 @@ public sealed class ChatStanding
         if (state == ChatConnectionState.Connected)
         {
             _wasLive = true;
-            return new ChatMark("chat is live", ChatMood.Live);
+            return new ChatMark(ChatStandingText.Live.ToString(), ChatMood.Live);
         }
 
         if (state == ChatConnectionState.Stopped)
         {
-            return new ChatMark("chat is off", ChatMood.Lost);
+            return new ChatMark(ChatStandingText.Off.ToString(), ChatMood.Lost);
         }
 
         return _wasLive
-            ? new ChatMark("chat is lost", ChatMood.Lost)
+            ? new ChatMark(ChatStandingText.Lost.ToString(), ChatMood.Lost)
             : problem is not null
-                ? new ChatMark("no chat yet", ChatMood.Lost)
-                : new ChatMark("chat is connecting", ChatMood.Waiting);
+                ? new ChatMark(ChatStandingText.NotYet.ToString(), ChatMood.Lost)
+                : new ChatMark(ChatStandingText.Connecting.ToString(), ChatMood.Waiting);
     }
 
     /// <summary>The sentence on the settings sheet: how it stands now, or what is wrong now.</summary>
@@ -77,27 +77,26 @@ public sealed class ChatStanding
 
         if (string.IsNullOrWhiteSpace(settings.Channel))
         {
-            return settings.Enabled ? "No channel yet. Write its name above." : "Off. Nothing is read.";
+            return (settings.Enabled ? ChatStandingText.NoChannel : ChatStandingText.NothingRead).ToString();
         }
 
         if (!TwitchChatSource.TryReadChannel(settings.Channel, out string? channel))
         {
-            return "That is not a channel name. It is the last part of the channel's address, "
-                + "in letters, figures and _.";
+            return ChatStandingText.NotAChannel.ToString();
         }
 
         if (!settings.Enabled)
         {
-            return "Off. Nothing is read.";
+            return ChatStandingText.NothingRead.ToString();
         }
 
         return state switch
         {
-            ChatConnectionState.Stopped =>
-                $"{problem ?? "The connection has ended."} Turn it off and on to try again.",
+            ChatConnectionState.Stopped when problem is null => ChatStandingText.Stopped.ToString(),
+            ChatConnectionState.Stopped => ChatStandingText.StoppedFor.With(("problem", problem)),
             _ when problem is not null => problem,
-            ChatConnectionState.Connected => $"Live. Reading {channel}.",
-            _ => $"Connecting to {channel}.",
+            ChatConnectionState.Connected => ChatStandingText.Reading.With(("channel", channel)),
+            _ => ChatStandingText.ConnectingTo.With(("channel", channel)),
         };
     }
 
@@ -118,29 +117,86 @@ public sealed class ChatStanding
         List<string> told = [];
         if (last is not null && last != problem)
         {
-            told.Add($"Earlier: {last}");
+            told.Add(ChatStandingText.Earlier.With(("problem", last)));
         }
 
         if (dropped > 0)
         {
-            told.Add(dropped == 1
-                ? "1 line came too fast to be read."
-                : $"{dropped.ToString(CultureInfo.InvariantCulture)} lines came too fast to be read.");
+            told.Add(ChatStandingText.Dropped.With(("n", dropped)));
         }
 
         return string.Join(' ', told);
     }
+
+    /// <summary>The sentence for a trouble of the connection; <c>null</c> where there is none.</summary>
+    public static string? Say(ChatTrouble? trouble) => trouble switch
+    {
+        null => null,
+        ChatTrouble.BadChannelName => ChatStandingText.BadChannel.ToString(),
+        ChatTrouble.NotStarted => ChatStandingText.NotStarted.ToString(),
+        ChatTrouble.ConnectionLost => ChatStandingText.ConnectionLost.ToString(),
+        ChatTrouble.JoinTimedOut => ChatStandingText.JoinTimedOut.ToString(),
+        ChatTrouble.LoginRefused => ChatStandingText.LoginRefused.ToString(),
+        ChatTrouble.ChannelUnavailable => ChatStandingText.ChannelUnavailable.ToString(),
+        ChatTrouble.TagsRefused => ChatStandingText.TagsRefused.ToString(),
+        _ => ChatStandingText.Unknown.ToString(),
+    };
+
+    /// <summary>Why a word for the streamer's list is refused; <c>null</c> where it is not.</summary>
+    public static string? Say(UsernameRefusal? refusal) => refusal switch
+    {
+        null => null,
+        UsernameRefusal.Empty => ChatStandingText.EmptyWord.ToString(),
+        UsernameRefusal.TooLong => ChatStandingText.WordTooLong.With(("n", UsernameFilter.LongestEntry)),
+        _ => ChatStandingText.NoLetter.ToString(),
+    };
+}
+
+/// <summary>One line of the list of what viewers can type.</summary>
+/// <param name="Typed">The words as they are typed.</param>
+/// <param name="Does">What they do.</param>
+/// <param name="Switch">What turns them off; <c>null</c> for a word that is always answered.</param>
+/// <param name="Instead">What happens without them, for the list to say while they are off.</param>
+public readonly record struct ChatWord(string Typed, string Does, ChatCommands? Switch = null, string Instead = "")
+{
+    /// <summary>Is it answered while these are on?</summary>
+    public bool IsOn(ChatCommands on) => Switch is not ChatCommands needed || on.HasFlag(needed);
+
+    /// <summary>What the list says of it now.</summary>
+    public string Says(ChatCommands on) => IsOn(on) ? Does : ChatStandingText.SwitchedOff.With(("instead", Instead));
 }
 
 /// <summary>What viewers can type, for the one place it is written down.</summary>
 public static class ChatWords
 {
     /// <summary>The words as they are typed, and what they do.</summary>
-    public static IReadOnlyList<(string Typed, string Does)> All { get; } =
+    /// <remarks>Made anew each time it is asked for: a list kept would keep the first language.</remarks>
+    public static IReadOnlyList<ChatWord> All =>
     [
-        ("!bushi  !ronin", "For your men in the fight, or against them. When a man is called to the hut, for or against him: one voice each, until the streamer ends the vote."),
-        ("!bushi-Kenji  !ronin-Kenji", "The same for one man who is not fighting. It moves his honour a little, and counts once a minute from each viewer."),
-        ("!join", "First in line when a man is named after a viewer."),
-        ("!no", "No man gets this viewer's name until the game is closed."),
+        new(
+            "!bushi  !ronin",
+            ChatStandingText.Voices.ToString(),
+            ChatCommands.Voices,
+            ChatStandingText.VoicesOff.ToString()),
+        new(
+            "!bushi-Kenji  !ronin-Kenji",
+            ChatStandingText.NamedVoices.ToString(),
+            ChatCommands.NamedVoices,
+            ChatStandingText.NamedVoicesOff.ToString()),
+        new(
+            "!join",
+            ChatStandingText.Join.ToString(),
+            ChatCommands.Join,
+            ChatStandingText.JoinOff.ToString()),
+        new("!no", ChatStandingText.No.ToString()),
     ];
+
+    /// <summary>What the button that opens the list says: with a word switched off, how many are.</summary>
+    public static string Title(ChatCommands on)
+    {
+        int off = All.Count(word => !word.IsOn(on));
+        return off == 0
+            ? ChatStandingText.Title.ToString()
+            : ChatStandingText.TitleWithOff.With(("n", off));
+    }
 }
