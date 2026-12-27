@@ -50,7 +50,8 @@ public static class GameSettings
     public static YardGuide Guide { get; private set; } = new();
 
     /// <summary>
-    /// No smoke, no flicker, nothing that moves on its own. The clock still runs and the day still ends.
+    /// No flicker, nothing that moves only for the look of it: the yard's men hold their drill and the flames
+    /// stand. The fighting, the clock and the day still run.
     /// </summary>
     public static bool ReducedMotion { get; set; }
 

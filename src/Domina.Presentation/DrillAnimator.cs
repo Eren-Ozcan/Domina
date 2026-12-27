@@ -19,6 +19,11 @@ namespace Domina.Presentation;
 /// <b>which drill</b> from across the yard and nothing more (docs/GDD.md §10 lists the five).
 /// </para>
 /// <para>
+/// The angles hold for any man, because all his bones grow together; the distances do not. They are written
+/// for a man of stature 1 and multiplied by his own, or a tall man's feet go into the ground and a short
+/// man's hang over it.
+/// </para>
+/// <para>
 /// Engine-free and stateless but for the clock, like everything else in this assembly: the phase is
 /// passed in, so two men on the same drill can be given different phases and the ground does not read
 /// as one man copied five times.
@@ -30,14 +35,38 @@ public static class DrillAnimator
     /// <param name="activity">What he is doing today — only a training day has a drill in it.</param>
     /// <param name="drill">The drill he is on.</param>
     /// <param name="clock">His own clock, in seconds. Two men are offset so the ground is not a chorus.</param>
-    public static RigPose Pose(DojoActivity activity, Drill drill, double clock) => activity switch
-    {
-        DojoActivity.Training => Drilling(drill, clock),
-        DojoActivity.Recovering => Hurt(clock),
-        _ => Waiting(clock),
-    };
+    /// <param name="stature">What his bones are multiplied by (<see cref="WarriorLook.Height"/>).</param>
+    public static RigPose Pose(DojoActivity activity, Drill drill, double clock, float stature = 1f) => Sized(
+        activity switch
+        {
+            DojoActivity.Training => Drilling(drill, clock),
+            DojoActivity.Recovering => Hurt(clock),
+            _ => Waiting(clock),
+        },
+        stature);
 
-    /// <summary>The pose of a man on the given drill.</summary>
+    /// <summary>The one pose a man is held in when motion is reduced.</summary>
+    /// <remarks>
+    /// Not the start of each cycle: a sword at the bottom of its lift or a runner with both feet down is a man
+    /// standing about, and with the movement gone the pose alone has to say which drill he is on.
+    /// </remarks>
+    public static RigPose Held(DojoActivity activity, Drill drill, float stature = 1f) => Pose(
+        activity,
+        drill,
+        activity != DojoActivity.Training
+            ? 0
+            : drill switch
+            {
+                // The top of the lift, two thirds into the 1.8 seconds of a cut.
+                Drill.Strikes => 0.66 * 1.8,
+
+                // The knee at its highest.
+                Drill.Conditioning => Math.PI / 18,
+                _ => 0,
+            },
+        stature);
+
+    /// <summary>The pose of a man of stature 1 on the given drill.</summary>
     public static RigPose Drilling(Drill drill, double clock) => drill switch
     {
         Drill.Strikes => Strikes(clock),
@@ -92,12 +121,8 @@ public static class DrillAnimator
             FarShoulder = -0.04f,
             FarElbow = -0.08f,
             HipOffsetY = 8f,
-            NearHip = 0.20f,
-            NearKnee = 0.26f,
-            FarHip = -0.08f,
-            FarKnee = 0.06f,
             Weapon = -0.10f,
-        };
+        }.Planted(near: (-8, 0), far: (12, 0));
     }
 
     /// <summary>Strike drill: the sword is raised and cut down, over and over, at nothing.</summary>
@@ -120,21 +145,19 @@ public static class DrillAnimator
             NearElbow = -0.70f - (0.40f * t),
             FarShoulder = -0.75f - (1.85f * t),
             FarElbow = -0.55f - (0.55f * t),
-            NearHip = -0.14f,
-            NearKnee = 0.10f,
-            FarHip = 0.16f,
-            FarKnee = 0.12f,
+
+            // A long stance that sinks into the cut and comes up with the lift, the feet where they were.
+            HipOffsetY = 12f - (7f * t),
             Weapon = -0.35f - (0.20f * t),
-        };
+        }.Planted(near: (30, 0), far: (-28, 0));
     }
 
     /// <summary>
     /// Guard drill: presses on the ground, the arms carrying the whole body.
     /// </summary>
     /// <remarks>
-    /// The rig has no fourth limb state and needs none: the root is laid down flat (the root rotation
-    /// the death fall already uses), the hip is dropped to the ground and the arms are put under the
-    /// shoulders. What moves is the whole body, up and down on the arms — which is the drill.
+    /// The body pivots on the toes: it is laid over by the root rotation until the shoulders are as high as
+    /// the arms under them are long, so the toes and the palms share one line at both ends of the press.
     /// </remarks>
     private static RigPose Presses(double clock)
     {
@@ -144,32 +167,31 @@ public static class DrillAnimator
             ? Curves.Smooth(cycle / 0.55f)
             : 1f - Curves.Smooth((cycle - 0.55f) / 0.45f);
 
+        // How far over he is, and how far the elbows are bent back toward his feet. The two go together.
+        float over = 1.07f + (0.25f * t);
+        float bend = 0.10f + (0.85f * t);
+        const float torso = 0.06f;
+        float shoulder = bend - over - torso;
+
         return new RigPose
         {
             Visible = true,
+            RootRotation = over,
 
-            // Face down along the ground, and held off it by the length of an arm: the body pivots on
-            // the toes, so without the lift he would be lying on the ground he is pressing away from.
-            RootRotation = 1.50f,
-            RootOffsetY = -86f + (30f * t),
-            HipOffsetY = 6f,
-            Torso = 0.10f,
-            Head = -0.42f,
+            // The ankles stand off the ground by the length of the toes under them.
+            RootOffsetY = -23f * MathF.Sin(over),
 
-            // The arms come out of a torso that is now horizontal, so they reach "down" to the ground
-            // beside it; bending the elbow is what lowers the chest.
-            NearShoulder = -1.60f,
-            NearElbow = -0.10f - (0.95f * t),
-            FarShoulder = -1.50f,
-            FarElbow = -0.10f - (0.95f * t),
-            NearHip = 0.04f,
-            NearKnee = 0.02f,
-            FarHip = -0.04f,
-            FarKnee = 0.02f,
+            // Back by half his length, or he lies beside his own shadow.
+            RootOffsetX = -85f,
+            Torso = torso,
+            Head = 0.75f - over - torso,
+            NearShoulder = shoulder,
+            NearElbow = -2f * bend,
+            FarShoulder = shoulder - 0.12f,
+            FarElbow = -2f * bend,
 
-            // The weapon is set down beside him rather than left hanging: with the body flat, a blade
-            // held at the waiting angle stands straight up out of his hand like a flagpole.
-            Weapon = 0.05f,
+            // The sword lies along the ground ahead of his hand, whatever the arm is doing above it.
+            Weapon = bend - (MathF.PI / 2),
         };
     }
 
@@ -182,47 +204,52 @@ public static class DrillAnimator
         return new RigPose
         {
             Visible = true,
-            RootRotation = side * 0.06f,
             HipOffsetX = side * 12f,
-            HipOffsetY = 14f - (hop * 12f),
-            Torso = -0.20f,
+            HipOffsetY = 28f - (hop * 10f),
+            Torso = -0.20f + (side * 0.06f),
             Head = 0.10f,
             NearShoulder = -0.90f,
             NearElbow = -1.05f,
             FarShoulder = -0.75f,
             FarElbow = -0.95f,
-            NearHip = 0.30f - (side * 0.24f),
-            NearKnee = 0.34f - (hop * 0.20f),
-            FarHip = -0.30f - (side * 0.24f),
-            FarKnee = 0.36f - (hop * 0.20f),
             Weapon = -1.20f,
-        };
+        }.Planted(near: (46 + (side * 16), hop * 7), far: (-42 + (side * 16), hop * 7));
     }
 
     /// <summary>Conditioning drill: running on the spot, knees high, arms swinging.</summary>
     private static RigPose Running(double clock)
     {
         float run = MathF.Sin((float)clock * 9f);
-        float lift = MathF.Abs(MathF.Cos((float)clock * 9f));
+        float near = MathF.Max(0, run);
+        float far = MathF.Max(0, -run);
+
+        // Off the ground only as the legs change over; at the top of a knee the other foot stands.
+        float hop = MathF.Pow(MathF.Abs(MathF.Cos((float)clock * 9f)), 3) * 7f;
 
         return new RigPose
         {
             Visible = true,
-            Torso = -0.14f,
-            Head = 0.08f,
-            HipOffsetY = 6f - (lift * 5f),
-            NearShoulder = -0.10f - (run * 0.55f),
+            Torso = -0.22f,
+            Head = 0.12f,
+            HipOffsetY = -hop,
+
+            // Tucked up for running, or the legs he is running on are under the cloth.
+            SkirtShort = 0.32f,
+
+            // Each arm swings against its own leg: a positive shoulder is the arm drawn back.
+            NearShoulder = -0.10f + (run * 0.55f),
             NearElbow = -1.15f,
-            FarShoulder = -0.10f + (run * 0.55f),
+            FarShoulder = -0.10f - (run * 0.55f),
             FarElbow = -1.15f,
 
             // The knee comes up rather than the stride going out: he is not covering ground. A negative
-            // hip is the thigh swung forward, so the knee folds on that half of the cycle.
-            NearHip = (run * 0.80f) - 0.10f,
-            NearKnee = MathF.Max(0, -run) * 1.30f,
-            FarHip = (-run * 0.80f) - 0.10f,
-            FarKnee = MathF.Max(0, run) * 1.30f,
-            Weapon = -0.30f,
+            // hip is the thigh swung forward. The shin only hangs from the knee: folded further back it goes
+            // behind the hakama, and a man with one leg in sight reads as hopping.
+            NearHip = -1.45f * near,
+            NearKnee = 1.50f * near,
+            FarHip = -1.45f * far,
+            FarKnee = 1.50f * far,
+            Weapon = -1.20f,
         };
     }
 
@@ -241,23 +268,75 @@ public static class DrillAnimator
         {
             Visible = true,
 
-            // Seiza: the hip is dropped almost onto the heels, the thighs come forward off it (a
-            // negative hip) and the shins fold back under them.
-            HipOffsetY = 84f,
+            // Seiza: the knees and toes on the ground, the thighs coming down forward to them and the
+            // shins folded back under, so the seat rests over the heels.
+            HipOffsetY = 78f,
+            RootOffsetY = -5f,
             Torso = 0.02f + breath,
-            Head = -0.02f - breath,
-            NearShoulder = -0.25f,
-            NearElbow = -0.60f,
-            FarShoulder = -0.20f,
-            FarElbow = -0.60f,
-            NearHip = -1.42f,
-            NearKnee = 2.70f,
-            FarHip = -1.36f,
+            Head = 0.14f - breath,
+
+            // The cloth lies along the lap; hanging as it does over a standing leg it would go into the ground.
+            SkirtTurn = -0.50f,
+            SkirtShort = 0.34f,
+            NearShoulder = -0.10f - breath,
+            NearElbow = -0.12f,
+            FarShoulder = -0.35f - breath,
+            FarElbow = -0.75f,
+            NearHip = -1.30f,
+            NearKnee = 2.72f,
+            FarHip = -1.24f,
             FarKnee = 2.66f,
 
-            // The sword is across his knees, which is where it is when it is not being held.
-            Weapon = -0.60f,
+            // The sword is laid on the ground at his side, the hand by it: it is not being held today.
+            Weapon = -1.35f + breath,
         };
+    }
+
+    /// <summary>The same pose on a man whose bones are this much longer: only the distances grow.</summary>
+    private static RigPose Sized(RigPose pose, float stature) => pose with
+    {
+        RootOffsetX = pose.RootOffsetX * stature,
+        RootOffsetY = pose.RootOffsetY * stature,
+        HipOffsetX = pose.HipOffsetX * stature,
+        HipOffsetY = pose.HipOffsetY * stature,
+    };
+
+    /// <summary>Bends both legs so that each ankle is where it is put, however low the hips are.</summary>
+    /// <param name="near">How far ahead of him the near foot is, and how far off the ground.</param>
+    /// <param name="far">The same for the far foot.</param>
+    private static RigPose Planted(this RigPose pose, (float Ahead, float Up) near, (float Ahead, float Up) far)
+    {
+        (float nearHip, float nearKnee) = OnTheSole(pose, near);
+        (float farHip, float farKnee) = OnTheSole(pose, far);
+        return pose with { NearHip = nearHip, NearKnee = nearKnee, FarHip = farHip, FarKnee = farKnee };
+    }
+
+    /// <summary>The leg for a foot whose sole, not its ankle, is put where it is asked for.</summary>
+    /// <remarks>
+    /// The rig has no ankle: the foot turns with the shin, so a leg slanted back dips its toes under the ground
+    /// and one slanted forward dips its heel. The ankle is raised by as much.
+    /// </remarks>
+    private static (float Hip, float Knee) OnTheSole(in RigPose pose, (float Ahead, float Up) foot)
+    {
+        const float toe = 25f;
+        const float heel = 10f;
+
+        (float hip, float knee) = Leg(pose, foot);
+        float slant = MathF.Sin(hip + knee);
+        return Leg(pose, (foot.Ahead, foot.Up + (slant > 0 ? toe * slant : -heel * slant)));
+    }
+
+    /// <summary>Hip and knee for a thigh and a shin of one length to reach from the hip to the ankle.</summary>
+    private static (float Hip, float Knee) Leg(in RigPose pose, (float Ahead, float Up) foot)
+    {
+        const float bone = 62f;
+        const float standing = 2 * bone;
+
+        float ahead = foot.Ahead - pose.HipOffsetX;
+        float down = standing - pose.HipOffsetY - foot.Up;
+        float reach = MathF.Min(standing, MathF.Sqrt((ahead * ahead) + (down * down)));
+        float knee = 2 * MathF.Acos(reach / standing);
+        return (MathF.Atan2(-ahead, down) - (knee / 2), knee);
     }
 
     /// <summary>Where in a cycle of this length the clock stands, 0-1.</summary>

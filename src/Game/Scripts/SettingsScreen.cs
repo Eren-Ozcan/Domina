@@ -396,9 +396,16 @@ public sealed partial class SettingsScreen : CanvasLayer
             "On, every place keeps its name up, and your first days are explained on slips, each once. Off, a place "
             + "says its name when you reach it. It goes off by itself when your first term ends."));
 
-        // "Reduced motion" and "The day log" are not offered: nothing reads them yet, and the sheet
-        // offers no switch it cannot honour (docs/VISION.md, Never). They come back with the code that
-        // honours them; GameSettings still keeps their values.
+        panel.AddChild(Toggle(
+            "Reduced motion",
+            () => GameSettings.ReducedMotion ? "on" : "off",
+            () => GameSettings.ReducedMotion = !GameSettings.ReducedMotion,
+            "On, the men in the yard hold still at their drill and the fires in a fight stop flickering; the fighting "
+            + "is drawn as before."));
+
+        // "The day log" is not offered: nothing reads it yet, and the sheet offers no switch it cannot
+        // honour (docs/VISION.md, Never). It comes back with the code that honours it; GameSettings still
+        // keeps its value.
     }
 
     /// <summary>

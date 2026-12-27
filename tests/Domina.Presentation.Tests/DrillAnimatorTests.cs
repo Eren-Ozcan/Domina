@@ -22,6 +22,51 @@ public class DrillAnimatorTests
     /// The whole claim of the ground: five drills, five things to look at. If two of them posed the
     /// same, the yard would be saying the men are working and nothing more.
     /// </summary>
+    /// <summary>How far off the ground an ankle is, for the thigh and shin of a man of stature 1.</summary>
+    private static float Ankle(RigPose pose, float hip, float knee) =>
+        124f - pose.HipOffsetY - (62f * (MathF.Cos(hip) + MathF.Cos(hip + knee)));
+
+    [Theory]
+    [InlineData(Drill.Strikes)]
+    [InlineData(Drill.Footwork)]
+    [InlineData(Drill.Conditioning)]
+    public void AStandingDrillKeepsTheFeetOnTheGround(Drill drill)
+    {
+        for (double clock = 0; clock < 4; clock += 0.05)
+        {
+            RigPose pose = DrillAnimator.Drilling(drill, clock);
+            float near = Ankle(pose, pose.NearHip, pose.NearKnee);
+            float far = Ankle(pose, pose.FarHip, pose.FarKnee);
+
+            // Never into the ground, and never both further off it than a hop or a raised heel.
+            Assert.InRange(MathF.Min(near, far), -1f, 16f);
+        }
+    }
+
+    [Fact]
+    public void ATallerManIsBentTheSameAndReachesFurther()
+    {
+        foreach (Drill drill in Enum.GetValues<Drill>())
+        {
+            RigPose one = DrillAnimator.Held(DojoActivity.Training, drill);
+            RigPose tall = DrillAnimator.Held(DojoActivity.Training, drill, 1.05f);
+
+            Assert.Equal(one.NearKnee, tall.NearKnee);
+            Assert.Equal(one.HipOffsetY * 1.05f, tall.HipOffsetY, 3);
+            Assert.Equal(one.RootOffsetY * 1.05f, tall.RootOffsetY, 3);
+        }
+    }
+
+    [Fact]
+    public void HeldMenStillShowWhichDrillTheyAreOn()
+    {
+        RigPose[] held = [.. Enum.GetValues<Drill>().Select(drill => DrillAnimator.Held(DojoActivity.Training, drill))];
+
+        Assert.Equal(held.Length, held.Distinct().Count());
+        Assert.NotEqual(DrillAnimator.Drilling(Drill.Strikes, 0), DrillAnimator.Held(DojoActivity.Training, Drill.Strikes));
+        Assert.NotEqual(DrillAnimator.Drilling(Drill.Conditioning, 0), DrillAnimator.Held(DojoActivity.Training, Drill.Conditioning));
+    }
+
     [Fact]
     public void NoTwoDrillsLookTheSame()
     {

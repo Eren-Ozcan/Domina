@@ -557,7 +557,8 @@ public sealed partial class WarriorRig : Node2D
 
         if (_skirt is not null)
         {
-            _skirt.Rotation = SkirtFollows * (pose.NearHip + pose.FarHip) / 2;
+            _skirt.Rotation = (SkirtFollows * (pose.NearHip + pose.FarHip) / 2) + pose.SkirtTurn;
+            _skirt.Scale = new Vector2(1, 1 - pose.SkirtShort);
         }
 
         if (_weapon is not null)

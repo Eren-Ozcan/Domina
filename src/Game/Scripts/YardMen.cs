@@ -65,7 +65,7 @@ public sealed partial class YardMen : Node2D
     private readonly List<Figure> _figures = [];
 
     /// <summary>A man on the ground: his body, what he is at, and his own clock.</summary>
-    private sealed record Figure(WarriorRig Rig, SceneryStand Shade, DojoActivity Activity, Drill Drill, double Offset)
+    private sealed record Figure(WarriorRig Rig, SceneryStand Shade, DojoActivity Activity, Drill Drill, double Offset, float Stature)
     {
         public double Clock { get; set; }
     }
@@ -98,11 +98,26 @@ public sealed partial class YardMen : Node2D
             }
         }
 
+        // A man at his presses lies low, and behind another man only his feet would show: he goes to the near row,
+        // where the even places are. The rest keep the order of the roster.
+        List<RosterRow> low = [.. standing.Where(IsAtPresses)];
+        Queue<RosterRow> rest = new(standing.Where(row => !IsAtPresses(row)));
+
         for (int i = 0; i < standing.Count; i++)
         {
-            Place(standing[i], i, standing.Count);
+            bool takesLow = low.Count > 0 && (i % 2 == 0 || rest.Count == 0);
+            RosterRow next = takesLow ? low[0] : rest.Dequeue();
+
+            if (takesLow)
+            {
+                low.RemoveAt(0);
+            }
+
+            Place(next, i, standing.Count);
         }
     }
+
+    private static bool IsAtPresses(RosterRow row) => ActivityOf(row) == DojoActivity.Training && row.Drill == Drill.Guard;
 
     /// <summary>Takes every figure off the ground.</summary>
     public void Clear()
@@ -123,7 +138,11 @@ public sealed partial class YardMen : Node2D
         foreach (Figure figure in _figures)
         {
             figure.Clock += delta;
-            figure.Rig.Pose(DrillAnimator.Pose(figure.Activity, figure.Drill, figure.Clock + figure.Offset));
+
+            // Read every frame, so the switch on the settings sheet takes hold in the yard behind it.
+            figure.Rig.Pose(GameSettings.ReducedMotion
+                ? DrillAnimator.Held(figure.Activity, figure.Drill, figure.Stature)
+                : DrillAnimator.Pose(figure.Activity, figure.Drill, figure.Clock + figure.Offset, figure.Stature));
         }
     }
 
@@ -161,7 +180,9 @@ public sealed partial class YardMen : Node2D
         // facing, which is why the fit multiplies rather than replaces it.
         float scale = near ? 0.64f : 0.53f;
         rig.Scale = new Vector2(scale * facing, scale);
-        rig.ZIndex = near ? 1 : 0;
+        // A rig draws its far limbs up to two steps under itself, and anything below zero goes behind the
+        // yard's own ground: a man loses the far shin and stands on a foot that hangs clear of him.
+        rig.ZIndex = near ? 3 : 2;
 
         // A man in the infirmary is drawn faded rather than removed: he is in the dojo and the player
         // is paying to feed him, which the ground should not hide.
@@ -171,7 +192,7 @@ public sealed partial class YardMen : Node2D
 
         // Each man is given his own place in the cycle, or eight men press to the same beat and the
         // ground reads as one drill performed by a chorus.
-        _figures.Add(new Figure(rig, shade, ActivityOf(row), row.Drill, index * 0.47));
+        _figures.Add(new Figure(rig, shade, ActivityOf(row), row.Drill, index * 0.47, WarriorLook.Of(row.Id, face).Height));
     }
 
     /// <summary>What he is at today, as the ground draws it.</summary>

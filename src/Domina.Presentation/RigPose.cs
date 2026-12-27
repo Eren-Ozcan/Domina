@@ -77,6 +77,12 @@ public readonly record struct RigPose
     /// <summary>The blend ratio toward the pain colour (0-1) — it rises at the moment of taking a hit.</summary>
     public float HurtBlend { get; init; }
 
+    /// <summary>A turn of the hakama beyond the one it takes from the legs, for a man sitting on them.</summary>
+    public float SkirtTurn { get; init; }
+
+    /// <summary>The share of the hakama's length gathered up out of the way, 0 to 1.</summary>
+    public float SkirtShort { get; init; }
+
     /// <summary>Is the warrior visible in the scene? It switches off when he leaves the arena.</summary>
     public bool Visible { get; init; }
 
@@ -130,5 +136,7 @@ public readonly record struct RigPose
         FarKnee = float.Lerp(from.FarKnee, to.FarKnee, share),
         Weapon = float.Lerp(from.Weapon, to.Weapon, share),
         HurtBlend = float.Lerp(from.HurtBlend, to.HurtBlend, share),
+        SkirtTurn = float.Lerp(from.SkirtTurn, to.SkirtTurn, share),
+        SkirtShort = float.Lerp(from.SkirtShort, to.SkirtShort, share),
     };
 }
