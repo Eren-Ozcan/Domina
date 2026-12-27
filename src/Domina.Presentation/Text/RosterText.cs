@@ -57,7 +57,7 @@ internal static class RosterText
     public static readonly Phrase Wear = Phrase.Todo("wear {wear:0.0}");
     public static readonly Phrase Limbs = Phrase.Todo("limbs");
     public static readonly Phrase Path = Phrase.Todo("path");
-    public static readonly Phrase NoneLost = Phrase.Todo("none");
+    public static readonly Phrase NoneLost = Phrase.Todo("none lost");
     public static readonly Phrase SwordArm = Phrase.Todo("sword arm");
     public static readonly Phrase OffArm = Phrase.Todo("off arm");
     public static readonly Phrase RightLeg = Phrase.Todo("right leg");
@@ -86,11 +86,11 @@ internal static class RosterText
     public static readonly Phrase CardDead = Phrase.Todo("Dead");
     public static readonly Phrase CardFreed = Phrase.Todo("Walked out free");
     public static readonly Phrase CardMaster = Phrase.Todo("Master of the house  ·  {n} won");
-    public static readonly Phrase CardTraining = Phrase.Todo("{drill}   ·  spirits {morale:0}");
+    public static readonly Phrase CardTraining = Phrase.Todo("{drill}  ·  spirits {morale:0}");
     public static readonly Phrase CardTrainingDrilled =
-        Phrase.Todo("{drill} · drilled {days}/{of}    ·  spirits {morale:0}");
-    public static readonly Phrase CardReady = Phrase.Todo("Ready   ·  spirits {morale:0}");
-    public static readonly Phrase CardReadyDrilled = Phrase.Todo("Ready · drilled {days}/{of}    ·  spirits {morale:0}");
+        Phrase.Todo("{drill} · drilled {days}/{of}  ·  spirits {morale:0}");
+    public static readonly Phrase CardReady = Phrase.Todo("Ready  ·  spirits {morale:0}");
+    public static readonly Phrase CardReadyDrilled = Phrase.Todo("Ready · drilled {days}/{of}  ·  spirits {morale:0}");
 
     // The name.
     public static readonly Phrase NewName = Phrase.Todo("New name");
@@ -103,6 +103,7 @@ internal static class RosterText
 
     // Drill and feast.
     public static readonly Phrase NobodyToDrill = Phrase.Todo("There is nobody to drill.");
+    public static readonly Phrase NoDrill = Phrase.Todo("no drill — choose one");
     public static readonly Phrase CannotDrill = Phrase.Todo("Only a man who can stand on the ground is given a drill.");
     public static readonly Phrase HoldAFeast = Phrase.Todo("Hold a feast");
     public static readonly Phrase HoldAFeastFor = Phrase.Todo("Hold a feast ({sake} sake)");
@@ -141,8 +142,8 @@ internal static class RosterText
     public static readonly Phrase KeepHisSword = Phrase.Todo("Keep his sword");
     public static readonly Phrase HoldsPost = Phrase.Todo("A master of the house — {role}, for no wage.");
     public static readonly Phrase MayHoldPost = Phrase.Todo("A master: he eats nothing and can hold a post.");
-    public static readonly Phrase FightsBehind = Phrase.Todo("{n} fights behind him.");
-    public static readonly Phrase NotACareer = Phrase.Todo("{n} fights behind him — not a career yet.");
+    public static readonly Phrase FightsBehind = Phrase.Todo("{n:win|wins} behind him.");
+    public static readonly Phrase NotACareer = Phrase.Todo("{n:win|wins} behind him — not a career yet.");
 
     // Leaving a post, one for each building that carries one.
     public static readonly Phrase LeaveTrainingGround = Phrase.Todo("Leave the training ground");
@@ -191,5 +192,6 @@ internal static class RosterText
     public static readonly Phrase Fit = Phrase.Todo("Fit");
     public static readonly Phrase Sell = Phrase.Todo("Sell");
     public static readonly Phrase NoneInStore = Phrase.Todo("There is none of it in the store.");
+    public static readonly Phrase CharmNotForHim = Phrase.Todo("A charm is worn by a man who still fights for the house.");
     public static readonly Phrase NoRoomForCharm = Phrase.Todo("He has no room for another charm.");
 }

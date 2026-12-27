@@ -1579,7 +1579,10 @@ public static class UiKit
         field.ContentMarginTop = field.ContentMarginBottom = 8;
         theme.SetStylebox("normal", "LineEdit", field);
         theme.SetStylebox("focus", "LineEdit", Hold());
-        theme.SetStylebox("read_only", "LineEdit", FlatStyle(Pressed, Edge));
+        StyleBoxFlat locked = FlatStyle(Pressed, Edge);
+        locked.ContentMarginLeft = locked.ContentMarginRight = 12;
+        locked.ContentMarginTop = locked.ContentMarginBottom = 8;
+        theme.SetStylebox("read_only", "LineEdit", locked);
         theme.SetColor("font_color", "LineEdit", Ink);
         theme.SetColor("font_placeholder_color", "LineEdit", Muted);
         theme.SetColor("font_uneditable_color", "LineEdit", Muted);

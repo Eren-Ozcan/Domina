@@ -400,7 +400,11 @@ public sealed partial class RosterScreen : DojoScreen
                 // The dead stand at the foot of the list already; the line is what says where the men end.
                 parted = true;
                 _list.AddChild(UiKit.Rule());
-                _list.AddChild(UiKit.SectionLabel(RosterText.TheDead.ToString()));
+                // Clear of the first card, whose frame stands out over its edge when he is the one chosen.
+                MarginContainer heading = new();
+                heading.AddThemeConstantOverride("margin_bottom", 8);
+                heading.AddChild(UiKit.SectionLabel(RosterText.TheDead.ToString()));
+                _list.AddChild(heading);
             }
 
             // The same card the party list and the arena HUD print. Outside a fight there is no current
@@ -544,7 +548,18 @@ public sealed partial class RosterScreen : DojoScreen
         Shut(_drillPicker, row.IsFitForCampaign ? null : RosterText.CannotDrill.ToString());
         UpdateReleaseControls(row);
         UpdateRetirementControls(row);
-        _drillPicker.Select(_drillPicker.GetItemIndex((int)row.Drill));
+
+        // A man back from the hut rests until he is told otherwise. Showing his old drill there would say he is at it,
+        // and choosing the drill already shown does nothing, so he could not be sent back to it.
+        if (row.Status == RosterStatus.Ready)
+        {
+            _drillPicker.Select(-1);
+            _drillPicker.Text = RosterText.NoDrill.ToString();
+        }
+        else
+        {
+            _drillPicker.Select(_drillPicker.GetItemIndex((int)row.Drill));
+        }
 
         BuildPathButtons(row);
         BuildRackRows(row);
@@ -818,7 +833,8 @@ public sealed partial class RosterScreen : DojoScreen
             column.Add([off]);
         }
 
-        bool room = worn.Count < row.CharmSlots && row.IsAlive && row.Status != RosterStatus.Freed;
+        bool his = row.IsAlive && row.Status != RosterStatus.Freed;
+        bool room = worn.Count < row.CharmSlots;
 
         foreach (OmamoriCharm charm in Omamori.All)
         {
@@ -852,7 +868,9 @@ public sealed partial class RosterScreen : DojoScreen
             line.AddChild(buy);
 
             Button fit = new() { Text = RosterText.Fit.ToString(), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-            Shut(fit, held == 0
+            Shut(fit, !his
+                ? RosterText.CharmNotForHim.ToString()
+                : held == 0
                 ? RosterText.NoneInStore.ToString()
                 : room ? null : RosterText.NoRoomForCharm.ToString());
             fit.Pressed += Guarded(_dojo, () =>

@@ -30,6 +30,25 @@ public class RosterModelTests
         Assert.Equal(RosterStatus.Fallen, rows[2].Status);
     }
 
+    /// <summary>He holds a post: he takes no bed and lies in no infirmary, as the core and the market count it.</summary>
+    [Fact]
+    public void AMasterIsNotCountedAmongTheMenOrTheWounded()
+    {
+        DojoState dojo = new();
+        dojo.Roster.Recruit("Zenji");
+        dojo.Roster.Recruit("Aiko").Injure(3);
+        RosterEntry master = dojo.Roster.Recruit("Botan");
+        Assert.True(dojo.Roster.Retire(master.Id));
+
+        RosterSummary summary = RosterModel.Summarize(dojo);
+
+        Assert.Equal((2, 1, 1), (summary.Living, summary.Fit, summary.Recovering));
+        Assert.Equal(MarketModel.Summarize(dojo).Roster, summary.Living);
+
+        dojo.Roster.Kill(dojo.Roster.Living.First().Id);
+        Assert.Equal(string.Empty, RosterLines.Retirement(RosterModel.Describe(dojo).Single(row => !row.IsAlive)));
+    }
+
     [Fact]
     public void EqualStatusFallsBackToName()
     {

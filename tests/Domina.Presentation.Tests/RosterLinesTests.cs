@@ -19,7 +19,7 @@ public class RosterLinesTests
     [Fact]
     public void TheLimbsAreListed()
     {
-        Assert.Equal("none", RosterLines.Lost(BodyPartSet.None));
+        Assert.Equal("none lost", RosterLines.Lost(BodyPartSet.None));
         Assert.Equal("sword arm, left leg, eye", RosterLines.Lost(BodyPartSet.Eye | BodyPartSet.LeftLeg | BodyPartSet.SwordArm));
     }
 

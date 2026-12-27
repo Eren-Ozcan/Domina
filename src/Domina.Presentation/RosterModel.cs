@@ -272,6 +272,12 @@ public static class RosterModel
                 continue;
             }
 
+            // A master holds a post, not a bed: he is neither fed, nor sent out, nor in the infirmary.
+            if (entry.Retired)
+            {
+                continue;
+            }
+
             living++;
 
             if (entry.IsFitForCampaign)

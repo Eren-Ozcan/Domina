@@ -245,6 +245,10 @@ public sealed partial class DojoHub : Node
     /// </remarks>
     private PaperOverlay? _paper;
 
+    /// <summary>What the strip keeps clear on either side.</summary>
+    private const int StripMargin = 96;
+    private const int StripGap = 26;
+
     private Control? _stripPage;
     private HBoxContainer? _stripRow;
     private Control? _hourRun;
@@ -1874,8 +1878,8 @@ public sealed partial class DojoHub : Node
         page.AddChild(band);
 
         HBoxContainer row = new();
-        row.AddThemeConstantOverride("separation", 26);
-        UiKit.Padded(band, 96, 18).AddChild(row);
+        row.AddThemeConstantOverride("separation", StripGap);
+        UiKit.Padded(band, StripMargin, 18).AddChild(row);
 
         _stripRow = row;
         _strip = layer;
@@ -1913,6 +1917,7 @@ public sealed partial class DojoHub : Node
         }
 
         StripLine line = StripModel.Describe(dojo);
+        row.AddThemeConstantOverride("separation", StripGap);
 
         row.AddChild(UiKit.Figure(line.Day, line.Term, UiKit.TitleSize + 2));
         row.AddChild(Divider());
@@ -1923,6 +1928,7 @@ public sealed partial class DojoHub : Node
         stores.AddThemeConstantOverride("separation", GameSettings.LargeText ? 16 : 26);
         row.AddChild(stores);
 
+        List<Control> marks = [];
         foreach (StripStore store in line.Stores)
         {
             HBoxContainer kept = new();
@@ -1933,10 +1939,12 @@ public sealed partial class DojoHub : Node
             if (GetViewport().GetVisibleRect().Size.X >= 1800)
             {
                 StoreKind what = store.Kind;
-                kept.AddChild(new PaperPicture(new Vector2(30, 30), (pen, room) => PaperPictures.StoreMark(pen, room, what))
+                PaperPicture mark = new(new Vector2(30, 30), (pen, room) => PaperPictures.StoreMark(pen, room, what))
                 {
                     SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-                });
+                };
+                kept.AddChild(mark);
+                marks.Add(mark);
             }
 
             kept.AddChild(UiKit.Figure(
@@ -1955,6 +1963,19 @@ public sealed partial class DojoHub : Node
         row.AddChild(_chatLabel);
         row.AddChild(Divider());
         row.AddChild(BuildHour());
+
+        // Full stores make long figures: the marks give way before the speeds are pushed to the edge of the screen.
+        float room = GetViewport().GetVisibleRect().Size.X - (2 * StripMargin);
+        if (row.GetCombinedMinimumSize().X > room)
+        {
+            foreach (Control mark in marks)
+            {
+                mark.Hide();
+            }
+        }
+
+        // The large letters carry no marks to give up, so there the gaps close.
+        row.AddThemeConstantOverride("separation", row.GetCombinedMinimumSize().X > room ? 12 : StripGap);
     }
 
     /// <summary>The hour of the day, as a run along a trough, with the speed control beside it.</summary>

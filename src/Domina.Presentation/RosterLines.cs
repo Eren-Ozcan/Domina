@@ -209,6 +209,12 @@ public static class RosterLines
                 : RosterText.MayHoldPost.ToString();
         }
 
+        // Nobody weighs the career of a man who is dead or gone.
+        if (!row.IsAlive || row.Status == RosterStatus.Freed)
+        {
+            return string.Empty;
+        }
+
         return (row.CanRetire ? RosterText.FightsBehind : RosterText.NotACareer).With(("n", row.Victories));
     }
 
