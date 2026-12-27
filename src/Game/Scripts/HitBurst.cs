@@ -12,7 +12,7 @@ public sealed partial class HitBurst : Node2D
 {
     private static readonly Color Blood = new(0.42f, 0.055f, 0.05f);
     private static readonly Color Spark = new(0.96f, 0.84f, 0.56f);
-    private static readonly Color Dust = new(0.62f, 0.56f, 0.46f, 0.42f);
+    private static readonly Color Dust = new(0.80f, 0.74f, 0.62f, 0.62f);
     private static readonly Color Lacquer = new(0.13f, 0.1f, 0.09f);
 
     private readonly List<(Vector2 Way, float Size, float Turn)> _pieces = [];
@@ -35,7 +35,7 @@ public sealed partial class HitBurst : Node2D
             HitMark.Blood => (14, 330f, 7f, 0.5f, 900f),
             HitMark.Sparks => (12, 520f, 3.2f, 0.22f, 500f),
             HitMark.Splinters => (9, 300f, 9f, 0.6f, 1000f),
-            _ => (10, 230f, 10f, 0.45f, -60f),
+            _ => (12, 230f, 14f, 0.55f, -60f),
         };
 
         // Looks only, so it takes Godot's dice: the fight's own are never touched from here.

@@ -209,7 +209,19 @@ public static class FaceArt
             TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
             Material = CutoutShade.Head,
         };
-        rig.Bared = () => face.Texture = Worn(look, PlateWeight.Bare, eyeLost);
+        PlateWeight on = helmet;
+        bool bound = eyeLost;
+        void Again() => face.Texture = Worn(look, on, bound);
+        rig.Bared = () =>
+        {
+            on = PlateWeight.Bare;
+            Again();
+        };
+        rig.BindsEye = () =>
+        {
+            bound = true;
+            Again();
+        };
         shared.AddSibling(face);
         shared.Visible = false;
 

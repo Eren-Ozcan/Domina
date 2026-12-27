@@ -1319,6 +1319,7 @@ public sealed partial class DojoHub : Node
             Seed = unchecked((long)bout.Seed),
             LastNight = _boutOfTheNight,
             Crowd = watched is null ? null : new FightCrowd(watched.Now, MarkChat, bout.CrowdMovesFee),
+            Gore = GameSettings.Gore,
         };
 
         // When the result arrives the books close at once but the screen does not change: the player

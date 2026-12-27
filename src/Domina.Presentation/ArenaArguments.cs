@@ -9,10 +9,12 @@ namespace Domina.Presentation;
 /// Draws every man as the stand-in figure built in code instead of the cutout drawings
 /// (docs/ROADMAP.md, 2.2). A way to compare the two, not a setting: the drawings are the default.
 /// </param>
-public readonly record struct ArenaArguments(long? Seed, double? SpeedMultiplier, bool StandIn = false)
+/// <param name="Gore">How much gore the demo fight draws; it reads no settings file.</param>
+public readonly record struct ArenaArguments(
+    long? Seed, double? SpeedMultiplier, bool StandIn = false, GoreLevel Gore = GoreLevel.AsDrawn)
 {
     /// <summary>
-    /// Reads arguments in the form <c>-- --seed 52 --speed 4 --stand-in</c>.
+    /// Reads arguments in the form <c>-- --seed 52 --speed 4 --stand-in --gore no_blood</c>.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -31,6 +33,7 @@ public readonly record struct ArenaArguments(long? Seed, double? SpeedMultiplier
 
         long? seed = null;
         double? speed = null;
+        GoreLevel gore = GoreLevel.AsDrawn;
         bool standIn = args.Contains("--stand-in");
 
         for (int i = 0; i < args.Count - 1; i++)
@@ -48,11 +51,15 @@ public readonly record struct ArenaArguments(long? Seed, double? SpeedMultiplier
                     speed = parsedSpeed;
                     break;
 
+                case "--gore":
+                    gore = GoreModel.Read(args[i + 1]);
+                    break;
+
                 default:
                     break;
             }
         }
 
-        return new ArenaArguments(seed, speed, standIn);
+        return new ArenaArguments(seed, speed, standIn, gore);
     }
 }

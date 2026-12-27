@@ -139,6 +139,9 @@ public sealed partial class WarriorRig : Node2D
     /// <summary>Draws his hair again once the helmet that hid it is gone; set by whoever put his face on.</summary>
     internal Action? Bared { get; set; }
 
+    /// <summary>Binds one eye on the face hung over the head.</summary>
+    internal Action? BindsEye { get; set; }
+
     /// <summary>The name the elbow and the knee are hung under, so <see cref="Bend"/> can find them.</summary>
     private const string LowerJoint = "lower";
 
@@ -167,6 +170,9 @@ public sealed partial class WarriorRig : Node2D
     /// </remarks>
     public CutoutArt? Art { get; set; }
 
+    /// <summary>How much is drawn of what a blade does to him; read when it happens.</summary>
+    public GoreLevel Gore { get; set; } = GoreLevel.AsDrawn;
+
     /// <summary>What is in his throwing slot, or <see cref="ItemArtKind.None"/>.</summary>
     /// <remarks>While he throws it takes the place of the weapon in his hand; the bow goes in the other one.</remarks>
     public ItemArtKind Throws
@@ -178,6 +184,10 @@ public sealed partial class WarriorRig : Node2D
             _animator.Throw = value == ItemArtKind.None ? null : Strokes.Of(StrokeClip.ThrowOf(value));
         }
     }
+
+    /// <summary>Goes up when something is hung on him or comes off: whoever keeps a list of his drawings reads it again.</summary>
+    /// <remarks>A joint that is only turned, shown or hidden does not count.</remarks>
+    internal int Dressing { get; private set; }
 
     public WarriorId WarriorId { get; private set; }
 
@@ -304,6 +314,13 @@ public sealed partial class WarriorRig : Node2D
     /// </param>
     public void Carry(ItemArtKind kind)
     {
+        // Without either arm nothing that takes both hands is his any more (Warrior.UsableWeapon). The arena
+        // goes on naming the weapon he came with, and the hand he has left must not be handed a second one.
+        if ((_armNear is null || _armFar is null) && ItemArtKinds.TakesBothHands(kind))
+        {
+            kind = ItemArtKind.Fists;
+        }
+
         if (kind == _carried || kind == ItemArtKind.None || Art is null)
         {
             return;
@@ -347,6 +364,8 @@ public sealed partial class WarriorRig : Node2D
             _weapon.RemoveChild(old);
             old.QueueFree();
         }
+
+        Dressing++;
     }
 
     /// <summary>
@@ -381,6 +400,7 @@ public sealed partial class WarriorRig : Node2D
     {
         // Told to the animator too, or a man who lost a leg last week runs on two in this week's fight.
         _animator.CameWithout(part);
+        Dressing++;
         switch (part)
         {
             case BodyPart.SwordArm:
@@ -389,25 +409,31 @@ public sealed partial class WarriorRig : Node2D
                 _palm = null;
                 _missile = null;
                 ChangeHands();
-                Reveal(_stumpArmNear, healed: true);
+                Reveal(_stumpArmNear, bound: true);
                 break;
             case BodyPart.OffArm:
                 Discard(_armFar);
                 _armFar = null;
                 _offPalm = null;
                 _bow = null;
+                if (_kit.TwoHanded)
+                {
+                    Discard(_weapon);
+                    _weapon = null;
+                }
+
                 Unhand();
-                Reveal(_stumpArmFar, healed: true);
+                Reveal(_stumpArmFar, bound: true);
                 break;
             case BodyPart.RightLeg:
                 Discard(_legNear);
                 _legNear = null;
-                Reveal(_stumpLegNear, healed: true);
+                Reveal(_stumpLegNear, bound: true);
                 break;
             case BodyPart.LeftLeg:
                 Discard(_legFar);
                 _legFar = null;
-                Reveal(_stumpLegFar, healed: true);
+                Reveal(_stumpLegFar, bound: true);
                 break;
             case BodyPart.Eye:
                 Blinded();
@@ -497,12 +523,14 @@ public sealed partial class WarriorRig : Node2D
             _missile = made;
             _missile.Position = new Vector2(0, _hand / 2);
             throwsWith.AddChild(_missile);
+            Dressing++;
         }
 
         if (throwing && _bow is null && _throws == ItemArtKind.Yumi && _offPalm is not null)
         {
             _bow = new HeldBow { Position = new Vector2(0, _hand / 2) };
             _offPalm.AddChild(_bow);
+            Dressing++;
         }
 
         // Both are held level whatever the arm does: the turn of every bone above them is taken back.
@@ -576,18 +604,21 @@ public sealed partial class WarriorRig : Node2D
     /// </summary>
     /// <remarks>
     /// A severed limb is not hidden, it is <b>detached</b>: the whole chain below it (forearm, hand) goes with it.
-    /// A two-handed weapon goes with the sword arm, since the fight leaves him his fists; a one-handed one is in his
-    /// other hand from that moment, since he fights on with it — the <see cref="Warrior.UsableWeapon"/> rule in the
-    /// core.
+    /// A two-handed weapon goes with either arm, since the fight leaves him his fists: with the sword arm it comes down
+    /// in that hand, and without the off arm the hand he has left lets go of it. A one-handed one stays with him, in
+    /// his other hand if it has to, since he fights on with it — the <see cref="Warrior.UsableWeapon"/> rule in the core.
     /// </remarks>
     private void Sever(BodyPart part)
     {
+        bool blood = GoreModel.ShowsBlood(Gore);
+        bool bound = !GoreModel.ShowsOpenWounds(Gore);
+        Dressing++;
+
         // The same side mapping as Strip: the sword arm and the right leg are the near limbs. Before
         // 2026-12-10 every arm loss dropped the near arm, so an off-arm cut took the sword with it.
         if (part == BodyPart.SwordArm)
         {
-            bool falls = _drawn == ItemArtKind.None ? _kit.TwoHanded : ItemArtKinds.TakesBothHands(_drawn);
-            if (!falls)
+            if (!HoldsWithBoth)
             {
                 Discard(_weapon);
                 _weapon = null;
@@ -598,28 +629,45 @@ public sealed partial class WarriorRig : Node2D
             _palm = null;
             _missile = null;
             ChangeHands();
-            Reveal(_stumpArmNear);
+            Reveal(_stumpArmNear, bound);
         }
         else if (part == BodyPart.OffArm)
         {
             DropLimb(_armFar, _palm is null ? _weapon : null);
+            if (_palm is not null && HoldsWithBoth)
+            {
+                LetGo();
+            }
+
             _armFar = null;
             _offPalm = null;
             _bow = null;
             Unhand();
-            Reveal(_stumpArmFar);
+            Reveal(_stumpArmFar, bound);
         }
         else if (part == BodyPart.RightLeg)
         {
             DropLimb(_legNear, null);
             _legNear = null;
-            Reveal(_stumpLegNear);
+            Reveal(_stumpLegNear, bound);
         }
         else if (part == BodyPart.LeftLeg)
         {
             DropLimb(_legFar, null);
             _legFar = null;
-            Reveal(_stumpLegFar);
+            Reveal(_stumpLegFar, bound);
+        }
+        else if (!blood)
+        {
+            // The cloth he will wear over it from tomorrow on, instead of the red.
+            if (BindsEye is { } bind)
+            {
+                bind();
+            }
+            else
+            {
+                Blinded();
+            }
         }
         else if (Art is not null)
         {
@@ -629,6 +677,11 @@ public sealed partial class WarriorRig : Node2D
         else
         {
             _headShape.Color = new Color(0.75f, 0.15f, 0.15f);
+        }
+
+        if (!blood)
+        {
+            return;
         }
 
         if (part == BodyPart.Eye)
@@ -649,6 +702,31 @@ public sealed partial class WarriorRig : Node2D
         {
             Splatter(_torso, new Vector2(0, -_shoulderDrop));
         }
+    }
+
+    /// <summary>Is what is drawn in his hand a thing that takes both?</summary>
+    private bool HoldsWithBoth => _drawn == ItemArtKind.None ? _kit.TwoHanded : ItemArtKinds.TakesBothHands(_drawn);
+
+    /// <summary>The weapon leaves his hand and comes down ahead of him, clear of the arm, which falls behind.</summary>
+    /// <remarks>No part of him, so it falls whatever the player wants to see of wounds.</remarks>
+    private void LetGo()
+    {
+        // An empty hand has nothing to let go of; one that is throwing has it put by for the moment and loses it too.
+        if (_weapon is not null && !_emptyHanded)
+        {
+            _weapon.Visible = true;
+            FallenPiece.Drop(this, _weapon, new Vector2(0, WeaponLength / 2 * _look.Height), Down, 58, 22);
+        }
+        else
+        {
+            Discard(_weapon);
+        }
+
+        _weapon = null;
+        _drawn = ItemArtKind.None;
+        _carried = ItemArtKind.Fists;
+        _emptyHanded = true;
+        _animator.Stroke = Strokes.Of(StrokeClip.KindOf(ItemArtKind.Fists));
     }
 
     private Node2D? StumpOf(BodyPart part) => part switch
@@ -1020,8 +1098,10 @@ public sealed partial class WarriorRig : Node2D
     private static readonly Color Linen = new(0.78f, 0.72f, 0.60f);
 
     /// <summary>Shows what is left where a limb was, once it is gone.</summary>
-    /// <param name="healed">He lost it before today: the end is bound in cloth and is no wound.</param>
-    private static void Reveal(Node2D? stump, bool healed = false)
+    /// <param name="bound">
+    /// The end is bound in cloth and is no wound: he lost it before today, or no wound is to be shown.
+    /// </param>
+    private static void Reveal(Node2D? stump, bool bound = false)
     {
         if (stump is null)
         {
@@ -1029,9 +1109,9 @@ public sealed partial class WarriorRig : Node2D
         }
 
         stump.Visible = true;
-        stump.GetNode<Node2D>(OpenCut).Visible = !healed;
-        stump.GetNode<Node2D>(TornCloth).Visible = !healed;
-        stump.GetNode<Node2D>(BoundCloth).Visible = healed;
+        stump.GetNode<Node2D>(OpenCut).Visible = !bound;
+        stump.GetNode<Node2D>(TornCloth).Visible = !bound;
+        stump.GetNode<Node2D>(BoundCloth).Visible = bound;
     }
 
     /// <summary>The torn edge of the sleeve or the trouser leg, hanging over the upper half of the wound.</summary>
@@ -1562,6 +1642,7 @@ public sealed partial class WarriorRig : Node2D
         }
 
         _worn.RemoveAll(one => one.Slot == slot);
+        Dressing++;
         if (slot == HitLocation.Torso)
         {
             _hem?.Show();
@@ -1597,9 +1678,22 @@ public sealed partial class WarriorRig : Node2D
             return;
         }
 
+        if (!GoreModel.ShowsSeveredLimbs(Gore))
+        {
+            // What he held is no part of him: it comes down where it would have come down in the hand.
+            if (holding is not null)
+            {
+                FallenPiece.Drop(this, holding, new Vector2(0, WeaponLength / 2 * _look.Height), Down, -70, 14);
+            }
+
+            Discard(limb);
+            return;
+        }
+
         // The severed end shows the cut, so the piece on the ground reads as a limb and not a stick.
         bool leg = limb == _legNear || limb == _legFar;
-        if (Art is not null)
+        bool open = GoreModel.ShowsOpenWounds(Gore);
+        if (Art is not null && open)
         {
             limb.AddChild(Cutting(Art, new Vector2(0, leg ? 21 : -3) * _look.Height, leg ? new Vector2(2.2f, 2.2f) : new Vector2(1.45f, 2.0f)));
         }
@@ -1610,7 +1704,8 @@ public sealed partial class WarriorRig : Node2D
         float held = holding?.Rotation ?? 0;
         float length = (leg ? _thigh + _shin : _upperArm + _forearm) / 2;
         FallenPiece fallen = FallenPiece.Drop(
-            this, limb, new Vector2(0, length), Down, leg ? 62 : -70, 14, bleeds: new Vector2(0, leg ? 14 : -6));
+            this, limb, new Vector2(0, length), Down, leg ? 62 : -70, 14,
+            bleeds: GoreModel.ShowsBlood(Gore) ? new Vector2(0, leg ? 14 : -6) : null);
         fallen.Settle = down =>
         {
             if (joint is not null)

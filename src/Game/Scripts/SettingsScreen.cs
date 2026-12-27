@@ -376,6 +376,13 @@ public sealed partial class SettingsScreen : CanvasLayer
             () => GameSettings.PaperGrain ? "grained" : "flat",
             () => GameSettings.PaperGrain = !GameSettings.PaperGrain,
             "The grain and the colour the hour puts over the yard. Looks only."));
+
+        panel.AddChild(Toggle(
+            "Gore",
+            () => GoreModel.NameOf(GameSettings.Gore),
+            () => GameSettings.Gore = GoreModel.After(GameSettings.Gore),
+            "From the next fight on: first the blood and the open wounds are left out, then the limbs that fall. "
+            + "The log still says what a man loses. Looks only."));
     }
 
     /// <summary>Reading it — and being able to.</summary>

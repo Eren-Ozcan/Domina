@@ -84,6 +84,9 @@ public static class GameSettings
     /// </remarks>
     public static bool PaperGrain { get; set; } = true;
 
+    /// <summary>How much of what a blade does is drawn. The fight itself is the same at every level.</summary>
+    public static GoreLevel Gore { get; set; } = GoreLevel.AsDrawn;
+
     /// <summary>The top step of a volume.</summary>
     public const int LoudestVolume = 10;
 
@@ -124,6 +127,8 @@ public static class GameSettings
         Borderless = (bool)file.GetValue(Section, "borderless", Borderless);
         PaperGrain = (bool)file.GetValue(Section, "paper_grain", PaperGrain);
         VSync = (bool)file.GetValue(Section, "vsync", VSync);
+        Gore = GoreModel.Read(
+            file.GetValue(Section, "gore", string.Empty) is { VariantType: Variant.Type.String } gore ? gore.AsString() : null);
         SoundVolume = Volume(file, "sound_volume", SoundAsItCame);
         MusicVolume = Volume(file, "music_volume", MusicAsItCame);
         WindowSize = null;
@@ -257,6 +262,7 @@ public static class GameSettings
         file.SetValue(Section, "borderless", Borderless);
         file.SetValue(Section, "paper_grain", PaperGrain);
         file.SetValue(Section, "vsync", VSync);
+        file.SetValue(Section, "gore", GoreModel.Write(Gore));
         file.SetValue(Section, "sound_volume", SoundVolume);
         file.SetValue(Section, "music_volume", MusicVolume);
 
@@ -293,6 +299,7 @@ public static class GameSettings
         Borderless = false;
         PaperGrain = true;
         VSync = true;
+        Gore = GoreLevel.AsDrawn;
         SoundVolume = SoundAsItCame;
         MusicVolume = MusicAsItCame;
         WindowSize = null;

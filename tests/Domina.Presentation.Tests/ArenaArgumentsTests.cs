@@ -42,6 +42,16 @@ public class ArenaArgumentsTests
         Assert.False(ArenaArguments.Parse(["--seed", "52"]).StandIn);
     }
 
+    /// <summary>The same fight can be looked at at every gore level; a word that is none changes nothing.</summary>
+    [Fact]
+    public void TheGoreLevelIsRead()
+    {
+        Assert.Equal(GoreLevel.NoBlood, ArenaArguments.Parse(["--seed", "4", "--gore", "no_blood"]).Gore);
+        Assert.Equal(GoreLevel.NoSeveredLimbs, ArenaArguments.Parse(["--gore", "no_severed_limbs"]).Gore);
+        Assert.Equal(GoreLevel.AsDrawn, ArenaArguments.Parse(["--gore", "none"]).Gore);
+        Assert.Equal(GoreLevel.AsDrawn, ArenaArguments.Parse(["--seed", "4"]).Gore);
+    }
+
     [Fact]
     public void NothingIsSetWithoutArguments()
     {

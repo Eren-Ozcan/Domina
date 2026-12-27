@@ -158,6 +158,9 @@ public sealed partial class BattleArena : Node2D
     /// <summary>The crowd watching the fight; <c>null</c> for a fight no crowd judges, and nothing is shown of one.</summary>
     public FightCrowd? Crowd { get; set; }
 
+    /// <summary>How much of what a blade does is drawn. Set before the fight and not changed in it.</summary>
+    public GoreLevel Gore { get; set; } = GoreLevel.AsDrawn;
+
     /// <summary>
     /// Called when the fight ends — this is the side that closes the books.
     /// </summary>
@@ -182,6 +185,7 @@ public sealed partial class BattleArena : Node2D
             ArenaArguments arguments = ArenaArguments.Parse(OS.GetCmdlineUserArgs());
             Seed = arguments.Seed ?? Seed;
             SpeedMultiplier = arguments.SpeedMultiplier ?? SpeedMultiplier;
+            Gore = arguments.Gore;
         }
 
         _battle = EngineFightRunner.Open(_setup, new SeededRandom((ulong)Seed));
@@ -388,8 +392,10 @@ public sealed partial class BattleArena : Node2D
         float scale = at.Scale.Y;
         float way = cue.From is { } from && Rig(from) is { } striker ? Mathf.Sign(at.Position.X - striker.Position.X) : 0;
 
+        HitMark mark = GoreModel.MarkOf(cue.Mark, Gore);
+
         // Blood and splinters leave the body; sparks are between the two men, and a fall raises its dust at the feet.
-        Vector2 off = cue.Mark switch
+        Vector2 off = mark switch
         {
             HitMark.Sparks => new Vector2(-34 * way, -175),
             HitMark.Dust when cue.Sound == SoundCue.Fall => new Vector2(0, -8),
@@ -398,8 +404,8 @@ public sealed partial class BattleArena : Node2D
         };
         AddChild(new HitBurst
         {
-            Mark = cue.Mark,
-            Way = cue.Mark == HitMark.Sparks ? -way : way,
+            Mark = mark,
+            Way = mark == HitMark.Sparks ? -way : way,
             Strength = (float)cue.Strength,
             Position = at.Position + (off * scale),
             Scale = Vector2.One * scale,
@@ -637,7 +643,7 @@ public sealed partial class BattleArena : Node2D
             Warrior warrior = side[i];
 
             // The starting position is given by the core; only the node is built here.
-            var rig = new WarriorRig { Art = CutoutArt.ForSide(isPlayer) };
+            var rig = new WarriorRig { Art = CutoutArt.ForSide(isPlayer), Gore = Gore };
             AddChild(rig);
             string face = faces[warrior.Id];
             WarriorKit kit = WarriorKit.Of(warrior);
